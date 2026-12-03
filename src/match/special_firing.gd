@@ -4,6 +4,7 @@
 class_name SpecialFiring
 extends RefCounted
 
+# Engine safety guard against an endless loop, not a game rule (OQ-117 A: the rules have no cap).
 const MAX_FIRES: int = 500
 const LanternShrine: GDScript = preload("res://src/obstacles/ob05_lantern_shrine.gd")
 
@@ -42,8 +43,12 @@ static func fire(board: BoardModel, order: FireOrder, waiting: Array[FireOrder],
 			_fire_firecracker(board, order, waiting, events)
 		"orb":
 			if order.set_off:
-				return   # owner decision OQ-27: a set-off Orb is removed without effect (IR-41)
-			fire_orb(board, order, most_common_color(board), waiting, events)
+				# IR-41 (GDD rows 04, 27): a set-off Orb fires like a tapped one, counted after the fall
+				# and refill (done in fire_set_offs), its own cell left out of count and clear.
+				# IR-41, OQ-114: with no plain piece left it clears nothing and the chain goes on.
+				fire_orb(board, order, most_common_color(board, order.cell), waiting, events, order.cell)
+			else:
+				fire_orb(board, order, most_common_color(board), waiting, events)
 		"crane":
 			fire_crane(board, order, waiting, events)
 
@@ -85,15 +90,18 @@ static func double_blast(board: BoardModel, area: Array[Vector2i], centre: Vecto
 		events.append(e)
 		cover(board, area, hitset, source, waiting, events, own if index == 1 else ([] as Array[Vector2i]))
 		if index == 1:
-			MatchResolver.cascade(board, events)
+			# IR-17, IR-41 (OQ-115): specials matched here join `waiting` and fire later from the
+			# top-level loop. IR-41, OQ-116 A: the 5x5 combo and the Orb + Firecracker
+			# conversion go through here too. IR-41, OQ-117 A: no game-rule cap on fires.
+			MatchResolver.cascade(board, events, waiting)
 
 
 ## Clears every plain piece of `color` (IR-18, IR-19). Owner decisions: only plain pieces are
 ## cleared, coloured specials are left alone (OQ-33); plain pieces under an overlay are ignored,
 ## so neither they nor their overlay are touched (OQ-42, chat 27 Nov 2026).
-static func fire_orb(board: BoardModel, order: FireOrder, color: String, waiting: Array[FireOrder], events: Array[BoardEvent]) -> void:
+static func fire_orb(board: BoardModel, order: FireOrder, color: String, waiting: Array[FireOrder], events: Array[BoardEvent], skip: Vector2i = Vector2i(-1, -1)) -> void:
 	var own: Array[Vector2i] = take_off_board(board, order)
-	var cells: Array[Vector2i] = plain_cells_of(board, color)
+	var cells: Array[Vector2i] = plain_cells_of(board, color, skip)
 	var e: BoardEvent = BoardEvent.new("orb_fire")
 	e.cell = order.cell
 	e.color = color
