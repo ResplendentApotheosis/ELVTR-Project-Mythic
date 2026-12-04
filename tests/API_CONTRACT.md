@@ -416,10 +416,10 @@ func retry_choices(level: int) -> Array   # Strings: ["retry"] when can_start(le
 ```
 
 - `start_attempt(level, tracker, pre_boosters)`:
-  - **Refused** when `can_start(level)` is false, when `pre_boosters` holds an unknown name (the bundle `"rocket_crane"` is unknown now) or the same item twice (OQ-136 b, PROVISIONAL), when pre-level boosters are not unlocked yet and `level < 16` (IR-83), or when the items not owned would cost more than the coins held: `150 x items not owned > coins` (IR-80, IR-83; OQ-136 a, PROVISIONAL: the whole request is refused). Returns `{"ok": false, "reason": String}`; the reason is `"not_enough_coins"` for the coins case (OQ-136 a). A refused start changes nothing: no coins spent, no owned count spent, no unlock, no attempt opened, nothing logged.
+  - **Refused** when `can_start(level)` is false, when `pre_boosters` holds an unknown name (the bundle `"rocket_crane"` is unknown now) or the same item twice (OQ-136 b, owner decision, 5 Dec 2026), when pre-level boosters are not unlocked yet and `level < 16` (IR-83), or when the items not owned would cost more than the coins held: `150 x items not owned > coins` (IR-80, IR-83; OQ-136 a, owner decision, 5 Dec 2026: the whole request is refused). Returns `{"ok": false, "reason": String}`; the reason is `"not_enough_coins"` for the coins case (OQ-136 a). A refused start changes nothing: no coins spent, no owned count spent, no unlock, no attempt opened, nothing logged.
   - **Accepted**: returns `{"ok": true, "first_try": bool, "pre_specials": Array}`. In this order: unlock the hero boosters and the pre-level boosters whose level is `<= level` and not unlocked yet (12.6, 12.7); for each chosen item, spend 1 of its owned count if the count is 1 or more, else pay 150 coins (OQ-135, none free); use up a waiting chest (12.8); mark the attempt open; set `tracker.lives = lives()` and `tracker.coins = coins()`.
   - `first_try` is true when this is the first attempt ever started for that level (a quit or a killed app counts, IR-86).
-  - `pre_specials` are the names LevelLoader takes (IR-77, section 11.2): the chosen items in the fixed order `rocket`, `crane`, `firecracker` whatever order the caller listed them (an API choice, PROVISIONAL, OQ-136), then, when a streak chest was waiting, `"rocket", "crane"`; `[]` otherwise. Examples: `["rocket"]`; `["rocket", "firecracker"]`; `["firecracker", "rocket", "crane"]`; `["rocket", "crane", "firecracker", "rocket", "crane"]` (all three items and the chest, 5 specials). The list is placed in order, the i-th name into the i-th cell (11.2 `stub_special_cells`); the items are paid as usual, the chest costs nothing and spends no owned count.
+  - `pre_specials` are the names LevelLoader takes (IR-77, section 11.2): the chosen items in the fixed order `rocket`, `crane`, `firecracker` whatever order the caller listed them (an API choice, OQ-136, owner decision, 5 Dec 2026), then, when a streak chest was waiting, `"rocket", "crane"`; `[]` otherwise. Examples: `["rocket"]`; `["rocket", "firecracker"]`; `["firecracker", "rocket", "crane"]`; `["rocket", "crane", "firecracker", "rocket", "crane"]` (all three items and the chest, 5 specials). The list is placed in order, the i-th name into the i-th cell (11.2 `stub_special_cells`); the items are paid as usual, the chest costs nothing and spends no owned count.
 - `tracker` is the attempt's `GoalTracker`. The service keeps a reference to it while the attempt is open. **Every call that reads or spends coins (`sync_attempt`, `end_attempt`, `use_hero_booster`) first takes `tracker.coins` as the current balance** (so a continue accepted on the tracker is never lost), and `use_hero_booster` sets `tracker.coins` back to the new balance.
 - `end_attempt(outcome, finale_rockets)` (does nothing if no attempt is open):
   - Always: take `tracker.coins`; log the attempt (12.5); close the attempt; afterwards set `tracker.lives = lives()` and `tracker.coins = coins()`.
@@ -474,7 +474,7 @@ func pre_boosters_unlocked() -> bool                 # true once a start of leve
 func pre_owned(item: String) -> int                 # "rocket", "crane" or "firecracker": the owned count (0 in the MVP; spent before coins at attempt start). NEW (OQ-135). Replaces pre_free_uses, which is removed. Any other name: 0
 ```
 
-The save keeps the owned count per item and writes it with the rest. A new save has 0 for every item. An old save with free uses (`"pre_boosters": {"rocket_crane": n, "firecracker": n}`) loads without error: the old free uses are dropped, owned counts start at 0, the rest is kept (OQ-136 c, PROVISIONAL). An unlisted item name gives 0.
+The save keeps the owned count per item and writes it with the rest. A new save has 0 for every item. An old save with free uses (`"pre_boosters": {"rocket_crane": n, "firecracker": n}`) loads without error: the old free uses are dropped, owned counts start at 0, the rest is kept (OQ-136 c, owner decision, 5 Dec 2026). An unlisted item name gives 0.
 
 ### 12.8 Streak, chest, fragments, story beats (IR-84, IR-85, IR-87)
 
@@ -684,7 +684,7 @@ No new methods. Event order for `hoof_tap` on a special at C (no obstacle), noth
 - Moves never change; no `fail` event.
 
 
-## 18. Level-start choice (IR-95, IR-83, IR-80; REWRITTEN for OQ-135, 4 Dec 2026; OQ-133 Option A and OQ-136 PROVISIONAL, OQ-134 not applied) - NEW API
+## 18. Level-start choice (IR-95, IR-83, IR-80; REWRITTEN for OQ-135, 4 Dec 2026; OQ-133 Option A, OQ-134 and OQ-136 are owner decisions, 5 Dec 2026; OQ-134 has no test) - NEW API
 
 Tests: `tests/game/test_pre_level_choice_ir95.gd` (the module), `tests/greybox/test_level_session_pre_level_ir95.gd` (through LevelSession; uses SaveService 12.2 / 12.7 and 16.2). The grey-box start screen is a thin view over the module. Tests marked OQ133 / OQ136 wait on the owner; if another option is chosen those change, the rest stay.
 

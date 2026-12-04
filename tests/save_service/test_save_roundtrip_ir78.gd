@@ -38,7 +38,7 @@ func test_ir78_owned_counts_survive_closing_the_app() -> void:
 
 
 func test_ir78_OQ136_an_old_save_with_free_uses_drops_them_and_owned_starts_at_0() -> void:
-	# PROVISIONAL (OQ-136 c, Option A). An old file has "pre_boosters": {"rocket_crane": n, "firecracker": n} (free uses).
+	# Owner decision, 5 Dec 2026 (OQ-136 c, Option A). An old file has "pre_boosters": {"rocket_crane": n, "firecracker": n} (free uses).
 	var s: Variant = save_with({"next_level": 18, "coins": 500, "pre_unlocked": true})
 	if s == null:
 		return

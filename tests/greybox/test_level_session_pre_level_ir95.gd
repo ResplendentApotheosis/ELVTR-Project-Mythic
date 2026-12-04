@@ -1,7 +1,7 @@
 # GUT tests: the level-start choice through LevelSession.start({"pre_boosters": [...]}) and retry() (IR-95, IR-83,
 # IR-77, IR-80, IR-84, IR-88, IR-79). REWRITTEN for OQ-135: three separate items (rocket, crane, firecracker), any
 # mix, 150 coins each, none free. The choice list itself is tested in tests/game/test_pre_level_choice_ir95.gd.
-# PROVISIONAL: "retry starts with nothing unless items are passed" follows OQ-133 A; "a request over the coins is
+# Owner decision, 5 Dec 2026: "retry starts with nothing unless items are passed" follows OQ-133 A; "a request over the coins is
 # refused whole" follows OQ-136 (a) Option A; "the same item twice is refused" follows OQ-136 (b).
 # API: API_CONTRACT.md sections 12.7, 16.2, 18. Check: run the GUT suite.
 extends GutTest
@@ -112,7 +112,7 @@ func test_IR95_retry_with_nothing_costs_nothing_and_places_nothing() -> void:
 
 
 func test_IR83_OQ136_the_old_bundle_name_and_a_repeated_item_are_refused_and_nothing_is_spent() -> void:
-	# PROVISIONAL (OQ-136 b): the same item twice is a bad request. The bundle name is gone (OQ-135).
+	# Owner decision, 5 Dec 2026 (OQ-136 b): the same item twice is a bad request. The bundle name is gone (OQ-135).
 	_save.debug_set({"next_level": 16, "coins": 500, "lives": 5})
 	var s: LevelSession = _session(16)
 	assert_false(s.start({"seed": 7, "pre_boosters": ["rocket_crane"]}))
@@ -124,7 +124,7 @@ func test_IR83_OQ136_the_old_bundle_name_and_a_repeated_item_are_refused_and_not
 
 
 func test_IR80_IR95_OQ136_request_over_the_coins_refused_whole_nothing_changes() -> void:
-	# PROVISIONAL (OQ-136 a): 140 coins, Rocket asked: refused; owned counts and picks unchanged.
+	# Owner decision, 5 Dec 2026 (OQ-136 a): 140 coins, Rocket asked: refused; owned counts and picks unchanged.
 	_save.debug_set({"next_level": 18, "coins": 140, "lives": 5, "pre_unlocked": true,
 		"pre_owned": {"rocket": 0, "crane": 0, "firecracker": 0}})
 	var s: LevelSession = _session(18)

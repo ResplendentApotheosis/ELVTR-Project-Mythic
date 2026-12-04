@@ -4,7 +4,7 @@
 # Debug builds only (DebugGate): "Play again", jump-to-level, a "moves next attempt" box (keys 1-9) and a
 # "Level" box: press L (or click it), type 1-50, press Enter or Load to play res://levels/level_NNN.json.
 # The "Kancil: Hoof Tap" button (IR-90): tap it, then tap a cell to clear it; tap it again or off the board to cancel.
-# From level 16 a "start with a booster?" panel shows before each attempt (IR-95; PROVISIONAL, OQ-133 A / OQ-134).
+# From level 16 the booster panel is the one pre-level pop-up, shown before Play (IR-95; owner decision, 5 Dec 2026, OQ-133 A / OQ-134). Story cards play after Play, on the board.
 # Check: press F5 in the editor (this is the main scene) and make a match; press L, type 11, press Enter, click Hoof Tap;
 # press L, type 16, Enter, pick a booster, see the special on the board.
 extends Control
@@ -248,8 +248,8 @@ func _play(events: Array[BoardEvent], before: Dictionary) -> void:
 
 
 # ---------------------------------------------------------------- start-of-level booster choice (IR-95)
-# PROVISIONAL, waiting on OQ-133 (reading A: every item is tappable, a refused switch-on shows a message, nothing is
-# preselected) and OQ-134 (layout, open): a plain panel with three toggles, a total line and a Start button.
+# Owner decision, 5 Dec 2026, OQ-133 A (every item is tappable, a refused switch-on shows a message, nothing is
+# preselected) and OQ-134 (the booster choice is the one pop-up before Play): a plain panel with three toggles, a total line and a Start button.
 # The logic is PreLevelChoice.
 
 ## Starts (or retries) the attempt. From level 16 it first opens the booster panel and waits for a pick.

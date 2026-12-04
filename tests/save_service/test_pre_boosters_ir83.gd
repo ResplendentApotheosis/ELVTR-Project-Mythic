@@ -2,7 +2,7 @@
 # unlock when level 16 is first started; three separate items (rocket, crane, firecracker), any mix, none free,
 # 150 coins each paid when the attempt starts unless the item is owned (owned count spent first). start_attempt
 # returns the `pre_specials` names for LevelLoader in the order rocket, crane, firecracker (IR-77), then the chest's.
-# PROVISIONAL (OQ-136, Option A): the tests marked "OQ136" - a start request over the coins is refused whole with
+# Owner decision, 5 Dec 2026 (OQ-136, Option A): the tests marked "OQ136" - a start request over the coins is refused whole with
 # reason "not_enough_coins" (a), the same item twice is refused (b), pre_specials come back in the fixed order
 # whatever order the caller listed the items (API choice, not stated in a rule).
 # API: tests/API_CONTRACT.md 12.2 and 12.7. Check: run the GUT suite.
@@ -167,7 +167,7 @@ func test_ir83_unknown_name_and_the_old_bundle_name_are_refused() -> void:
 
 
 func test_ir83_OQ136_a_start_over_the_coins_is_refused_whole_nothing_changes() -> void:
-	# PROVISIONAL (OQ-136 a, Option A)
+	# Owner decision, 5 Dec 2026 (OQ-136 a, Option A)
 	var s: Variant = save_with(pre_state(18, 449, 0, 0, 0))
 	if s == null:
 		return
@@ -184,7 +184,7 @@ func test_ir83_OQ136_a_start_over_the_coins_is_refused_whole_nothing_changes() -
 
 
 func test_ir83_OQ136_owned_items_count_in_the_total_check() -> void:
-	# PROVISIONAL (OQ-136 a): total = 150 x items not owned, checked against the coins.
+	# Owner decision, 5 Dec 2026 (OQ-136 a): total = 150 x items not owned, checked against the coins.
 	var s: Variant = save_with(pre_state(18, 300, 0, 1, 0))
 	if s == null:
 		return
@@ -210,7 +210,7 @@ func test_ir83_level_16_refused_start_over_the_coins_unlocks_nothing() -> void:
 
 
 func test_ir83_OQ136_the_same_item_twice_is_refused_as_a_bad_request() -> void:
-	# PROVISIONAL (OQ-136 b, Option A)
+	# Owner decision, 5 Dec 2026 (OQ-136 b, Option A)
 	var s: Variant = save_with(pre_state(18, 500, 1, 0, 0))
 	if s == null:
 		return
@@ -222,7 +222,7 @@ func test_ir83_OQ136_the_same_item_twice_is_refused_as_a_bad_request() -> void:
 
 
 func test_ir83_OQ136_pre_specials_come_back_in_the_fixed_order_whatever_the_caller_listed() -> void:
-	# PROVISIONAL (API choice): IR-77 fixes the placement order rocket, crane, firecracker.
+	# API choice (not stated in a rule; OQ-136, owner decision, 5 Dec 2026): IR-77 fixes the placement order rocket, crane, firecracker.
 	var s: Variant = save_with(pre_state(18, 500))
 	if s == null:
 		return

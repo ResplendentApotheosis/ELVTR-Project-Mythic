@@ -47,7 +47,7 @@ func start_attempt(level: int, tracker: GoalTracker = null, pre_boosters: Array 
 	_before_start = _data.duplicate(true)   # kept in memory only, for cancel_attempt (IR-88)
 	_unlock_boosters(level)
 	var pre_specials: Array = []
-	for item in MetaRules.PRE_ITEMS:   # fixed order, whatever order the caller listed them (PROVISIONAL, OQ-136)
+	for item in MetaRules.PRE_ITEMS:   # fixed order, whatever order the caller listed them (owner decision, 5 Dec 2026, OQ-136)
 		if pre_boosters.has(item):
 			if pre_owned(item) > 0:
 				_data.pre_owned[item] = pre_owned(item) - 1
@@ -296,13 +296,13 @@ func _start_refusal(level: int, pre_boosters: Array) -> String:
 		if not MetaRules.PRE_ITEMS.has(item):
 			return "unknown_pre_booster"
 		if pre_boosters.find(item) != i:
-			return "duplicate_pre_booster"   # PROVISIONAL (OQ-136 b)
+			return "duplicate_pre_booster"   # owner decision, 5 Dec 2026, OQ-136 b
 		if pre_owned(item) <= 0:
 			cost += MetaRules.PRE_BOOSTER_PRICE
 	if level < MetaRules.PRE_BOOSTER_LEVEL and not pre_boosters_unlocked():
 		return "pre_boosters_locked"
 	if cost > coins():
-		return "not_enough_coins"   # PROVISIONAL (OQ-136 a): the whole request is refused
+		return "not_enough_coins"   # owner decision, 5 Dec 2026, OQ-136 a: the whole request is refused
 	return ""
 
 

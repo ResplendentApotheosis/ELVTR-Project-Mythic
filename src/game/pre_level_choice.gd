@@ -1,11 +1,11 @@
 # The level-start choice (IR-95, IR-83): from level 16, three independent on/off items: rocket, crane, firecracker.
 # Pure logic: it never changes the save (the attempt start charges). The grey-box panel is a thin view; the view keeps the selection.
-# PROVISIONAL: OQ-133 reading A (all tappable, nothing preselected), OQ-136 (messages and limits). OQ-134 (layout) is open.
+# Owner decision, 5 Dec 2026, OQ-133 A (all tappable, nothing preselected), OQ-134 (booster choice is the one pop-up before Play) and OQ-136 (messages and limits).
 # Check: tests/game/test_pre_level_choice_ir95.gd and tests/greybox/test_level_session_pre_level_ir95.gd.
 class_name PreLevelChoice
 extends RefCounted
 
-## PROVISIONAL (OQ-133 A / OQ-136 d): exact text when a switch-on would take the total over the coins held.
+## Owner decision, 5 Dec 2026, OQ-136 d: exact text when a switch-on would take the total over the coins held.
 const MESSAGE_TEMPLATE: String = "you have less than %d coins"
 
 
@@ -29,7 +29,7 @@ static func options(save: SaveService, level: int, selected: Array = []) -> Arra
 			"price_label": "Free" if owned >= 1 else "%d coins" % price,
 			"selected": on,
 			"refused": not on and total + price > save.coins(),
-			"tappable": true,   # PROVISIONAL (OQ-133 A): never greyed out
+			"tappable": true,   # owner decision, 5 Dec 2026, OQ-133 A: never greyed out
 			"total": total,
 		})
 	return out
@@ -50,7 +50,7 @@ static func toggle(save: SaveService, level: int, selected: Array, name: String)
 	return _result(save, now_on, true, "")
 
 
-## PROVISIONAL (OQ-133 A): nothing is preselected, on every open and every retry.
+## Owner decision, 5 Dec 2026, OQ-133 A: nothing is preselected, on every open and every retry.
 static func preselected(_save: SaveService, _level: int) -> Array:
 	return []
 

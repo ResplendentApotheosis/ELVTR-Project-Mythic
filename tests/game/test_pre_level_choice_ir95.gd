@@ -2,10 +2,10 @@
 # owner decision OQ-135 (4 Dec 2026), through the pure-logic module PreLevelChoice (src/game/pre_level_choice.gd),
 # which the grey-box start screen is a thin view over.
 # Supporting rules: IR-83 (150 coins per item unless owned, none free), IR-80 (no purchase with too few coins).
-# PROVISIONAL: tests marked "OQ133" (label text, a refused pick is a message on tap and not greyed out, nothing
-# preselected on every open, retries included) wait on OQ-133 Option A; tests marked "OQ136" (refusal message number
-# N = the total the pick would reach) wait on OQ-136 (d) Option A. The pop-up limit (OQ-134) has no test.
-# If the owner picks another option those tests change, the rest stay.
+# Owner decision, 5 Dec 2026: tests marked "OQ133" (label text, a refused pick is a message on tap and not greyed out,
+# nothing preselected on every open, retries included) follow OQ-133 Option A; tests marked "OQ136" (refusal message
+# number N = the total the pick would reach) follow OQ-136 (d) Option A. OQ-134 (the booster choice is the one pop-up
+# before Play; story cards play after Play, on the board) has no test here.
 # API: tests/API_CONTRACT.md section 18. Check: run the GUT suite.
 extends GutTest
 
@@ -330,7 +330,7 @@ func test_IR83_an_owned_item_spent_by_an_attempt_reads_150_coins_on_the_retry() 
 	assert_eq(int(_opt(16, "rocket").owned), 0)
 
 
-# ---------------------------------------------------------------- OQ-133 Option A (PROVISIONAL, waits on the owner)
+# ---------------------------------------------------------------- OQ-133 Option A (owner decision, 5 Dec 2026)
 
 func test_IR95_OQ133_labels_are_150_coins_in_the_MVP_and_Free_only_for_an_owned_item() -> void:
 	if not _have():
