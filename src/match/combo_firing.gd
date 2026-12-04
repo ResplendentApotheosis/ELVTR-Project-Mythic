@@ -111,7 +111,7 @@ static func _orb_makes_cranes(board: BoardModel, own: Array[Vector2i], events: A
 	e.cells = converted
 	e.data = {"converts_to": "crane"}
 	events.append(e)
-	# PROVISIONAL (OQ-132 A, not an owner decision yet): the used-up Orb and Crane cells take no hit;
+	# Owner decision OQ-132 A (GDD row 132, chat 4 Dec 2026): the used-up Orb and Crane cells take no hit;
 	# they are just emptied and refill in the first fall.
 	var gone_cells: Array[Vector2i] = own.duplicate()
 	gone_cells.append_array(converted)

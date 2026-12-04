@@ -18,6 +18,7 @@ Who decided what, and who made what: the owner (human) or AI. Newest first. Use 
 
 | Date | What | Decided by | Made by | Where |
 |---|---|---|---|---|
+| 2026-12-04 | OQ-132: the cells of the two specials a combo uses up (Jade Orb + Rocket/Firecracker, Crane + Jade Orb) take no hit and just refill ("keep it", Option A). GDD row 132 (repo and live); code marker updated | Human ← AI options | Options: AI (rules-keeper) | GDD row 132; `src/match/combo_firing.gd` |
 | 2026-12-04 | Hero art scope confirmed: 5 characters (Kancil, Binturong, Red Panda, Peafowl, Proboscis Monkey), 34 images (6 poses each, plus one booster-action pose for each hero), all from the Scenario style model. Pose list itself still to confirm. Art plan and asset log added to the repo | Human | AI (plan, files) | `art/ART_PLAN.md`, `ASSET_LOG.md` |
 | 2026-12-04 | Win finale gets a Skip button once the full animations are in: it jumps straight to the result with the same coins (the finale already took 15–20 s on levels 9–10). Noted for the art and juice work, not built yet | Human | AI (GDD text, handoff note) | GDD › Feel › Win finale; Project › `claude/art-juice-handoff.md` |
 | 2026-12-04 | Provisional (OQ-132, open): when two specials are used up by a combo (Jade Orb + Rocket/Firecracker, Crane + Jade Orb), their cells take no hit and just refill. Waits for the owner | AI | AI (rules-keeper, godot-engineer) | OQ-132; `src/match/combo_firing.gd` |

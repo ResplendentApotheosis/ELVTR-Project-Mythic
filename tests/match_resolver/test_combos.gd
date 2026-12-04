@@ -170,6 +170,36 @@ func test_ir25_converted_firecrackers_fire_lowest_then_leftmost() -> void:
 	assert_eq(EV.blast_centres(events, 1), [Vector2i(2, 7), Vector2i(2, 1), Vector2i(6, 1)], "(2,7) lowest, then (2,1) before (6,1)")
 
 
+func test_ir25_used_up_cells_take_no_hit() -> void:
+	# GDD row 132 (OQ-132 A). Board of the (2,7), (2,1), (6,1) test, plus goo hp 1 under (4,4) and (4,5).
+	var board: BoardModel = BB.blank()
+	board.moves = 10
+	BB.put(board, "R", [[2, 1], [6, 1], [2, 7]])
+	BB.put(board, "Y", [[0, 0], [8, 8]])
+	BB.put(board, "B", [[0, 8], [8, 0]])
+	BB.put(board, "G", [[4, 0], [4, 8]])
+	BB.put(board, "O", [[4, 4]])
+	BB.put(board, "zF", [[4, 5]])
+	board.set_underlay(4, 4, "OB10", 1)
+	board.set_underlay(4, 5, "OB10", 1)
+	var keep: Dictionary = EV.to_set([Vector2i(2, 1), Vector2i(6, 1), Vector2i(2, 7), Vector2i(0, 0), Vector2i(8, 8),
+		Vector2i(0, 8), Vector2i(8, 0), Vector2i(4, 0), Vector2i(4, 8), Vector2i(4, 4), Vector2i(4, 5)])
+	for y in range(9):
+		for x in range(9):
+			if not keep.has(Vector2i(x, y)):
+				board.add_content("OB02", x, y, 9)
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(2, 7), Vector2i(2, 1), Vector2i(6, 1)], "precondition: the three converted Firecrackers fire")
+	var i_blast: int = EV.index_of(events, "blast", 0)
+	assert_true(i_blast >= 0, "a converted Firecracker blasts")
+	for i in range(events.size()):
+		var e: BoardEvent = events[i]
+		if e.type == "hit" and (e.cell == Vector2i(4, 4) or e.cell == Vector2i(4, 5)):
+			fail_test("row 132: hit event on the used-up cell %s (event %d, first blast at %d)" % [e.cell, i, i_blast])
+	assert_eq(board.underlay_hp(4, 4), 1, "row 132: the Orb's cell takes no hit; no converted 3x3 reaches it")
+	assert_eq(board.underlay_hp(4, 5), 1, "row 132: the swapped Firecracker's cell takes no hit; no converted 3x3 reaches it")
+
+
 func test_ir25_red_rockets_are_neither_counted_nor_converted() -> void:
 	var board: BoardModel = BB.with_counts({"R": 18, "Y": 19, "B": 17, "G": 16},
 		{Vector2i(4, 4): "O", Vector2i(4, 5): "zF", Vector2i(0, 0): "R-", Vector2i(8, 0): "R-", Vector2i(0, 8): "R-"})
