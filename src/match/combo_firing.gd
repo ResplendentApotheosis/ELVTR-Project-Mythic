@@ -109,11 +109,13 @@ static func _orb_special(board: BoardModel, target: Vector2i, kind: String, own:
 	var converted: Array[Vector2i] = SpecialFiring.plain_cells_of(board, color)
 	SpecialFiring.sort_lowest_first(converted)
 	_combo_event(events, target, converted, "orb_" + _family(kind))
+	# IR-53 (OQ-118 A): one "dew before" for the whole combo, taken before the conversion.
+	var hitset: Dictionary = {}
+	BoardDamage.remember_dew_before(board, hitset)
 	var lifted: Array[Vector2i] = own.duplicate()
 	for c in converted:
 		board.clear_piece(c.x, c.y)
 		lifted.append(c)
-	var hitset: Dictionary = {}
 	var clear: BoardEvent = BoardEvent.new("clear")
 	clear.cells = lifted
 	clear.source = "combo"

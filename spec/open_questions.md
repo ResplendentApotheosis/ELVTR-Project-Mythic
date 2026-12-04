@@ -24,6 +24,10 @@ Status: `OPEN` / `ANSWERED`. "Blocks" names the rules whose tests can't be writt
 
 **Update (28 Nov 2026, board build failure):** OQ-97 opened, then ANSWERED by the owner in chat (Option A), cited as "Owner decision, chat 28 Nov 2026 › OQ-97". Now in IR-88. No question is open.
 
+**Update (4 Dec 2026, dew one step and combo tutorials):** OQ-46 CHANGED by owner decision 4 Dec 2026 (GDD rows 31 and 46, trial): a special spreads dew one step. Combo tutorials added (GDD row 98). New and OPEN: OQ-118 (which "before" for a Firecracker's second blast and combos that fire in parts), OQ-119 (does the validator check a combo tutorial's pinned specials), OQ-120 (hero boosters on dew). They block a few IR-53 and IR-89 tests only.
+
+**Update (4 Dec 2026, later):** OQ-118 (A, trial), OQ-119 (yes) and OQ-120 (A, trial) ANSWERED by the owner in chat; GDD › Rules clarifications rows 118–120 added (intro now covers OQ-01 to OQ-120). Now in IR-53, IR-36 and IR-89. New and OPEN: OQ-121 (a tutorial hint cell under moss); it blocks one IR-89 validator test only.
+
 ---
 
 ### OQ-01 · Bamboo Rocket: row or column? — ANSWERED
@@ -392,8 +396,9 @@ GDD says: Rules clarifications › OQ-19 "Pieces fall straight down; where a cel
 - Option B: A non-playable cell stops straight falls like a blocker; the cells below it fill by diagonal slides.
 Blocks: IR-51 (gap tests). Note: godot-engineer's provisional code lets pieces fall through holes (Option A).
 
-### OQ-46 · Dew spreading onto cells that held no piece — ANSWERED (trial decision, revisit after playtest)
-Decision: Owner decision, chat 27 Nov 2026 › OQ-46: "lets try B first". In plain words: when dew spreads from a special, every playable cell the special covers gets dew, including cells where it only hit an obstacle (e.g. a bramble) or held a fragment or drop item. Now in IR-53.
+### OQ-46 · Dew spreading onto cells that held no piece — CHANGED by owner decision 4 Dec 2026 (trial, revisit after playtest)
+Decision (changed 4 Dec 2026): GDD › Rules clarifications › rows 31 and 46 (owner decision, chat 4 Dec 2026, trial). In plain words: a special that clears a piece on a dew cell now spreads dew one step only: a playable cell it covers (cells where it only hit an obstacle or held a fragment or drop item included) gets dew only if it touches (up, down, left or right) a cell that had dew before the special fired. Reason given: one special flooded a whole dew goal, so dew levels were won with many moves to spare. Matches (row 31: every cell the match clears), goo (row 56) and Crane landings (row 49) are unchanged. Now in IR-53. Left open: which "before" applies to a Firecracker's second blast and to combos that fire in parts (OQ-118); hero boosters on dew (OQ-120).
+Earlier decision (27 Nov 2026, replaced; kept for history): Owner decision, chat 27 Nov 2026 › OQ-46: "lets try B first". In plain words: when dew spreads from a special, every playable cell the special covers gets dew, including cells where it only hit an obstacle (e.g. a bramble) or held a fragment or drop item.
 
 Owner decision (chat 27 Nov 2026 › OQ-31, Option A): "every cell cleared by that same match or special gets dew". A special's area can include cells with no piece (a bramble, a pillar, a cocoon, an empty cell), where the special only hits an obstacle.
 - Option A: Only cells whose piece was cleared get dew.
@@ -1138,6 +1143,45 @@ GDD says: nothing on a limit. Owner decision (OQ-115) fixes the call-stack depth
 - Option B: add a limit (the owner names a number of fires per move, after which queued specials are removed without firing) and specials in the final cascades also join the waiting list.
 Best minimal reading (not a decision): Option A.
 Blocks: a "chain must end" test; a count-based test needs the owner's number if Option B.
+
+---
+
+## New questions from the dew one-step and combo tutorial decisions (4 Dec 2026)
+
+### OQ-118 · Dew one step: which "before" for a Firecracker's second blast and for combos that fire in parts? — ANSWERED
+Decision: Owner decision, chat 4 Dec 2026: Option A (*trial*). GDD › Rules clarifications › row 118 "The dew from just before the special or combo starts, once for the whole thing: a Firecracker's second blast, Firecracker + Firecracker and the specials made by Jade Orb + Rocket/Firecracker all spread one step from that same dew". Now in IR-53 (rule, Applies to, 5 tests: Firecracker on dew, cascade between blasts, 5×5, Orb + Rocket, combo setting off a Rocket).
+GDD says: Rules clarifications › row 31 "When a special clears a piece on a dew cell, dew spreads one step: a cell the special covers (obstacle cells included) gets dew only if it touches, up, down, left or right, a cell that had dew before the special fired (row 46)"; row 46 (same, "before the special fired"); row 32 "Between the Firecracker's blasts | Pieces fall, refill and cascades clear, then the second blast … Firecracker + Firecracker and Firecrackers made by Jade Orb + Firecracker use the same timing"; row 12 "Combos and the one-hit rule | A combo counts as one special"; row 48 (converted pieces fire one at a time, each finishing before the next).
+For a special that fires in one go (Rocket, Jade Orb, Rocket + Rocket, Rocket + Firecracker, Orb + Orb) "before the special fired" is clear (IR-53). For specials that fire in parts, with falls (and for the Firecracker, cascades) in between, it is not:
+(a) a Firecracker: is blast 2's ring measured from the dew before blast 1, or from the dew just before blast 2 (which then includes blast 1's ring and dew from matches in the between-blast cascades)?
+(b) Firecracker + Firecracker (5×5, two blasts): same question.
+(c) Jade Orb + Rocket / Firecracker: is each converted special's ring measured from the dew before the combo, or from the dew just before that converted special fires (which includes rings from the converted specials before it)?
+Example for (a): dew under (4,4) only; tap a Firecracker at (4,4) (area x 3–5, y 3–5); no matches form. Option A: (3,4), (5,4), (4,3), (4,5) get dew (5 cells with dew). Option B: blast 1 gives those 4; blast 2 also gives the 4 corners, which each touch one of them (the whole 3×3, 9 cells).
+- Option A: one "before" for the whole special or combo: the dew on the board just before its first blast or first fire. Dew given since (by its own first blast, by matches in its between-blast cascades, or by earlier converted specials) neither starts nor extends its ring. One Firecracker, one 5×5 combo or one Orb + special combo adds one ring.
+- Option B: each blast and each converted special is measured from the dew just before it fires, as a set-off special is (IR-41). A Firecracker can add two rings, and each converted Rocket can build on the dew left by the ones before it.
+Minimal reading (not a decision): Option A. It fits "one special adds one ring", the owner's reason for the change (one special flooded a dew goal), and row 12 "a combo counts as one special" (the double blast already counts as one hit, row 11 / IR-12).
+Blocks: IR-53 tests for a Firecracker whose area holds dew, Firecracker + Firecracker, and Jade Orb + Rocket / Firecracker on a dew level. Dew debuts at level 4 and the Firecracker is taught at 3, so this comes up early.
+
+### OQ-119 · Combo tutorial: does the validator check that the two hint cells hold the two specials? — ANSWERED
+Decision: Owner decision, chat 4 Dec 2026: YES (Option B; not the minimal reading). GDD › Rules clarifications › row 119 "The level checker makes sure a combo tutorial's two hint cells hold the two specials, pinned in `fixed_tiles`". In plain words: `rocket_rocket` needs a Rocket (`line_h` or `line_v`) pinned in each hint cell; `rocket_firecracker` needs one Rocket and one Firecracker, in either order; anything else is rejected. Checked from the file only (no swap played); OQ-98 A still holds for the single-special names. Now in IR-89 (4 validator tests). Follow-up: OQ-121.
+GDD says: Rules clarifications › row 98 "… and the combo tutorials on levels 8 (Rocket + Rocket) and 12 (Rocket + Firecracker), where the two hint cells hold the two specials; it changes no rule". Brief §5 › `tutorial`: "For a combo, the two hint cells hold the two specials, pinned with `fixed_tiles` … Pin the tiles with `fixed_tiles` so that swapping the two cells really makes the taught special; the validator does not check this." Owner decision, chat 28 Nov 2026 › OQ-98 A: the validator does not play the hint swap. Not settled: whether "the validator does not check this" also covers the combo's pinned specials, which (unlike a match) can be checked from the file alone, without playing the swap.
+- Option A: No. As OQ-98 A: the validator checks only the shape of the field (IR-89); the level designer pins the two specials; a wrong hint is found by a playtest.
+- Option B: Yes. For `"rocket_rocket"` each hint cell must have a `fixed_tiles` entry `line_h` or `line_v`; for `"rocket_firecracker"` one hint cell `line_h` or `line_v` and the other `firecracker`; otherwise the level is rejected (a check of the file, no swap played).
+Minimal reading (not a decision): Option A (matches OQ-98 A and the brief's "the validator does not check this").
+Blocks: one IR-89 validator test (a combo `teach` whose hint cells hold plain pieces). Nothing else.
+
+### OQ-120 · Hero boosters on dew: do they spread it? — ANSWERED
+Decision: Owner decision, chat 4 Dec 2026: YES, Option A (*trial*). GDD › Rules clarifications › row 120 "A booster spreads dew like a special: one step, from cells that had dew before it was used". Now in IR-36 and IR-53 (Tail Slam, Bamboo Dash row and diagonal, Hoof Tap, Hoof Tap on a Rocket, goo, Feather Fan and dew-goal tests). Hoof Tap never gives new dew (one cell); the Feather Fan clears nothing, so it gives none.
+GDD says: Rules clarifications › rows 31 and 46 name "a match" and "a special" only; Interaction rules › "Hero boosters on everything else | Like a special: one hit per cell, top layer only"; row 36 "Every booster clears the piece and gives the top obstacle layer one hit". Dew is not removed by hits, so "like a special" for hits doesn't say whether a booster spreads dew. (This gap was already there before 4 Dec; the one-step rule makes the answer matter more.) Hoof Tap gives the same result either way: it covers one cell, and that cell either already has dew or isn't a dew cell (no spread). Only Tail Slam (3×3, level 23) and Bamboo Dash (line, level 29) differ.
+- Option A: Like a special: a booster that clears a piece on a dew cell spreads dew one step to the cells it covers (IR-53, goo blocks).
+- Option B: Boosters never spread dew; they only clear pieces and hit the top layer.
+Minimal reading: none needed yet (Hoof Tap is the same under both; Tail Slam and Bamboo Dash are not built).
+Blocks: Tail Slam and Bamboo Dash tests on dew levels.
+
+### OQ-121 · Tutorial hint cell under creep moss: valid or rejected? — OPEN
+GDD says: Rules clarifications › row 80 "`fixed_tiles` … only on cells that would hold a piece, under moss allowed"; row 119 "The level checker makes sure a combo tutorial's two hint cells hold the two specials, pinned in `fixed_tiles`"; row 21 "What can be swapped | … Not … pieces locked under an overlay (moss)"; row 29 / 57 (a special under moss is locked: can't be swapped or tapped). Moss debuts at level 7, so the combo tutorials on levels 8 and 12 can have moss on the board. A hint cell under moss passes row 119's check (it holds a pinned special) and IR-89's "holds a piece" check, but the shown swap would be refused (IR-52), so the hint would teach a swap that can't be made.
+- Option A: The validator rejects a `tutorial` whose hint cell is under an overlay (moss), for every `teach` name.
+- Option B: Allowed; the level designer avoids it and a playtest catches it (as OQ-98 A for the single-special swap).
+Blocks: one IR-89 validator test (a hint cell under moss). Nothing else.
 
 ---
 

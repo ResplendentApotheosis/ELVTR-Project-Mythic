@@ -155,6 +155,7 @@ static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireO
 ## `no_chain` = cells whose specials are cleared without firing (Orb + Orb).
 static func cover(board: BoardModel, cells: Array[Vector2i], hitset: Dictionary, source: String,
 		waiting: Array[FireOrder], events: Array[BoardEvent], own: Array[Vector2i] = [], no_chain: Dictionary = {}) -> void:
+	BoardDamage.remember_dew_before(board, hitset)   # once per special / combo / booster use (IR-53, OQ-118 A)
 	var cleared: Array[Vector2i] = own.duplicate()
 	for c in cells:
 		var kind: String = board.get_kind(c.x, c.y)

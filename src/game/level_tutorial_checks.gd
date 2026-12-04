@@ -1,10 +1,14 @@
 # Validator checks for the optional `tutorial` swap hint of a level file (IR-89).
-# Does NOT check that the swap makes the taught special (OQ-98, provisional). Errors start with "IR-89: ".
-# Check: tests/level_loader/test_tutorial_ir89.gd.
+# Single-special names: no check that the swap makes the special (OQ-98 A). Combo names: both hint
+# cells must hold the right pinned specials (OQ-119). Errors start with "IR-89: ".
+# Check: tests/level_loader/test_tutorial_ir89.gd and test_tutorial_combo_ir89.gd.
 class_name LevelTutorialChecks
 extends RefCounted
 
-const TEACH: Array[String] = ["rocket", "firecracker", "crane", "orb"]
+const TEACH: Array[String] = ["rocket", "firecracker", "crane", "orb", "rocket_rocket", "rocket_firecracker"]
+## The combo tutorials (IR-89, GDD row 119): their two hint cells must hold pinned specials.
+const COMBO_TEACH: Array[String] = ["rocket_rocket", "rocket_firecracker"]
+const ROCKET_TILES: Array[String] = ["line_h", "line_v"]
 
 
 static func check(level: Dictionary, shape_ok: bool, errors: Array) -> void:
@@ -40,6 +44,45 @@ static func check(level: Dictionary, shape_ok: bool, errors: Array) -> void:
 			errors.append("IR-89: hint cell (%d,%d) is not a playable cell" % [p.x, p.y])
 		elif board.get_content(p.x, p.y) != null:
 			errors.append("IR-89: hint cell (%d,%d) holds an obstacle, not a plain piece" % [p.x, p.y])
+	var teach: Variant = tut.get("teach")
+	if teach is String and COMBO_TEACH.has(teach):
+		_check_combo(level, String(teach), points, board, errors)
+
+
+## OQ-119 (owner decision, chat 4 Dec 2026): each hint cell needs a `fixed_tiles` entry of the right
+## kind. rocket_rocket: two Rockets (line_h / line_v, any mix). rocket_firecracker: one Rocket and one
+## firecracker, either order. Checked from the file only; no swap is played.
+static func _check_combo(level: Dictionary, teach: String, points: Array[Vector2i], board: BoardModel, errors: Array) -> void:
+	var tiles: Array[String] = []
+	for p in points:
+		tiles.append(_pinned_tile(level, p))
+	var rockets: int = 0
+	var firecrackers: int = 0
+	for t in tiles:
+		if ROCKET_TILES.has(t):
+			rockets += 1
+		elif t == "firecracker":
+			firecrackers += 1
+	var ok: bool = rockets == 2 if teach == "rocket_rocket" else (rockets == 1 and firecrackers == 1)
+	if not ok:
+		var want: String = "two Rockets (line_h/line_v)" if teach == "rocket_rocket" else "one Rocket (line_h/line_v) and one firecracker"
+		errors.append("IR-89: tutorial '%s' needs its hint cells pinned in fixed_tiles as %s, found %s" % [teach, want, tiles])
+	# PROVISIONAL: OQ-121 (open with the owner; Option A used for now). A special under moss is locked
+	# and can't be swapped (IR-54), so the shown combo swap could never be made: reject it.
+	for p in points:
+		if board.in_bounds(p.x, p.y) and board.overlay_hp(p.x, p.y) > 0:
+			errors.append("IR-89: hint cell (%d,%d) is under moss, so its special can't be swapped (PROVISIONAL: OQ-121)" % [p.x, p.y])
+
+
+## The `tile` of the first fixed_tiles entry on `cell`, or "" if none.
+static func _pinned_tile(level: Dictionary, cell: Vector2i) -> String:
+	for t in LevelLoader.array_of(level.get("fixed_tiles")):
+		if not t is Dictionary:
+			continue
+		var d: Dictionary = t
+		if LevelLoader.as_int(d.get("x"), -1) == cell.x and LevelLoader.as_int(d.get("y"), -1) == cell.y:
+			return String(d.get("tile", ""))
+	return ""
 
 
 static func _is_number(v: Variant) -> bool:

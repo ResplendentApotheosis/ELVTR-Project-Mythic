@@ -1,0 +1,49 @@
+{
+  "id": 12,
+  "chapter": 1,
+  "tier": "medium",
+  "moves": 26,
+  "colors": 4,
+  "width": 9,
+  "height": 9,
+  "cells": [
+    ".###.###.",
+    ".###.###.",
+    "####.####",
+    "####.####",
+    "####.####",
+    "#########",
+    "####.####",
+    ".###.###.",
+    ".###.###."
+  ],
+  "underlay": [
+    ".........",
+    ".......s.",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    "........."
+  ],
+  "objects": [
+    {"type": "OB05", "x": 2, "y": 4, "w": 2, "h": 2, "hp": 3, "needs": {"yellow": 3, "green": 3}},
+    {"type": "OB03", "x": 1, "y": 1, "hp": 1},
+    {"type": "OB03", "x": 0, "y": 3, "hp": 1},
+    {"type": "OB03", "x": 2, "y": 7, "hp": 1},
+    {"type": "OB03", "x": 6, "y": 3, "hp": 1},
+    {"type": "OB03", "x": 5, "y": 4, "hp": 1},
+    {"type": "OB03", "x": 8, "y": 4, "hp": 1}
+  ],
+  "fixed_tiles": [],
+  "spawn": {"drop_items": null, "generators": null},
+  "goals": [
+    {"obstacle": "OB05", "count": 1},
+    {"obstacle": "OB04", "count": 55},
+    {"obstacle": "OB03", "count": 6}
+  ],
+  "story_beat": null,
+  "designer_notes": "Design intent: split halves where the shrine gates the whole left half, so the player must choose between lighting the shrine and spreading dew on the right, while moss slows both. Split halves: two 3-wide towers joined only by the 1-cell bridge at (4,4); 51 playable cells. The lantern shrine (hp 3, needs 3 yellow + 2 green) sits on (2..3, 3..4), covering the bridge's only left-hand neighbour (3,4): no dew can enter the left half until the shrine is cleared, so the priority choice is shrine first (slow, needs specific colours) or spread dew in the right half first. Dew goal 45 of 51 (88%, cap 45.9) with 2 seeds at (6,2) and (4,4). [redesign 2026-11-28] Board shrunk from 69 to 51 playable cells, dew goal 62 -> 45 (same 88-90% share), shrine hp 2 -> 3 with needs 2+2 -> 3+2, moved from the left tower's lower corner to the bridge mouth so it gates the whole left half (25 cells, 21 not under the shrine). Moves unchanged at 24. [redesign 2026-12-04] Owner decision 3 Dec 2026: bot won 90.6% (about 7.6 moves left per win), so the layout now carries more load. (1) Board 51 -> 65 cells: the halves widen to 4 columns in rows 2-6 and the bridge moves from row 4 to row 5 at (4,5); still split halves, unlike the T-shape at 11 and the open board at 13. (2) Seeds 2 -> 1: the bridge seed is gone; the only seed is at (7,1), in the far top corner of the right half, so dew must cross the right half and onto the bridge before it can reach the left. (3) Shrine moved to (2..3, 4..5) so its cell (3,5) is the bridge's only left neighbour and it gates the whole left half (32 cells, 28 not under the shrine); needs 3 yellow + 2 green -> 3 yellow + 3 green, hp 3 kept. Its bottom row sits on the bridge row so (3,6) still refills from the bridge. (4) Third goal: 6 creep moss hp 1 (medium allows 2-3 goals). Right half (6,3) and (5,4) sit on the dew's path from the seed to the bridge mouth, (8,4) on the edge; left half (1,1), (0,3), (2,7) lock pieces behind the gate. No moss on a column's top cell or next to the shrine, so refills and shrine filling keep working. (5) Dew goal 45 -> 55 of 65 (85%, cap 58.5; plan 58, -5%). Right half plus bridge is only 33 cells, so at least 22 left-half cells need dew: the gate can't be skipped. (6) Moves 24 -> 26 (= plan) because the load rose from about 48 units (43 new dew + 5 shrine pieces) to 67 (54 new dew + 6 shrine pieces + 6 moss hits, about +40%). That leaves balance-analyst room for plus or minus 2 moves within the 24-28 band. Blocked at start: 4 shrine + 6 moss = 10 of 65 cells (15%). Open area for specials: right half rows 5-8 and the left top rows 0-2."
+}

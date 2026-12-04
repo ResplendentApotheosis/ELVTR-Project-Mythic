@@ -34,16 +34,18 @@ func test_ir61_dew_progress_stops_at_the_count_9_of_10() -> void:
 
 
 func test_ir61_dew_9x9_count_72_row_rocket_and_cascade_stays_72_of_72() -> void:
-	# 9x9, 70 cells have dew. Bare cells: (0..4,4), (3,3), (5,3), (0,0), (1,0), (2,0), (6,0) = 11.
+	# 9x9, 70 cells have dew (rows 3 and 5 all dew, IR-53 one step). Bare: (0..4,4), (3,2), (5,2), (0,0), (1,0), (2,0), (6,0) = 11.
+	# IR-53 one step: rows 3 and 5 all have dew, so the 5 bare cells of row 4 get dew from the Rocket (75). Bare:
+	# (0..4,4), (3,2), (5,2), (0,0), (1,0), (2,0), (6,0) = 11.
 	var bare: Array = [Vector2i(0, 4), Vector2i(1, 4), Vector2i(2, 4), Vector2i(3, 4), Vector2i(4, 4),
-			Vector2i(3, 3), Vector2i(5, 3), Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(6, 0)]
+			Vector2i(3, 2), Vector2i(5, 2), Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(6, 0)]
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	assert_eq(BB.dew_level(board, bare), 70, "precondition: 70 cells have dew")
-	# Row 4 holds a row Rocket; clearing row 4 drops row 2 onto row 3: the G line (3,3),(4,3),(5,3) is the cascade
-	# on dew at (4,3), giving dew to (3,3) and (5,3).
+	# Row 4 holds a row Rocket; clearing row 4 drops row 1 onto row 2: the G line (3,2),(4,2),(5,2) is the cascade
+	# on dew at (4,2), giving dew to (3,2) and (5,2).
 	BB.put(board, "R-", [[0, 4]])
-	BB.put(board, "G", [[3, 2], [4, 2], [5, 2]])
+	BB.put(board, "G", [[3, 1], [4, 1], [5, 1]])
 	var t: Variant = track_dew(board, [obstacle_goal("OB04", 72)])
 	if t == null:
 		return

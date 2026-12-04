@@ -96,13 +96,15 @@ func test_ir56_goal_finished_by_the_last_moves_cascade_is_goal_done_then_win_wit
 
 
 func test_ir56_dew_goal_reaching_its_count_mid_move_makes_one_goal_done_event() -> void:
+	# IR-53 one step: rows 3 and 5 all have dew, so the 5 bare cells of row 4 get dew from the Rocket (75). Bare:
+	# (0..4,4), (3,2), (5,2), (0,0), (1,0), (2,0), (6,0) = 11.
 	var bare: Array = [Vector2i(0, 4), Vector2i(1, 4), Vector2i(2, 4), Vector2i(3, 4), Vector2i(4, 4),
-			Vector2i(3, 3), Vector2i(5, 3), Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(6, 0)]
+			Vector2i(3, 2), Vector2i(5, 2), Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(6, 0)]
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	assert_eq(BB.dew_level(board, bare), 70, "precondition: 70 cells have dew")
 	BB.put(board, "R-", [[0, 4]])
-	BB.put(board, "G", [[3, 2], [4, 2], [5, 2]])
+	BB.put(board, "G", [[3, 1], [4, 1], [5, 1]])
 	var t: Variant = track_dew(board, [obstacle_goal("OB04", 72)])
 	if t == null:
 		return
