@@ -1,12 +1,300 @@
 {
-	"avg_goal_progress_on_fail": 0.891208791208791,
-	"avg_moves_left_on_win": 8.00617283950617,
+	"avg_goal_progress_on_fail": 0.947692307692308,
+	"avg_moves_left_on_win": 8.14343434343434,
 	"level": 12,
 	"results": [
 		{
 			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 16,
+			"moves_used": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
 			"moves_left": 11,
 			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 15,
+			"moves_used": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 17,
+			"moves_used": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
 			"won": true
 		},
 		{
@@ -23,14 +311,14 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
+			"moves_left": 5,
+			"moves_used": 19,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 3,
-			"moves_used": 21,
+			"moves_left": 4,
+			"moves_used": 20,
 			"won": true
 		},
 		{
@@ -41,50 +329,8 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 16,
-			"moves_used": 8,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
+			"moves_left": 4,
+			"moves_used": 20,
 			"won": true
 		},
 		{
@@ -95,50 +341,14 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 16,
-			"moves_used": 8,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
 			"moves_left": 10,
 			"moves_used": 14,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
+			"moves_left": 14,
+			"moves_used": 10,
 			"won": true
 		},
 		{
@@ -155,14 +365,68 @@
 		},
 		{
 			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
 			"moves_left": 8,
 			"moves_used": 16,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
 			"won": true
 		},
 		{
@@ -173,32 +437,8 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 3,
-			"moves_used": 21,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 2,
-			"moves_used": 22,
+			"moves_left": 11,
+			"moves_used": 13,
 			"won": true
 		},
 		{
@@ -215,32 +455,44 @@
 		},
 		{
 			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
 			"moves_left": 8,
 			"moves_used": 16,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
+			"moves_left": 12,
+			"moves_used": 12,
 			"won": true
 		},
 		{
@@ -253,24 +505,6 @@
 			"goal_progress": 1.0,
 			"moves_left": 3,
 			"moves_used": 21,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
 			"won": true
 		},
 		{
@@ -287,26 +521,8 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 3,
-			"moves_used": 21,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
+			"moves_left": 13,
+			"moves_used": 11,
 			"won": true
 		},
 		{
@@ -317,8 +533,38 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
 			"won": true
 		},
 		{
@@ -335,56 +581,92 @@
 		},
 		{
 			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
 			"moves_left": 3,
 			"moves_used": 21,
 			"won": true
 		},
 		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 3,
-			"moves_used": 21,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 0.861538461538462,
+			"goal_progress": 0.969230769230769,
 			"moves_left": 0,
 			"moves_used": 24,
 			"won": false
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 15,
+			"moves_used": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
 			"won": true
 		},
 		{
@@ -401,8 +683,56 @@
 		},
 		{
 			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
 			"moves_left": 4,
 			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
 			"won": true
 		},
 		{
@@ -425,8 +755,140 @@
 		},
 		{
 			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
 			"moves_left": 11,
 			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 14,
+			"moves_used": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 0.969230769230769,
+			"moves_left": 0,
+			"moves_used": 24,
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
 			"won": true
 		},
 		{
@@ -443,6 +905,300 @@
 		},
 		{
 			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 14,
+			"moves_used": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 14,
+			"moves_used": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
 			"moves_left": 12,
 			"moves_used": 12,
 			"won": true
@@ -451,6 +1207,168 @@
 			"goal_progress": 1.0,
 			"moves_left": 10,
 			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
 			"won": true
 		},
 		{
@@ -460,123 +1378,9 @@
 			"won": false
 		},
 		{
-			"goal_progress": 0.6,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": false
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
 			"goal_progress": 1.0,
 			"moves_left": 10,
 			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 1,
-			"moves_used": 23,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
 			"won": true
 		},
 		{
@@ -586,93 +1390,15 @@
 			"won": true
 		},
 		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 0.938461538461538,
+			"goal_progress": 0.907692307692308,
 			"moves_left": 0,
 			"moves_used": 24,
 			"won": false
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
+			"moves_left": 4,
+			"moves_used": 20,
 			"won": true
 		},
 		{
@@ -689,68 +1415,80 @@
 		},
 		{
 			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 15,
+			"moves_used": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
 			"moves_left": 9,
 			"moves_used": 15,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 1,
-			"moves_used": 23,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
 			"moves_left": 13,
 			"moves_used": 11,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 13,
-			"moves_used": 11,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
 			"won": true
 		},
 		{
@@ -761,20 +1499,38 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 13,
-			"moves_used": 11,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
 			"moves_left": 8,
 			"moves_used": 16,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
 			"won": true
 		},
 		{
@@ -785,44 +1541,8 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 13,
-			"moves_used": 11,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
+			"moves_left": 10,
+			"moves_used": 14,
 			"won": true
 		},
 		{
@@ -839,68 +1559,20 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
+			"moves_left": 8,
+			"moves_used": 16,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
+			"moves_left": 9,
+			"moves_used": 15,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
 			"moves_left": 7,
 			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 2,
-			"moves_used": 22,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
 			"won": true
 		},
 		{
@@ -917,8 +1589,272 @@
 		},
 		{
 			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
 			"moves_left": 9,
 			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 14,
+			"moves_used": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 14,
+			"moves_used": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 14,
+			"moves_used": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 18,
+			"moves_used": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
 			"won": true
 		},
 		{
@@ -929,8 +1865,62 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 15,
-			"moves_used": 9,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
 			"won": true
 		},
 		{
@@ -941,14 +1931,110 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
+			"moves_left": 8,
+			"moves_used": 16,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 16,
+			"moves_used": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
 			"won": true
 		},
 		{
@@ -965,20 +2051,8 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
+			"moves_left": 11,
+			"moves_used": 13,
 			"won": true
 		},
 		{
@@ -989,8 +2063,68 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
 			"won": true
 		},
 		{
@@ -1007,14 +2141,86 @@
 		},
 		{
 			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
 			"moves_left": 12,
 			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
 			"moves_left": 9,
 			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
 			"won": true
 		},
 		{
@@ -1025,32 +2231,20 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
+			"moves_left": 6,
+			"moves_used": 18,
 			"won": true
 		},
 		{
-			"goal_progress": 0.969230769230769,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": false
-		},
-		{
-			"goal_progress": 0.969230769230769,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": false
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"won": true
 		},
 		{
 			"goal_progress": 1.0,
 			"moves_left": 9,
 			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
 			"won": true
 		},
 		{
@@ -1067,14 +2261,8 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
+			"moves_left": 11,
+			"moves_used": 13,
 			"won": true
 		},
 		{
@@ -1085,8 +2273,44 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
+			"moves_left": 14,
+			"moves_used": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
 			"won": true
 		},
 		{
@@ -1103,6 +2327,198 @@
 		},
 		{
 			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
 			"moves_left": 6,
 			"moves_used": 18,
 			"won": true
@@ -1111,6 +2527,144 @@
 			"goal_progress": 1.0,
 			"moves_left": 13,
 			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
 			"won": true
 		},
 		{
@@ -1121,26 +2675,44 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 2,
-			"moves_used": 22,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
+			"moves_left": 1,
+			"moves_used": 23,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
 			"moves_left": 9,
 			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
 			"won": true
 		},
 		{
@@ -1157,26 +2729,38 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
+			"moves_left": 8,
+			"moves_used": 16,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 1,
-			"moves_used": 23,
+			"moves_left": 4,
+			"moves_used": 20,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
+			"moves_left": 4,
+			"moves_used": 20,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 1,
-			"moves_used": 23,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
 			"won": true
 		},
 		{
@@ -1193,324 +2777,6 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 13,
-			"moves_used": 11,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 13,
-			"moves_used": 11,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 2,
-			"moves_used": 22,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 13,
-			"moves_used": 11,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 0.969230769230769,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": false
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 3,
-			"moves_used": 21,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 16,
-			"moves_used": 8,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 13,
-			"moves_used": 11,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 2,
-			"moves_used": 22,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 16,
-			"moves_used": 8,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 2,
-			"moves_used": 22,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 15,
-			"moves_used": 9,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 1,
-			"moves_used": 23,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 1,
-			"moves_used": 23,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
 			"moves_left": 7,
 			"moves_used": 17,
 			"won": true
@@ -1523,12 +2789,6 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
 			"moves_left": 11,
 			"moves_used": 13,
 			"won": true
@@ -1541,8 +2801,26 @@
 		},
 		{
 			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
 			"moves_left": 8,
 			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
 			"won": true
 		},
 		{
@@ -1553,26 +2831,8 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
 			"moves_left": 11,
 			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
 			"won": true
 		},
 		{
@@ -1583,332 +2843,26 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 13,
-			"moves_used": 11,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 13,
-			"moves_used": 11,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
 			"moves_left": 7,
 			"moves_used": 17,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
 			"moves_left": 9,
 			"moves_used": 15,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 0.784615384615385,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": false
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 3,
-			"moves_used": 21,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
 			"moves_left": 7,
 			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 0.984615384615385,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": false
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 13,
-			"moves_used": 11,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
 			"moves_left": 10,
 			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 1,
-			"moves_used": 23,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 0.753846153846154,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": false
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 13,
-			"moves_used": 11,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
 			"won": true
 		},
 		{
@@ -1919,206 +2873,8 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 15,
-			"moves_used": 9,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 1,
-			"moves_used": 23,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 3,
-			"moves_used": 21,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 13,
-			"moves_used": 11,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 3,
-			"moves_used": 21,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 0.815384615384615,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": false
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
+			"moves_left": 11,
+			"moves_used": 13,
 			"won": true
 		},
 		{
@@ -2129,14 +2885,38 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
+			"moves_left": 13,
+			"moves_used": 11,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 2,
-			"moves_used": 22,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
 			"won": true
 		},
 		{
@@ -2147,14 +2927,26 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
+			"moves_left": 10,
+			"moves_used": 14,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
+			"moves_left": 10,
+			"moves_used": 14,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
 			"won": true
 		},
 		{
@@ -2165,194 +2957,14 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 1,
-			"moves_used": 23,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 0.984615384615385,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": false
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 17,
-			"moves_used": 7,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 2,
-			"moves_used": 22,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
 			"moves_left": 13,
 			"moves_used": 11,
 			"won": true
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
 			"moves_left": 9,
 			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
 			"won": true
 		},
 		{
@@ -2369,398 +2981,8 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 3,
-			"moves_used": 21,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 13,
-			"moves_used": 11,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
 			"moves_left": 8,
 			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 11,
-			"moves_used": 13,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 16,
-			"moves_used": 8,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 0.953846153846154,
-			"moves_left": 0,
-			"moves_used": 24,
-			"won": false
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 16,
-			"moves_used": 8,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 17,
-			"moves_used": 7,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 10,
-			"moves_used": 14,
 			"won": true
 		},
 		{
@@ -2777,236 +2999,14 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 7,
-			"moves_used": 17,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
 			"moves_left": 6,
 			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 15,
-			"moves_used": 9,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 1,
-			"moves_used": 23,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 1,
-			"moves_used": 23,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 5,
-			"moves_used": 19,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 16,
-			"moves_used": 8,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 2,
-			"moves_used": 22,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 8,
-			"moves_used": 16,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 6,
-			"moves_used": 18,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 14,
-			"moves_used": 10,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 9,
-			"moves_used": 15,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 12,
-			"moves_used": 12,
-			"won": true
-		},
-		{
-			"goal_progress": 1.0,
-			"moves_left": 4,
-			"moves_used": 20,
 			"won": true
 		}
 	],
 	"runs": 500,
 	"seed": 1,
 	"tier": "medium",
-	"win_rate": 0.972,
-	"wins": 486
+	"win_rate": 0.99,
+	"wins": 495
 }
