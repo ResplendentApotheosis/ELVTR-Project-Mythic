@@ -680,3 +680,30 @@ No new methods. Event order for `hoof_tap` on a special at C (no obstacle), noth
 - Covered special (moss etc.): same, OQ-108 A. The cell takes the booster's hit AND the special's own hit (OQ-109 A): Rocket under moss hp 2 ends at 0. The Crane/Rocket etc. still fire.
 - `tail_slam` and `bamboo_dash` set off every special they cover the same way (OQ-110 A); several lifted specials go on the shared waiting list.
 - Moves never change; no `fail` event.
+
+
+## 18. Level-start choice (IR-95, IR-83, IR-80; OQ-133 Option A PROVISIONAL, OQ-134 not applied) - NEW API
+
+Tests: `tests/game/test_pre_level_choice_ir95.gd` (the module), `tests/greybox/test_level_session_pre_level_ir95.gd` (through LevelSession; uses only existing API, section 12.7 / 16.2). The grey-box start screen is a thin view over the module. Rows marked OQ133 wait on the owner; if B or C is chosen those change, the rest stay.
+
+`src/game/pre_level_choice.gd`, `class_name PreLevelChoice`, `extends RefCounted`, ALL FUNCTIONS STATIC, no scenes, no writes to the save:
+
+```
+static func is_offered(level: int) -> bool                                  # level >= MetaRules.PRE_BOOSTER_LEVEL
+static func options(save: SaveService, level: int) -> Array[Dictionary]     # [] below 16, else the three below, in this order
+static func pick(save: SaveService, level: int, name: String) -> Dictionary
+static func preselected(save: SaveService, level: int) -> String            # OQ133 A: always "none"
+```
+
+- `options` entry: `{"name": "none"|"rocket_crane"|"firecracker", "free": bool, "price": int, "refused": bool, "tappable": bool, "price_label": String}`.
+  - `none`: free true, price 0, refused false, tappable true, price_label "".
+  - Others: `free` = the option has a free use. At level >= 16 with `pre_boosters_unlocked()` still false (level 16 not yet started) the free use counts as 1 (same as SaveService `_start_refusal`); otherwise `pre_free_uses(name) > 0`. `price` = 0 when free, else `MetaRules.PRE_BOOSTER_PRICE` (150). `refused` = not free and `save.coins() < 150`.
+  - OQ133 A: `tappable` is always true (never greyed out); `price_label` is `"Free"` when free, else `"150 coins"` (price from MetaRules, not typed twice).
+- `pick(save, level, name)` returns `{"ok": bool, "selected": String, "pre_boosters": Array, "message": String}`. It only checks; it changes nothing in the save (the attempt start charges, IR-83).
+  - `"none"` (any level): ok true, selected "none", pre_boosters `[]`, message "".
+  - Level < 16, an unknown name, or a refused option: ok false, selected "none", pre_boosters `[]`. Refused for coins: message `"you have less than 150 coins"` (OQ133 A, exact text, no full stop). The other failures: message `""`.
+  - Otherwise ok true, selected = name, pre_boosters = `[name]` (pass it as `LevelSession.start({"pre_boosters": ...})` / `retry(...)`), message "".
+- `preselected` returns "none" every time the screen opens, retries included (OQ133 A).
+- A retry offers the choice again: `options` reads the save each time, so a spent free use shows as "150 coins".
+- Through LevelSession no new API: `start` / `retry` with `"pre_boosters"` as in 12.2 / 14. The view must pass `[]` (or no key) for "none".
+- NOT tested: the scene, the pop-up limit (OQ-134), greyed-out visuals.
