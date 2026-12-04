@@ -145,8 +145,13 @@ func test_IR92_crane_orb_swap_lining_up_a_match() -> void:
 	var i_swap: int = EV.index_of(events, "swap")
 	assert_true(i_swap >= 0 and i_swap + 1 < events.size(), "a swap event with events after it")
 	if i_swap >= 0 and i_swap + 1 < events.size():
-		assert_eq(events[i_swap + 1].type, "crane_target", "the first event after the swap is the Crane's target")
-	assert_eq(EV.cells_of(events, "crane_takeoff")[0], Vector2i(2, 4), "take-off from (2,4)")
+		assert_eq(events[i_swap + 1].type, "orb_fire", "the first event after the swap is the Orb's conversion (IR-94)")
+	var conv: Array = EV.of_type(events, "orb_fire")
+	assert_eq(conv.size(), 1)
+	if conv.size() == 1:
+		assert_eq(conv[0].color, "R", "the 2 R beat the unique fillers; the red Crane is not counted")
+		assert_true(EV.same_set(EV.to_set(conv[0].cells), EV.to_set([Vector2i(1, 4), Vector2i(3, 4)])), "the two R are converted")
+	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(1, 4), Vector2i(3, 4)], "converted Cranes only; the swapped Crane never flies")
 	assert_eq(EV.index_of_clear(events, "orb"), -1, "no Orb colour clear")
 	assert_eq(board.moves, 9)
 

@@ -175,11 +175,11 @@ The Paper Crane is the one "signature, telegraphed" twist the research recommend
 | Firecracker + Firecracker | 5×5 double blast |
 | Paper Crane + Firecracker | The Crane picks up the Firecracker, flies to its usual target (shown with the dotted path) and the Firecracker's 3×3 double blast goes off where it lands. Added 4 Dec 2026 |
 | Paper Crane + Rocket | The Crane carries the Rocket to its usual target; the Rocket fires its own line (row or column, as it was) through the landing cell. Added 4 Dec 2026 |
-| Paper Crane + Jade Orb | The Crane carries the Orb to its usual target; there the Orb turns every uncovered plain piece of the most common colour into Paper Cranes, and each of them flies to a goal. Added 4 Dec 2026 |
+| Paper Crane + Jade Orb | Like Jade Orb + special: every uncovered plain piece of the most common colour turns into a Paper Crane, and the Cranes fly one at a time to their own targets. The Orb and the swapped Crane are used up. Added 4 Dec 2026, corrected the same day (the Crane no longer carries the Orb first) |
 | Jade Orb + special | Every uncovered plain piece of the most common colour becomes that special. The converted pieces leave the board at once and their cells refill; each fires from the cell it was converted in, lowest then left-most, one at a time |
 | Jade Orb + Jade Orb | Clears the whole board and hits the top layer of every cell once |
 
-The Paper Crane always takes the lead in a combo: swapped with a Rocket, Firecracker or Jade Orb, it carries that special to its target (above). Crane + Crane is not a combo: each Crane flies on its own, the dragged one first (see Interaction rules). Two combos get a tutorial: Rocket + Rocket at level 8 and Rocket + Firecracker at level 12. The others are found through play, and the idle hint shows a combo swap whenever one exists.
+The Paper Crane always takes the lead in a combo: swapped with a Rocket or Firecracker it carries that special to its target, and swapped with a Jade Orb the most common colour turns into Cranes (above). Crane + Crane is not a combo: each Crane flies on its own, the dragged one first (see Interaction rules). Two combos get a tutorial: Rocket + Rocket at level 8 and Rocket + Firecracker at level 12. The others are found through play, and the idle hint shows a combo swap whenever one exists.
 
 **Goals per level:** 1 on intro levels, 1–2 on easy levels, 2–3 on medium levels, 3–4 on hard levels, 4 on finales. Goals are always obstacles to clear, free or collect (see the obstacle table); No colour goals in levels 1–50; every goal is an obstacle goal. One unit of a goal is one obstacle fully gone (a bramble with no layers left, a moss or goo cell cleared, a pillar ground down, a creature freed, an idol cleared, a shrine lit, a drop item collected, a cell given dew); the count equals the number placed (trial). A goal's progress stops at its count. On a fragment level the soul fragment is always one of the goals and uses one of the tier's slots, never an extra one, so a level cannot be won without it.
 
@@ -198,7 +198,7 @@ Every special, obstacle and layer follows this one table. MatchResolver, the GUT
 | Soul fragments and drop items | Never destroyed by any special, combo or board clear. A freed cocoon collects its fragment at once; a drop item still has to reach the bottom row unless a Crane or Orb + Orb collects it |
 | Jade Orb + Jade Orb | Clears the whole board, collects every collectible goal item (fragments included) and hits the top obstacle layer of every cell once (goo under moss is not hit). Other specials are cleared without firing |
 | Hazards | None in the MVP. Nian's Eye moves to level 61 and Nian's Jar stays at 86; their beam and trap rules are written before level 61 is built |
-| Crane swapped with another special (Jade Orb included) | The Crane takes the lead: with a Rocket, Firecracker or Jade Orb it carries that special to its target, where the special goes off (see Combos). With another Crane there is no combo: each flies on its own, the dragged one first |
+| Crane swapped with another special (Jade Orb included) | The Crane takes the lead: with a Rocket or Firecracker it carries that special to its target, where the special goes off; with a Jade Orb the most common colour turns into Cranes that each fly to a target (see Combos). With another Crane there is no combo: each flies on its own, the dragged one first |
 | Firecracker's double blast | The two blasts together count as one hit on any single obstacle |
 | Which obstacles are multi-cell | Petrified pillar (OB06) and any obstacle drawn across 2 or more cells. Creep moss (OB03) is one obstacle per cell |
 | Hero boosters on fragments and drop items | Never deleted. Hoof Tap, Tail Slam and Bamboo Dash collect a fragment or drop item they hit; Feather Fan moves pieces only, never fragments or drop items |
@@ -226,7 +226,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-130 (`spec/open_quest
 | 12 | Combos and the one-hit rule | A combo counts as one special |
 | 13 | Combo centre | The cell the player moved the special into |
 | 14 | Colour ties ("most common colour") | Broken in a fixed order: red, yellow, blue, green |
-| 15 | Jade Orb swapped with a Crane | A combo since 4 Dec 2026: the Crane carries the Orb to its target, where the Orb turns every uncovered plain piece of the most common colour into Cranes that each fly to a goal (was: the Orb clears the most common colour, then the Crane flies) |
+| 15 | Jade Orb swapped with a Crane | A combo since 4 Dec 2026, like Jade Orb + special: every uncovered plain piece of the most common colour turns into a Crane and each flies to its own target; the Orb and the swapped Crane are used up (was: the Orb clears the most common colour, then the Crane flies) |
 | 16 | Crane landing | Gives one hit to its target cell, or collects the fragment or drop item there. It also clears its own starting cell when it takes off |
 | 17 | Crane targeting | Aims at one obstacle cell of the goal with the fewest hits left (an unfreed fragment always first). Ties: closest to the Crane, then top-most, then left-most. No goal left: the nearest remaining obstacle; if none, a seeded random piece |
 | 18 | Do specials keep a colour? | Rockets, Firecrackers and Cranes keep the colour they were made from, match like normal pieces and fill a lantern shrine like a piece of that colour. The Jade Orb has no colour |
@@ -336,9 +336,9 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-130 (`spec/open_quest
 | 122 | Crane + Firecracker: the Firecracker's cell | Not hit: the Crane picks the Firecracker up and that cell just refills. Only the Crane's own take-off cell takes a hit |
 | 123 | Crane + Firecracker landing | The Crane does its normal landing first (collects a drop item or fragment, fills a shrine, gives dew, hits or lights a lantern), then the double blast goes off there |
 | 124 | A combo swap that also lines up a colour match | The combo wins: no match is made, for every combo |
-| 125 | Crane + Rocket and Crane + Jade Orb, the carried special's cell and the landing | Same as Crane + Firecracker (rows 122, 123): the carried special's cell is not hit and just refills, and the Crane does its normal landing first, then the special goes off |
+| 125 | Crane + Rocket, the carried special's cell and the landing | Same as Crane + Firecracker (rows 122, 123): the carried Rocket's cell is not hit and just refills, and the Crane does its normal landing first, then the Rocket fires. (Crane + Jade Orb carries nothing since the 4 Dec correction: see row 15) |
 | 126 | The carried special later covers its old cell | That cell takes the normal one hit, like any other cell the special covers |
-| 127 | Crane + Jade Orb: when the colour is counted | Right after the landing, on the board the player sees; if no uncovered plain piece is left, nothing is converted and the combo ends |
+| 127 | Crane + Jade Orb: when the colour is counted | At the swap, as for Jade Orb + special, on the board the player sees; if no uncovered plain piece is left, nothing is converted and the combo ends (corrected 4 Dec 2026: was "right after the landing") |
 | 128 | Crane + Jade Orb: the new Cranes' targets | Each new Crane picks its target when its turn comes (lowest, then left-most, one finishing before the next), so they spread over the goals |
 | 129 | Crane + Jade Orb: hits from the new Cranes | Each new Crane is its own special: every landing does its full job, even on an obstacle the combo already hit |
 | 130 | Crane + Jade Orb: a special set off by one of the new Cranes (*trial*) | It waits until the last new Crane has landed, then fires (shared waiting list, lowest then left-most) |

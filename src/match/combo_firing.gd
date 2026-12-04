@@ -1,7 +1,7 @@
 # Two specials swapped together (IR-22..IR-27, IR-46, IR-91, IR-93, IR-94). Rocket/Firecracker combos are
 # centred on the swap's target cell; a whole combo is one special for the one-hit rules (IR-45). A Crane
-# with a Firecracker, Rocket or Jade Orb carries it to its target (IR-91, IR-93, IR-94); Crane + Crane is
-# no combo (IR-27). Check: test_combos.gd and test_crane_*_ir9N.gd in tests/match_resolver/.
+# carries a Firecracker or Rocket to its target (IR-91, IR-93); Crane + Jade Orb turns the most common colour
+# into Cranes (IR-94); Crane + Crane is no combo (IR-27). Check: test_combos.gd and test_crane_*_ir9N.gd in tests/match_resolver/.
 class_name ComboFiring
 extends RefCounted
 
@@ -12,6 +12,9 @@ static func fire(board: BoardModel, start: Vector2i, target: Vector2i, events: A
 	var k_s: String = board.get_kind(start.x, start.y)
 	if k_t == "crane" and k_s == "crane":
 		_crane_crane(board, start, target, events)
+		return
+	if (k_t == "crane" and k_s == "orb") or (k_t == "orb" and k_s == "crane"):
+		_orb_makes_cranes(board, [target, start] as Array[Vector2i], events)
 		return
 	if k_t == "crane":
 		_crane_carries(board, target, start, events)
@@ -66,8 +69,8 @@ static func is_combo(kind_a: String, kind_b: String) -> bool:
 ## The Crane carries the other special (GDD rows 122, 125): that special's cell is emptied with no hit and
 ## refills; the Crane aims (IR-49), takes off from its own cell and does its full normal landing (row 123).
 ## Then the carried special goes off at the landing cell. The take-off, the landing and the carried
-## special's effect share one hit list and one dew "before" (IR-45, IR-53), except the Jade Orb's
-## converted Cranes, which are each their own special (IR-94, row 129). Set-off specials fire last (IR-41).
+## special's effect share one hit list and one dew "before" (IR-45, IR-53). Set-off specials fire last (IR-41).
+## Only Firecracker and Rocket are carried; Crane + Jade Orb carries nothing (IR-94, _orb_makes_cranes).
 static func _crane_carries(board: BoardModel, crane_cell: Vector2i, carried_cell: Vector2i, events: Array[BoardEvent]) -> void:
 	var carried_kind: String = board.get_kind(carried_cell.x, carried_cell.y)
 	var carried_color: String = board.get_color(carried_cell.x, carried_cell.y)
@@ -87,41 +90,46 @@ static func _crane_carries(board: BoardModel, crane_cell: Vector2i, carried_cell
 				var rocket: FireOrder = FireOrder.new(carried_kind, carried_color, landing, false)
 				var line: Array[Vector2i] = SpecialFiring.row_cells(board, landing.y) if carried_kind == "rocket_row" else SpecialFiring.col_cells(board, landing.x)
 				SpecialFiring.fire_rocket_line(board, rocket, line, hitset, "combo", waiting, events)
-			"orb":
-				_orb_makes_cranes(board, landing, waiting, events)
-	# Owner decision OQ-130 A (GDD row 130, trial, chat 4 Dec 2026): in Crane + Jade Orb, specials set off by the carried
-	# Crane or by any converted Crane fire only after the last converted Crane has landed.
 	SpecialFiring.fire_set_offs(board, waiting, events)
 
 
-## IR-94: right after the carried Crane lands (no fall first, row 127), the Orb turns every uncovered plain
-## piece of the most common colour (ties IR-47) into a Paper Crane. None left: nothing converts, the combo
-## ends. The converted pieces leave at once and their cells refill; then each Crane flies, lowest then
-## left-most, picking its target at its own turn (row 128) and finishing (landing, fall, refill) before
-## the next. Each one is its own special: fresh hit list, own dew "before" (row 129, OQ-129 B).
-static func _orb_makes_cranes(board: BoardModel, landing: Vector2i, waiting: Array[FireOrder], events: Array[BoardEvent]) -> void:
+## IR-94 (corrected 4 Dec 2026): like Jade Orb + special (IR-25). At the swap the Orb turns every uncovered plain
+## piece of the most common colour (ties IR-47; specials, incl. the swapped Crane, not counted) into a Paper
+## Crane. The Orb and the swapped Crane are used up and never fly. No uncovered plain piece: nothing converts.
+## The converted pieces leave at once and all cells refill; then each Crane flies from its converted cell,
+## lowest then left-most, picking its target at its own turn (row 128) and finishing before the next. Each is
+## its own special: fresh hit list and own dew "before" (row 129). Set-off specials wait for the last (row 130).
+static func _orb_makes_cranes(board: BoardModel, own: Array[Vector2i], events: Array[BoardEvent]) -> void:
 	var color: String = SpecialFiring.most_common_color(board)
-	if color == "":
-		return
-	var converted: Array[Vector2i] = SpecialFiring.plain_cells_of(board, color)
+	var converted: Array[Vector2i] = []
+	if color != "":
+		converted = SpecialFiring.plain_cells_of(board, color)
 	SpecialFiring.sort_lowest_first(converted)
 	var e: BoardEvent = BoardEvent.new("orb_fire")
-	e.cell = landing
+	e.cell = own[0]
 	e.color = color
 	e.cells = converted
 	e.data = {"converts_to": "crane"}
 	events.append(e)
-	for c in converted:
-		board.clear_piece(c.x, c.y)   # they turn into Cranes and leave the board: no hit, no dew
+	# PROVISIONAL (OQ-132 A, not an owner decision yet): the used-up Orb and Crane cells take no hit;
+	# they are just emptied and refill in the first fall.
+	var gone_cells: Array[Vector2i] = own.duplicate()
+	gone_cells.append_array(converted)
+	for c in gone_cells:
+		board.clear_piece(c.x, c.y)   # used up or turned into Cranes: no hit, no dew
 	var gone: BoardEvent = BoardEvent.new("clear")
-	gone.cells = converted.duplicate()
+	gone.cells = gone_cells
 	gone.source = "combo"
 	events.append(gone)
 	BoardGravity.apply(board, events)
+	var waiting: Array[FireOrder] = []   # specials the converted Cranes set off (IR-41)
 	for c in converted:
 		var crane: FireOrder = FireOrder.new("crane", color, c, false)
 		SpecialFiring.fire_crane(board, crane, waiting, events, {})   # fresh hit list: its own special
 		BoardGravity.apply(board, events)
+	# Owner decision OQ-130 A (GDD row 130, trial, chat 4 Dec 2026): specials set off by any converted Crane
+	# fire only after the last converted Crane has landed.
+	SpecialFiring.fire_set_offs(board, waiting, events)
 
 
 ## IR-27: Crane + Crane is no combo: each Crane flies on its own, one after the other.
