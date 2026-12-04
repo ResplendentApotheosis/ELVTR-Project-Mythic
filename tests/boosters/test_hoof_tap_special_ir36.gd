@@ -359,15 +359,15 @@ func test_IR36_OQ107_B_orb_hoof_tap_does_not_destroy_a_hatchling() -> void:
 		assert_false(e.cells.has(Vector2i(4, 5)), "the hatchling cell is never cleared")
 
 
-func test_IR36_OQ107_B_orb_set_off_by_another_special_is_still_removed_without_effect_IR41() -> void:
+func test_IR36_OQ107_B_orb_set_off_by_another_special_fires_like_a_tapped_orb_IR41() -> void:
+	# Changed 3 Dec 2026: a set-off Orb fires when its turn comes (it used to be removed without effect).
 	var board: BoardModel = _orb_board({"R": 20, "Y": 18, "B": 17, "G": 16}, {Vector2i(0, 4): "Y-"})
 	var events: Variant = booster("hoof_tap", [board, Vector2i(0, 4)])
 	if events == null:
 		return
 	assert_eq(EV.count(events, "rocket_fire"), 1)
-	assert_eq(EV.count(events, "orb_fire"), 0, "a set-off Orb has no colour effect (IR-41)")
-	for e in EV.of_type(events, "clear"):
-		assert_ne(e.source, "orb")
+	assert_eq(EV.count(events, "orb_fire"), 1, "a set-off Orb fires (IR-41)")
+	assert_gt(EV.index_of(events, "orb_fire"), EV.index_of(events, "rocket_fire"), "after the Rocket")
 	assert_eq(BB.find_kind(board, "orb").size(), 0, "the Orb in the Rocket's row is removed")
 	assert_eq(board.moves, 10)
 

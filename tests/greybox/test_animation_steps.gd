@@ -236,3 +236,212 @@ func test_real_move_never_gives_a_grey_question_mark_for_a_refill() -> void:
 			seen += 1
 			assert_ne(p.look.color, "?", "refill piece at %s has a real colour" % p.cell)
 	assert_gt(seen, 0)
+
+
+# ---------------------------------------------------------------- set-off specials are lifted, then fire after a wait
+# A special cleared by another special's fire is "lifted": it stays drawn, glows 0.25 s, then fires (IR-41, IR-50).
+
+func _clear(cells: Array, source: String = "special") -> BoardEvent:
+	var e: BoardEvent = _ev("clear", cells)
+	e.source = source
+	return e
+
+
+func _fire(type: String, cell: Vector2i, cells: Array = []) -> BoardEvent:
+	return _ev(type, cells, cell)
+
+
+func _special_board(puts: Array) -> BoardModel:
+	var b: BoardModel = BB.blank()
+	for p in puts:
+		BB.put(b, p[0], [[p[1].x, p[1].y]])
+	return b
+
+
+func _waits(steps: Array[Dictionary]) -> Array:
+	var out: Array = []
+	for i in range(steps.size()):
+		if steps[i].type == "wait":
+			out.append(i)
+	return out
+
+
+func _fire_steps(steps: Array[Dictionary], fire_name: String) -> Array:
+	var out: Array = []
+	for i in range(steps.size()):
+		if steps[i].type == "fire" and steps[i].name == fire_name:
+			out.append(i)
+	return out
+
+
+func test_lifted_clear_lists_set_off_specials_but_not_plain_or_the_firing_cell() -> void:
+	var b: BoardModel = _special_board([["R-", Vector2i(0, 0)], ["RF", Vector2i(3, 0)], ["O", Vector2i(4, 0)], ["GC", Vector2i(5, 0)]])
+	var cells: Array = [Vector2i(0, 0), Vector2i(2, 0), Vector2i(3, 0), Vector2i(4, 0), Vector2i(5, 0)]
+	var evs: Array[BoardEvent] = [_fire("rocket_fire", Vector2i(0, 0), [Vector2i(0, 0)]), _clear(cells)]
+	var steps: Array[Dictionary] = _build(evs, b)
+	var clear: Dictionary = steps[_types(steps).find("clear")]
+	assert_eq(clear.lifted.size(), 3)
+	for c in [Vector2i(3, 0), Vector2i(4, 0), Vector2i(5, 0)]:
+		assert_true(clear.lifted.has(c), "special at %s is lifted" % c)
+	assert_false(clear.lifted.has(Vector2i(2, 0)), "a plain piece is not lifted")
+	assert_false(clear.lifted.has(Vector2i(0, 0)), "the firing special's own cell is not lifted")
+	assert_eq(clear.cells.size(), 5, "cells still lists everything")
+
+
+func test_lifted_combo_swapped_cells_are_not_lifted() -> void:
+	var b: BoardModel = _special_board([["R-", Vector2i(0, 0)], ["RF", Vector2i(1, 0)], ["RF", Vector2i(4, 0)]])
+	var evs: Array[BoardEvent] = [
+		_ev("swap", [Vector2i(0, 0), Vector2i(1, 0)]),
+		_fire("combo", Vector2i(1, 0)),
+		_clear([Vector2i(0, 0), Vector2i(1, 0), Vector2i(4, 0)], "combo"),
+	]
+	var steps: Array[Dictionary] = _build(evs, b)
+	var clear: Dictionary = steps[_types(steps).find("clear")]
+	assert_eq(clear.lifted, [Vector2i(4, 0)], "only the bystander special is lifted, not the two swapped ones")
+
+
+func test_special_in_a_match_is_not_in_the_clear_but_lifted_by_it() -> void:
+	var b: BoardModel = _special_board([["R", Vector2i(1, 0)], ["RF", Vector2i(2, 0)], ["R", Vector2i(3, 0)]])
+	var evs: Array[BoardEvent] = [
+		_ev("match", [Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0)]),
+		_clear([Vector2i(1, 0), Vector2i(3, 0)], "match"),
+	]
+	var steps: Array[Dictionary] = _build(evs, b)
+	var clear: Dictionary = steps[_types(steps).find("clear")]
+	assert_false(clear.cells.has(Vector2i(2, 0)), "the special is not in the clear's cells")
+	assert_eq(clear.lifted, [Vector2i(2, 0)], "the following clear lifts it")
+
+
+func test_one_wait_before_the_fire_of_a_lifted_special_none_for_others() -> void:
+	var b: BoardModel = _special_board([["R-", Vector2i(0, 0)], ["RF", Vector2i(3, 0)], ["R|", Vector2i(6, 0)]])
+	# The Firecracker at (3,0) is lifted. The Rocket at (6,0) fires without being lifted (not in any clear).
+	var evs: Array[BoardEvent] = [
+		_fire("rocket_fire", Vector2i(0, 0), [Vector2i(0, 0)]),
+		_clear([Vector2i(0, 0), Vector2i(3, 0)]),
+		_fire("blast", Vector2i(3, 0), [Vector2i(3, 0)]),
+		_fire("rocket_fire", Vector2i(6, 0), [Vector2i(6, 0)]),
+	]
+	var steps: Array[Dictionary] = _build(evs, b)
+	var w: Array = _waits(steps)
+	assert_eq(w.size(), 1, "exactly one wait")
+	if w.size() != 1:
+		return
+	assert_eq(steps[w[0]].duration, 0.25)
+	assert_eq(steps[w[0] + 1].name, "blast", "the wait sits right before the lifted special's fire")
+	var rocket2: int = _fire_steps(steps, "rocket_fire")[1]
+	assert_ne(steps[rocket2 - 1].type, "wait", "no wait before a non-lifted fire")
+
+
+func test_wait_goes_before_each_kind_of_lifted_fire() -> void:
+	var cases: Array = [["RF", "blast"], ["R-", "rocket_fire"], ["R|", "rocket_fire"], ["O", "orb_fire"], ["GC", "crane_takeoff"]]
+	for c in cases:
+		var cell: Vector2i = Vector2i(3, 0)
+		var b: BoardModel = _special_board([["R-", Vector2i(0, 0)], [c[0], cell]])
+		var evs: Array[BoardEvent] = [
+			_fire("rocket_fire", Vector2i(0, 0), [Vector2i(0, 0)]),
+			_clear([Vector2i(0, 0), cell]),
+			_fire(c[1], cell, [cell]),
+		]
+		var steps: Array[Dictionary] = _build(evs, b)
+		var i: int = _fire_steps(steps, c[1])[-1]
+		assert_eq(steps[i - 1].type, "wait", "%s: wait before %s" % [c[0], c[1]])
+		assert_eq(steps[i - 1].duration, 0.25)
+		assert_eq(_waits(steps).size(), 1, "%s: exactly one wait" % c[0])
+
+
+func test_two_chained_specials_order() -> void:
+	var b: BoardModel = _special_board([["R-", Vector2i(0, 0)], ["RF", Vector2i(3, 0)], ["R|", Vector2i(6, 0)]])
+	var evs: Array[BoardEvent] = [
+		_fire("rocket_fire", Vector2i(0, 0), [Vector2i(0, 0)]),
+		_clear([Vector2i(0, 0), Vector2i(3, 0), Vector2i(6, 0)]),
+		_ev("fall"),
+		_ev("refill", [Vector2i(0, 0)]),
+		_fire("blast", Vector2i(3, 0), [Vector2i(3, 0)]),
+		_clear([Vector2i(3, 0)]),
+		_ev("fall"),
+		_ev("refill", [Vector2i(3, 0)]),
+		_fire("rocket_fire", Vector2i(6, 0), [Vector2i(6, 0)]),
+	]
+	var steps: Array[Dictionary] = _build(evs, b)
+	var names: Array = []
+	for s in steps:
+		names.append(s.type if s.type != "fire" else "fire:" + s.name)
+	assert_eq(names, ["fire:rocket_fire", "clear", "fall", "spawn", "wait", "fire:blast", "clear", "fall", "spawn", "wait", "fire:rocket_fire", "sync"])
+	assert_eq(steps[1].lifted.size(), 2, "both chained specials are lifted by the first clear")
+
+
+func test_crane_steps_carry_target_colour_and_durations() -> void:
+	var b: BoardModel = _special_board([["GC", Vector2i(2, 2)]])
+	var tgt: BoardEvent = _fire("crane_target", Vector2i(5, 5))
+	tgt.color = "Y"
+	var evs: Array[BoardEvent] = [tgt, _fire("crane_takeoff", Vector2i(2, 2)), _fire("crane_landing", Vector2i(5, 5))]
+	var steps: Array[Dictionary] = _build(evs, b)
+	assert_eq(steps[0].duration, 0.3, "crane_target")
+	assert_eq(steps[1].name, "crane_takeoff")
+	assert_eq(steps[1].target, Vector2i(5, 5))
+	assert_eq(steps[1].color, "Y")
+	assert_eq(steps[1].duration, 0.4)
+	assert_eq(steps[2].name, "crane_landing")
+	assert_eq(steps[2].target, Vector2i(5, 5))
+
+
+func test_crane_with_no_target_carries_minus_one() -> void:
+	var b: BoardModel = _special_board([["GC", Vector2i(2, 2)]])
+	var evs: Array[BoardEvent] = [_fire("crane_target", Vector2i(-1, -1)), _fire("crane_takeoff", Vector2i(2, 2)), _fire("crane_landing", Vector2i(-1, -1))]
+	var steps: Array[Dictionary] = _build(evs, b)
+	assert_eq(steps[1].target, Vector2i(-1, -1))
+	assert_eq(steps[2].target, Vector2i(-1, -1))
+
+
+func test_set_off_orb_is_lifted_and_waits_before_orb_fire() -> void:
+	var b: BoardModel = _special_board([["R-", Vector2i(0, 0)], ["O", Vector2i(4, 0)]])
+	var evs: Array[BoardEvent] = [
+		_fire("rocket_fire", Vector2i(0, 0), [Vector2i(0, 0)]),
+		_clear([Vector2i(0, 0), Vector2i(4, 0)]),
+		_ev("fall"),
+		_ev("refill", [Vector2i(0, 0)]),
+		_fire("orb_fire", Vector2i(4, 0), [Vector2i(1, 1)]),
+	]
+	var steps: Array[Dictionary] = _build(evs, b)
+	assert_eq(steps[_types(steps).find("clear")].lifted, [Vector2i(4, 0)])
+	var i: int = _fire_steps(steps, "orb_fire")[0]
+	assert_eq(steps[i - 1].type, "wait")
+	assert_eq(steps[i - 1].duration, 0.25)
+
+
+func test_orb_plus_orb_does_not_wait_or_ghost() -> void:
+	var b: BoardModel = _special_board([["O", Vector2i(1, 0)], ["O", Vector2i(2, 0)]])
+	var evs: Array[BoardEvent] = [
+		_ev("swap", [Vector2i(1, 0), Vector2i(2, 0)]),
+		_fire("combo", Vector2i(2, 0)),
+		_clear([Vector2i(1, 0), Vector2i(2, 0), Vector2i(5, 5)], "combo"),
+	]
+	var steps: Array[Dictionary] = _build(evs, b)
+	assert_eq(_waits(steps).size(), 0)
+	assert_eq(steps[_types(steps).find("clear")].lifted.size(), 0)
+
+
+func test_tapped_swapped_or_matched_orb_is_not_ghosted() -> void:
+	var b: BoardModel = _special_board([["O", Vector2i(4, 0)]])
+	# Tapped: orb_fire at its own cell, then the clear holds that cell.
+	var tapped: Array[BoardEvent] = [_fire("orb_fire", Vector2i(4, 0), [Vector2i(1, 1)]), _clear([Vector2i(4, 0), Vector2i(1, 1)], "orb")]
+	var s1: Array[Dictionary] = _build(tapped, b)
+	assert_eq(s1[_types(s1).find("clear")].lifted.size(), 0, "tapped Orb")
+	assert_eq(_waits(s1).size(), 0)
+	# Swapped with a plain piece: the Orb is now at (5,0) and fires from there.
+	var swapped: Array[BoardEvent] = [_ev("swap", [Vector2i(4, 0), Vector2i(5, 0)]), _fire("orb_fire", Vector2i(5, 0), [Vector2i(1, 1)]), _clear([Vector2i(5, 0), Vector2i(1, 1)], "orb")]
+	var s2: Array[Dictionary] = _build(swapped, b)
+	assert_eq(s2[_types(s2).find("clear")].lifted.size(), 0, "swapped Orb")
+	assert_eq(_waits(s2).size(), 0)
+	# Matched: a match event that lists the Orb's cell, then its own orb_fire.
+	var matched: Array[BoardEvent] = [_ev("match", [Vector2i(4, 0)]), _fire("orb_fire", Vector2i(4, 0), [Vector2i(1, 1)]), _clear([Vector2i(4, 0), Vector2i(1, 1)], "orb")]
+	var s3: Array[Dictionary] = _build(matched, b)
+	assert_eq(_waits(s3).size(), 0, "matched Orb")
+
+
+func test_step_list_ends_with_sync_after_a_chain() -> void:
+	var b: BoardModel = _special_board([["R-", Vector2i(0, 0)], ["O", Vector2i(4, 0)]])
+	var evs: Array[BoardEvent] = [_fire("rocket_fire", Vector2i(0, 0), [Vector2i(0, 0)]), _clear([Vector2i(0, 0), Vector2i(4, 0)]), _fire("orb_fire", Vector2i(4, 0))]
+	var steps: Array[Dictionary] = _build(evs, b)
+	assert_eq(steps.back().type, "sync")
+	assert_eq(_types(steps).count("sync"), 1)

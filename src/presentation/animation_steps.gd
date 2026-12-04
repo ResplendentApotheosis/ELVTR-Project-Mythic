@@ -22,6 +22,10 @@ const HIT: float = 0.1            # provisional
 const OBSTACLE_GONE: float = 0.1  # provisional
 const COLLECT: float = 0.25       # provisional (the GDD's collect ring is 250-300 ms)
 const SHUFFLE: float = 0.3        # provisional
+const LIFT_HOLD: float = 0.25     # provisional: a set-off special glows this long at its cell before it fires
+const CRANE_TARGET: float = 0.3   # provisional: the Crane's target marker shows
+const CRANE_FLIGHT: float = 0.4   # provisional: the Crane flies from its cell to the target
+const NO_CELL: Vector2i = Vector2i(-1, -1)
 
 ## A new piece whose colour can't be known from the events (it was refilled, then destroyed by a special
 ## before the move ended). The view draws it as a grey "?".
@@ -37,25 +41,57 @@ const FIRE_EVENTS: Array[String] = ["rocket_fire", "orb_fire", "combo", "crane_t
 static func build(events: Array[BoardEvent], before: Dictionary, after: BoardModel) -> Array[Dictionary]:
 	var new_pieces: Dictionary = new_piece_looks(events, before, after)
 	var steps: Array[Dictionary] = []
+	# Chained specials stay drawn until they fire. `looks` follows what is at each cell (only to spot specials),
+	# `ghosts` = cells holding a lifted special that has not fired yet, `lift_next` = lifted by the match just before.
+	var looks: Dictionary = before.duplicate()
+	var ghosts: Dictionary = {}
+	var lift_next: Array[Vector2i] = []
+	var last_fire_cell: Vector2i = NO_CELL
+	var last_swap: Array[Vector2i] = []
+	var crane_target: Vector2i = NO_CELL
+	var crane_color: String = ""
 	for i in range(events.size()):
 		var e: BoardEvent = events[i]
 		match e.type:
 			"swap":
+				last_swap = e.cells.duplicate()
+				_swap_looks(looks, e.cells[0], e.cells[1])
 				steps.append({"type": "swap", "from": e.cells[0], "to": e.cells[1], "duration": SWAP})
 			"invalid_swap":
 				steps.append({"type": "invalid_swap", "from": e.cells[0], "to": e.cells[1], "duration": INVALID_SWAP})
+			"match":
+				for c in e.cells:
+					if looks.has(c) and BoardModel.SPECIAL_KINDS.has(String(looks[c].get("kind", ""))):
+						lift_next.append(c)   # a special in a match is lifted, not cleared (IR-50); it fires later
+					looks.erase(c)
 			"clear":
-				steps.append({"type": "clear", "cells": e.cells.duplicate(), "duration": CLEAR})
+				var lifted: Array[Vector2i] = lift_next.duplicate()
+				lift_next.clear()
+				for c in e.cells:
+					var kind: String = String(looks[c].get("kind", "")) if looks.has(c) else ""
+					if BoardModel.SPECIAL_KINDS.has(kind) and _is_lifted(e.source, kind, c, last_fire_cell, last_swap):
+						lifted.append(c)
+					looks.erase(c)
+				for c in lifted:
+					ghosts[c] = true
+				last_fire_cell = NO_CELL
+				steps.append({"type": "clear", "cells": e.cells.duplicate(), "lifted": lifted, "duration": CLEAR})
 			"special_created":
+				looks[e.cell] = {"kind": e.kind, "color": e.color, "item": ""}
 				if bool(e.data.get("finale", false)):
 					steps.append({"type": "wait", "duration": FINALE_GAP})
 				var look: Dictionary = {"kind": e.kind, "color": e.color, "item": ""}
 				steps.append({"type": "special", "cell": e.cell, "look": look, "duration": SPECIAL})
 			"fall":
+				apply_fall(looks, e.data.get("moves", []) as Array)
 				steps.append({"type": "fall", "moves": (e.data.get("moves", []) as Array).duplicate(true), "duration": FALL})
 			"refill":
+				for c in e.cells:
+					looks[c] = {"kind": "plain"}
 				steps.append({"type": "spawn", "pieces": new_pieces.get(i, []), "duration": SPAWN})
 			"blast":
+				last_fire_cell = e.cell
+				_hold_for_ghost(steps, ghosts, e.cell)
 				steps.append({"type": "fire", "name": e.type, "cell": e.cell, "cells": e.cells.duplicate(), "duration": BLAST})
 			"hit":
 				steps.append({"type": "hit", "cell": e.cell, "layer": String(e.data.get("layer", "")),
@@ -65,8 +101,11 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 			"shrine_lit":
 				steps.append({"type": "obstacle_cleared", "cell": e.cell, "id": "OB05", "duration": OBSTACLE_GONE})
 			"collected":
+				looks.erase(e.cell)
 				steps.append({"type": "collect", "cell": e.cell, "item": String(e.data.get("item", "")), "duration": COLLECT})
 			"shuffle":
+				for c in e.cells:
+					looks[c] = {"kind": "plain"}
 				steps.append({"type": "shuffle", "pieces": new_pieces.get(i, []), "duration": SHUFFLE})
 			"goal_done":
 				# No time of its own: the HUD marks the goal done at once while later steps still play (IR-56).
@@ -76,13 +115,56 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				steps.append({"type": "outcome", "name": e.type, "data": e.data.duplicate(), "duration": 0.0})
 			_:
 				if FIRE_EVENTS.has(e.type):
+					if e.type == "crane_target":
+						crane_target = e.cell
+						crane_color = e.color
+					elif e.type != "combo" and e.type != "crane_landing":
+						last_fire_cell = e.cell
+						_hold_for_ghost(steps, ghosts, e.cell)
 					var cells: Array[Vector2i] = e.cells.duplicate()
 					if cells.is_empty() and e.cell != Vector2i(-1, -1):
 						cells.append(e.cell)
-					steps.append({"type": "fire", "name": e.type, "cell": e.cell, "cells": cells, "duration": FIRE})
+					var fire: Dictionary = {"type": "fire", "name": e.type, "cell": e.cell, "cells": cells, "duration": FIRE}
+					if e.type == "crane_target":
+						fire["duration"] = CRANE_TARGET
+					elif e.type == "crane_takeoff":
+						fire["target"] = crane_target   # NO_CELL when the Crane has nowhere to fly
+						fire["color"] = crane_color
+						fire["duration"] = CRANE_FLIGHT
+					elif e.type == "crane_landing":
+						fire["target"] = crane_target
+					steps.append(fire)
 				# Anything else ("match", whose "clear" follows; "booster"; new types) has no step.
 	steps.append({"type": "sync", "duration": 0.0})
 	return steps
+
+
+## A set-off special lifted by a clear: not the special that fired (its cell is the last fire event's),
+## not a swapped combo pair. A set-off Orb is lifted too: it fires later (IR-41) and has an orb_fire step.
+static func _is_lifted(source: String, kind: String, cell: Vector2i, fire_cell: Vector2i, swap_cells: Array[Vector2i]) -> bool:
+	if cell == fire_cell:
+		return false
+	if source == "combo" and swap_cells.has(cell):
+		return false
+	return true
+
+
+## A lifted special glows at its cell for a moment before it fires; it is then no longer waiting.
+static func _hold_for_ghost(steps: Array[Dictionary], ghosts: Dictionary, cell: Vector2i) -> void:
+	if ghosts.has(cell):
+		steps.append({"type": "wait", "duration": LIFT_HOLD})
+		ghosts.erase(cell)
+
+
+static func _swap_looks(looks: Dictionary, a: Vector2i, b: Vector2i) -> void:
+	var la: Variant = looks.get(a)
+	var lb: Variant = looks.get(b)
+	looks.erase(a)
+	looks.erase(b)
+	if lb != null:
+		looks[a] = lb
+	if la != null:
+		looks[b] = la
 
 
 ## Total seconds of a step list (handy for tests and for timing the HUD).

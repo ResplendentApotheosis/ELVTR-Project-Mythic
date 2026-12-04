@@ -219,7 +219,7 @@ static func _special_with_piece(board: BoardModel, from: Vector2i, to: Vector2i,
 ## Owner decision OQ-54 (chat 27 Nov 2026) and IR-50: a special in the match is lifted, not cleared,
 ## so the `clear` event lists only the plain pieces the match clears.
 static func _resolve_matches(board: BoardModel, groups: Array[MatchGroup], from: Vector2i, to: Vector2i,
-		extra: Array[FireOrder], events: Array[BoardEvent]) -> void:
+		extra: Array[FireOrder], events: Array[BoardEvent], defer_to: Variant = null) -> void:
 	var queue: Array[FireOrder] = extra.duplicate()
 	for g in groups:
 		var m: BoardEvent = BoardEvent.new("match")
@@ -251,7 +251,14 @@ static func _resolve_matches(board: BoardModel, groups: Array[MatchGroup], from:
 			made.kind = kind
 			made.color = color
 			events.append(made)
-	_fire_waiting(board, queue, events)
+	if defer_to == null:
+		_fire_waiting(board, queue, events)
+	else:
+		# IR-17, IR-41 (OQ-115, 3 Dec 2026): inside a Firecracker's blasts, matched specials wait in
+		# the shared list; the top-level loop fires them after its second blast, so fires never nest.
+		for o in queue:
+			o.set_off = true   # fires like any waiting special, from the cell where it was matched
+		defer_to.append_array(queue)
 
 
 ## Fires the swapped and matched specials one after another (IR-21, IR-39, IR-50). Owner decision
@@ -310,13 +317,14 @@ static func _special_cell(g: MatchGroup, from: Vector2i, to: Vector2i, kind: Str
 ## Falls, refills and cascade matches until nothing matches (IR-32). Also used between a
 ## Firecracker's two blasts (owner decision OQ-32). Never shuffles. Owner decision OQ-72
 ## (chat 28 Nov 2026): it keeps going after the last goal is done; `win` comes after (IR-56).
-static func cascade(board: BoardModel, events: Array[BoardEvent]) -> void:
+## With `defer_to` (between a Firecracker's blasts, IR-17) matched specials are put on that list, not fired.
+static func cascade(board: BoardModel, events: Array[BoardEvent], defer_to: Variant = null) -> void:
 	for _guard in range(MAX_CASCADES):
 		BoardGravity.apply(board, events)
 		var groups: Array[MatchGroup] = MatchFinder.find_groups(board)
 		if groups.is_empty():
 			return
-		_resolve_matches(board, groups, NO_CELL, NO_CELL, [] as Array[FireOrder], events)
+		_resolve_matches(board, groups, NO_CELL, NO_CELL, [] as Array[FireOrder], events, defer_to)
 
 
 ## Cascades until stable, then the free shuffle if there is no possible move (IR-32, IR-33).

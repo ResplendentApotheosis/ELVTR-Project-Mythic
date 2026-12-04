@@ -18,12 +18,19 @@ var _obstacles: Dictionary = {}    # BoardSnapshot.obstacle_grid copy, updated b
 var _pieces_layer: Node2D
 var _overlay_layer: Node2D
 var _fx_layer: Node2D
+var _ghosts: Dictionary = {}       # cell -> GreyboxPieceTile of a lifted special waiting to fire
+var _ghost_layer: Node2D
+var _target_marker: Control = null # the Crane's target while it is in the air
+var _flyer: GreyboxPieceTile = null
 
 
 func _ready() -> void:
 	_pieces_layer = Node2D.new()
 	_pieces_layer.name = "Pieces"
 	add_child(_pieces_layer)
+	_ghost_layer = Node2D.new()
+	_ghost_layer.name = "WaitingSpecials"
+	add_child(_ghost_layer)
 	_overlay_layer = Node2D.new()
 	_overlay_layer.name = "Overlays"
 	add_child(_overlay_layer)
@@ -58,6 +65,7 @@ func board_pixel_size() -> Vector2:
 func sync_to_board() -> void:
 	if board == null:
 		return
+	_clear_waiting_effects()
 	var wanted: Dictionary = BoardSnapshot.piece_grid(board)
 	for cell in _tiles.keys():
 		if not wanted.has(cell):
@@ -88,8 +96,12 @@ func play_step(step: Dictionary) -> void:
 		"invalid_swap":
 			_play_bounce(step.from, step.to, d)
 		"clear":
+			var lifted: Array = step.get("lifted", [])
+			for c in lifted:
+				_lift(c)   # a set-off special stays drawn, glowing, until it fires
 			for c in step.cells:
-				_pop_away(c, d)
+				if not lifted.has(c):
+					_pop_away(c, d)
 		"special":
 			_remove_tile(step.cell)
 			var t: GreyboxPieceTile = _add_tile(step.cell, step.look)
@@ -100,9 +112,7 @@ func play_step(step: Dictionary) -> void:
 		"spawn":
 			_play_spawn(step.pieces, d)
 		"fire":
-			_flash(step.cells, d)
-			if String(step.get("name", "")) == "blast":
-				_shake(d)
+			_play_fire(step, d)
 		"hit":
 			BoardSnapshot.apply_hit(_obstacles, step.layer, step.cell, step.id, step.hp)
 			_flash([step.cell], d)
@@ -124,6 +134,111 @@ func play_step(step: Dictionary) -> void:
 			sync_to_board()
 		_:
 			pass   # "wait" and "outcome" draw nothing
+
+
+func _play_fire(step: Dictionary, d: float) -> void:
+	var fire_name: String = String(step.get("name", ""))
+	var cell: Vector2i = step.get("cell", NO_CELL)
+	match fire_name:
+		"crane_target":
+			_show_target(cell)   # stays until the Crane lands
+			return
+		"crane_takeoff":
+			_release_ghost(cell)
+			_fly_crane(cell, step.get("target", NO_CELL), String(step.get("color", "")), d)
+			return
+		"crane_landing":
+			_land_crane(cell, d)
+			return
+	_release_ghost(cell)   # a waiting special fires from where it sat
+	_flash(step.cells, d)
+	if fire_name == "blast":
+		_shake(d)
+
+
+## Moves the piece at `cell` out of the normal tiles into the "waiting" layer and makes it glow.
+func _lift(cell: Vector2i) -> void:
+	if not _tiles.has(cell):
+		return
+	var t: GreyboxPieceTile = _tiles[cell]
+	_tiles.erase(cell)
+	_release_ghost(cell)
+	t.reparent(_ghost_layer)
+	_ghosts[cell] = t
+	var tw: Tween = t.create_tween().set_loops()
+	tw.tween_property(t, "modulate", Color(1.8, 1.8, 1.8), 0.2)
+	tw.tween_property(t, "modulate", Color.WHITE, 0.2)
+
+
+func _release_ghost(cell: Vector2i) -> void:
+	if _ghosts.has(cell):
+		(_ghosts[cell] as Node).queue_free()
+		_ghosts.erase(cell)
+
+
+func _clear_waiting_effects() -> void:
+	for t in _ghosts.values():
+		(t as Node).queue_free()
+	_ghosts.clear()
+	if _target_marker != null:
+		_target_marker.queue_free()
+		_target_marker = null
+	if _flyer != null:
+		_flyer.queue_free()
+		_flyer = null
+
+
+func _show_target(cell: Vector2i) -> void:
+	if cell == NO_CELL:
+		return
+	if _target_marker != null:
+		_target_marker.queue_free()
+	var m: ReferenceRect = ReferenceRect.new()
+	m.editor_only = false
+	m.border_color = Color(1.0, 0.9, 0.2)
+	m.border_width = 4.0
+	m.size = Vector2(cell_size, cell_size)
+	m.position = Vector2(cell) * cell_size
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fx_layer.add_child(m)
+	_target_marker = m
+	var tw: Tween = m.create_tween().set_loops()
+	tw.tween_property(m, "modulate:a", 0.3, 0.15)
+	tw.tween_property(m, "modulate:a", 1.0, 0.15)
+
+
+## The Crane leaves its cell and flies to the target over the step's time (it lands on the next step).
+func _fly_crane(from: Vector2i, target: Vector2i, color: String, d: float) -> void:
+	_remove_tile(from)
+	if target == NO_CELL:
+		return
+	if _flyer != null:
+		_flyer.queue_free()
+	var f: GreyboxPieceTile = GreyboxPieceTile.new()
+	f.size = cell_size - 6.0
+	f.set_look({"kind": "crane", "color": color, "item": ""})
+	f.position = _center(from)
+	_fx_layer.add_child(f)
+	_flyer = f
+	var tw: Tween = f.create_tween().set_parallel(true)
+	tw.tween_property(f, "position", _center(target), d).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(f, "scale", Vector2(1.4, 1.4), d / 2.0)
+	tw.chain().tween_property(f, "scale", Vector2.ONE, d / 2.0)
+
+
+func _land_crane(target: Vector2i, d: float) -> void:
+	if _target_marker != null:
+		_target_marker.queue_free()
+		_target_marker = null
+	if _flyer != null:
+		_flyer.position = _center(target) if target != NO_CELL else _flyer.position
+		var f: GreyboxPieceTile = _flyer
+		_flyer = null
+		var tw: Tween = f.create_tween()
+		tw.tween_property(f, "scale", Vector2.ZERO, d)
+		tw.tween_callback(f.queue_free)
+	if target != NO_CELL:
+		_flash([target], d)
 
 
 func _play_swap(a: Vector2i, b: Vector2i, d: float) -> void:

@@ -121,6 +121,70 @@ func test_ir17_cascade_match_resolves_between_the_two_blasts() -> void:
 	assert_true(i_clear > i_match and i_fall2 > i_clear and i_refill2 > i_fall2 and i_refill2 < i_b2, "match clear, fall, refill, then blast 2")
 
 
+func test_ir17_oq115_special_matched_between_the_blasts_fires_after_both_blasts_worked_example_1() -> void:
+	# R at (1,5),(2,5); Y at (3,5); red Firecracker B at (3,2); tap Firecracker A at (4,4).
+	var board: BoardModel = BB.blank()
+	BB.put(board, "R", [[1, 5], [2, 5]])
+	BB.put(board, "Y", [[3, 5]])
+	BB.put(board, "RF", [[3, 2], [4, 4]])
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
+	assert_eq(EV.cells_of(events, "blast"), [Vector2i(4, 4), Vector2i(4, 4), Vector2i(3, 5), Vector2i(3, 5)],
+		"A blast 1, A blast 2, then B blast 1 and 2 from (3,5)")
+	# Chance cascades (unrelated matches from the random refill) may add extra match/fall/refill steps, so the
+	# order is checked by position, not as one exact sequence.
+	var i_b1: int = EV.index_of(events, "blast", 0)
+	var i_a2: int = EV.index_of(events, "blast", 1)
+	var i_fall1: int = EV.index_after(events, "fall", i_b1)
+	var i_refill1: int = EV.index_after(events, "refill", i_b1)
+	var i_match: int = EV.index_of(events, "match", 0)
+	assert_true(i_b1 >= 0 and i_fall1 > i_b1 and i_refill1 > i_fall1, "A blast 1, fall, refill")
+	assert_true(i_match > i_refill1 and i_match < i_a2, "the match (B queued, no B fire) comes after A's refill and before A's blast 2")
+	if i_match >= 0:
+		var m: Dictionary = EV.to_set(events[i_match].cells)
+		for c in [Vector2i(1, 5), Vector2i(2, 5), Vector2i(3, 5)]:
+			assert_true(m.has(c), "cascade match includes %s" % c)
+	var i_b_fire1: int = EV.index_of(events, "blast", 2)
+	assert_true(i_b_fire1 > i_a2, "B's first blast comes only after A's blast 2")
+	assert_eq(BB.find_kind(board, "firecracker").size(), 0, "both Firecrackers are used up")
+
+
+func test_ir17_oq115_three_firecrackers_in_a_chain_fire_a_then_b_then_c_from_the_top_level_worked_example_2() -> void:
+	# A is tapped. A's cascade matches B (falls to (3,5), R row with (1,5),(2,5)). B's blast 1 clears (2-4,4-6); a
+	# yellow Firecracker C falls from (2,3) to (2,6) and completes Y (0,6),(1,6),(2,6) in B's cascade.
+	var board: BoardModel = BB.blank()
+	BB.put(board, "R", [[1, 5], [2, 5]])
+	BB.put(board, "Y", [[3, 5], [0, 6], [1, 6]])
+	BB.put(board, "RF", [[3, 2], [4, 4]])
+	BB.put(board, "YF", [[2, 2]])
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
+	assert_eq(EV.cells_of(events, "blast"),
+		[Vector2i(4, 4), Vector2i(4, 4), Vector2i(3, 5), Vector2i(3, 5), Vector2i(2, 6), Vector2i(2, 6)],
+		"A (both blasts), then B (both), then C (both)")
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(4, 4), Vector2i(3, 5), Vector2i(2, 6)], "blast 1 of A, B, C in order")
+	assert_eq(EV.blast_centres(events, 2), [Vector2i(4, 4), Vector2i(3, 5), Vector2i(2, 6)], "blast 2 of A, B, C in order")
+	# Nothing nests: each Firecracker's blast 2 comes before the next Firecracker's blast 1.
+	var i_a2: int = EV.index_of(events, "blast", 1)
+	var i_b1: int = EV.index_of(events, "blast", 2)
+	var i_b2: int = EV.index_of(events, "blast", 3)
+	var i_c1: int = EV.index_of(events, "blast", 4)
+	assert_true(i_a2 < i_b1 and i_b2 < i_c1, "B starts after A's blast 2, C after B's blast 2")
+
+
+## Stack-depth regression (3 Dec 2026): every fire starts from the top-level loop, so a long chain of
+## Firecrackers settles without a stack overflow. GDScript cannot read the call depth from here, so the
+## test runs a row of 9 touching Firecrackers (alternating colours, so no match) tapped at one end: each
+## one sets off the next. The also-required deep check is the 3-colour intro board in
+## tests/level_loader/test_starting_fill.gd (50 refills), which overflowed the stack before the fix.
+func test_ir17_oq115_row_of_nine_firecrackers_chains_without_overflow() -> void:
+	var board: BoardModel = BB.blank()
+	for x in range(9):
+		BB.put(board, "RF" if x % 2 == 0 else "YF", [[x, 4]])
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 4))
+	var blasts: int = EV.count(events, "blast")
+	assert_true(blasts >= 18 and blasts % 2 == 0, "every Firecracker blasted twice (%d blasts)" % blasts)
+	assert_eq(BB.find_kind(board, "firecracker").size(), 0, "none left")
+
+
 # ---------------------------------------------------------------- IR-18
 
 func test_ir18_orb_swapped_with_a_plain_piece_clears_that_colour() -> void:
@@ -409,6 +473,32 @@ func test_ir41_two_firecrackers_in_a_column_fire_lowest_first() -> void:
 		"(4,6) fires both blasts, then (4,2)")
 
 
+func test_ir41_oq115_deferred_firecracker_is_ordered_by_position_not_arrival_time() -> void:
+	# Firecracker A at (4,4). Its blast 1 lifts the column Rocket R1 at (5,3) (on the list first). Firecracker B
+	# falls to (3,5) and is matched in A's between-blast cascade (arrives second). B is lower (row 5) than R1
+	# (row 3), so B fires first. Both fire after A's blast 2, each from the top level.
+	var board: BoardModel = BB.blank()
+	BB.put(board, "R", [[1, 5], [2, 5]])
+	BB.put(board, "Y", [[3, 5]])
+	BB.put(board, "RF", [[3, 2], [4, 4]])
+	BB.put(board, "R|", [[5, 3]])
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
+	assert_eq(EV.cells_of(events, "blast"), [Vector2i(4, 4), Vector2i(4, 4), Vector2i(3, 5), Vector2i(3, 5)],
+		"A's two blasts, then B's two blasts")
+	var i_a2: int = EV.index_of(events, "blast", 1)
+	var i_match: int = EV.index_of(events, "match", 0)
+	var i_b1: int = EV.index_of(events, "blast", 2)
+	var i_b2: int = EV.index_of(events, "blast", 3)
+	var i_r1: int = EV.index_of(events, "rocket_fire", 0)
+	assert_eq(EV.count(events, "rocket_fire"), 1, "R1 fires once")
+	assert_eq(EV.cells_of(events, "rocket_fire"), [Vector2i(5, 3)], "R1 fires from the cell where it was hit")
+	assert_true(i_match >= 0 and i_match < i_a2, "B's match is in A's cascade, before blast 2")
+	assert_true(i_b1 > i_a2, "B fires only after A's blast 2")
+	assert_true(i_r1 > i_b2, "R1 (higher on the board) fires after both of B's blasts, though it was queued first")
+	assert_gt(EV.count_between(events, "fall", i_b2, i_r1), 0, "a fall before R1 fires")
+	assert_gt(EV.count_between(events, "refill", i_b2, i_r1), 0, "a refill before R1 fires")
+
+
 func test_ir41_two_rockets_in_a_row_fire_leftmost_first() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "R-", [[0, 4]])
@@ -417,13 +507,165 @@ func test_ir41_two_rockets_in_a_row_fire_leftmost_first() -> void:
 	assert_eq(EV.cells_of(events, "rocket_fire"), [Vector2i(0, 4), Vector2i(2, 4), Vector2i(6, 4)])
 
 
-func test_ir41_a_set_off_orb_is_removed_without_effect() -> void:
-	var board: BoardModel = BB.blank()
-	BB.put(board, "R-", [[0, 4]])
-	BB.put(board, "O", [[5, 4]])
-	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 4))
-	assert_eq(EV.count(events, "orb_fire"), 0, "no colour-clear event")
-	assert_true(EV.same_set(EV.cleared(events), EV.to_set(EV.row_cells(4))), "only row 4 was cleared")
+## Set-off Jade Orb boards (IR-41, changed 3 Dec 2026). Every cell of the special's line that is not
+## listed holds a unique filler, so the line clears no coloured piece and the counts are exactly `counts`.
+## The palette is the 12 spread colours, so a refill never adds an R/Y/B/G piece. Seeds 1..200 are tried
+## until the start board has no match; with `calm` also until the whole resolve has no cascade match.
+## Returns {"board", "events", "seed"} or {} (test failed).
+func _setoff_run(counts: Dictionary, reserved: Dictionary, tap_cell: Vector2i, setup: Callable, calm: bool) -> Dictionary:
+	for seed_value in range(1, 201):
+		var board: BoardModel = BB.with_counts(counts, reserved, 9, 9, seed_value)
+		board.palette = BB.spread_palette()
+		board.moves = 10
+		if BB.has_match(board):
+			continue
+		if setup.is_valid():
+			setup.call(board)
+		var events: Array[BoardEvent] = MatchResolver.tap(board, tap_cell)
+		if calm and EV.count(events, "match") > 0:
+			continue
+		return {"board": board, "events": events, "seed": seed_value}
+	fail_test("no usable seed in 1..200 for this set-off Orb board")
+	return {}
+
+
+## Row 4 for a row Rocket at (0,4) and an Orb at (5,4): fillers everywhere else unless `row_extra` says so.
+func _row4_reserved(row_extra: Dictionary = {}, outside: Dictionary = {}) -> Dictionary:
+	var reserved: Dictionary = {}
+	for x in range(9):
+		reserved[Vector2i(x, 4)] = "."
+	reserved[Vector2i(0, 4)] = "R-"
+	reserved[Vector2i(5, 4)] = "O"
+	# The cell above the Orb holds a filler too: whatever sits there falls into the Orb's own cell, which the
+	# rule leaves out of the count and the clear. Tests that want a coloured piece there pass it in `outside`.
+	reserved[Vector2i(5, 3)] = "."
+	for k in row_extra:
+		reserved[k] = row_extra[k]
+	for k in outside:
+		reserved[k] = outside[k]
+	return reserved
+
+
+func _orb_fires(events: Array[BoardEvent]) -> Array:
+	return EV.of_type(events, "orb_fire")
+
+
+func test_IR41_a_rocket_sets_off_a_jade_orb_which_fires_after_the_fall_and_refill() -> void:
+	var counts: Dictionary = {"R": 20, "Y": 18, "B": 17, "G": 16}
+	var run: Dictionary = _setoff_run(counts, _row4_reserved(), Vector2i(0, 4), Callable(), true)
+	if run.is_empty():
+		return
+	var board: BoardModel = run["board"]
+	var events: Array[BoardEvent] = run["events"]
+	var fires: Array = _orb_fires(events)
+	assert_eq(fires.size(), 1, "the set-off Orb fires (IR-41)")
+	if fires.size() != 1:
+		return
+	assert_eq(fires[0].color, "R", "20 R lead 18 Y, 17 B, 16 G")
+	assert_eq(fires[0].cells.size(), 20, "all 20 R are cleared")
+	var i_rocket: int = EV.index_of(events, "rocket_fire")
+	var i_fall: int = EV.index_after(events, "fall", i_rocket)
+	var i_refill: int = EV.index_after(events, "refill", i_fall)
+	var i_orb: int = EV.index_of(events, "orb_fire")
+	assert_true(i_rocket >= 0 and i_fall > i_rocket and i_refill > i_fall and i_orb > i_refill,
+		"Rocket fire, fall, refill, then the Orb fires")
+	var i_fall2: int = EV.index_after(events, "fall", i_orb)
+	assert_true(i_fall2 > i_orb and EV.index_after(events, "refill", i_fall2) > i_fall2, "then the usual fall and refill")
+	assert_eq(BB.find_color(board, "R").size(), 0, "no red left")
+	assert_eq(BB.find_color(board, "Y").size(), 18, "Y stays")
+	assert_eq(BB.find_color(board, "B").size(), 17, "B stays")
+	assert_eq(BB.find_color(board, "G").size(), 16, "G stays")
+	assert_eq(BB.find_kind(board, "orb").size(), 0, "the Orb is gone")
+	assert_eq(board.moves, 9, "the tap only (IR-62)")
+
+
+func test_IR41_set_off_orb_leaves_its_own_cell_out_of_the_count_and_the_clear() -> void:
+	# 17 R, 18 Y, 16 B, 16 G elsewhere; the R at (5,3) falls into the Orb's cell (5,4) when row 4 clears.
+	# Counted, it would make R 18 and win the tie (IR-47); left out, Y wins with 18.
+	var counts: Dictionary = {"R": 17, "Y": 18, "B": 16, "G": 16}
+	var run: Dictionary = _setoff_run(counts, _row4_reserved({}, {Vector2i(5, 3): "R"}), Vector2i(0, 4), Callable(), true)
+	if run.is_empty():
+		return
+	var board: BoardModel = run["board"]
+	var events: Array[BoardEvent] = run["events"]
+	var fires: Array = _orb_fires(events)
+	assert_eq(fires.size(), 1)
+	if fires.size() != 1:
+		return
+	assert_eq(fires[0].color, "Y", "the piece in the Orb's own cell is not counted (OQ-113 A)")
+	assert_eq(fires[0].cells.size(), 18)
+	assert_false(fires[0].cells.has(Vector2i(5, 4)), "and is not cleared")
+	assert_eq(board.get_color(5, 4), "R", "the R that fell into (5,4) is still there")
+	assert_eq(BB.find_color(board, "R").size(), 18, "all 18 R stay")
+	assert_eq(BB.find_color(board, "Y").size(), 0, "all Y cleared")
+
+
+func test_IR41_set_off_orb_counts_the_colours_after_the_fall_not_before() -> void:
+	# Before the tap R leads 20 to 19. The row Rocket clears 3 R in row 4 and no Y, so after the clear
+	# and refill it is 17 R, 19 Y: the Orb must clear yellow.
+	var counts: Dictionary = {"R": 17, "Y": 19, "B": 15, "G": 14}
+	var row_extra: Dictionary = {Vector2i(1, 4): "R", Vector2i(3, 4): "R", Vector2i(7, 4): "R"}
+	var run: Dictionary = _setoff_run(counts, _row4_reserved(row_extra), Vector2i(0, 4), Callable(), true)
+	if run.is_empty():
+		return
+	var board: BoardModel = run["board"]
+	var fires: Array = _orb_fires(run["events"])
+	assert_eq(fires.size(), 1)
+	if fires.size() != 1:
+		return
+	assert_eq(fires[0].color, "Y", "counted on the refilled board: 19 Y beat 17 R")
+	assert_eq(fires[0].cells.size(), 19)
+	assert_eq(BB.find_color(board, "R").size(), 17, "the R stay")
+
+
+func test_IR41_two_set_off_orbs_in_one_chain_fire_lowest_first_each_counting_the_board_as_it_stands() -> void:
+	var counts: Dictionary = {"R": 20, "Y": 18, "B": 17, "G": 16}
+	var reserved: Dictionary = {}
+	for y in range(9):
+		reserved[Vector2i(4, y)] = "."
+	reserved[Vector2i(4, 0)] = "R|"
+	reserved[Vector2i(4, 2)] = "O"
+	reserved[Vector2i(4, 6)] = "O"
+	var run: Dictionary = _setoff_run(counts, reserved, Vector2i(4, 0), Callable(), false)
+	if run.is_empty():
+		return
+	var events: Array[BoardEvent] = run["events"]
+	var fires: Array = _orb_fires(events)
+	assert_eq(fires.size(), 2, "both set-off Orbs fire")
+	if fires.size() != 2:
+		return
+	assert_eq(fires[0].cell, Vector2i(4, 6), "the lower Orb goes first")
+	assert_eq(fires[0].color, "R")
+	assert_eq(fires[0].cells.size(), 20)
+	assert_eq(fires[1].cell, Vector2i(4, 2))
+	assert_eq(fires[1].color, "Y", "counted on the board as it now stands: R is gone, Y leads with 18")
+	assert_eq(fires[1].cells.size(), 18)
+	var i0: int = EV.index_of(events, "orb_fire", 0)
+	var i1: int = EV.index_of(events, "orb_fire", 1)
+	assert_true(EV.index_after(events, "fall", i0) > i0 and EV.index_after(events, "refill", i0) > i0, "fall and refill after the first Orb")
+	assert_true(EV.index_after(events, "refill", i0) < i1, "and before the second")
+	var i_match: int = EV.index_of(events, "match")
+	if i_match >= 0:
+		assert_gt(i_match, i1, "cascade matches only after both Orbs have fired")
+	assert_eq(run["board"].moves, 9, "the tap only (IR-62)")
+
+
+func test_IR41_set_off_orb_under_moss_fires_and_the_moss_takes_only_the_rockets_hit() -> void:
+	var counts: Dictionary = {"R": 20, "Y": 18, "B": 17, "G": 16}
+	var setup: Callable = func(b: BoardModel) -> void:
+		b.set_overlay(5, 4, "OB03", 1)
+	var run: Dictionary = _setoff_run(counts, _row4_reserved(), Vector2i(0, 4), setup, true)
+	if run.is_empty():
+		return
+	var board: BoardModel = run["board"]
+	var fires: Array = _orb_fires(run["events"])
+	assert_eq(board.overlay_hp(5, 4), 0, "the moss is removed by the Rocket's blast")
+	assert_eq(fires.size(), 1, "the covered Orb is still set off and fires")
+	if fires.size() != 1:
+		return
+	assert_eq(fires[0].color, "R")
+	assert_eq(fires[0].cells.size(), 20)
+	assert_false(fires[0].cells.has(Vector2i(5, 4)), "its own cell is left out of the clear")
 	assert_eq(BB.find_kind(board, "orb").size(), 0, "the Orb is gone")
 
 
