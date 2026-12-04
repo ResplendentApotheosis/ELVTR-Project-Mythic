@@ -89,7 +89,7 @@ static func _crane_carries(board: BoardModel, crane_cell: Vector2i, carried_cell
 				SpecialFiring.fire_rocket_line(board, rocket, line, hitset, "combo", waiting, events)
 			"orb":
 				_orb_makes_cranes(board, landing, waiting, events)
-	# PROVISIONAL (OQ-130 A, waits on the owner): in Crane + Jade Orb, specials set off by the carried
+	# Owner decision OQ-130 A (GDD row 130, trial, chat 4 Dec 2026): in Crane + Jade Orb, specials set off by the carried
 	# Crane or by any converted Crane fire only after the last converted Crane has landed.
 	SpecialFiring.fire_set_offs(board, waiting, events)
 
