@@ -1286,6 +1286,16 @@ Not opened (checked against the GDD): the direction of a Crane-carried Rocket ma
 
 ---
 
+### OQ-131 · Should Rockets, Firecrackers and Cranes keep a colour, or match with any piece? — DEFERRED (revisit after user testing)
+Raised by the owner, chat 4 Dec 2026, to decide after user testing; added to the week-9 tester sheet as question 6. No rule changes until then.
+GDD says: Rules clarifications row 18 "Rockets, Firecrackers and Cranes keep the colour they were made from, match like normal pieces and fill a lantern shrine like a piece of that colour. The Jade Orb has no colour".
+- Option A (today): coloured specials. Pros: players can line a special up with its colour to fire it as part of a match; the colour tells the shrine which need it fills; matches the genre's usual rule. Cons: a special can be stuck among other colours; players may not notice it can be matched; the colour has to stay readable under the special's icon.
+- Option B: colourless specials that match with any piece next to them. Pros: easier to fire, never stuck; simpler to read. Cons: much stronger (every special is one swap from firing), so levels get easier; needs new rules for which match it joins, how it fills a shrine (OB05), what an Orb counts, how pre-level boosters and the finale take a colour, and the tutorials' pinned colours.
+Evidence to collect: tester sheet question 6 (did players notice the colour; did it help or confuse), plus notes on specials left stuck on the board.
+Blocks: nothing now. If Option B is chosen, rules-keeper reviews IR-18, IR-19, IR-25, IR-47, IR-50, IR-55, IR-89 and the level brief's fixed_tiles colours.
+
+---
+
 ## GDD text to update (owner only) — ALL DONE in a94a7e4
 
 Checked line by line against the GDD on 27 Nov 2026. All 12 contradictions are now fixed:
