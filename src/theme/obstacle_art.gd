@@ -80,10 +80,15 @@ static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, f
 			canvas.draw_rect(rect, OUTLINE, false, 2.0)
 			canvas.draw_string(font, rect.position + Vector2(0, 20), "%s %d" % [id, hp], HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 13, WHITE)
 	if bool(content.get("fragment", false)):
-		var gem_h: float = minf(rect.size.x, rect.size.y) * 0.17
-		canvas.draw_set_transform(Vector2(rect.end.x - gem_h - 4.0, rect.position.y + gem_h + 4.0))
-		PieceArt.draw_drop(canvas, "fragment", gem_h)
-		canvas.draw_set_transform(Vector2.ZERO)
+		draw_fragment_marker(canvas, rect)
+
+
+## The small Rat-fragment gem in the top-right corner of a blocker that carries a fragment.
+static func draw_fragment_marker(canvas: CanvasItem, rect: Rect2) -> void:
+	var gem_h: float = minf(rect.size.x, rect.size.y) * 0.17
+	canvas.draw_set_transform(Vector2(rect.end.x - gem_h - 4.0, rect.position.y + gem_h + 4.0))
+	PieceArt.draw_drop(canvas, "fragment", gem_h)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
 # ---------------------------------------------------------------- bramble
@@ -152,6 +157,13 @@ static func _shrine(canvas: CanvasItem, rect: Rect2, content: Dictionary, hp: in
 	canvas.draw_rect(Rect2(cx - l * 0.32, top + l * 0.30, l * 0.64, l * 0.50), OUTLINE, false, 2.0)
 	canvas.draw_line(Vector2(cx, top + l * 0.30), Vector2(cx, top + l * 0.80), OUTLINE, 2.0)
 	canvas.draw_rect(Rect2(cx - l * 0.42, top + l * 0.80, l * 0.84, l * 0.16), STONE_DARK)
+	draw_shrine_needs(canvas, rect, content, hp, font)
+
+
+## The shrine's "colours still needed" row along the bottom third of `rect`: one colour shape and a count per
+## colour, or one flame per hp when no colours are needed. Drawn on placeholder and final shrine art alike.
+static func draw_shrine_needs(canvas: CanvasItem, rect: Rect2, content: Dictionary, hp: int, font: Font) -> void:
+	var a: Rect2 = rect.grow(-4.0)
 	var needs: Dictionary = content.get("needs", {}) as Dictionary
 	var kinds: Array[String] = []
 	for k in ["R", "Y", "B", "G"]:

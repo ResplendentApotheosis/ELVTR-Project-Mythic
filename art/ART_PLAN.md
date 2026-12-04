@@ -1,6 +1,6 @@
 # Zodiac Forest: art plan (board and heroes)
 
-Last updated 4 Dec 2026. Repo copy of two claude.ai artifacts: the doc "Zodiac Forest — Art sourcing plan, levels 1–15" and the deck "Zodiac Forest — Hero art plan with Scenario". The GDD's "Art & audio direction" section still wins if anything here disagrees.
+Last updated 4 Dec 2026 (evening). Repo copy of two claude.ai artifacts: the doc "Zodiac Forest — Art sourcing plan, levels 1–15" and the deck "Zodiac Forest — Hero art plan with Scenario". The GDD's "Art & audio direction" section still wins if anything here disagrees.
 
 ## Decisions
 
@@ -33,7 +33,7 @@ Last updated 4 Dec 2026. Repo copy of two claude.ai artifacts: the doc "Zodiac F
 | — | Chapter 1 background | — | 1 | Decayed version only for now |
 | 11 | Hoof Tap icon | — | 1 | Button icon |
 
-The mummified creature debuts at level 17, so it waits until after the week-9 playtest.
+The mummified creature debuts at level 17, so it comes in Starter month 2 with the other obstacles for levels 16–50.
 
 ### Heroes and the Monkey: 5 characters, 34 images
 
@@ -54,6 +54,8 @@ Out of scope here: the Nian, its two forces, the Rat statue and the story poster
 Transparent PNG, drawn at 256 × 256 px for board images and checked at 48 px. Light from the top left. Thick, clean outline, the same weight on board and heroes. Each piece identifiable in greyscale by shape alone (colour-blind players).
 
 ## Code changes needed before final art (presentation only, `src/theme/`)
+
+Built on branch `art/theme-art-slots`; once merged, the key names are listed at the top of `src/theme/obstacle_theme.gd`.
 
 `obstacle_theme.gd` maps one key to one image, with no colour or hp in the key. Fix before dropping art in:
 
@@ -103,9 +105,11 @@ match-3 game icon, 2D chibi style, thick clean dark outline, bright primary colo
 | When | Plan | What gets made | Cost |
 |---|---|---|---|
 | Now | Free | Exploring the look; training samples | US$0 |
-| Starter month 1 (by week 9) | Starter | Style model; board for levels 1–15; Chapter 1 background; Kancil and Hoof Tap | US$15 |
+| Starter month 1 | Starter | Style model; board for levels 1–15; Chapter 1 background; Kancil and Hoof Tap | US$15 |
 | Starter month 2 | Starter | Binturong, the Monkey; obstacles for levels 16–50 | US$15 |
 | Starter month 3 (by week 14, art lock) | Starter | Red Panda, Peafowl; other backgrounds; two posters | US$15 |
+
+The only art deadline is art lock in week 14. Testers now play after levels 1–50 and the art are in (owner, 4 Dec), so there is no week-9 art gate.
 
 If a week slips, cut from the list, don't move the date. Peafowl's booster arrives last (level 36), so Peafowl is the first to slip.
 
