@@ -205,14 +205,14 @@ Every special, obstacle and layer follows this one table. MatchResolver, the GUT
 
 ### Rules clarifications (owner decisions, 27 Nov 2026)
 
-These answer the Rules Keeper's open questions OQ-01 to OQ-113 (`spec/open_questions.md`). Later questions are tracked there until answered. Rows marked *trial* are trial decisions to revisit after playtesting.
+These answer the Rules Keeper's open questions OQ-01 to OQ-117 (`spec/open_questions.md`). Later questions are tracked there until answered. Rows marked *trial* are trial decisions to revisit after playtesting.
 
 | OQ | Question | Rule |
 | --- | --- | --- |
 | 01 | Rocket direction | Fires along the line it was made from: a horizontal 4 clears its row, a vertical 4 clears its column. Its icon shows the direction |
 | 02 | Where a new special appears | A special made by a swap (Rocket, Firecracker, Paper Crane or Jade Orb) appears on a swapped cell that is in its match: the cell the player moved into if the match contains it, otherwise the other swapped cell (the start cell). In cascades: the lowest then leftmost cell of the match (the crossing cell for an L or T) |
 | 03 | Special swapped with a plain piece, no match | The special fires and the swap costs a move. Snap-back applies to two plain pieces, and to a drop item swapped with a plain piece (no move used). A Jade Orb swapped with a plain piece clears that piece's colour |
-| 04 | Special hit by another special | It fires too (a chain). Set-off specials are lifted off the board and share one waiting list: the lowest, then left-most, fires next. Before each waiting special fires, pieces fall and refill; cascade matches wait until all waiting specials have fired (the Firecracker keeps full cascades between its two blasts). A set-off Jade Orb fires when its turn comes: like a tapped Orb, it clears the most common colour, counted after pieces fall, with its own cell left out (changed 3 Dec 2026; was "removed without effect") |
+| 04 | Special hit by another special | It fires too (a chain). Set-off specials are lifted off the board and share one waiting list: the lowest, then left-most, fires next. Before each waiting special fires, pieces fall and refill; cascade matches wait until all waiting specials have fired (between a Firecracker's two blasts, pieces fall, refill and cascades clear; a special matched in those cascades joins the waiting list and fires after both blasts). A set-off Jade Orb fires when its turn comes: like a tapped Orb, it clears the most common colour, counted after pieces fall, with its own cell left out (changed 3 Dec 2026; was "removed without effect") |
 | 05 | Cascade matches | Make specials by the same rules as player matches |
 | 06 | 6 or more in a line | Makes a Jade Orb. Mixed shapes follow the shape-priority rule |
 | 07 | One swap making two matches | Both resolve, and each can make its own special; each appears on the swapped cell in its own match |
@@ -240,7 +240,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-113 (`spec/open_quest
 | 29 | Pieces under an overlay (moss) | Locked: can't be swapped and don't fall, but can be part of a match. A match through a covered piece clears it and hits the overlay, not the underlay. A cell emptied under a surviving overlay refills by normal falling. A special made in a covered cell appears there under the overlay, locked (can't be swapped, fall or be tapped); another special can set it off and a coloured one can still be matched |
 | 30 | Drop item swaps | No match: snaps back with no move used. A Rocket, Firecracker or Crane swapped with a drop item fires as with a plain piece; a Jade Orb swapped with one acts as an Orb tap |
 | 31 | Healing dew | When a match or special clears a piece on a dew cell, every cell cleared by that match, or every playable cell the special covers (obstacle cells included), gets dew. Goo blocks dew: the goo takes its hit first, and the cell gets dew only if that hit removed the goo. A Crane landing on an uncovered target cell clears the piece there and gives it dew |
-| 32 | Between the Firecracker's blasts | Pieces fall, refill and all cascades resolve, then the second blast. Firecracker + Firecracker uses the same timing |
+| 32 | Between the Firecracker's blasts | Pieces fall, refill and cascades clear, then the second blast. A special matched in those cascades waits on the shared list and fires after both blasts (changed 3 Dec 2026). Firecracker + Firecracker and Firecrackers made by Jade Orb + Firecracker use the same timing |
 | 33 | "Of a colour" for the Jade Orb | Only uncovered plain pieces count towards the most common colour and are cleared or converted; pieces under an overlay are ignored (Orb + Orb still clears the whole board) |
 | 34 | Paper Crane details | Distance is straight-line. Hits left: dew = uncovered target cells, shrine = pieces still needed, drop items = items still to collect, paper-screen lanterns = remaining screen hp + 1 for each unlit lantern. A shrine landing counts as the colour it needs most (ties: seeded random). Take-off counts as a special on its own cell. In Crane + Crane, the dragged Crane flies first |
 | 35 | Gravity order | Straight falls first, then diagonal slides (upper-left before upper-right). Every column refills at its top playable cell; spawners add extra entry points |
@@ -252,7 +252,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-113 (`spec/open_quest
 | 41 | Locked covered pieces | A match through one clears it and hits the overlay, not the underlay; the shuffle leaves it in place; it acts as a blocker, so the cell below fills by a diagonal slide |
 | 42 | Jade Orb and covered pieces | Ignores plain pieces under an overlay: they don't count, aren't cleared or converted, and their cells are untouched |
 | 43 | Crane on a shrine needing two colours equally | Seeded random picks the colour the landing counts as |
-| 44 | Falls before a waiting special fires | Pieces fall and refill before each waiting special fires; cascade matches wait until every waiting special has fired. The Firecracker keeps full cascades between its two blasts |
+| 44 | Falls before a waiting special fires | Pieces fall and refill before each waiting special fires; cascade matches wait until every waiting special has fired. Between a Firecracker's two blasts, cascades still clear; specials matched there wait (row 32) |
 | 45 | Holes in a column | Pieces fall straight through non-playable cells |
 | 46 | Dew from a special (*trial*) | Every playable cell the special covers gets dew, including cells where it only hit an obstacle or held a fragment or drop item |
 | 47 | Chain inside a chain (*trial*) | One shared waiting list: the lowest, then left-most set-off special fires next |
@@ -322,6 +322,10 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-113 (`spec/open_quest
 | 111 | Hoof Tap on an Orb with no plain piece left | The use goes through, the Orb is removed, the use is spent (judged after the fall) |
 | 112 | Timing of Hoof Tap on an Orb | Like a set-off special: the Orb's cell clears, pieces fall and refill, then the most common colour of the new board is cleared, then its fall, refill and cascades |
 | 113 | The Orb's own cell after the refill | Left out of both the colour count and the clear |
+| 114 | A set-off Jade Orb when an earlier Orb in the chain has already cleared the top colour | It counts again on the board as it is when its turn comes and clears whichever colour is most common then. Only when no uncovered plain piece is left at all is it removed with nothing cleared, and the chain carries on |
+| 115 | Specials matched between a Firecracker's blasts | They wait on the shared list and fire after both blasts, so a chain always finishes (no crash) |
+| 116 | Same waiting rule for the combos | Yes: Firecracker + Firecracker (5×5) and Firecrackers made by Jade Orb + Firecracker defer in the same way. Every special still fires |
+| 117 | Limit on fires per move | No limit: the chain runs until the waiting list is empty. The explosions are the fun of the game |
 
 ## Board layers & obstacles
 
