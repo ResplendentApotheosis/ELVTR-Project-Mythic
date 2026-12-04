@@ -208,7 +208,7 @@ Every special, obstacle and layer follows this one table. MatchResolver, the GUT
 
 ### Rules clarifications (owner decisions, 27 Nov 2026)
 
-These answer the Rules Keeper's open questions OQ-01 to OQ-130 (`spec/open_questions.md`). Later questions are tracked there until answered. Rows marked *trial* are trial decisions to revisit after playtesting.
+These answer the Rules Keeper's open questions OQ-01 to OQ-132 (OQ-131, coloured or colourless specials, waits for user testing) (`spec/open_questions.md`). Later questions are tracked there until answered. Rows marked *trial* are trial decisions to revisit after playtesting.
 
 | OQ | Question | Rule |
 | --- | --- | --- |
@@ -342,6 +342,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-130 (`spec/open_quest
 | 128 | Crane + Jade Orb: the new Cranes' targets | Each new Crane picks its target when its turn comes (lowest, then left-most, one finishing before the next), so they spread over the goals |
 | 129 | Crane + Jade Orb: hits from the new Cranes | Each new Crane is its own special: every landing does its full job, even on an obstacle the combo already hit |
 | 130 | Crane + Jade Orb: a special set off by one of the new Cranes (*trial*) | It waits until the last new Crane has landed, then fires (shared waiting list, lowest then left-most) |
+| 132 | Cells of the two specials a combo uses up (Jade Orb + Rocket/Firecracker, Crane + Jade Orb) | Not hit: they just refill |
 
 ## Board layers & obstacles
 

@@ -4,7 +4,7 @@
 # (GDD rows 15, 125, 127-130). Coordinates are (x, y). Setup: Crane (4,4), Orb (4,5); swap (4,5)->(4,4).
 # API assumed (as before): the conversion is ONE `orb_fire` event with `color` and `cells` = the converted cells, and NO
 # `clear` event with source "orb". The refill colours cannot be fixed by a test, so "refill brings only Y" is not set up.
-# Test 12 is PROVISIONAL: OQ-132. Check: run the GUT suite.
+# Test 12 follows GDD row 132. Check: run the GUT suite.
 extends "res://tests/helpers/goal_test_base.gd"
 
 const COUNTS: Dictionary = {"R": 20, "Y": 20, "B": 18, "G": 18}
@@ -350,14 +350,14 @@ func test_IR94_no_uncovered_plain_piece_ends_the_combo_at_the_swap() -> void:
 
 
 # 12
-func test_IR94_PROVISIONAL_OQ132_used_up_cells_take_no_hit() -> void:
+func test_IR94_used_up_cells_take_no_hit() -> void:
 	var board: BoardModel = _bramble_board()
 	board.set_underlay(4, 4, "OB10", 1)
 	board.set_underlay(4, 5, "OB10", 1)
 	var events: Array[BoardEvent] = _swap(board)
-	assert_eq(EV.count(events, "crane_takeoff"), 3, "PROVISIONAL: OQ-132 (the bramble goal is never finished, so no Crane targets the goo)")
-	assert_eq(board.underlay_hp(4, 4), 1, "PROVISIONAL: OQ-132: the Orb's cell takes no hit")
-	assert_eq(board.underlay_hp(4, 5), 1, "PROVISIONAL: OQ-132: the swapped Crane's cell takes no hit")
+	assert_eq(EV.count(events, "crane_takeoff"), 3, "GDD row 132 (the bramble goal is never finished, so no Crane targets the goo)")
+	assert_eq(board.underlay_hp(4, 4), 1, "GDD row 132: the Orb's cell takes no hit")
+	assert_eq(board.underlay_hp(4, 5), 1, "GDD row 132: the swapped Crane's cell takes no hit")
 
 
 # 13
