@@ -28,6 +28,10 @@ Status: `OPEN` / `ANSWERED`. "Blocks" names the rules whose tests can't be writt
 
 **Update (4 Dec 2026, later):** OQ-118 (A, trial), OQ-119 (yes) and OQ-120 (A, trial) ANSWERED by the owner in chat; GDD › Rules clarifications rows 118–120 added (intro now covers OQ-01 to OQ-120). Now in IR-53, IR-36 and IR-89. New and OPEN: OQ-121 (a tutorial hint cell under moss); it blocks one IR-89 validator test only.
 
+**Update (4 Dec 2026, Crane + Firecracker combo):** Owner decision, chat 4 Dec 2026, now in the GDD (Combos row, the paragraph after it, Interaction rules row "Crane swapped with another special"): Crane + Firecracker is a combo. Now in IR-91 (IR-27 narrowed). New and OPEN: OQ-122 (is the Firecracker's cell hit at take-off), OQ-123 (does the landing keep its collect / shrine / dew effects before the blast), OQ-124 (a combo swap that also lines up a colour match, all combos). The minimal reading of OQ-122 and OQ-123 is applied provisionally in IR-91; OQ-124 has no test.
+
+**Update (4 Dec 2026, later):** OQ-121 to OQ-124 ANSWERED by the owner in chat (Option A each; OQ-121 for every tutorial, OQ-124 for every combo); GDD › Rules clarifications rows 121–124 added (intro now covers OQ-01 to OQ-124). Now in IR-89, IR-76 (pointer), IR-91 (no longer provisional) and IR-92 (new; pointers in IR-22 to IR-27, IR-50). No question is open.
+
 ---
 
 ### OQ-01 · Bamboo Rocket: row or column? — ANSWERED
@@ -1177,11 +1181,43 @@ GDD says: Rules clarifications › rows 31 and 46 name "a match" and "a special"
 Minimal reading: none needed yet (Hoof Tap is the same under both; Tail Slam and Bamboo Dash are not built).
 Blocks: Tail Slam and Bamboo Dash tests on dew levels.
 
-### OQ-121 · Tutorial hint cell under creep moss: valid or rejected? — OPEN
+### OQ-121 · Tutorial hint cell under creep moss: valid or rejected? — ANSWERED
+Decision: Owner decision, chat 4 Dec 2026: Option A, for EVERY tutorial (single-special names too, not just the combo names). GDD › Rules clarifications › row 121 "Not allowed: the level checker refuses a tutorial whose hint cell is under moss, for every tutorial, because the shown swap couldn't be made". Now in IR-89 (4 validator tests) and IR-76 (pointer). Checked 4 Dec 2026: the hint cells of levels 2, 3, 5, 6, 8 and 12 are all uncovered.
 GDD says: Rules clarifications › row 80 "`fixed_tiles` … only on cells that would hold a piece, under moss allowed"; row 119 "The level checker makes sure a combo tutorial's two hint cells hold the two specials, pinned in `fixed_tiles`"; row 21 "What can be swapped | … Not … pieces locked under an overlay (moss)"; row 29 / 57 (a special under moss is locked: can't be swapped or tapped). Moss debuts at level 7, so the combo tutorials on levels 8 and 12 can have moss on the board. A hint cell under moss passes row 119's check (it holds a pinned special) and IR-89's "holds a piece" check, but the shown swap would be refused (IR-52), so the hint would teach a swap that can't be made.
 - Option A: The validator rejects a `tutorial` whose hint cell is under an overlay (moss), for every `teach` name.
 - Option B: Allowed; the level designer avoids it and a playtest catches it (as OQ-98 A for the single-special swap).
 Blocks: one IR-89 validator test (a hint cell under moss). Nothing else.
+
+---
+
+## New questions from the Crane + Firecracker combo (4 Dec 2026)
+
+### OQ-122 · Crane + Firecracker: is the Firecracker's cell hit when the Crane picks it up? — ANSWERED
+Decision: Owner decision, chat 4 Dec 2026: Option A. GDD › Rules clarifications › row 122 "Not hit: the Crane picks the Firecracker up and that cell just refills. Only the Crane's own take-off cell takes a hit". Now in IR-91 ("Provisional" removed; test extended with goo under the Crane's take-off cell).
+GDD says: Combos › "Paper Crane + Firecracker | The Crane picks up the Firecracker, flies to its usual target …"; Interaction rules › "Crane + Firecracker is a combo: the Crane carries the Firecracker to its target"; Rules clarifications › row 16 "It also clears its own starting cell when it takes off"; row 34 "Take-off counts as a special on its own cell"; row 04 (a set-off special is lifted off the board and fires from its cell later, with no hit on the cell where it was lifted). After the swap the two specials sit in two cells. Rows 16 and 34 make the Crane's own cell a take-off cell. Nothing says whether the cell the Firecracker sat in takes a hit when it is picked up (it is not the Crane's "own cell", and the Firecracker doesn't fire there).
+Example: Firecracker on creep goo hp 1, Crane next to it, target far away. Option A: the goo stays hp 1. Option B: the goo is removed.
+- Option A: Only the Crane's cell after the swap is a take-off cell (Crane cleared, top layer one hit). The Firecracker is lifted off its cell with no hit there; the cell refills in the first fall.
+- Option B: Both swapped cells count as take-off: each is cleared and its top layer takes one hit, as part of the one combo (row 12).
+Minimal reading (applied provisionally in IR-91, not a decision): Option A. Rows 16 and 34 name only the Crane's own cell, and a lifted special leaves no hit (row 04).
+Blocks: one IR-91 test (goo under the Firecracker's cell), marked provisional.
+
+### OQ-123 · Crane + Firecracker: does the landing still do what a Crane landing does before the blast? — ANSWERED
+Decision: Owner decision, chat 4 Dec 2026: Option A. GDD › Rules clarifications › row 123 "The Crane does its normal landing first (collects a drop item or fragment, fills a shrine, gives dew, hits or lights a lantern), then the double blast goes off there". Now in IR-91 ("Provisional" removed; drop item, fragment, shrine and paper-screen lantern tests).
+GDD says: Combos › "flies to its usual target (shown with the dotted path) and the Firecracker's 3×3 double blast goes off where it lands"; Interaction rules › "Where the Paper Crane flies | … Dew goal: an uncovered target cell. Lantern shrine: counts as one piece of a colour it still needs. Paper-screen lantern: a landing is one screen hit on a closed lantern and lights an open one"; "Soul fragments and drop items | … a drop item still has to reach the bottom row unless a Crane or Orb + Orb collects it"; Rules clarifications › row 16 "Crane landing | Gives one hit to its target cell, or collects the fragment or drop item there"; rows 31 and 49 (a landing on an uncovered dew target clears the piece and gives the cell dew); row 50 (a special covering a shrine lowers its hp by 1). The GDD says where the blast goes off. It doesn't say whether the Crane's own landing effect also happens. For an ordinary obstacle target the result is the same either way (one hit for the whole combo, row 12). The answer matters for three kinds of target: a drop item (including a fragment riding one, from level 38; the Crane always aims at an unfreed fragment first), a lantern shrine, and an uncovered dew target.
+Example: only goal one hatchling at (6,2). Option A: it is collected and the goal is done. Option B: it stays on the board (the blast never collects it, IR-28), so the combo is spent on a cell it can't help.
+- Option A: The landing does everything a Crane landing does (IR-48: it collects a fragment or drop item, counts as one needed piece on a shrine, gives an uncovered dew target dew, hits or lights a paper-screen lantern). Then the double blast goes off there, and the whole combo is still one hit per obstacle. A shrine target gets both the needed piece and the blast's hp −1.
+- Option B: The landing only marks where the blast goes off: nothing is collected, there is no shrine piece and no landing dew. The blast does the rest: a drop item stays, a shrine loses 1 hp, and dew comes only from the one-step ring.
+Minimal reading (applied provisionally in IR-91, not a decision): Option A. "Flies to its usual target" keeps the usual landing. Under B, a combo aimed at a fragment drop item on levels 38–50 would leave it where it is, although the Crane always aims at the fragment first.
+Blocks: two IR-91 tests (drop item, lantern shrine), marked provisional. The dew-target test gives the same result under both options.
+
+### OQ-124 · A combo swap that also lines up a colour match: which happens? — ANSWERED
+Decision: Owner decision, chat 4 Dec 2026: Option A, for EVERY combo. GDD › Rules clarifications › row 124 "The combo wins: no match is made, for every combo". Now in IR-92 (new, 7 tests) with pointers in IR-22 to IR-27, IR-50 and IR-91. Swaps that are not combos (IR-27: Crane + Rocket, Crane + Jade Orb, Crane + Crane) keep row 26: their match resolves first.
+GDD says: Combos › "(swap two specials)"; Rules clarifications › row 18 "Rockets, Firecrackers and Cranes keep the colour they were made from, match like normal pieces"; row 26 "Swapped specials that don't combo | The swap completes; any match it makes resolves first, then each special fires from the cell it sits in". Row 26 covers only specials that don't combo. A coloured special swapped into a combo can also land next to two pieces of its colour, e.g. a red Crane moved between two red pieces when it is swapped with a Firecracker. Nothing says whether that match resolves and whether the combo still fires. This was already open for Rocket + Rocket, Rocket + Firecracker and Firecracker + Firecracker. Crane + Firecracker adds one more such swap, and both of its specials are coloured.
+Example: R at (1,4) and (3,4); a red Crane at (2,5); a Firecracker at (2,4). Swap (2,5)→(2,4): the Crane lands between the two R.
+- Option A: The combo wins. The two swapped specials fire as the combo and are not part of any match. Pieces lined up with them don't clear as a match (they can still be cleared by the combo, or match later in cascades).
+- Option B: As row 26: the match resolves first (its special is lifted, row 54), then the combo fires from the two specials' cells after the swap.
+Minimal reading (not applied; no test depends on it): Option A. Combos are defined only by swapping two specials, and the GDD gives combos no match step.
+Blocks: tests for any combo swap that also lines up a match (IR-22, IR-23, IR-24, IR-91). The current tests make sure no match forms.
 
 ---
 

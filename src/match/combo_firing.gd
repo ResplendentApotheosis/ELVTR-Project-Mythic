@@ -1,6 +1,7 @@
-# Two specials swapped together (IR-22..IR-27, IR-46). Rocket/Firecracker combos are centred on the
-# swap's target cell; a whole combo is one special for the one-hit rules (IR-45). A Crane with any
-# special makes no combo: the other fires first, then the Crane (IR-27). Check: test_combos.gd.
+# Two specials swapped together (IR-22..IR-27, IR-46, IR-91). Rocket/Firecracker combos are centred on the
+# swap's target cell; a whole combo is one special for the one-hit rules (IR-45). Crane + Firecracker:
+# the Crane carries the Firecracker to its target (IR-91). A Crane with a Rocket, Orb or Crane makes no
+# combo: the other fires first, then the Crane (IR-27). Check: test_combos.gd, test_crane_firecracker_ir91.gd.
 class_name ComboFiring
 extends RefCounted
 
@@ -9,6 +10,12 @@ extends RefCounted
 static func fire(board: BoardModel, start: Vector2i, target: Vector2i, events: Array[BoardEvent]) -> void:
 	var k_t: String = board.get_kind(target.x, target.y)
 	var k_s: String = board.get_kind(start.x, start.y)
+	if k_t == "crane" and k_s == "firecracker":
+		_crane_firecracker(board, target, start, events)
+		return
+	if k_s == "crane" and k_t == "firecracker":
+		_crane_firecracker(board, start, target, events)
+		return
 	if k_t == "crane" or k_s == "crane":
 		_crane_with_special(board, start, target, events)
 		return
@@ -50,20 +57,42 @@ static func _family(kind: String) -> String:
 	return kind
 
 
+## True if these two special kinds make a combo when swapped (IR-22..IR-26, IR-91). A Crane with a
+## Rocket, a Jade Orb or another Crane does not (IR-27), so a match that swap lines up resolves first (IR-92).
+static func is_combo(kind_a: String, kind_b: String) -> bool:
+	if kind_a == "crane" or kind_b == "crane":
+		return (kind_a == "crane" and kind_b == "firecracker") or (kind_a == "firecracker" and kind_b == "crane")
+	return true
+
+
+## IR-91: the Crane picks up the Firecracker (its cell is emptied with no hit and refills, GDD row 122),
+## takes off from its own cell, does its full normal landing (row 123), then the Firecracker's double
+## blast goes off on the 3x3 around the landing cell. One special for the hit rules and one dew "before"
+## (IR-45, IR-53): every part shares one hitset. Specials it sets off fire after (IR-41).
+static func _crane_firecracker(board: BoardModel, crane_cell: Vector2i, fire_cell: Vector2i, events: Array[BoardEvent]) -> void:
+	var hitset: Dictionary = {}
+	BoardDamage.remember_dew_before(board, hitset)   # before anything leaves the board
+	_combo_event(events, fire_cell, [fire_cell] as Array[Vector2i], "crane_firecracker")
+	board.clear_piece(fire_cell.x, fire_cell.y)   # picked up: no hit, no dew, just emptied
+	var picked: BoardEvent = BoardEvent.new("clear")
+	picked.cells = [fire_cell] as Array[Vector2i]
+	picked.source = "combo"
+	events.append(picked)
+	var waiting: Array[FireOrder] = []   # specials the combo sets off (IR-41)
+	var crane: FireOrder = FireOrder.new("crane", board.get_color(crane_cell.x, crane_cell.y), crane_cell, true)
+	var landing: Vector2i = SpecialFiring.fire_crane(board, crane, waiting, events, hitset)
+	if landing.x >= 0:
+		var area: Array[Vector2i] = SpecialFiring.rect_cells(board, landing, 1)
+		SpecialFiring.double_blast(board, area, landing, hitset, "combo", waiting, events, [] as Array[Vector2i])
+	SpecialFiring.fire_set_offs(board, waiting, events)
+
+
 ## IR-27: no combo. The other special fires first (an Orb as if tapped), then the Crane flies once.
 ## Owner decision OQ-34: in Crane + Crane the Crane the player dragged (now on `target`) flies first.
 static func _crane_with_special(board: BoardModel, start: Vector2i, target: Vector2i, events: Array[BoardEvent]) -> void:
-	var first_cell: Vector2i
-	var last_cell: Vector2i
-	if board.get_kind(target.x, target.y) == "crane" and board.get_kind(start.x, start.y) == "crane":
-		first_cell = target
-		last_cell = start
-	elif board.get_kind(target.x, target.y) == "crane":
-		first_cell = start
-		last_cell = target
-	else:
-		first_cell = target
-		last_cell = start
+	var cells: Array[Vector2i] = crane_fire_order(board, start, target)
+	var first_cell: Vector2i = cells[0]
+	var last_cell: Vector2i = cells[1]
 	var first: FireOrder = FireOrder.new(board.get_kind(first_cell.x, first_cell.y), board.get_color(first_cell.x, first_cell.y), first_cell, true)
 	var last: FireOrder = FireOrder.new("crane", board.get_color(last_cell.x, last_cell.y), last_cell, true)
 	# Lift the Crane that flies last so the first special can't set it off a second time.
@@ -74,6 +103,16 @@ static func _crane_with_special(board: BoardModel, start: Vector2i, target: Vect
 	events.append(lifted)
 	SpecialFiring.run(board, [first] as Array[FireOrder], events)
 	SpecialFiring.run(board, [last] as Array[FireOrder], events)
+
+
+## IR-27 order for a Crane swapped with a Rocket, Orb or Crane: [cell that fires first, cell that fires
+## last]. The other special first, then the Crane; Crane + Crane: the dragged one (now on `target`) first.
+static func crane_fire_order(board: BoardModel, start: Vector2i, target: Vector2i) -> Array[Vector2i]:
+	if board.get_kind(target.x, target.y) == "crane" and board.get_kind(start.x, start.y) == "crane":
+		return [target, start] as Array[Vector2i]
+	if board.get_kind(target.x, target.y) == "crane":
+		return [start, target] as Array[Vector2i]
+	return [target, start] as Array[Vector2i]
 
 
 ## IR-26: clears every piece, collects every drop item, hits every obstacle once.

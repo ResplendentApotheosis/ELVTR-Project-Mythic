@@ -82,7 +82,7 @@ The last two scripts are built by godot-engineer. Until they exist, balance-anal
 
 ## Out of scope: don't build these
 
-Levels 51+, Monkey's Staff, Rat's Nibble, Terracotta minion, the Crane + special combo (they fire separately), Nian's Eye, Nian's Jar, random fragment drops, the pity rule, Soul Dust, shared cross-game profiles, monetisation.
+Levels 51+, Monkey's Staff, Rat's Nibble, Terracotta minion, the Crane + Rocket and Crane + Jade Orb combos (they fire separately; Crane + Firecracker IS a combo since 4 Dec 2026), Nian's Eye, Nian's Jar, random fragment drops, the pity rule, Soul Dust, shared cross-game profiles, monetisation.
 
 **Cut list if a milestone slips** (cut in this order): win-streak chest → pre-level boosters → stock sounds instead of the recorded library → one quip per moment → Jade Orb + special and Firecracker + Firecracker combos → content last.
 

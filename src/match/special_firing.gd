@@ -116,7 +116,11 @@ static func fire_orb(board: BoardModel, order: FireOrder, color: String, waiting
 ## one piece into a lantern shrine, or else hits the cell. Owner decision OQ-49 (chat 27 Nov 2026):
 ## a dew landing clears the piece there like any special AND gives the cell dew. Owner decision
 ## OQ-55 (chat 27 Nov 2026): a shrine landing counts as one piece of a needed colour and takes no hp.
-static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent]) -> void:
+## `hitset`: pass one in to share the one-hit rule and dew snapshot with more effects (Crane +
+## Firecracker, IR-91). Returns the landing cell (x < 0 if the Crane found no target).
+static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent],
+		hitset: Dictionary = {}) -> Vector2i:
+	BoardDamage.remember_dew_before(board, hitset)   # one "before" for take-off and landing (IR-53)
 	var target: Vector2i = CraneTargeting.choose(board, order.cell, [order.cell] as Array[Vector2i])
 	var e_target: BoardEvent = BoardEvent.new("crane_target")
 	e_target.cell = target
@@ -125,14 +129,13 @@ static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireO
 	var e_off: BoardEvent = BoardEvent.new("crane_takeoff")
 	e_off.cell = order.cell
 	events.append(e_off)
-	var hitset: Dictionary = {}   # take-off and landing are one special
 	var own: Array[Vector2i] = take_off_board(board, order)
 	cover(board, [order.cell] as Array[Vector2i], hitset, "crane", waiting, events, own)
 	var e_land: BoardEvent = BoardEvent.new("crane_landing")
 	e_land.cell = target
 	events.append(e_land)
 	if target.x < 0:
-		return
+		return target
 	var content: BoardContent = board.get_content(target.x, target.y)
 	if board.get_drop_item(target.x, target.y) != "":
 		BoardGravity.collect_drop(board, target, events)
@@ -145,6 +148,7 @@ static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireO
 		LanternShrine.take_one_piece(board, content, events)
 	else:
 		cover(board, [target] as Array[Vector2i], hitset, "crane", waiting, events)
+	return target
 
 
 # ---------------------------------------------------------------- shared helpers

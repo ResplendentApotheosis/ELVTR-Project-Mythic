@@ -1,0 +1,134 @@
+# GUT tests for IR-92 (4 Dec 2026): a combo swap makes no match; the combo wins. Also the contrast case (Crane + Rocket
+# is not a combo, so its match resolves first, IR-27 / row 26). Coordinates are (x, y). Check: run the GUT suite.
+extends "res://tests/helpers/goal_test_base.gd"
+
+
+func _base(moves: int = 10) -> BoardModel:
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	board.moves = moves
+	return board
+
+
+func _no_match_no_special(events: Array) -> void:
+	assert_eq(EV.count(events, "match"), 0, "no match event")
+	assert_eq(EV.count(events, "special_created"), 0, "no special made")
+
+
+func test_IR92_rocket_rocket_swap_lining_up_a_match_fires_only_the_combo() -> void:
+	var board: BoardModel = _base()
+	BB.put(board, "Y|", [[3, 4]])
+	BB.put(board, "R-", [[3, 5]])
+	BB.put(board, "R", [[1, 4], [2, 4]])
+	board.add_content("OB02", 1, 3, 1)
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(3, 5), Vector2i(3, 4))
+	_no_match_no_special(events)
+	assert_eq(EV.count(events, "combo"), 1)
+	assert_true(EV.same_set(EV.cleared(events), EV.union([EV.row_cells(4), EV.col_cells(3)])), "row 4 and column 3, 17 cells")
+	assert_eq(board.content_hp(1, 3), 1, "bramble next to the lined-up R is not hit (IR-44)")
+	assert_eq(board.moves, 9)
+
+
+func test_IR92_rocket_firecracker_swap_lining_up_a_match() -> void:
+	var board: BoardModel = _base()
+	BB.put(board, "R-", [[4, 4]])
+	BB.put(board, "YF", [[4, 3]])
+	BB.put(board, "R", [[5, 3], [6, 3]])
+	board.add_content("OB02", 6, 2, 1)
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 3), Vector2i(4, 4))
+	_no_match_no_special(events)
+	var want: Dictionary = EV.union([EV.rect_cells(0, 3, 8, 5), EV.rect_cells(3, 0, 5, 8)])
+	assert_eq(EV.cleared(events).size(), 45)
+	assert_true(EV.same_set(EV.cleared(events), want), "rows 3-5 and columns 3-5")
+	assert_eq(board.content_hp(6, 2), 1)
+	assert_eq(board.moves, 9)
+
+
+func test_IR92_firecracker_firecracker_swap_lining_up_five_makes_no_orb() -> void:
+	var board: BoardModel = _base()
+	BB.put(board, "YF", [[4, 4]])
+	BB.put(board, "RF", [[4, 5]])
+	BB.put(board, "R", [[2, 4], [3, 4], [5, 4], [6, 4]])
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
+	_no_match_no_special(events)
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(4, 4)])
+	var first_blast: BoardEvent = EV.of_type(events, "blast")[0]
+	assert_true(EV.same_set(EV.to_set(first_blast.cells), EV.to_set(EV.rect_cells(2, 2, 6, 6))), "5x5")
+	assert_eq(board.moves, 9)
+
+
+func test_IR92_crane_firecracker_swap_lining_up_a_match() -> void:
+	var board: BoardModel = _base()
+	BB.put(board, "R", [[1, 4], [3, 4]])
+	BB.put(board, "RC", [[2, 5]])
+	BB.put(board, "YF", [[2, 4]])
+	board.set_overlay(1, 3, "OB03", 1)
+	board.add_content("OB02", 7, 7, 1)
+	board.goals = ["OB02"]
+	var t: Variant = track(board, [obstacle_goal("OB02", 1)])
+	if t == null:
+		return
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(2, 5), Vector2i(2, 4))
+	assert_eq(EV.count(events, "match"), 0, "no match event")
+	assert_eq(EV.sequence(events, ["crane_target", "crane_takeoff", "crane_landing", "goal_done", "blast", "fall", "refill", "win"]),
+			["crane_target", "crane_takeoff", "crane_landing", "goal_done", "blast", "fall", "refill", "blast", "fall", "refill", "win"])
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(7, 7)])
+	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(2, 4)])
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(7, 7)])
+	assert_eq(board.overlay_hp(1, 3), 1, "moss next to the lined-up R is not hit")
+	assert_eq(board.get_color(1, 4), "R")
+	assert_eq(board.get_color(3, 4), "R")
+	assert_eq(board.moves, 9)
+
+
+func test_IR92_orb_rocket_swap_lining_up_a_match() -> void:
+	var board: BoardModel = _base()
+	# Y is the most common colour: a checkerboard in columns 5-8 (no line of 3), none in columns 2 and 3.
+	for x in range(5, 9):
+		for y in range(9):
+			if (x + y) % 2 == 0:
+				BB.put(board, "Y", [[x, y]])
+	BB.put(board, "O", [[4, 4]])
+	BB.put(board, "R|", [[4, 5]])
+	BB.put(board, "R", [[2, 4], [3, 4]])
+	board.set_overlay(2, 3, "OB03", 1)
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
+	assert_eq(EV.count(events, "match"), 0, "no match event")
+	assert_eq(board.get_color(2, 4), "R", "(2,4) still holds R")
+	assert_eq(board.get_color(3, 4), "R", "(3,4) still holds R")
+	assert_eq(board.overlay_hp(2, 3), 1, "moss untouched")
+	assert_eq(board.moves, 9)
+
+
+func test_IR92_contrast_crane_rocket_swap_match_resolves_first() -> void:
+	var board: BoardModel = _base()
+	BB.put(board, "RC", [[2, 5]])
+	BB.put(board, "Y-", [[2, 4]])
+	BB.put(board, "R", [[1, 4], [3, 4]])
+	board.add_content("OB02", 8, 8, 3)
+	board.goals = ["OB02"]
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(2, 5), Vector2i(2, 4))
+	var m: Array = EV.of_type(events, "match")
+	assert_true(m.size() >= 1, "a match event")
+	if m.size() >= 1:
+		assert_true(EV.same_set(EV.to_set(m[0].cells), EV.to_set([Vector2i(1, 4), Vector2i(2, 4), Vector2i(3, 4)])))
+	assert_eq(EV.cells_of(events, "rocket_fire"), [Vector2i(2, 5)], "the Rocket fires from (2,5)")
+	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(2, 4)])
+	assert_true(EV.index_of(events, "match") < EV.index_of(events, "rocket_fire"))
+	assert_true(EV.index_of(events, "rocket_fire") < EV.index_of(events, "crane_takeoff"))
+	assert_eq(board.moves, 9)
+
+
+func test_IR92_cascade_after_the_combo_still_matches() -> void:
+	var board: BoardModel = _base()
+	BB.put(board, "Y|", [[3, 4]])
+	BB.put(board, "R-", [[3, 5]])
+	BB.put(board, "R", [[1, 4], [2, 4]])
+	# Row 4 clears; column 0 drops (0,2),(0,3) to (0,3),(0,4), lining up with (0,5): a G cascade.
+	BB.put(board, "G", [[0, 2], [0, 3], [0, 5]])
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(3, 5), Vector2i(3, 4))
+	var m: Array = EV.of_type(events, "match")
+	assert_eq(m.size(), 1, "only the cascade match")
+	if m.size() == 1:
+		assert_true(EV.same_set(EV.to_set(m[0].cells), EV.to_set([Vector2i(0, 3), Vector2i(0, 4), Vector2i(0, 5)])))
+		assert_true(EV.index_of(events, "match") > EV.index_of(events, "combo"), "after the combo")

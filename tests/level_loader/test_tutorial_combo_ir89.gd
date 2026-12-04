@@ -1,6 +1,6 @@
 # Tests for IR-89 combo tutorials (4 Dec 2026): `teach` may be "rocket_rocket" (level 8) or "rocket_firecracker"
 # (level 12); the validator needs both hint cells pinned in `fixed_tiles` with the right specials (OQ-119).
-# Check: run the GUT suite (tests/level_loader/). The moss case is PROVISIONAL: OQ-121.
+# Check: run the GUT suite (tests/level_loader/). Moss under any hint cell is refused for every teach name (GDD row 121, OQ-121 A).
 extends "res://tests/level_loader/level_loader_test_base.gd"
 
 const CELLS: Array = [[3, 4], [4, 4]]
@@ -80,17 +80,63 @@ func test_IR89_single_special_names_do_not_check_pins() -> void:
 
 # ---------------------------------------------------------------- validator: moss (case 19)
 
-func test_IR89_PROVISIONAL_OQ121_combo_hint_cell_under_moss_is_rejected() -> void:
-	# PROVISIONAL: OQ-121 (open with the owner), Option A: a combo hint cell under moss is rejected, because
-	# a covered special can't be swapped (IR-54). The level 12 fixture has moss at (4,4) and (5,4).
-	var d: Dictionary = _combo(12, "rocket_firecracker", [_pin(3, 4, "line_h"), _pin(4, 4, "firecracker")])
-	var moss_at_hint: bool = false
-	for o in d["objects"]:
-		if o["type"] == "OB03" and o["x"] == 4 and o["y"] == 4:
-			moss_at_hint = true
-	assert_true(moss_at_hint, "precondition: the fixture has moss at (4,4)")
-	expect_valid(_combo12("rocket_firecracker", [_pin(3, 4, "line_h"), _pin(4, 4, "firecracker")]), "control: the same pins with the moss moved away are valid")
-	expect_rejected(d, "IR-89", "PROVISIONAL: OQ-121 hint cell (4,4) is under moss")
+func _moss(x: int, y: int, hp: int = 1) -> Dictionary:
+	return {"type": "OB03", "x": x, "y": y, "hp": hp}
+
+
+func test_IR89_row121_single_special_hint_cell_under_moss_is_rejected() -> void:
+	for teach in ["rocket", "firecracker", "crane", "orb"]:
+		for cell in [[4, 4], [3, 4]]:
+			expect_rejected(LF.valid_with(9, _moss(cell[0], cell[1]), {"tutorial": {"teach": teach, "hint_cells": CELLS.duplicate(true)}}),
+					"IR-89", "%s: moss on hint cell %s" % [teach, cell])
+	for hp in [2, 3]:
+		expect_rejected(LF.valid_with(9, _moss(4, 4, hp), {"tutorial": {"teach": "rocket", "hint_cells": CELLS.duplicate(true)}}),
+				"IR-89", "moss hp %d on a hint cell" % hp)
+
+
+func test_IR89_row121_combo_hint_cell_under_moss_is_rejected() -> void:
+	var d: Dictionary = _combo12("rocket_firecracker", [_pin(3, 4, "line_h"), _pin(4, 4, "firecracker")])
+	var objs: Array = d["objects"]
+	objs.append(_moss(4, 4))
+	d["objects"] = objs
+	expect_rejected(d, "IR-89", "rocket_firecracker: moss on the firecracker cell")
+	var r: Dictionary = _combo(8, "rocket_rocket", [_pin(3, 4, "line_h"), _pin(4, 4, "line_v")])
+	var objs8: Array = r["objects"]
+	objs8.append(_moss(4, 4))
+	r["objects"] = objs8
+	expect_rejected(r, "IR-89", "rocket_rocket: moss on a Rocket cell")
+
+
+func test_IR89_row121_moss_next_to_a_hint_cell_or_elsewhere_is_allowed() -> void:
+	var d: Dictionary = LF.valid(9, {"tutorial": {"teach": "rocket", "hint_cells": CELLS.duplicate(true)}})
+	var objs: Array = d["objects"]
+	for o in objs:
+		(o as Dictionary)["y"] = 0 if o["type"] == "OB03" else o["y"]
+	for c in [[3, 3], [5, 4], [4, 5]]:
+		objs.append(_moss(c[0], c[1]))
+	d["objects"] = objs
+	var ok: bool = true
+	for o in objs:
+		if o["type"] == "OB03" and [[3, 4], [4, 4]].has([o["x"], o["y"]]):
+			ok = false
+	assert_true(ok, "precondition: no moss on a hint cell")
+	var errs: Variant = errors_of(d)
+	if errs != null:
+		assert_eq(LF.count_ir(errs, "IR-89"), 0, "moss next to the hint cells gives no IR-89 error: %s" % [errs])
+
+
+func test_IR89_row121_shipped_tutorial_levels_have_no_moss_on_a_hint_cell() -> void:
+	for id in [2, 3, 5, 6, 8, 12]:
+		var path: String = "res://levels/level_%03d.json" % id
+		if not FileAccess.file_exists(path):
+			continue
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if not (d is Dictionary) or not (d as Dictionary).get("tutorial") is Dictionary:
+			continue
+		var hint: Array = ((d as Dictionary)["tutorial"] as Dictionary)["hint_cells"]
+		for o in (d as Dictionary).get("objects", []):
+			if o["type"] == "OB03":
+				assert_false(hint.has([int(o["x"]), int(o["y"])]), "level %d: moss on hint cell" % id)
 
 
 # ---------------------------------------------------------------- loader and swaps (cases 12 to 14)

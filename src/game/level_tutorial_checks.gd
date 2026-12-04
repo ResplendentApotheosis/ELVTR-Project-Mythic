@@ -1,6 +1,7 @@
 # Validator checks for the optional `tutorial` swap hint of a level file (IR-89).
 # Single-special names: no check that the swap makes the special (OQ-98 A). Combo names: both hint
-# cells must hold the right pinned specials (OQ-119). Errors start with "IR-89: ".
+# cells must hold the right pinned specials (OQ-119). No hint cell may be under moss, for any name
+# (GDD row 121, OQ-121 A). Errors start with "IR-89: ".
 # Check: tests/level_loader/test_tutorial_ir89.gd and test_tutorial_combo_ir89.gd.
 class_name LevelTutorialChecks
 extends RefCounted
@@ -44,15 +45,19 @@ static func check(level: Dictionary, shape_ok: bool, errors: Array) -> void:
 			errors.append("IR-89: hint cell (%d,%d) is not a playable cell" % [p.x, p.y])
 		elif board.get_content(p.x, p.y) != null:
 			errors.append("IR-89: hint cell (%d,%d) holds an obstacle, not a plain piece" % [p.x, p.y])
+		elif board.overlay_hp(p.x, p.y) > 0:
+			# GDD row 121 (OQ-121 A): a piece under moss is locked and can't be swapped (IR-54),
+			# so the shown swap could never be made, whatever the tutorial teaches.
+			errors.append("IR-89: hint cell (%d,%d) is under moss, so it can't be swapped" % [p.x, p.y])
 	var teach: Variant = tut.get("teach")
 	if teach is String and COMBO_TEACH.has(teach):
-		_check_combo(level, String(teach), points, board, errors)
+		_check_combo(level, String(teach), points, errors)
 
 
 ## OQ-119 (owner decision, chat 4 Dec 2026): each hint cell needs a `fixed_tiles` entry of the right
 ## kind. rocket_rocket: two Rockets (line_h / line_v, any mix). rocket_firecracker: one Rocket and one
 ## firecracker, either order. Checked from the file only; no swap is played.
-static func _check_combo(level: Dictionary, teach: String, points: Array[Vector2i], board: BoardModel, errors: Array) -> void:
+static func _check_combo(level: Dictionary, teach: String, points: Array[Vector2i], errors: Array) -> void:
 	var tiles: Array[String] = []
 	for p in points:
 		tiles.append(_pinned_tile(level, p))
@@ -67,11 +72,6 @@ static func _check_combo(level: Dictionary, teach: String, points: Array[Vector2
 	if not ok:
 		var want: String = "two Rockets (line_h/line_v)" if teach == "rocket_rocket" else "one Rocket (line_h/line_v) and one firecracker"
 		errors.append("IR-89: tutorial '%s' needs its hint cells pinned in fixed_tiles as %s, found %s" % [teach, want, tiles])
-	# PROVISIONAL: OQ-121 (open with the owner; Option A used for now). A special under moss is locked
-	# and can't be swapped (IR-54), so the shown combo swap could never be made: reject it.
-	for p in points:
-		if board.in_bounds(p.x, p.y) and board.overlay_hp(p.x, p.y) > 0:
-			errors.append("IR-89: hint cell (%d,%d) is under moss, so its special can't be swapped (PROVISIONAL: OQ-121)" % [p.x, p.y])
 
 
 ## The `tile` of the first fixed_tiles entry on `cell`, or "" if none.

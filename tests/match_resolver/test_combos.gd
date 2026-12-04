@@ -340,25 +340,8 @@ func test_ir26_orb_orb_clears_other_specials_without_firing_them() -> void:
 
 
 # ---------------------------------------------------------------- IR-27
-
-func test_ir27_crane_plus_firecracker_is_no_combo_firecracker_first() -> void:
-	var board: BoardModel = BB.blank()
-	board.moves = 12
-	BB.put(board, "GC", [[4, 4]])
-	BB.put(board, "RF", [[4, 5]])
-	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
-	assert_eq(EV.count(events, "invalid_swap"), 0, "never refused")
-	assert_eq(board.moves, 11)
-	assert_eq(EV.count(events, "combo"), 0, "no combo event")
-	assert_eq(EV.count(events, "crane_target"), 1, "the Crane flies exactly once")
-	assert_eq(EV.cells_of(events, "blast"), [Vector2i(4, 4), Vector2i(4, 4)], "the Firecracker, now at (4,4), blasts centred on (4,4)")
-	var i_last_blast: int = -1
-	for i in range(events.size()):
-		if events[i].type == "blast":
-			i_last_blast = i
-	assert_true(i_last_blast < EV.index_of(events, "crane_target"), "every Firecracker event before the Crane")
-	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(4, 5)], "the Crane, now at (4,5), takes off from there")
-
+# RETIRED 4 Dec 2026: the two Crane + Firecracker "fire separately" tests. Crane + Firecracker is now a combo (IR-91,
+# tests/match_resolver/test_crane_firecracker_ir91.gd).
 
 func test_ir27_crane_plus_rocket_rocket_fires_from_its_new_cell_first() -> void:
 	var board: BoardModel = BB.blank()
@@ -374,21 +357,6 @@ func test_ir27_crane_plus_rocket_rocket_fires_from_its_new_cell_first() -> void:
 		assert_true(EV.same_set(EV.to_set(fires[0].cells), EV.to_set(EV.row_cells(4))), "row 4, not row 5")
 	assert_true(EV.index_of(events, "rocket_fire") < EV.index_of(events, "crane_takeoff"), "Rocket first, then the Crane")
 	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(4, 5)], "the Crane takes off from (4,5)")
-
-
-func test_ir27_firecracker_clears_the_bramble_then_the_crane_flies_to_what_is_left() -> void:
-	var board: BoardModel = BB.blank()
-	BB.put(board, "GC", [[4, 4]])
-	BB.put(board, "RF", [[4, 5]])
-	board.add_content("OB02", 5, 4, 1)
-	board.add_content("OB07", 0, 0, 1)
-	board.goals = ["OB02", "OB07"]
-	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
-	assert_eq(board.content_hp(5, 4), 0, "bramble cleared by the Firecracker")
-	var targets: Array = EV.of_type(events, "crane_target")
-	assert_eq(targets.size(), 1)
-	if targets.size() == 1:
-		assert_eq(targets[0].cell, Vector2i(0, 0))
 
 
 func test_ir27_orb_swapped_with_crane_clears_most_common_colour_then_crane_flies() -> void:

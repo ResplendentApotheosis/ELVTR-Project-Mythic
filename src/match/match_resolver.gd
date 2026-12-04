@@ -38,7 +38,12 @@ static func _swap_and_resolve(board: BoardModel, from: Vector2i, to: Vector2i, e
 		_resolve_matches(board, groups, from, to, [] as Array[FireOrder], events)
 	elif from_special and to_special:
 		_accept(board, from, to, events)
-		ComboFiring.fire(board, from, to, events)
+		var groups2: Array[MatchGroup] = MatchFinder.find_groups(board)
+		if ComboFiring.is_combo(board.get_kind(from.x, from.y), board.get_kind(to.x, to.y)) or groups2.is_empty():
+			# IR-92 (GDD row 124): a combo swap makes no match; the combo wins.
+			ComboFiring.fire(board, from, to, events)
+		else:
+			_no_combo_with_match(board, from, to, groups2, events)
 	else:
 		_accept(board, from, to, events)
 		_special_with_piece(board, from, to, to if from_special else from, events)
@@ -210,6 +215,18 @@ static func _special_with_piece(board: BoardModel, from: Vector2i, to: Vector2i,
 	if not groups.is_empty() and not extra.is_empty():
 		board.clear_piece(special_cell.x, special_cell.y)   # lifted (OQ-54): no fall, no hits
 		order.on_board = false
+	_resolve_matches(board, groups, from, to, extra, events)
+
+
+## IR-27 with a match (IR-92 contrast, GDD row 26): a Crane swapped with a Rocket, Orb or Crane makes
+## no combo, so the match the swap lined up resolves first. Both specials are lifted (OQ-54, IR-50) and
+## then fire from their cells after the swap in IR-27 order: the other special first, then the Crane.
+static func _no_combo_with_match(board: BoardModel, from: Vector2i, to: Vector2i, groups: Array[MatchGroup], events: Array[BoardEvent]) -> void:
+	var extra: Array[FireOrder] = []
+	for c in ComboFiring.crane_fire_order(board, from, to):
+		extra.append(FireOrder.new(board.get_kind(c.x, c.y), board.get_color(c.x, c.y), c, false))
+	for o in extra:
+		board.clear_piece(o.cell.x, o.cell.y)   # lifted: no fall, no hits; the match still counts its cell
 	_resolve_matches(board, groups, from, to, extra, events)
 
 
