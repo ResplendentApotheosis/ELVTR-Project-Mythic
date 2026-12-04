@@ -116,10 +116,12 @@ static func fire_orb(board: BoardModel, order: FireOrder, color: String, waiting
 ## one piece into a lantern shrine, or else hits the cell. Owner decision OQ-49 (chat 27 Nov 2026):
 ## a dew landing clears the piece there like any special AND gives the cell dew. Owner decision
 ## OQ-55 (chat 27 Nov 2026): a shrine landing counts as one piece of a needed colour and takes no hp.
-## `hitset`: pass one in to share the one-hit rule and dew snapshot with more effects (Crane +
-## Firecracker, IR-91). Returns the landing cell (x < 0 if the Crane found no target).
+## `hitset`: pass one in to share the one-hit rule and dew snapshot with more effects (Crane combos,
+## IR-91, IR-93, IR-94). `pick_up`: the cell of the special a Crane combo carries; it is emptied right
+## after the take-off event with no hit and no dew (GDD rows 122, 125). Returns the landing cell
+## (x < 0 if the Crane found no target).
 static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent],
-		hitset: Dictionary = {}) -> Vector2i:
+		hitset: Dictionary = {}, pick_up: Vector2i = Vector2i(-1, -1)) -> Vector2i:
 	BoardDamage.remember_dew_before(board, hitset)   # one "before" for take-off and landing (IR-53)
 	var target: Vector2i = CraneTargeting.choose(board, order.cell, [order.cell] as Array[Vector2i])
 	var e_target: BoardEvent = BoardEvent.new("crane_target")
@@ -129,6 +131,9 @@ static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireO
 	var e_off: BoardEvent = BoardEvent.new("crane_takeoff")
 	e_off.cell = order.cell
 	events.append(e_off)
+	if pick_up.x >= 0:
+		board.clear_piece(pick_up.x, pick_up.y)   # carried away: no hit, no dew, the cell just refills
+		_clear_event(events, [pick_up] as Array[Vector2i], "combo")
 	var own: Array[Vector2i] = take_off_board(board, order)
 	cover(board, [order.cell] as Array[Vector2i], hitset, "crane", waiting, events, own)
 	var e_land: BoardEvent = BoardEvent.new("crane_landing")

@@ -1,4 +1,4 @@
-# GUT tests for IR-92 (4 Dec 2026): a combo swap makes no match; the combo wins. Also the contrast case (Crane + Rocket
+# GUT tests for IR-92 (4 Dec 2026): a combo swap makes no match; the combo wins. Also the contrast case (Crane + Crane
 # is not a combo, so its match resolves first, IR-27 / row 26). Coordinates are (x, y). Check: run the GUT suite.
 extends "res://tests/helpers/goal_test_base.gd"
 
@@ -100,22 +100,71 @@ func test_IR92_orb_rocket_swap_lining_up_a_match() -> void:
 	assert_eq(board.moves, 9)
 
 
-func test_IR92_contrast_crane_rocket_swap_match_resolves_first() -> void:
+func test_IR92_crane_rocket_swap_lining_up_a_match() -> void:
 	var board: BoardModel = _base()
+	board.add_content("OB02", 7, 7, 1)
+	board.goals = ["OB02"]
+	BB.put(board, "R", [[1, 4], [3, 4]])
 	BB.put(board, "RC", [[2, 5]])
 	BB.put(board, "Y-", [[2, 4]])
+	var t: Variant = track(board, [obstacle_goal("OB02", 1)])
+	if t == null:
+		return
+	var from_2_2: String = board.get_color(2, 2)
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(2, 5), Vector2i(2, 4))
+	_no_match_no_special(events)
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(7, 7)])
+	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(2, 4)])
+	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(7, 7)])
+	assert_eq(EV.sequence(events, ["crane_target", "crane_takeoff", "crane_landing", "goal_done", "rocket_fire", "fall", "refill", "win"]),
+			["crane_target", "crane_takeoff", "crane_landing", "goal_done", "rocket_fire", "fall", "refill", "win"])
+	var fires: Array = EV.of_type(events, "rocket_fire")
+	assert_eq(fires.size(), 1)
+	if fires.size() == 1:
+		assert_true(EV.same_set(EV.to_set(fires[0].cells), EV.to_set(EV.row_cells(7))), "row 7 (through the landing)")
+	# Row 7 empties (1,7) and (3,7): columns 1 and 3 fall one row. The two R are in no clear event.
+	var cleared: Dictionary = EV.cleared(events)
+	assert_false(cleared.has(Vector2i(1, 4)), "the R from (1,4) is in no clear event")
+	assert_false(cleared.has(Vector2i(3, 4)), "the R from (3,4) is in no clear event")
+	assert_eq(board.get_color(1, 5), "R", "the R from (1,4) ends at (1,5)")
+	assert_eq(board.get_color(3, 5), "R", "the R from (3,4) ends at (3,5)")
+	assert_eq(board.get_color(2, 5), from_2_2, "(2,5) holds the piece from (2,2)")
+	assert_ne(board.get_color(2, 5), "R", "so no match")
+	assert_eq(board.moves, 9)
+
+
+func test_IR92_crane_orb_swap_lining_up_a_match() -> void:
+	var board: BoardModel = _base()
+	board.add_content("OB02", 7, 7, 1)
+	board.goals = ["OB02"]
+	BB.put(board, "R", [[1, 4], [3, 4]])
+	BB.put(board, "RC", [[2, 5]])
+	BB.put(board, "O", [[2, 4]])
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(2, 5), Vector2i(2, 4))
+	_no_match_no_special(events)
+	var i_swap: int = EV.index_of(events, "swap")
+	assert_true(i_swap >= 0 and i_swap + 1 < events.size(), "a swap event with events after it")
+	if i_swap >= 0 and i_swap + 1 < events.size():
+		assert_eq(events[i_swap + 1].type, "crane_target", "the first event after the swap is the Crane's target")
+	assert_eq(EV.cells_of(events, "crane_takeoff")[0], Vector2i(2, 4), "take-off from (2,4)")
+	assert_eq(EV.index_of_clear(events, "orb"), -1, "no Orb colour clear")
+	assert_eq(board.moves, 9)
+
+
+func test_IR92_contrast_crane_crane_swap_match_resolves_first() -> void:
+	var board: BoardModel = _base()
+	BB.put(board, "RC", [[2, 5]])
+	BB.put(board, "YC", [[2, 4]])
 	BB.put(board, "R", [[1, 4], [3, 4]])
 	board.add_content("OB02", 8, 8, 3)
 	board.goals = ["OB02"]
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(2, 5), Vector2i(2, 4))
 	var m: Array = EV.of_type(events, "match")
-	assert_true(m.size() >= 1, "a match event")
+	assert_true(m.size() >= 1, "a match event: Crane + Crane is not a combo")
 	if m.size() >= 1:
 		assert_true(EV.same_set(EV.to_set(m[0].cells), EV.to_set([Vector2i(1, 4), Vector2i(2, 4), Vector2i(3, 4)])))
-	assert_eq(EV.cells_of(events, "rocket_fire"), [Vector2i(2, 5)], "the Rocket fires from (2,5)")
-	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(2, 4)])
-	assert_true(EV.index_of(events, "match") < EV.index_of(events, "rocket_fire"))
-	assert_true(EV.index_of(events, "rocket_fire") < EV.index_of(events, "crane_takeoff"))
+	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(2, 4), Vector2i(2, 5)], "dragged red Crane first, then the yellow one")
+	assert_true(EV.index_of(events, "match") < EV.index_of(events, "crane_takeoff"), "the match comes first")
 	assert_eq(board.moves, 9)
 
 

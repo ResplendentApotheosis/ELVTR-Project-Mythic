@@ -218,9 +218,9 @@ static func _special_with_piece(board: BoardModel, from: Vector2i, to: Vector2i,
 	_resolve_matches(board, groups, from, to, extra, events)
 
 
-## IR-27 with a match (IR-92 contrast, GDD row 26): a Crane swapped with a Rocket, Orb or Crane makes
-## no combo, so the match the swap lined up resolves first. Both specials are lifted (OQ-54, IR-50) and
-## then fire from their cells after the swap in IR-27 order: the other special first, then the Crane.
+## IR-27 with a match (IR-92 contrast, GDD row 26): Crane + Crane is the only special pair that makes
+## no combo, so the match the swap lined up resolves first. Both Cranes are lifted (OQ-54, IR-50) and
+## then fly from their cells after the swap in IR-27 order: the dragged Crane first.
 static func _no_combo_with_match(board: BoardModel, from: Vector2i, to: Vector2i, groups: Array[MatchGroup], events: Array[BoardEvent]) -> void:
 	var extra: Array[FireOrder] = []
 	for c in ComboFiring.crane_fire_order(board, from, to):
