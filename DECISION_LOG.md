@@ -18,6 +18,7 @@ Who decided what, and who made what: the owner (human) or AI. Newest first. Use 
 
 | Date | What | Decided by | Made by | Where |
 |---|---|---|---|---|
+| 2026-12-04 | Win finale gets a Skip button once the full animations are in: it jumps straight to the result with the same coins (the finale already took 15–20 s on levels 9–10). Noted for the art and juice work, not built yet | Human | AI (GDD text, handoff note) | GDD › Feel › Win finale; Project › `claude/art-juice-handoff.md` |
 | 2026-12-04 | Provisional (OQ-132, open): when two specials are used up by a combo (Jade Orb + Rocket/Firecracker, Crane + Jade Orb), their cells take no hit and just refill. Waits for the owner | AI | AI (rules-keeper, godot-engineer) | OQ-132; `src/match/combo_firing.gd` |
 | 2026-12-04 | Code: Crane + Jade Orb rebuilt to the corrected rule (conversion at the swap, both specials used up, converted Cranes each their own special); IR-94 tests rewritten. Suite 1033 pass, 2 pending | AI | AI (rules-keeper, test-engineer, godot-engineer) | IR-94, IR-92; `src/match/combo_firing.gd` |
 | 2026-12-04 | Rules correction: Crane + Jade Orb works like Jade Orb + special: at the swap the most common colour turns into Cranes that each fly to their own target; the Orb and the swapped Crane are used up (no carrying). Orb + Rocket restated (already IR-25). GDD Combos, Interaction rules and rows 15, 125, 127 corrected (repo and live) | Human | AI (GDD text) | GDD › Combos, rows 15, 125, 127 |

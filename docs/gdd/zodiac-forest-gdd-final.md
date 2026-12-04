@@ -419,7 +419,7 @@ Each layer is pitched above the last, so every move resolves upwards; the quiet 
 | Special created | 0.25 s merge and glow |
 | Firecracker | 0.2 s blast, 4 px screen shake, short phone haptic |
 | Combo callouts | "Great!" / "Amazing!" / "Festival!" at 3 / 5 / 8 cascades, plus a quip from the hero whose colour made the combo (see The four heroes) |
-| Win finale | Starts once the winning move has fully settled. Leftover moves fire as rockets one at a time; each launches 0.15 s after the board settles from the last |
+| Win finale | Starts once the winning move has fully settled. Leftover moves fire as rockets one at a time; each launches 0.15 s after the board settles from the last. A **Skip** button shows while it plays: it jumps straight to the result with the same coins (added 4 Dec 2026; build it with the full animations) |
 | Idle hint | After 5 s, a valid swap wiggles |
 
 **Godot setup:** a pool of 8–12 `AudioStreamPlayer` voices; one `AudioStreamRandomizer` per sound family; separate SFX and Music buses, with music ducked 3–6 dB during big combos; shard sequences scheduled by a small timer queue. Record real objects for sources (ceramic cups, a wooden box, stirring honey, a cork pop): free, and they sound more ASMR than synthesised tones.
