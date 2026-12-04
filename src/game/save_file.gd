@@ -23,7 +23,7 @@ static func new_save() -> Dictionary:
 		"boosters": {"hoof_tap": 0, "tail_slam": 0, "bamboo_dash": 0, "feather_fan": 0},   # free uses left
 		"boosters_unlocked": [],
 		"pre_boosters_unlocked": false,
-		"pre_boosters": {"rocket_crane": 0, "firecracker": 0},   # free uses left
+		"pre_owned": {"rocket": 0, "crane": 0, "firecracker": 0},   # owned counts (OQ-135); an old "pre_boosters" key is ignored (OQ-136 c)
 		"tried_levels": [],              # levels with at least one attempt started (for "first try")
 		"seen_beats": [],
 		"attempt_log": [],

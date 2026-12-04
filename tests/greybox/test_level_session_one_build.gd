@@ -64,7 +64,7 @@ func test_IR84_waiting_chest_board_built_once_with_rocket_and_crane() -> void:
 
 
 func test_IR83_pre_level_booster_board_built_once_with_a_firecracker() -> void:
-	_save.debug_set({"pre_unlocked": true, "pre_free": {"firecracker": 1, "rocket_crane": 0}, "coins": 500})
+	_save.debug_set({"pre_unlocked": true, "pre_owned": {"rocket": 0, "crane": 0, "firecracker": 0}, "coins": 500})
 	var expected: Dictionary = _expected_grid(["firecracker"])
 	LevelLoader.build_count = 0
 	var s: LevelSession = LevelSession.new(FIXTURE, _save)
@@ -72,11 +72,11 @@ func test_IR83_pre_level_booster_board_built_once_with_a_firecracker() -> void:
 	assert_eq(LevelLoader.build_count, 1)
 	assert_eq(BB.find_kind(s.board(), "firecracker").size(), 1)
 	assert_eq(BoardSnapshot.piece_grid(s.board()), expected)
-	assert_eq(_save.coins(), 500, "a free use costs nothing")
+	assert_eq(_save.coins(), 350, "the Firecracker costs 150 (no free use, OQ-135)")
 
 
 func test_IR83_IR84_booster_and_chest_together_built_once() -> void:
-	_save.debug_set({"chest_waiting": true, "pre_unlocked": true, "pre_free": {"firecracker": 0, "rocket_crane": 0}, "coins": 500})
+	_save.debug_set({"chest_waiting": true, "pre_unlocked": true, "pre_owned": {"rocket": 0, "crane": 0, "firecracker": 0}, "coins": 500})
 	var expected: Dictionary = _expected_grid(["firecracker", "rocket", "crane"])
 	LevelLoader.build_count = 0
 	var s: LevelSession = LevelSession.new(FIXTURE, _save)

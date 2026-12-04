@@ -7,7 +7,7 @@ extends "res://tests/save_service/save_test_base.gd"
 func test_ir84_sixth_win_drops_chest_next_board_has_rocket_and_crane() -> void:
 	var s: Variant = save_with({
 		"next_level": 21, "streak": 5, "coins": 500, "pre_unlocked": true,
-		"pre_free": {"rocket_crane": 1, "firecracker": 1},
+		"pre_owned": {"rocket": 1, "crane": 1, "firecracker": 1},
 	})
 	if s == null:
 		return
@@ -19,8 +19,9 @@ func test_ir84_sixth_win_drops_chest_next_board_has_rocket_and_crane() -> void:
 	assert_true(started(d))
 	assert_eq(pre_specials_of(d), ["rocket", "crane"])
 	assert_eq(int(s.coins()), coins_before, "the chest costs no coins")
-	assert_eq(int(s.pre_free_uses("rocket_crane")), 1, "and no pre-level booster use")
-	assert_eq(int(s.pre_free_uses("firecracker")), 1)
+	assert_eq(owned(s, "rocket"), 1, "and no owned pre-level item spent")
+	assert_eq(owned(s, "crane"), 1)
+	assert_eq(owned(s, "firecracker"), 1)
 	assert_false(s.chest_waiting(), "used up by this attempt")
 
 
@@ -126,7 +127,7 @@ func test_ir84_killed_app_resets_streak() -> void:
 func test_ir84_pre_level_booster_on_the_chest_board_chest_specials_placed_after() -> void:
 	var s: Variant = save_with({
 		"next_level": 21, "streak": 5, "coins": 500, "pre_unlocked": true,
-		"pre_free": {"rocket_crane": 1, "firecracker": 0},
+		"pre_owned": {"rocket": 1, "crane": 0, "firecracker": 0},
 	})
 	if s == null:
 		return
@@ -137,5 +138,23 @@ func test_ir84_pre_level_booster_on_the_chest_board_chest_specials_placed_after(
 	assert_true(started(d))
 	assert_eq(pre_specials_of(d), ["firecracker", "rocket", "crane"], "Firecracker first, then the chest's Rocket and Crane")
 	assert_eq(int(s.coins()), coins_before - 150, "the Firecracker costs 150, the chest nothing")
-	assert_eq(int(s.pre_free_uses("rocket_crane")), 1, "the chest used no pre-level booster use")
+	assert_eq(owned(s, "rocket"), 1, "the chest spent no owned pre-level item")
 	assert_false(s.chest_waiting(), "the chest is used up")
+
+
+func test_ir84_all_three_pre_level_items_plus_the_chest_five_specials_coins_fall_by_450_only() -> void:
+	# OQ-135 (f): the chest is a developer gift, not a booster choice; placed after the booster specials.
+	var s: Variant = save_with({
+		"next_level": 21, "streak": 5, "coins": 500, "pre_unlocked": true,
+		"pre_owned": {"rocket": 0, "crane": 0, "firecracker": 0},
+	})
+	if s == null:
+		return
+	win(s, 21)
+	assert_true(s.chest_waiting())
+	var coins_before: int = int(s.coins())
+	var d: Dictionary = start(s, 22, ["rocket", "crane", "firecracker"])
+	assert_true(started(d))
+	assert_eq(pre_specials_of(d), ["rocket", "crane", "firecracker", "rocket", "crane"])
+	assert_eq(int(s.coins()), coins_before - 450, "450 for the three items; the chest costs nothing")
+	assert_false(s.chest_waiting())

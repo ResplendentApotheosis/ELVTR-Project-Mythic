@@ -16,6 +16,52 @@ func test_ir78_new_save_starting_values() -> void:
 	assert_eq(s.restored(), [])
 
 
+func test_ir78_new_save_owns_none_of_the_pre_level_items() -> void:
+	# OQ-135 (2): the save keeps an owned count per item, always 0 in the MVP
+	var s: Variant = open_save()
+	if s == null:
+		return
+	for item in PRE_ITEMS:
+		assert_eq(owned(s, item), 0, "new save: owned %s is 0" % item)
+
+
+func test_ir78_owned_counts_survive_closing_the_app() -> void:
+	var s: Variant = save_with({"pre_unlocked": true, "pre_owned": {"rocket": 2, "crane": 0, "firecracker": 1}})
+	if s == null:
+		return
+	var s2: Variant = reopen()
+	if s2 == null:
+		return
+	assert_eq(owned(s2, "rocket"), 2)
+	assert_eq(owned(s2, "crane"), 0)
+	assert_eq(owned(s2, "firecracker"), 1)
+
+
+func test_ir78_OQ136_an_old_save_with_free_uses_drops_them_and_owned_starts_at_0() -> void:
+	# PROVISIONAL (OQ-136 c, Option A). An old file has "pre_boosters": {"rocket_crane": n, "firecracker": n} (free uses).
+	var s: Variant = save_with({"next_level": 18, "coins": 500, "pre_unlocked": true})
+	if s == null:
+		return
+	var data: Variant = read_file_json()
+	if data == null:
+		return
+	data["pre_boosters"] = {"rocket_crane": 1, "firecracker": 1}
+	data["pre_boosters_unlocked"] = true
+	var f: FileAccess = FileAccess.open(_file, FileAccess.WRITE)
+	f.store_string(JSON.stringify(data))
+	f.close()
+	var s2: Variant = reopen()
+	if s2 == null:
+		return
+	for item in PRE_ITEMS:
+		assert_eq(owned(s2, item), 0, "old free uses are dropped: owned %s is 0" % item)
+	assert_eq(int(s2.coins()), 500, "the rest of the save is kept")
+	assert_eq(int(s2.next_level()), 18)
+	var d: Dictionary = start(s2, 18, ["rocket"])
+	assert_true(started(d))
+	assert_eq(int(s2.coins()), 350, "the old free use does not make a Rocket free")
+
+
 func test_ir78_round_trip_every_value_and_schema_version() -> void:
 	var s: Variant = save_with({
 		"next_level": 28, "coins": 840, "lives": 5, "fragments_rat": 1, "restored": [],
@@ -99,7 +145,7 @@ func test_ir78_chest_streak_and_story_beats_survive_close_and_reopen() -> void:
 func test_ir78_level_20_milestone_saves_nothing_extra() -> void:
 	var s: Variant = save_with({
 		"next_level": 20, "coins": 500, "streak": 2, "lives": 5, "pre_unlocked": true,
-		"pre_free": {"rocket_crane": 1, "firecracker": 1},
+		"pre_owned": {"rocket": 1, "crane": 2, "firecracker": 3},
 		"hero_unlocked": ["hoof_tap"], "hero_free": {"hoof_tap": 3},
 	})
 	if s == null:
@@ -109,8 +155,9 @@ func test_ir78_level_20_milestone_saves_nothing_extra() -> void:
 	assert_eq(int(s.streak()), 3)
 	assert_eq(int(s.next_level()), 21)
 	assert_eq(int(s.hero_free_uses("hoof_tap")), 3, "no booster uses added")
-	assert_eq(int(s.pre_free_uses("rocket_crane")), 1)
-	assert_eq(int(s.pre_free_uses("firecracker")), 1)
+	assert_eq(owned(s, "rocket"), 1)
+	assert_eq(owned(s, "crane"), 2)
+	assert_eq(owned(s, "firecracker"), 3)
 	assert_eq(int(s.lives()), 5)
 	assert_eq(int(s.fragments("rat")), 0)
 

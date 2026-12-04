@@ -416,10 +416,10 @@ func retry_choices(level: int) -> Array   # Strings: ["retry"] when can_start(le
 ```
 
 - `start_attempt(level, tracker, pre_boosters)`:
-  - **Refused** when `can_start(level)` is false, when `pre_boosters` has more than one entry or an unknown name, when pre-level boosters are not unlocked yet (IR-83), or when the chosen one is not affordable (IR-80). Returns `{"ok": false, "reason": String}`. A refused start changes nothing: no coins spent, no unlock, no attempt opened, nothing logged.
-  - **Accepted**: returns `{"ok": true, "first_try": bool, "pre_specials": Array}`. In this order: unlock the hero boosters and the pre-level boosters whose level is `<= level` and not unlocked yet (12.6, 12.7); pay the pre-level booster (a free use, else 150 coins); use up a waiting chest (12.8); mark the attempt open; set `tracker.lives = lives()` and `tracker.coins = coins()`.
+  - **Refused** when `can_start(level)` is false, when `pre_boosters` holds an unknown name (the bundle `"rocket_crane"` is unknown now) or the same item twice (OQ-136 b, PROVISIONAL), when pre-level boosters are not unlocked yet and `level < 16` (IR-83), or when the items not owned would cost more than the coins held: `150 x items not owned > coins` (IR-80, IR-83; OQ-136 a, PROVISIONAL: the whole request is refused). Returns `{"ok": false, "reason": String}`; the reason is `"not_enough_coins"` for the coins case (OQ-136 a). A refused start changes nothing: no coins spent, no owned count spent, no unlock, no attempt opened, nothing logged.
+  - **Accepted**: returns `{"ok": true, "first_try": bool, "pre_specials": Array}`. In this order: unlock the hero boosters and the pre-level boosters whose level is `<= level` and not unlocked yet (12.6, 12.7); for each chosen item, spend 1 of its owned count if the count is 1 or more, else pay 150 coins (OQ-135, none free); use up a waiting chest (12.8); mark the attempt open; set `tracker.lives = lives()` and `tracker.coins = coins()`.
   - `first_try` is true when this is the first attempt ever started for that level (a quit or a killed app counts, IR-86).
-  - `pre_specials` are the names LevelLoader takes (IR-77, section 11.2): `["rocket", "crane"]` for a chosen `"rocket_crane"`, `["firecracker"]` for `"firecracker"`, and `["rocket", "crane"]` when a streak chest was waiting; `[]` otherwise. A pre-level booster may share a chest board (IR-83/84, owner 28 Nov 2026): `pre_specials` is the booster's names first, then the chest's, in placement order: `["firecracker", "rocket", "crane"]` or `["rocket", "crane", "rocket", "crane"]`. The list is placed in order, the i-th name into the i-th cell (11.2 `stub_special_cells`); the booster is paid as usual, the chest costs nothing.
+  - `pre_specials` are the names LevelLoader takes (IR-77, section 11.2): the chosen items in the fixed order `rocket`, `crane`, `firecracker` whatever order the caller listed them (an API choice, PROVISIONAL, OQ-136), then, when a streak chest was waiting, `"rocket", "crane"`; `[]` otherwise. Examples: `["rocket"]`; `["rocket", "firecracker"]`; `["firecracker", "rocket", "crane"]`; `["rocket", "crane", "firecracker", "rocket", "crane"]` (all three items and the chest, 5 specials). The list is placed in order, the i-th name into the i-th cell (11.2 `stub_special_cells`); the items are paid as usual, the chest costs nothing and spends no owned count.
 - `tracker` is the attempt's `GoalTracker`. The service keeps a reference to it while the attempt is open. **Every call that reads or spends coins (`sync_attempt`, `end_attempt`, `use_hero_booster`) first takes `tracker.coins` as the current balance** (so a continue accepted on the tracker is never lost), and `use_hero_booster` sets `tracker.coins` back to the new balance.
 - `end_attempt(outcome, finale_rockets)` (does nothing if no attempt is open):
   - Always: take `tracker.coins`; log the attempt (12.5); close the attempt; afterwards set `tracker.lives = lives()` and `tracker.coins = coins()`.
@@ -467,12 +467,14 @@ func use_hero_booster(booster: String) -> bool       # spends a free use, else p
 
 Unlock level / free uses / price: Hoof Tap 11 / 3 / 100, Tail Slam 23 / 2 / 200, Bamboo Dash 29 / 2 / 150, Feather Fan 36 / 2 / 100. `start_attempt(level, ...)` unlocks every booster whose level is <= `level` and not unlocked yet, giving its free uses once. The effect is BoosterService's job; this call only does the accounting and may be made with no attempt open.
 
-### 12.7 Pre-level boosters (IR-83)
+### 12.7 Pre-level boosters (IR-83; REWRITTEN for OQ-135, 4 Dec 2026: three separate items, 150 coins each unless owned, none free)
 
 ```gdscript
 func pre_boosters_unlocked() -> bool                 # true once a start of level >= 16 happened
-func pre_free_uses(booster: String) -> int           # "rocket_crane" or "firecracker": 1 free each when unlocked, then 150 coins at attempt start
+func pre_owned(item: String) -> int                 # "rocket", "crane" or "firecracker": the owned count (0 in the MVP; spent before coins at attempt start). NEW (OQ-135). Replaces pre_free_uses, which is removed. Any other name: 0
 ```
+
+The save keeps the owned count per item and writes it with the rest. A new save has 0 for every item. An old save with free uses (`"pre_boosters": {"rocket_crane": n, "firecracker": n}`) loads without error: the old free uses are dropped, owned counts start at 0, the rest is kept (OQ-136 c, PROVISIONAL). An unlisted item name gives 0.
 
 ### 12.8 Streak, chest, fragments, story beats (IR-84, IR-85, IR-87)
 
@@ -494,7 +496,7 @@ Starting an attempt never marks a beat seen by itself (the UI marks it).
 func debug_set(values: Dictionary) -> void   # sets the listed fields and writes the save; an unknown key is an error (push_error)
 ```
 
-Keys: `next_level` int, `coins` int, `lives` int (when `lives < 5` and `refill_started_at` is not given, the countdown starts at `clock()`), `refill_started_at` int (unix seconds), `unlimited_until` int (unix seconds), `streak` int, `chest_waiting` bool, `fragments_rat` int (does not add to `restored`; give `restored` too), `restored` Array, `hero_unlocked` Array of booster names, `hero_free` Dictionary name -> int, `pre_unlocked` bool, `pre_free` Dictionary `"rocket_crane"` / `"firecracker"` -> int, `seen_beats` Array of ints. Setting `next_level` unlocks nothing and marks no level as tried (so the first start of that level has `first_try` true).
+Keys: `next_level` int, `coins` int, `lives` int (when `lives < 5` and `refill_started_at` is not given, the countdown starts at `clock()`), `refill_started_at` int (unix seconds), `unlimited_until` int (unix seconds), `streak` int, `chest_waiting` bool, `fragments_rat` int (does not add to `restored`; give `restored` too), `restored` Array, `hero_unlocked` Array of booster names, `hero_free` Dictionary name -> int, `pre_unlocked` bool, `pre_owned` Dictionary `"rocket"` / `"crane"` / `"firecracker"` -> int (owned counts; replaces `pre_free`, which is removed), `seen_beats` Array of ints. Setting `next_level` unlocks nothing and marks no level as tried (so the first start of that level has `first_try` true).
 
 ### 12.10 Not tested (spec "Not yet specified")
 
@@ -608,7 +610,7 @@ Note for 15.1 / 15.2: the shared fixture `level_fixture_012.json` is NOT a valid
 
 ### 16.1 Cancelled attempt restores the whole save (tests: `tests/save_service/test_cancel_restore_ir88.gd`)
 
-`SaveService.cancel_attempt()` (15.1) now also gives back everything the start did (OQ-97 A): a free pre-level booster use, or the 150 coins paid (the next attempt charges again); a streak chest used by the start is waiting again (and goes onto the next board that builds, IR-77); hero boosters (11, 23, 29, 36) and pre-level boosters (16) unlocked by that start are locked again with no free uses given (they unlock with their free uses on the next real start). The save file on disk is rewritten too (closing the app after a cancel changes nothing). The current full-snapshot restore may already pass these.
+`SaveService.cancel_attempt()` (15.1) now also gives back everything the start did (OQ-97 A): every chosen pre-level item: each owned count spent and all the coins paid (the next attempt charges again; OQ-135 e); a streak chest used by the start is waiting again (and goes onto the next board that builds, IR-77); hero boosters (11, 23, 29, 36) and pre-level boosters (16) unlocked by that start are locked again (they unlock on the next real start). The save file on disk is rewritten too (closing the app after a cancel changes nothing). The current full-snapshot restore may already pass these.
 
 ### 16.2 LevelSession after a failed build (tests: `tests/greybox/test_level_session_cancel_restore_ir88.gd`)
 
@@ -682,28 +684,34 @@ No new methods. Event order for `hoof_tap` on a special at C (no obstacle), noth
 - Moves never change; no `fail` event.
 
 
-## 18. Level-start choice (IR-95, IR-83, IR-80; OQ-133 Option A PROVISIONAL, OQ-134 not applied) - NEW API
+## 18. Level-start choice (IR-95, IR-83, IR-80; REWRITTEN for OQ-135, 4 Dec 2026; OQ-133 Option A and OQ-136 PROVISIONAL, OQ-134 not applied) - NEW API
 
-Tests: `tests/game/test_pre_level_choice_ir95.gd` (the module), `tests/greybox/test_level_session_pre_level_ir95.gd` (through LevelSession; uses only existing API, section 12.7 / 16.2). The grey-box start screen is a thin view over the module. Rows marked OQ133 wait on the owner; if B or C is chosen those change, the rest stay.
+Tests: `tests/game/test_pre_level_choice_ir95.gd` (the module), `tests/greybox/test_level_session_pre_level_ir95.gd` (through LevelSession; uses SaveService 12.2 / 12.7 and 16.2). The grey-box start screen is a thin view over the module. Tests marked OQ133 / OQ136 wait on the owner; if another option is chosen those change, the rest stay.
+
+The choice is three independent on/off items: `rocket`, `crane`, `firecracker`, in that order. There is no "none" option and no bundle: "nothing" is an empty selection. The selection is an Array of item names that the caller (the view) keeps and passes back in; the module keeps no state.
 
 `src/game/pre_level_choice.gd`, `class_name PreLevelChoice`, `extends RefCounted`, ALL FUNCTIONS STATIC, no scenes, no writes to the save:
 
 ```
-static func is_offered(level: int) -> bool                                  # level >= MetaRules.PRE_BOOSTER_LEVEL
-static func options(save: SaveService, level: int) -> Array[Dictionary]     # [] below 16, else the three below, in this order
-static func pick(save: SaveService, level: int, name: String) -> Dictionary
-static func preselected(save: SaveService, level: int) -> String            # OQ133 A: always "none"
+const ITEMS: Array[String] = ["rocket", "crane", "firecracker"]   # (not asserted by name; the tests use the literal list)
+static func is_offered(level: int) -> bool                                                   # level >= 16
+static func options(save: SaveService, level: int, selected: Array = []) -> Array[Dictionary]   # [] below 16, else 3 entries in ITEMS order
+static func toggle(save: SaveService, level: int, selected: Array, name: String) -> Dictionary
+static func preselected(save: SaveService, level: int) -> Array                              # OQ133 A: always []
 ```
 
-- `options` entry: `{"name": "none"|"rocket_crane"|"firecracker", "free": bool, "price": int, "refused": bool, "tappable": bool, "price_label": String}`.
-  - `none`: free true, price 0, refused false, tappable true, price_label "".
-  - Others: `free` = the option has a free use. At level >= 16 with `pre_boosters_unlocked()` still false (level 16 not yet started) the free use counts as 1 (same as SaveService `_start_refusal`); otherwise `pre_free_uses(name) > 0`. `price` = 0 when free, else `MetaRules.PRE_BOOSTER_PRICE` (150). `refused` = not free and `save.coins() < 150`.
-  - OQ133 A: `tappable` is always true (never greyed out); `price_label` is `"Free"` when free, else `"150 coins"` (price from MetaRules, not typed twice).
-- `pick(save, level, name)` returns `{"ok": bool, "selected": String, "pre_boosters": Array, "message": String}`. It only checks; it changes nothing in the save (the attempt start charges, IR-83).
-  - `"none"` (any level): ok true, selected "none", pre_boosters `[]`, message "".
-  - Level < 16, an unknown name, or a refused option: ok false, selected "none", pre_boosters `[]`. Refused for coins: message `"you have less than 150 coins"` (OQ133 A, exact text, no full stop). The other failures: message `""`.
-  - Otherwise ok true, selected = name, pre_boosters = `[name]` (pass it as `LevelSession.start({"pre_boosters": ...})` / `retry(...)`), message "".
-- `preselected` returns "none" every time the screen opens, retries included (OQ133 A).
-- A retry offers the choice again: `options` reads the save each time, so a spent free use shows as "150 coins".
-- Through LevelSession no new API: `start` / `retry` with `"pre_boosters"` as in 12.2 / 14. The view must pass `[]` (or no key) for "none".
-- NOT tested: the scene, the pop-up limit (OQ-134), greyed-out visuals.
+- `options` entry: `{"name": String, "owned": int, "price": int, "price_label": String, "selected": bool, "refused": bool, "tappable": bool, "total": int}`.
+  - `owned` = `save.pre_owned(name)` (0 in the MVP). `price` = 0 when `owned >= 1`, else 150 (`MetaRules.PRE_BOOSTER_PRICE`). There is no free first use at level 16, before or after the save has unlocked anything.
+  - `selected` = `selected.has(name)`. `total` = the running total of `selected`: 150 x the selected items not owned (same number in all three entries). `selected` may be in any order; unknown names in it are not tested.
+  - `refused` = the item is off and switching it on would take the total above `save.coins()` (`total + price > coins`). An item that is on is never refused.
+  - OQ133 A: `tappable` is always true (never greyed out); `price_label` is `"Free"` when `owned >= 1`, else `"150 coins"` (price from MetaRules, not typed twice). In the MVP every label reads "150 coins".
+- `toggle(save, level, selected, name)` flips one item and returns `{"ok": bool, "selected": Array, "pre_boosters": Array, "total": int, "message": String}`. It only checks; it changes nothing in the save (the attempt start charges, IR-83).
+  - Item on -> off: ok true, the item removed, message "".
+  - Item off -> on and `total + price <= coins`: ok true, the item added, message "".
+  - Item off -> on and `total + price > coins`: ok false, `selected` unchanged, message `"you have less than N coins"` (exact text, no full stop) where N is the total the pick would reach (OQ-136 d, Option A: 150, 300 or 450 with nothing owned).
+  - Level < 16 or a name that is not one of the three items (`"none"`, `"rocket_crane"`, `"banana"`, `""`): ok false, `selected` unchanged, message "".
+  - `selected` in the result is always in the order `rocket`, `crane`, `firecracker`. `pre_boosters` equals `selected` (pass it as `LevelSession.start({"pre_boosters": ...})` / `retry(...)`; `SaveService.start_attempt` accepts exactly what `toggle` accepted). `total` is the running total of the result's `selected`.
+- `preselected` returns `[]` every time the screen opens, retries included (OQ133 A).
+- A retry offers the choice again: `options` reads the save each time, so a spent owned item reads "150 coins" (owned 0).
+- Through LevelSession no new API: `start` / `retry` with `"pre_boosters"` as in 12.2 / 14 (an Array of item names; `[]` or no key for nothing).
+- NOT tested: the scene, the pop-up limit (OQ-134), greyed-out visuals, unknown names inside `selected`.

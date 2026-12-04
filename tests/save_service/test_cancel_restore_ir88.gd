@@ -1,12 +1,7 @@
-# GUT tests for IR-88 (OQ-97 Option A): a cancelled attempt puts the whole save back as it was, so a pre-level
-# booster (its free use or 150 coins), a used streak chest and a hero booster unlocked by that start all come back.
+# GUT tests for IR-88 (OQ-97 Option A, pre-level part REWRITTEN for OQ-135): a cancelled attempt puts the whole save back as it was, so every
+# chosen pre-level item (its owned count or 150 coins), a used streak chest and a hero booster unlocked by that start all come back.
 # API: SaveService.cancel_attempt, API_CONTRACT.md 15.1 / 16.1. Check: run the GUT suite.
 extends "res://tests/save_service/save_test_base.gd"
-
-
-func _pre_state(next_level: int, coins: int, rc: int = 1, fc: int = 1) -> Dictionary:
-	return {"next_level": next_level, "coins": coins, "pre_unlocked": true,
-		"pre_free": {"rocket_crane": rc, "firecracker": fc}}
 
 
 func _cancel(s: Variant) -> void:
@@ -16,32 +11,48 @@ func _cancel(s: Variant) -> void:
 	s.cancel_attempt()
 
 
-func test_IR88_free_pre_level_booster_use_comes_back() -> void:
-	var s: Variant = save_with(_pre_state(18, 500))
+func test_IR88_owned_item_count_comes_back() -> void:
+	# OQ-135 (e): an owned item is spent at the start, a cancel gives the count back
+	var s: Variant = save_with(pre_state(18, 500, 0, 0, 1))
 	if s == null:
 		return
 	assert_true(started(start(s, 18, ["firecracker"])))
-	assert_eq(int(s.pre_free_uses("firecracker")), 0, "spent at the start")
+	assert_eq(owned(s, "firecracker"), 0, "spent at the start")
 	_cancel(s)
-	assert_eq(int(s.pre_free_uses("firecracker")), 1, "free use back")
-	assert_eq(int(s.pre_free_uses("rocket_crane")), 1)
+	assert_eq(owned(s, "firecracker"), 1, "owned count back")
+	assert_eq(owned(s, "rocket"), 0)
+	assert_eq(owned(s, "crane"), 0)
 	assert_eq(int(s.coins()), 500)
 
 
-func test_IR88_paid_pre_level_booster_gives_the_150_coins_back_and_charges_again_next_time() -> void:
-	var s: Variant = save_with(_pre_state(18, 500, 0, 1))
+func test_IR88_paid_item_gives_the_150_coins_back_and_charges_again_next_time() -> void:
+	var s: Variant = save_with(pre_state(18, 500))
 	if s == null:
 		return
-	var d: Dictionary = start(s, 18, ["rocket_crane"])
+	var d: Dictionary = start(s, 18, ["rocket"])
 	assert_true(started(d))
 	assert_eq(int(s.coins()), 350)
 	_cancel(s)
 	assert_eq(int(s.coins()), 500, "coins back")
-	assert_eq(int(s.pre_free_uses("rocket_crane")), 0)
-	var d2: Dictionary = start(s, 18, ["rocket_crane"])
+	assert_eq(owned(s, "rocket"), 0)
+	var d2: Dictionary = start(s, 18, ["rocket"])
 	assert_true(started(d2))
-	assert_eq(pre_specials_of(d2), ["rocket", "crane"])
+	assert_eq(pre_specials_of(d2), ["rocket"])
 	assert_eq(int(s.coins()), 350, "the next attempt pays again")
+
+
+func test_IR88_mixed_owned_and_paid_items_all_come_back() -> void:
+	var s: Variant = save_with(pre_state(18, 500, 0, 1, 0))
+	if s == null:
+		return
+	assert_true(started(start(s, 18, ["rocket", "crane", "firecracker"])))
+	assert_eq(int(s.coins()), 200, "Rocket and Firecracker paid")
+	assert_eq(owned(s, "crane"), 0)
+	_cancel(s)
+	assert_eq(int(s.coins()), 500, "all coins paid are back")
+	assert_eq(owned(s, "crane"), 1, "the owned Crane is back")
+	assert_eq(owned(s, "rocket"), 0)
+	assert_eq(owned(s, "firecracker"), 0)
 
 
 func test_IR88_streak_chest_is_waiting_again_and_the_next_board_gets_it() -> void:
@@ -80,13 +91,13 @@ func test_IR88_pre_level_boosters_unlocked_by_the_cancelled_start_are_locked_aga
 	var s: Variant = save_with({"next_level": 16, "coins": 500})
 	if s == null:
 		return
-	assert_true(started(start(s, 16, ["rocket_crane"])))
+	assert_true(started(start(s, 16, ["rocket"])))
 	_cancel(s)
 	assert_false(s.pre_boosters_unlocked())
 	assert_eq(int(s.coins()), 500)
-	assert_true(started(start(s, 16, ["rocket_crane"])))
+	assert_true(started(start(s, 16, ["rocket"])))
 	assert_true(s.pre_boosters_unlocked())
-	assert_eq(int(s.coins()), 500, "free on the next real start")
+	assert_eq(int(s.coins()), 350, "paid again on the next real start (no free use)")
 
 
 func test_IR88_story_beat_marked_seen_during_the_cancelled_attempt_is_undone() -> void:
@@ -108,10 +119,10 @@ func test_IR88_story_beat_marked_seen_during_the_cancelled_attempt_is_undone() -
 
 
 func test_IR88_cancel_survives_closing_the_app() -> void:
-	var s: Variant = save_with(_pre_state(18, 500, 0, 1))
+	var s: Variant = save_with(pre_state(18, 500, 0, 0, 1))
 	if s == null:
 		return
-	assert_true(started(start(s, 18, ["rocket_crane"])))
+	assert_true(started(start(s, 18, ["rocket", "crane", "firecracker"])))
 	_cancel(s)
 	var s2: Variant = reopen()
 	assert_eq(int(s2.coins()), 500)

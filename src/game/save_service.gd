@@ -47,13 +47,13 @@ func start_attempt(level: int, tracker: GoalTracker = null, pre_boosters: Array 
 	_before_start = _data.duplicate(true)   # kept in memory only, for cancel_attempt (IR-88)
 	_unlock_boosters(level)
 	var pre_specials: Array = []
-	if pre_boosters.size() == 1:
-		var pre_name: String = String(pre_boosters[0])
-		if int(_data.pre_boosters[pre_name]) > 0:
-			_data.pre_boosters[pre_name] = int(_data.pre_boosters[pre_name]) - 1
-		else:
-			_data.coins = coins() - MetaRules.PRE_BOOSTER_PRICE
-		pre_specials.append_array(MetaRules.PRE_BOOSTERS[pre_name])
+	for item in MetaRules.PRE_ITEMS:   # fixed order, whatever order the caller listed them (PROVISIONAL, OQ-136)
+		if pre_boosters.has(item):
+			if pre_owned(item) > 0:
+				_data.pre_owned[item] = pre_owned(item) - 1
+			else:
+				_data.coins = coins() - MetaRules.PRE_BOOSTER_PRICE
+			pre_specials.append(item)
 	if bool(_data.chest_waiting):
 		_data.chest_waiting = false
 		pre_specials.append_array(MetaRules.CHEST_SPECIALS)
@@ -185,8 +185,9 @@ func pre_boosters_unlocked() -> bool:
 	return bool(_data.pre_boosters_unlocked)
 
 
-func pre_free_uses(booster: String) -> int:
-	return int(_data.pre_boosters.get(booster, 0)) if pre_boosters_unlocked() else 0
+## How many of this item the player owns (0 in the MVP). Spent before coins at attempt start.
+func pre_owned(item: String) -> int:
+	return int(_data.pre_owned.get(item, 0))
 
 
 # ---------------------------------------------------------------- streak, fragments, logs, story (IR-84 to IR-87)
@@ -254,9 +255,9 @@ func debug_set(values: Dictionary) -> void:
 				for b in v:
 					_data.boosters[b] = int(v[b])
 			"pre_unlocked": _data.pre_boosters_unlocked = bool(v)
-			"pre_free":
+			"pre_owned":
 				for b in v:
-					_data.pre_boosters[b] = int(v[b])
+					_data.pre_owned[b] = int(v[b])
 			"seen_beats":
 				_data.seen_beats = (v as Array).duplicate()
 				(_data.seen_beats as Array).sort()
@@ -289,21 +290,23 @@ func _start_refusal(level: int, pre_boosters: Array) -> String:
 		return "cannot_start"
 	if pre_boosters.is_empty():
 		return ""
-	if pre_boosters.size() > 1:
-		return "one_pre_booster_only"
-	var pre_name: String = String(pre_boosters[0])
-	if not MetaRules.PRE_BOOSTERS.has(pre_name):
-		return "unknown_pre_booster"
-	var unlocked: bool = pre_boosters_unlocked() or level >= MetaRules.PRE_BOOSTER_LEVEL
-	if not unlocked:
+	var cost: int = 0
+	for i in pre_boosters.size():
+		var item: String = String(pre_boosters[i])
+		if not MetaRules.PRE_ITEMS.has(item):
+			return "unknown_pre_booster"
+		if pre_boosters.find(item) != i:
+			return "duplicate_pre_booster"   # PROVISIONAL (OQ-136 b)
+		if pre_owned(item) <= 0:
+			cost += MetaRules.PRE_BOOSTER_PRICE
+	if level < MetaRules.PRE_BOOSTER_LEVEL and not pre_boosters_unlocked():
 		return "pre_boosters_locked"
-	var free: int = pre_free_uses(pre_name) if pre_boosters_unlocked() else MetaRules.PRE_BOOSTER_FREE
-	if free <= 0 and coins() < MetaRules.PRE_BOOSTER_PRICE:
-		return "not_enough_coins"
+	if cost > coins():
+		return "not_enough_coins"   # PROVISIONAL (OQ-136 a): the whole request is refused
 	return ""
 
 
-## Unlocks every booster whose level is <= `level`, giving its free uses once (IR-82, IR-83).
+## Unlocks every booster whose level is <= `level`; hero boosters get their free uses once (IR-82, IR-83).
 func _unlock_boosters(level: int) -> void:
 	for b in MetaRules.HERO_BOOSTERS:
 		if int(MetaRules.HERO_BOOSTERS[b].level) <= level and not hero_unlocked(b):
@@ -311,8 +314,6 @@ func _unlock_boosters(level: int) -> void:
 			_data.boosters[b] = int(MetaRules.HERO_BOOSTERS[b].free)
 	if level >= MetaRules.PRE_BOOSTER_LEVEL and not pre_boosters_unlocked():
 		_data.pre_boosters_unlocked = true
-		for p in MetaRules.PRE_BOOSTERS:
-			_data.pre_boosters[p] = MetaRules.PRE_BOOSTER_FREE
 
 
 ## Logs and closes the attempt, then applies the win or fail rules (IR-38, IR-58, IR-60, IR-81, IR-84, IR-85).

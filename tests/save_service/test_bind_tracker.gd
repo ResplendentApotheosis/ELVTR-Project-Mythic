@@ -26,7 +26,7 @@ func test_start_attempt_without_tracker_is_accepted_and_opens_the_attempt() -> v
 
 
 func test_start_attempt_without_tracker_with_a_pre_booster_pays_and_returns_specials() -> void:
-	var s: Variant = save_with({"next_level": 12, "coins": 500, "pre_unlocked": true, "pre_free": {"firecracker": 0, "rocket_crane": 0}})
+	var s: Variant = save_with({"next_level": 12, "coins": 500, "pre_unlocked": true, "pre_owned": {"rocket": 0, "crane": 0, "firecracker": 0}})
 	if s == null:
 		return
 	var r: Variant = s.start_attempt(12, null, ["firecracker"])
@@ -69,7 +69,7 @@ func test_bind_tracker_sets_lives_and_coins_from_the_save() -> void:
 
 
 func test_bind_tracker_shows_the_coins_after_a_pre_booster_was_paid() -> void:
-	var s: Variant = save_with({"next_level": 12, "coins": 500, "pre_unlocked": true, "pre_free": {"firecracker": 0, "rocket_crane": 0}})
+	var s: Variant = save_with({"next_level": 12, "coins": 500, "pre_unlocked": true, "pre_owned": {"rocket": 0, "crane": 0, "firecracker": 0}})
 	if s == null or _bind_missing(s):
 		return
 	s.start_attempt(12, null, ["firecracker"])
