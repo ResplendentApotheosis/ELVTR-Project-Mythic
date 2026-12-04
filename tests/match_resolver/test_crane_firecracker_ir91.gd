@@ -1,0 +1,306 @@
+# GUT tests for IR-91 (Paper Crane + Firecracker combo, 4 Dec 2026): the Crane carries the Firecracker to its
+# usual target and the 3x3 double blast goes off at the landing. API: tests/API_CONTRACT.md. Check: run the GUT suite.
+# Coordinates are (x, y). Basic setup: Crane (2,6), Firecracker (2,7); swap (2,7)->(2,6) puts the Firecracker on
+# (2,6) and the Crane on (2,7). Refills use a 12-colour palette so no cascade forms.
+extends "res://tests/helpers/goal_test_base.gd"
+
+const SWAP_FROM: Vector2i = Vector2i(2, 7)
+const SWAP_TO: Vector2i = Vector2i(2, 6)
+const ORDER: Array = ["crane_target", "crane_takeoff", "crane_landing", "goal_done", "blast", "fall", "refill", "win"]
+
+
+## 9x9 board, Crane (2,6), Firecracker (2,7), tracker attached. Returns null (and fails) if the tracker is missing.
+func _board(moves: int, goal_id: String = "OB02", goal_count: int = 1) -> BoardModel:
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	board.moves = moves
+	BB.put(board, "RC", [[2, 6]])
+	BB.put(board, "YF", [[2, 7]])
+	board.goals = [goal_id]
+	return board
+
+
+func _bramble_board(moves: int = 10, layers: int = 1) -> BoardModel:
+	var board: BoardModel = _board(moves)
+	board.add_content("OB02", 6, 2, layers)
+	track(board, [obstacle_goal("OB02", 1)])
+	return board
+
+
+func _swap(board: BoardModel, from: Vector2i = SWAP_FROM, to: Vector2i = SWAP_TO) -> Array[BoardEvent]:
+	return MatchResolver.swap(board, from, to)
+
+
+# ---------------------------------------------------------------- basic combo and order
+
+func test_IR91_basic_combo_event_order_and_one_move() -> void:
+	var board: BoardModel = _bramble_board()
+	var events: Array[BoardEvent] = _swap(board)
+	assert_eq(EV.count(events, "invalid_swap"), 0, "accepted")
+	assert_eq(board.moves, 9, "one move")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 2)], "the Crane flies once, to the bramble")
+	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(2, 7)], "take-off from the Crane's cell after the swap")
+	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(6, 2)])
+	assert_eq(board.content_hp(6, 2), 0, "bramble removed by the landing")
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(6, 2)], "blast 1 is centred on the landing, not on the swap")
+	assert_eq(EV.blast_centres(events, 2), [Vector2i(6, 2)])
+	assert_eq(EV.count(events, "blast"), 2, "exactly two blasts, none on (2,6) or (2,7)")
+	var first_blast: BoardEvent = EV.of_type(events, "blast")[0]
+	assert_true(EV.same_set(EV.to_set(first_blast.cells), EV.to_set(EV.rect_cells(5, 1, 7, 3))), "x 5-7, y 1-3")
+	assert_eq(EV.sequence(events, ORDER),
+			["crane_target", "crane_takeoff", "crane_landing", "goal_done", "blast", "fall", "refill", "blast", "fall", "refill", "win"],
+			"IR-91 event order")
+
+
+func test_IR91_last_move_wins_no_fail_no_finale_rockets() -> void:
+	var board: BoardModel = _bramble_board(1)
+	var events: Array[BoardEvent] = _swap(board)
+	assert_eq(board.moves, 0)
+	assert_eq(EV.count(events, "win"), 1)
+	assert_eq(EV.count(events, "fail"), 0, "no fail event")
+	assert_eq(MatchResolver.fire_finale(board).size(), 0, "0 finale Rockets")
+
+
+func test_IR91_dragging_the_crane_gives_the_same_result() -> void:
+	var a: BoardModel = _bramble_board()
+	var ea: Array[BoardEvent] = _swap(a)
+	var b: BoardModel = _bramble_board()
+	var eb: Array[BoardEvent] = _swap(b, SWAP_TO, SWAP_FROM)
+	assert_eq(EV.sequence(eb, ORDER), EV.sequence(ea, ORDER), "same event list")
+	assert_eq(EV.cells_of(eb, "crane_takeoff"), [Vector2i(2, 7)], "same positions after the swap")
+	assert_eq(EV.blast_centres(eb, 1), [Vector2i(6, 2)], "blast on (6,2), not on the swap target (2,7)")
+	assert_eq(EV.blast_centres(eb, 2), [Vector2i(6, 2)])
+	assert_eq(b.moves, 9)
+
+
+func test_IR91_replaces_the_old_fire_separately_behaviour() -> void:
+	# The retired IR-27 case: Crane (4,4), Firecracker (4,5), swap (4,5)->(4,4). No blast on (4,4) or (4,5).
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	board.moves = 12
+	BB.put(board, "GC", [[4, 4]])
+	BB.put(board, "RF", [[4, 5]])
+	board.add_content("OB02", 7, 7, 1)
+	board.goals = ["OB02"]
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
+	assert_eq(EV.count(events, "invalid_swap"), 0)
+	assert_eq(board.moves, 11)
+	assert_eq(EV.count(events, "crane_target"), 1)
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(7, 7)], "blast on the landing")
+	assert_false(EV.cells_of(events, "blast").has(Vector2i(4, 4)), "no blast on (4,4)")
+	assert_false(EV.cells_of(events, "blast").has(Vector2i(4, 5)), "no blast on (4,5)")
+
+
+# ---------------------------------------------------------------- one hit for the whole combo
+
+func test_IR91_one_hit_for_the_whole_combo() -> void:
+	var board: BoardModel = _board(10)
+	board.add_content("OB02", 6, 2, 3)
+	board.set_underlay(5, 2, "OB10", 2)
+	board.set_overlay(7, 3, "OB03", 2)
+	track(board, [obstacle_goal("OB02", 1)])
+	_swap(board)
+	assert_eq(board.content_hp(6, 2), 2, "bramble: the landing's hit only")
+	assert_eq(board.underlay_hp(5, 2), 1, "goo hp 2 -> 1")
+	assert_eq(board.overlay_hp(7, 3), 1, "moss hp 2 -> 1 (blast 1's hit, blast 2 gives none)")
+
+
+func test_IR91_multicell_pillar_takes_one_hit() -> void:
+	var board: BoardModel = _board(10, "OB06")
+	board.add_content("OB06", 5, 1, 3, 2, 2)
+	track(board, [obstacle_goal("OB06", 1)])
+	var events: Array[BoardEvent] = _swap(board)
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(5, 2)], "pillar cell closest to the Crane at (2,7)")
+	assert_eq(board.content_hp(5, 1), 2, "landing and both blasts together: one hit")
+
+
+func test_IR91_takeoff_cell_inside_the_blast() -> void:
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	board.moves = 10
+	BB.put(board, "RC", [[3, 4]])
+	BB.put(board, "YF", [[4, 4]])
+	board.add_content("OB02", 5, 4, 2)
+	board.set_underlay(4, 4, "OB10", 2)
+	board.goals = ["OB02"]
+	track(board, [obstacle_goal("OB02", 1)])
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(3, 4), Vector2i(4, 4))
+	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(4, 4)], "the Crane is now on the goo cell")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(5, 4)])
+	assert_eq(board.underlay_hp(4, 4), 1, "take-off hit only; the blasts covering (4,4) add none")
+	assert_eq(board.content_hp(5, 4), 1, "landing hit only")
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(5, 4)])
+	assert_eq(EV.blast_centres(events, 2), [Vector2i(5, 4)])
+	var first_blast: BoardEvent = EV.of_type(events, "blast")[0]
+	assert_true(EV.same_set(EV.to_set(first_blast.cells), EV.to_set(EV.rect_cells(4, 3, 6, 5))), "x 4-6, y 3-5")
+	assert_false(first_blast.cells.has(Vector2i(3, 4)), "(3,4) is outside the 3x3")
+
+
+func test_IR91_special_in_the_blast_is_set_off_after_the_combo() -> void:
+	var board: BoardModel = _bramble_board()
+	BB.put(board, "B-", [[7, 3]])
+	var events: Array[BoardEvent] = _swap(board)
+	var seq: Array = EV.sequence(events, ["crane_landing", "blast", "fall", "refill", "rocket_fire", "win"])
+	assert_eq(seq, ["crane_landing", "blast", "fall", "refill", "blast", "fall", "refill", "rocket_fire", "fall", "refill", "win"])
+	assert_eq(EV.count(events, "rocket_fire"), 1, "fires once (lifted at blast 1, not hit again by blast 2)")
+	assert_eq(EV.cells_of(events, "rocket_fire"), [Vector2i(7, 3)])
+	var fire: BoardEvent = EV.of_type(events, "rocket_fire")[0]
+	assert_true(EV.same_set(EV.to_set(fire.cells), EV.to_set(EV.row_cells(3))), "along row 3")
+
+
+# ---------------------------------------------------------------- dew
+
+func test_IR91_dew_one_ring_for_the_whole_combo() -> void:
+	var board: BoardModel = _board(10, "OB04")
+	board.goals = ["OB04", "OB02"]
+	board.add_content("OB02", 6, 6, 1)
+	var bare: Array = []
+	for y in range(9):
+		for x in range(9):
+			if Vector2i(x, y) != Vector2i(5, 5):
+				bare.append(Vector2i(x, y))
+	BB.dew_level(board, bare)
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 40), obstacle_goal("OB02", 1)])
+	if t == null:
+		return
+	var events: Array[BoardEvent] = _swap(board)
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 6)], "the bramble: 1 hit left vs 80 dew cells")
+	assert_eq(board.content_hp(6, 6), 0)
+	var dew: Array[Vector2i] = BB.dew_cells(board)
+	assert_eq(dew.size(), 4, "exactly 4 cells have dew (rows 31, 49, 66, 123: landing dews the uncovered target)")
+	for c in [Vector2i(5, 5), Vector2i(6, 5), Vector2i(5, 6), Vector2i(6, 6)]:
+		assert_true(dew.has(c), "dew at %s" % c)
+	for c in [Vector2i(6, 7), Vector2i(7, 6), Vector2i(7, 5), Vector2i(5, 7), Vector2i(7, 7), Vector2i(4, 5), Vector2i(5, 4)]:
+		assert_false(dew.has(c), "no dew at %s (landing dew never extends the ring, row 118)" % c)
+	assert_eq(units(t, 0), 4, "dew goal 4/40")
+
+
+func test_IR91_landing_on_a_dew_target_finishes_the_dew_goal() -> void:
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	board.moves = 5
+	BB.put(board, "Y", [[6, 2]])
+	var bare: Array = [Vector2i(6, 2)]
+	for y in range(9):
+		bare.append(Vector2i(0, y))
+	assert_eq(BB.dew_level(board, bare), 71, "precondition")
+	BB.put(board, "RC", [[6, 6]])
+	BB.put(board, "YF", [[6, 5]])
+	board.goals = ["OB04"]
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 72)])
+	if t == null:
+		return
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(6, 6), Vector2i(6, 5))
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 2)], "distance 3 from the Crane at (6,5)")
+	assert_true(BB.has_dew(board, 6, 2), "(6,2) has dew")
+	assert_true(t.is_goal_done(0), "72/72")
+	assert_eq(EV.count(events, "goal_done"), 1)
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(6, 2)])
+	assert_eq(EV.blast_centres(events, 2), [Vector2i(6, 2)])
+	assert_eq(EV.count(events, "win"), 1)
+
+
+# ---------------------------------------------------------------- not a combo
+
+func test_IR91_not_a_combo_when_a_rocket_sets_both_off() -> void:
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	board.moves = 10
+	BB.put(board, "R|", [[4, 0]])
+	BB.put(board, "GC", [[4, 3]])
+	BB.put(board, "YF", [[4, 6]])
+	board.add_content("OB02", 1, 1, 3)
+	board.goals = ["OB02"]
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 0))
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(4, 6)], "the Firecracker blasts on its own cell")
+	assert_eq(EV.blast_centres(events, 2), [Vector2i(4, 6)])
+	assert_eq(EV.count(events, "blast"), 2, "no blast on the Crane's landing")
+	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(4, 3)])
+	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(1, 1)])
+	assert_true(EV.index_of(events, "blast", 1) < EV.index_of(events, "crane_takeoff"), "Firecracker (lowest) first, then the Crane")
+
+
+func test_IR91_not_a_combo_for_a_hoof_tap_on_the_crane() -> void:
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	board.moves = 10
+	BB.put(board, "GC", [[4, 4]])
+	BB.put(board, "YF", [[4, 5]])
+	board.add_content("OB02", 7, 7, 1)
+	board.goals = ["OB02"]
+	var events: Variant = booster("hoof_tap", [board, Vector2i(4, 4)])
+	if events == null:
+		return
+	assert_eq(EV.count(events, "crane_target"), 1, "the Crane flies alone")
+	assert_eq(EV.count(events, "blast"), 0, "no blast on its landing (IR-36: a booster never makes a combo)")
+
+
+# ---------------------------------------------------------------- landing keeps its effects (row 123)
+
+func test_IR91_drop_item_target_is_collected_before_blast_1() -> void:
+	var board: BoardModel = _board(10, "OB11")
+	BB.put(board, "H", [[6, 2]])
+	track(board, [obstacle_goal("OB11", 1)])
+	var events: Array[BoardEvent] = _swap(board)
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 2)])
+	assert_eq(board.collected_count("OB11"), 1, "hatchling collected")
+	assert_eq(board.get_drop_item(6, 2), "", "never left on the board")
+	var i_collect: int = EV.index_of(events, "collected")
+	assert_true(i_collect >= 0 and i_collect < EV.index_of(events, "blast"), "collected before blast 1")
+	assert_true(EV.index_of(events, "goal_done") < EV.index_of(events, "blast"), "goal done before blast 1")
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(6, 2)])
+	assert_eq(EV.count(events, "win"), 1)
+
+
+func test_IR91_fragment_drop_item_target_is_collected_not_destroyed() -> void:
+	var board: BoardModel = _board(10, "fragment")
+	board.goals = ["fragment", "OB02"]
+	BB.put(board, "Q", [[6, 2]])
+	board.add_content("OB02", 0, 0, 1)
+	track(board, [obstacle_goal("OB11", 1, true), obstacle_goal("OB02", 1)])
+	var events: Array[BoardEvent] = _swap(board)
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 2)], "the unfreed fragment first (IR-49)")
+	assert_eq(board.collected_count("fragment"), 1)
+	assert_true(EV.index_of(events, "collected") < EV.index_of(events, "blast"), "collected before blast 1")
+	assert_eq(board.content_hp(0, 0), 1, "the bramble at (0,0) is untouched")
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(6, 2)])
+
+
+func test_IR91_lantern_shrine_target_gets_landing_piece_and_one_hp_hit() -> void:
+	var board: BoardModel = _board(10, "OB05")
+	BB.add_shrine(board, 5, 1, {"R": 3}, 2, 2, 3)
+	track(board, [obstacle_goal("OB05", 1)])
+	var events: Array[BoardEvent] = _swap(board)
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(5, 2)], "shrine cell closest to the Crane")
+	assert_eq(BB.shrine_need(board, 5, 1, "R"), 2, "the landing counts as one R")
+	assert_eq(board.content_hp(5, 1), 2, "the blasts lower hp by 1, once")
+	assert_eq(EV.count(events, "shrine_lit"), 0, "not lit")
+
+
+func test_IR91_paper_screen_lantern_takes_one_hit() -> void:
+	var board: BoardModel = _board(10, "OB08")
+	board.add_content("OB08", 6, 2, 2)
+	board.set_content_color(6, 2, "R")
+	track(board, [obstacle_goal("OB08", 1)])
+	var events: Array[BoardEvent] = _swap(board)
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 2)])
+	assert_eq(board.content_hp(6, 2), 1, "landing = one screen hit; the blasts add none. NOTE: passes only because OB08 has no behaviour script yet (generic obstacle hp); this is NOT real OB08 coverage")
+	assert_eq(EV.count(events, "win"), 0, "not lit")
+
+
+func test_IR91_paper_screen_lantern_already_open_is_lit_by_the_landing() -> void:
+	# Open screen (hp 0) is not specified by the board API in tests/API_CONTRACT.md; asked of rules-keeper / godot-engineer.
+	pending("open-screen OB08 cannot be built through the board API yet (no way to set screen hp 0)")
+
+
+# ---------------------------------------------------------------- the Firecracker's cell (row 122)
+
+func test_IR91_firecracker_cell_is_not_hit_but_the_takeoff_cell_is() -> void:
+	var board: BoardModel = _bramble_board()
+	board.set_underlay(2, 6, "OB10", 1)
+	board.set_underlay(2, 7, "OB10", 1)
+	var events: Array[BoardEvent] = _swap(board)
+	assert_eq(board.underlay_hp(2, 6), 1, "the Firecracker's cell is not hit")
+	assert_eq(board.get_kind(2, 6), "plain", "it holds a refilled piece")
+	assert_eq(board.underlay_hp(2, 7), 0, "the Crane's take-off cell takes a hit")
+	assert_eq(EV.count(events, "win"), 1)
