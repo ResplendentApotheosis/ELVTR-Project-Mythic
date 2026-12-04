@@ -1,0 +1,3 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 12 (medium): 486/500 wins (97.2%), avg moves left on win 8.01, avg goal progress on fail 0.89 -> res://reports/balance/level_012_bot.json

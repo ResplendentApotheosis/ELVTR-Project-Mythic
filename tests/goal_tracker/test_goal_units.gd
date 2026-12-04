@@ -171,23 +171,39 @@ func test_ir61_dew_goal_counts_seed_cells_from_the_start() -> void:
 
 
 func test_ir61_dew_goal_reaches_its_count_as_more_cells_get_dew() -> void:
-	# 3 seeds in row 1. A row Rocket along row 1 gives all 9 cells dew (9/10); a column Rocket through a dew cell
-	# of column 4 adds 8 more cells: the goal is done and the move wins.
+	# CHANGED 4 Dec 2026 (IR-53 one step). Seeds (1..3,1), goal count 7. A row Rocket along row 1 gives dew to
+	# (0,1) and (4,1): 5/7. A column Rocket along column 4 then clears (4,1), now on dew: (4,0) and (4,2) get
+	# dew, 7/7, the goal is done and the move wins.
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	for x in [1, 2, 3]:
 		BB.set_dew(board, x, 1)
 	BB.put(board, "R-", [[0, 1]])
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 10)])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 7)])
 	if t == null:
 		return
 	var e1: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 1))
-	assert_eq(units(t, 0), 9, "9 cells of row 1 have dew: 9/10")
+	assert_eq(units(t, 0), 5, "5 cells have dew: 5/7")
 	assert_eq(EV.count(e1, "win"), 0, "not yet")
 	board.set_piece(4, 0, "rocket_col", "R")
 	var e2: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 0))
+	assert_eq(units(t, 0), 7, "7/7")
 	assert_true(t.is_goal_done(0), "goal done")
 	assert_eq(EV.count(e2, "win"), 1, "the move wins")
+
+
+func test_ir53_dew_seed_level_row_rocket_from_the_start_adds_one_ring() -> void:
+	# Seeds (1,1), (2,1), (3,1); goal count 10. Row Rocket at (8,1) -> (0,1) and (4,1) get dew; 5/10.
+	var board: BoardModel = _seed_board()
+	BB.put(board, "R-", [[8, 1]])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 10)])
+	if t == null:
+		return
+	MatchResolver.tap(board, Vector2i(8, 1))
+	assert_true(BB.has_dew(board, 0, 1) and BB.has_dew(board, 4, 1), "(0,1) and (4,1) get dew")
+	for x in [5, 6, 7, 8]:
+		assert_false(BB.has_dew(board, x, 1), "(%d,1) has none" % x)
+	assert_eq(units(t, 0), 5, "5/10")
 
 
 func test_ir61_dew_a_match_over_a_cell_that_already_has_dew_is_not_counted_twice() -> void:

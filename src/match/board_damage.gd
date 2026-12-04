@@ -17,11 +17,20 @@ static func hit_top_layer(board: BoardModel, cell: Vector2i, hitset: Dictionary,
 		hit_underlay(board, cell, hitset, events)
 
 
-## Records the cells one special (or combo) has cleared and covered so far in its hitset. If any
-## cleared cell is on healing dew, every covered cell gets dew (IR-53, owner decision OQ-46),
-## including cells covered earlier by the same special. Call it AFTER the hits, so goo has taken
-## its hit first (owner decision OQ-56, chat 27 Nov 2026).
+## Takes the "dew before it started" snapshot for one special, combo or booster use, once: the
+## first call stores it in the shared hitset, later calls (second blast, converted specials) keep
+## it (IR-53, owner decision OQ-118 A, chat 4 Dec 2026, trial). Call it before the use's effect.
+static func remember_dew_before(board: BoardModel, hitset: Dictionary) -> void:
+	if not hitset.has("dew_before"):
+		hitset["dew_before"] = HealingDew.snapshot(board)
+
+
+## Records the cells one special (or combo, or booster use) has cleared and covered so far in its
+## hitset. If any cleared cell had dew before the use started, each covered cell touching such a
+## cell gets dew: one step, measured from the same snapshot for the whole use (IR-53, GDD rows 46,
+## 118, 120, trial). Call it AFTER the hits, so goo has taken its hit first (OQ-56).
 static func note_cleared(board: BoardModel, cleared: Array[Vector2i], covered: Array[Vector2i], hitset: Dictionary, events: Array[BoardEvent]) -> void:
+	remember_dew_before(board, hitset)   # safety: normally already taken before the effect
 	if not hitset.has("cleared_cells"):
 		hitset["cleared_cells"] = [] as Array[Vector2i]
 		hitset["covered_cells"] = [] as Array[Vector2i]
@@ -31,7 +40,7 @@ static func note_cleared(board: BoardModel, cleared: Array[Vector2i], covered: A
 	for c in covered:
 		if not all_covered.has(c):
 			all_covered.append(c)
-	HealingDew.spread(board, all_cleared, all_covered)
+	HealingDew.spread_one_step(board, all_cleared, all_covered, hitset["dew_before"])
 	GoalHook.announce(board, events)
 
 
@@ -50,7 +59,7 @@ static func hit_by_match(board: BoardModel, match_cells: Array[Vector2i], events
 			hit_overlay(board, c, hitset, events)
 		elif board.underlay_hp(c.x, c.y) > 0:
 			hit_underlay(board, c, hitset, events)
-	HealingDew.spread(board, match_cells, match_cells)
+	HealingDew.spread_by_match(board, match_cells)
 	GoalHook.announce(board, events)
 	for c in match_cells:
 		for n in neighbours(c):

@@ -205,7 +205,7 @@ Every special, obstacle and layer follows this one table. MatchResolver, the GUT
 
 ### Rules clarifications (owner decisions, 27 Nov 2026)
 
-These answer the Rules Keeper's open questions OQ-01 to OQ-117 (`spec/open_questions.md`). Later questions are tracked there until answered. Rows marked *trial* are trial decisions to revisit after playtesting.
+These answer the Rules Keeper's open questions OQ-01 to OQ-120 (`spec/open_questions.md`). Later questions are tracked there until answered. Rows marked *trial* are trial decisions to revisit after playtesting.
 
 | OQ | Question | Rule |
 | --- | --- | --- |
@@ -239,7 +239,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-117 (`spec/open_quest
 | 28 | The "+" shape | Counts as an L/T and makes a Firecracker |
 | 29 | Pieces under an overlay (moss) | Locked: can't be swapped and don't fall, but can be part of a match. A match through a covered piece clears it and hits the overlay, not the underlay. A cell emptied under a surviving overlay refills by normal falling. A special made in a covered cell appears there under the overlay, locked (can't be swapped, fall or be tapped); another special can set it off and a coloured one can still be matched |
 | 30 | Drop item swaps | No match: snaps back with no move used. A Rocket, Firecracker or Crane swapped with a drop item fires as with a plain piece; a Jade Orb swapped with one acts as an Orb tap |
-| 31 | Healing dew | When a match or special clears a piece on a dew cell, every cell cleared by that match, or every playable cell the special covers (obstacle cells included), gets dew. Goo blocks dew: the goo takes its hit first, and the cell gets dew only if that hit removed the goo. A Crane landing on an uncovered target cell clears the piece there and gives it dew |
+| 31 | Healing dew | When a match clears a piece on a dew cell, every cell cleared by that match gets dew. When a special clears a piece on a dew cell, dew spreads one step: a cell the special covers (obstacle cells included) gets dew only if it touches, up, down, left or right, a cell that had dew before the special fired (row 46). Goo blocks dew: the goo takes its hit first, and the cell gets dew only if that hit removed the goo. A Crane landing on an uncovered target cell clears the piece there and gives it dew |
 | 32 | Between the Firecracker's blasts | Pieces fall, refill and cascades clear, then the second blast. A special matched in those cascades waits on the shared list and fires after both blasts (changed 3 Dec 2026). Firecracker + Firecracker and Firecrackers made by Jade Orb + Firecracker use the same timing |
 | 33 | "Of a colour" for the Jade Orb | Only uncovered plain pieces count towards the most common colour and are cleared or converted; pieces under an overlay are ignored (Orb + Orb still clears the whole board) |
 | 34 | Paper Crane details | Distance is straight-line. Hits left: dew = uncovered target cells, shrine = pieces still needed, drop items = items still to collect, paper-screen lanterns = remaining screen hp + 1 for each unlit lantern. A shrine landing counts as the colour it needs most (ties: seeded random). Take-off counts as a special on its own cell. In Crane + Crane, the dragged Crane flies first |
@@ -254,7 +254,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-117 (`spec/open_quest
 | 43 | Crane on a shrine needing two colours equally | Seeded random picks the colour the landing counts as |
 | 44 | Falls before a waiting special fires | Pieces fall and refill before each waiting special fires; cascade matches wait until every waiting special has fired. Between a Firecracker's two blasts, cascades still clear; specials matched there wait (row 32) |
 | 45 | Holes in a column | Pieces fall straight through non-playable cells |
-| 46 | Dew from a special (*trial*) | Every playable cell the special covers gets dew, including cells where it only hit an obstacle or held a fragment or drop item |
+| 46 | Dew from a special (*trial*) | Dew spreads one step: a playable cell the special covers gets dew only if it touches (up, down, left or right) a cell that had dew before the special fired, including cells where it only hit an obstacle or held a fragment or drop item. Changed 4 Dec 2026 (was every covered cell): one special flooded a dew goal, so dew levels were won with many moves to spare |
 | 47 | Chain inside a chain (*trial*) | One shared waiting list: the lowest, then left-most set-off special fires next |
 | 48 | Jade Orb + Rocket/Firecracker waiting (*trial*) | Converted pieces leave at once and their cells refill; each fires from its converted cell, lowest then left-most, one finishing before the next |
 | 49 | Crane landing on an uncovered dew target | Acts like a special on that cell (the piece is cleared) and gives it dew |
@@ -306,7 +306,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-117 (`spec/open_quest
 | 95 | Upgrade milestones at 20 and 50 | Shown, but nothing saved in the MVP; rewards come with the upgrade flow |
 | 96 | Story beats | Play once, the first time the level is reached; retries skip them |
 | 97 | What a cancelled attempt gives back | Everything: the save returns exactly to how it was before the attempt (booster use or coins, the streak chest, any booster it unlocked, a story beat it marked seen); back to the screen it started from with "This level couldn't be loaded" |
-| 98 | Tutorial hints | A `tutorial` field in the level file, `{"teach": ..., "hint_cells": [[x,y],[x,y]]}`, on levels 2, 3, 5 and 6; it changes no rule |
+| 98 | Tutorial hints | A `tutorial` field in the level file, `{"teach": ..., "hint_cells": [[x,y],[x,y]]}`, on levels 2, 3, 5 and 6, and the combo tutorials on levels 8 (Rocket + Rocket) and 12 (Rocket + Firecracker), where the two hint cells hold the two specials; it changes no rule |
 | 99 | Story beat on level 17 | `"mini"` (the first freed creature); `"intro"` only on level 1 |
 | 100 | Which specials move to the swapped cell | All four: Rocket, Firecracker, Paper Crane and Jade Orb made by a swap appear on a swapped cell in their match (row 02) |
 | 101 | Goal done: two goals finished by one hit | They show as done in goal-bar order (the order listed in the level file); the event carries the goal's index and obstacle ID |
@@ -326,6 +326,9 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-117 (`spec/open_quest
 | 115 | Specials matched between a Firecracker's blasts | They wait on the shared list and fire after both blasts, so a chain always finishes (no crash) |
 | 116 | Same waiting rule for the combos | Yes: Firecracker + Firecracker (5×5) and Firecrackers made by Jade Orb + Firecracker defer in the same way. Every special still fires |
 | 117 | Limit on fires per move | No limit: the chain runs until the waiting list is empty. The explosions are the fun of the game. Once the list is empty, the normal cascades run; a special matched in one of those fires straight after that match |
+| 118 | Which dew counts as "before" for a special that fires in steps (*trial*) | The dew from just before the special or combo starts, once for the whole thing: a Firecracker's second blast, Firecracker + Firecracker and the specials made by Jade Orb + Rocket/Firecracker all spread one step from that same dew |
+| 119 | Checking combo tutorials | The level checker makes sure a combo tutorial's two hint cells hold the two specials, pinned in `fixed_tiles` |
+| 120 | Hero boosters and dew (*trial*) | A booster spreads dew like a special: one step, from cells that had dew before it was used |
 
 ## Board layers & obstacles
 
