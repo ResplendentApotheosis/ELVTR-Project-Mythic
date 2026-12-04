@@ -4,7 +4,9 @@
 # Debug builds only (DebugGate): "Play again", jump-to-level, a "moves next attempt" box (keys 1-9) and a
 # "Level" box: press L (or click it), type 1-50, press Enter or Load to play res://levels/level_NNN.json.
 # The "Kancil: Hoof Tap" button (IR-90): tap it, then tap a cell to clear it; tap it again or off the board to cancel.
-# Check: press F5 in the editor (this is the main scene) and make a match; press L, type 11, press Enter, click Hoof Tap.
+# From level 16 a "start with a booster?" panel shows before each attempt (IR-95; PROVISIONAL, OQ-133 A / OQ-134).
+# Check: press F5 in the editor (this is the main scene) and make a match; press L, type 11, press Enter, click Hoof Tap;
+# press L, type 16, Enter, pick a booster, see the special on the board.
 extends Control
 
 ## The level this scene starts with. The debug "Level" box (key L) switches to res://levels/level_NNN.json.
@@ -32,6 +34,13 @@ const SAVE_PATH: String = "user://greybox_save.json"
 @onready var retry_button: Button = $RetryPanel/Box/RetryButton
 @onready var buy_lives_button: Button = $RetryPanel/Box/BuyLivesButton
 @onready var check_again_button: Button = $RetryPanel/Box/CheckAgainButton
+@onready var pre_panel: PanelContainer = $PrePanel
+@onready var pre_message: Label = $PrePanel/Box/Message
+@onready var pre_buttons: Dictionary = {
+	"none": $PrePanel/Box/NoneButton,
+	"rocket_crane": $PrePanel/Box/RocketCraneButton,
+	"firecracker": $PrePanel/Box/FirecrackerButton,
+}
 @onready var hoof_button: Button = $Hud/HoofRow/HoofButton
 @onready var hoof_status: Label = $Hud/HoofRow/HoofStatus
 @onready var debug_panel: VBoxContainer = $DebugPanel
@@ -53,6 +62,8 @@ var save: SaveService
 var session: LevelSession
 var input: BoardInput = null
 var _note: String = ""
+var _choosing: bool = false            # the start-of-level booster panel is open (IR-95)
+var _choosing_retry: bool = false      # ... and the attempt it starts is a retry
 var _level_path: String = LEVEL_PATH   # the level file being played now
 var _done_now: Dictionary = {}         # goal index -> true, for goals announced by goal_done during this move's animation
 
@@ -80,6 +91,8 @@ func _ready() -> void:
 	debug_moves_box.value_changed.connect(_on_debug_moves_changed)
 	debug_load_button.pressed.connect(_on_debug_load)
 	debug_level_box.get_line_edit().text_submitted.connect(_on_debug_level_submitted)
+	for pre_name in pre_buttons:
+		(pre_buttons[pre_name] as Button).pressed.connect(_on_pre_pick.bind(pre_name))
 	_show_debug_moves()
 	_start_fresh()
 
@@ -91,10 +104,7 @@ func _now() -> int:
 
 func _start_fresh() -> void:
 	_dev_make_level_playable()
-	if not session.start():
-		_note = _session_message()
-	_show_board()
-	_refresh()
+	_begin_attempt(false)
 
 
 ## DEBUG BUILDS ONLY: SaveService only starts the next level in order (IR-79), and a won level can't be
@@ -233,6 +243,61 @@ func _play(events: Array[BoardEvent], before: Dictionary) -> void:
 	_refresh()   # coins, goal marks and free uses show at once
 
 
+# ---------------------------------------------------------------- start-of-level booster choice (IR-95)
+# PROVISIONAL, waiting on OQ-133 (reading A: every option is tappable, a refused one shows a message, nothing is
+# preselected). The layout (OQ-134) is open, so this is a plain three-button panel. The logic is PreLevelChoice.
+
+## Starts (or retries) the attempt. From level 16 it first opens the booster panel and waits for a pick.
+func _begin_attempt(is_retry: bool) -> void:
+	var level: int = _level_number()
+	if PreLevelChoice.is_offered(level):
+		_choosing = true
+		_choosing_retry = is_retry
+		pre_message.text = ""
+		_show_pre_labels(level)
+		_show_board()
+		_refresh()
+		return
+	_choosing = false
+	_start_with([], is_retry)
+
+
+## The level number even before the first start (the session only learns it when it starts).
+func _level_number() -> int:
+	if session.level_id() > 0:
+		return session.level_id()
+	var data: Variant = LevelLoader.read_level_file(_level_path)
+	if data is Dictionary:
+		return LevelLoader.as_int((data as Dictionary).get("id"), 0)
+	return 0
+
+
+func _show_pre_labels(level: int) -> void:
+	var titles: Dictionary = {"none": "No booster", "rocket_crane": "Rocket + Crane", "firecracker": "Firecracker"}
+	for o in PreLevelChoice.options(save, level):
+		var label: String = String(titles[o.name])
+		if String(o.price_label) != "":
+			label += " (%s)" % o.price_label
+		(pre_buttons[o.name] as Button).text = label
+
+
+func _on_pre_pick(pre_name: String) -> void:
+	var result: Dictionary = PreLevelChoice.pick(save, _level_number(), pre_name)
+	if not bool(result.ok):
+		pre_message.text = String(result.message)   # still open: pick another option or none
+		return
+	_choosing = false
+	_start_with(result.pre_boosters, _choosing_retry)
+
+
+func _start_with(pre_boosters: Array, is_retry: bool) -> void:
+	var options: Dictionary = {"pre_boosters": pre_boosters}
+	var started: bool = session.retry(options) if is_retry else session.start(options)
+	_note = "" if started else _session_message()
+	_show_board()
+	_refresh()
+
+
 # ---------------------------------------------------------------- buttons
 
 func _on_accept() -> void:
@@ -247,12 +312,7 @@ func _on_decline() -> void:
 
 
 func _on_retry() -> void:
-	if session.retry():
-		_note = ""
-		_show_board()
-	else:
-		_note = _session_message()
-	_refresh()
+	_begin_attempt(true)
 
 
 func _on_buy_lives() -> void:
@@ -326,10 +386,7 @@ func _on_debug_load() -> void:
 	session.debug_jump_to_level(n)
 	_hide_panels()
 	_note = ""
-	if not session.start():
-		_note = _session_message()
-	_show_board()
-	_refresh()
+	_begin_attempt(false)
 
 
 func _on_debug_moves_changed(value: float) -> void:
@@ -380,7 +437,8 @@ func _refresh() -> void:
 		return
 	win_panel.visible = session.state == LevelSession.WON
 	offer_panel.visible = session.state == LevelSession.OFFER
-	retry_panel.visible = session.state == LevelSession.RETRY
+	retry_panel.visible = session.state == LevelSession.RETRY and not _choosing
+	pre_panel.visible = _choosing
 	if win_panel.visible:
 		win_text.text = "Level won!\n+%d coins (%d finale Rockets)" % [session.win_coins, session.finale_rockets]
 	if offer_panel.visible:
@@ -406,6 +464,7 @@ func _refresh_retry_panel() -> void:
 
 
 func _hide_panels() -> void:
+	pre_panel.visible = false
 	win_panel.visible = false
 	offer_panel.visible = false
 	retry_panel.visible = false

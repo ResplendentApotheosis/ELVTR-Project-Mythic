@@ -1311,6 +1311,30 @@ Blocks: one IR-94 test ("The used-up cells take no hit", marked provisional); no
 
 ---
 
+## New questions from the level-start choice (4 Dec 2026)
+
+Context: build of the "pre-level booster choice" screen (none / Rocket + Crane / Firecracker, from level 16). The rules that are settled by the GDD are in IR-95 (with IR-77, IR-80, IR-83, IR-88). The questions below are what the GDD leaves to the screen. Neither blocks the core of the build (which levels, the three options, charging, refusal); the grey box can show the minimal reading, marked provisional in the code.
+
+### OQ-133 · What the level-start choice shows, and how a refused option looks — OPEN
+GDD says: Meta & economy › Booster unlocks › "16 | Pre-level boosters | … Start with a Rocket + Crane, or a Firecracker. … | 1 each free, then 150 coins each"; "With no free uses left, each use costs its price at the moment of use"; Currencies › Coins "No purchase … can be made with fewer coins than its price". For the Hoof Tap the owner decided the button text (free uses left, then the price; refusal keeps the button armed: IR-90, OQ-102 to OQ-104). For the level-start choice the GDD gives the prices and the refusal but says nothing about the screen: the label of each option, whether an option you can't pay for is greyed out or tappable and then refused, the message text, and what is selected when the screen opens (first time and on a retry).
+Example: level 18, Rocket + Crane free uses 0, Firecracker free uses 1, coins 140.
+- Option A: All three are always tappable. Each option shows "Free" while it has a free use, otherwise "150 coins". A tap you can't pay for is refused with "you have less than 150 coins" and changes nothing; the selection stays on nothing. "Nothing" is selected every time the screen opens, retries included.
+- Option B: As A, but an option you can't pay for is greyed out and can't be tapped (no message); "nothing" is selected every time.
+- Option C: As A, but a retry opens with the choice of the last attempt selected (if it can still be paid), so one tap restarts the same way.
+Minimal reading (applied provisionally in the grey box, not a decision): Option A. It copies the GDD's own refusal for the continue offer ("you have less than N coins") and the Hoof Tap's refused use, and a retry that starts by itself with a booster would spend coins without a fresh choice (the GDD says each retry needs another one, "free or 150 coins").
+Blocks: no IR-95 test. A test for the label, the greyed state or the preselection waits on the answer.
+
+### OQ-134 · Is the level-start choice "the one pop-up before Play", and where do story cards go on levels 16 to 50? — OPEN
+GDD says: Meta & economy › Fairness rules › "At most one pop-up between the lobby and Play. After a win, at most 2 screens; any other reward (an unlock, a gift, the unlimited-lives grant) shows as a badge on the map"; Story › "Each beat plays once, the first time its level is reached" (levels 17 short dialogue; 20, 35, 40, 45 story cards; 25 and 50 posters; 30 dialogue); IR-87 "Not yet specified … whether each plays before or after its level". The GDD doesn't say whether the choice screen counts as that one pop-up, so on level 20, for example, a story card plus the choice screen could be two screens before Play.
+Example: level 20, first attempt (story card not yet seen).
+- Option A: The choice screen is the one pop-up. Story beats from level 16 on don't play before Play: they play in the level (after Play) or after the result.
+- Option B: The story card plays first and counts as the one pop-up; the choice is part of the level card on the map (a row of three buttons, not a pop-up), so there is still only one pop-up.
+- Option C: Two screens are allowed on first tries of story levels (card, then choice); retries have the choice only. The owner edits the fairness rule to say so.
+Minimal reading (not applied; the grey box has no story cards yet): Option B. It keeps the GDD's limit as written and puts the booster choice where the player already is when they press Play.
+Blocks: nothing now. It blocks the level-start screen layout once StoryPlayer is built, and IR-87's "before or after" gap.
+
+---
+
 ## GDD text to update (owner only) — ALL DONE in a94a7e4
 
 Checked line by line against the GDD on 27 Nov 2026. All 12 contradictions are now fixed:

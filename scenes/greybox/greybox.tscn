@@ -217,3 +217,37 @@ text = "Buy all 5 lives (150 coins)"
 [node name="CheckAgainButton" type="Button" parent="RetryPanel/Box"]
 layout_mode = 2
 text = "Check lives again"
+
+[node name="PrePanel" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 120.0
+offset_top = 200.0
+offset_right = 520.0
+offset_bottom = 420.0
+
+[node name="Box" type="VBoxContainer" parent="PrePanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Text" type="Label" parent="PrePanel/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+text = "Start with a booster?"
+
+[node name="NoneButton" type="Button" parent="PrePanel/Box"]
+layout_mode = 2
+text = "No booster"
+
+[node name="RocketCraneButton" type="Button" parent="PrePanel/Box"]
+layout_mode = 2
+text = "Rocket + Crane"
+
+[node name="FirecrackerButton" type="Button" parent="PrePanel/Box"]
+layout_mode = 2
+text = "Firecracker"
+
+[node name="Message" type="Label" parent="PrePanel/Box"]
+layout_mode = 2
+horizontal_alignment = 1
