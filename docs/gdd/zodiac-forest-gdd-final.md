@@ -325,7 +325,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-117 (`spec/open_quest
 | 114 | A set-off Jade Orb when an earlier Orb in the chain has already cleared the top colour | It counts again on the board as it is when its turn comes and clears whichever colour is most common then. Only when no uncovered plain piece is left at all is it removed with nothing cleared, and the chain carries on |
 | 115 | Specials matched between a Firecracker's blasts | They wait on the shared list and fire after both blasts, so a chain always finishes (no crash) |
 | 116 | Same waiting rule for the combos | Yes: Firecracker + Firecracker (5×5) and Firecrackers made by Jade Orb + Firecracker defer in the same way. Every special still fires |
-| 117 | Limit on fires per move | No limit: the chain runs until the waiting list is empty. The explosions are the fun of the game |
+| 117 | Limit on fires per move | No limit: the chain runs until the waiting list is empty. The explosions are the fun of the game. Once the list is empty, the normal cascades run; a special matched in one of those fires straight after that match |
 
 ## Board layers & obstacles
 
