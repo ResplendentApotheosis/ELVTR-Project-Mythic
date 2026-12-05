@@ -156,7 +156,9 @@ func test_IR92_crane_orb_swap_lining_up_a_match() -> void:
 	assert_eq(board.moves, 9)
 
 
-func test_IR92_contrast_crane_crane_swap_match_resolves_first() -> void:
+func test_IR92_contrast_crane_crane_swap_makes_no_match() -> void:
+	# Rewritten 5 Dec 2026 for OQ-131 (Cranes have no colour, so Crane + Crane can never line up a match).
+	# Crane at (2,5); Crane at (2,4); R at (1,4) and (3,4). Swap (2,5)->(2,4).
 	var board: BoardModel = _base()
 	BB.put(board, "RC", [[2, 5]])
 	BB.put(board, "YC", [[2, 4]])
@@ -164,12 +166,8 @@ func test_IR92_contrast_crane_crane_swap_match_resolves_first() -> void:
 	board.add_content("OB02", 8, 8, 3)
 	board.goals = ["OB02"]
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(2, 5), Vector2i(2, 4))
-	var m: Array = EV.of_type(events, "match")
-	assert_true(m.size() >= 1, "a match event: Crane + Crane is not a combo")
-	if m.size() >= 1:
-		assert_true(EV.same_set(EV.to_set(m[0].cells), EV.to_set([Vector2i(1, 4), Vector2i(2, 4), Vector2i(3, 4)])))
-	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(2, 4), Vector2i(2, 5)], "dragged red Crane first, then the yellow one")
-	assert_true(EV.index_of(events, "match") < EV.index_of(events, "crane_takeoff"), "the match comes first")
+	assert_eq(EV.count(events, "match"), 0, "no match event: a Crane is never part of a match (IR-50)")
+	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(2, 4), Vector2i(2, 5)], "the dragged Crane first, then the other one")
 	assert_eq(board.moves, 9)
 
 

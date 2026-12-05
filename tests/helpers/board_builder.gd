@@ -218,19 +218,27 @@ static func empty_cells(board: BoardModel) -> Array[Vector2i]:
 
 
 ## True if any 3-in-a-line or 2x2 of one colour exists among pieces that have a colour.
+## True if the board holds a match of plain pieces. Specials are never part of a match (IR-50, 5 Dec 2026),
+## whatever colour label a test gave them, so only plain pieces count.
 static func has_match(board: BoardModel) -> bool:
 	for y in range(board.height):
 		for x in range(board.width):
-			var c: String = board.get_color(x, y)
+			var c: String = _plain_color(board, x, y)
 			if c == "":
 				continue
-			if x + 2 < board.width and board.get_color(x + 1, y) == c and board.get_color(x + 2, y) == c:
+			if x + 2 < board.width and _plain_color(board, x + 1, y) == c and _plain_color(board, x + 2, y) == c:
 				return true
-			if y + 2 < board.height and board.get_color(x, y + 1) == c and board.get_color(x, y + 2) == c:
+			if y + 2 < board.height and _plain_color(board, x, y + 1) == c and _plain_color(board, x, y + 2) == c:
 				return true
-			if x + 1 < board.width and y + 1 < board.height and board.get_color(x + 1, y) == c and board.get_color(x, y + 1) == c and board.get_color(x + 1, y + 1) == c:
+			if x + 1 < board.width and y + 1 < board.height and _plain_color(board, x + 1, y) == c and _plain_color(board, x, y + 1) == c and _plain_color(board, x + 1, y + 1) == c:
 				return true
 	return false
+
+
+static func _plain_color(board: BoardModel, x: int, y: int) -> String:
+	if board.get_kind(x, y) != "plain":
+		return ""
+	return board.get_color(x, y)
 
 
 # ---------------------------------------------------------------- dew and shrine helpers (round 2)

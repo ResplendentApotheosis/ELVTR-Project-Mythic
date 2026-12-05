@@ -755,3 +755,14 @@ Tests: `tests/story/test_story_player_ir98.gd`, `tests/greybox/test_level_sessio
 - **`MetaRules.story_moment(level: int) -> String`**: `"before_board"` for 1 and 15; `"after_play"` for 17, 20, 30, 35, 40, 45; `"after_win"` for 25 and 50; `""` otherwise.
 - **`LevelSession.story_beat_due(moment: String) -> int`**: the beat level to play now, else 0. Pure query, marks nothing. Uses the level id from the file (works before `start`), `MetaRules.story_moment`, and `save.should_play_story_beat`. `"before_board"`: due before the board is built (any state but it must be asked before start; after start it returns 0). `"after_play"`: only while the board exists and state is PLAYING. `"after_win"`: only when state is WON (finale fired, saved; i.e. before the result screen); never after a fail, quit, kill or failed build.
 - **`LevelSession.play_story_beat(moment: String) -> int`**: if `story_beat_due(moment)` is non-zero, marks it seen (`save.mark_story_beat_seen`) and returns the level, else returns 0 and changes nothing. Adds no coins, uses no move.
+
+## 22. Specials have no colour (OQ-131, OQ-151 A, OQ-152 A; 5 Dec 2026) - CHANGED behaviour
+
+Tests: IR-03, IR-50, IR-21, IR-17, IR-41, IR-48, IR-54, IR-55, IR-92 in `tests/match_resolver/`; IR-69, IR-76, IR-77 in `tests/level_loader/`; `tests/levels/test_fixed_tile_colours_ir76.gd`.
+- **Specials have colour `""`.** `get_color(x, y)` is `""` for a Rocket, Firecracker, Crane and Orb wherever it came from (made by a match, `fixed_tiles`, pre-level or chest placement, converted by the Orb). The `special_created` event reports `color == ""`. `BoardModel.set_piece(kind, "R")` for a special is still allowed (tests label specials with a colour letter on purpose): the code must ignore that colour.
+- **Match finding skips every special** (`MatchFinder.match_color` returns `""` for `rocket_row`, `rocket_col`, `firecracker`, `crane`, `orb`, `drop`): a special breaks a line of 3 and a 2x2; no special is lifted or fired by a match; the "lifted special counts for a shrine" rule is gone. `would_match` (refills) follows the same rule.
+- **Still true:** a swapped special that is next to a match the swap's plain piece makes is lifted (IR-39) and fires after the fall and refill.
+- **Covered specials** are set off only by a special or booster (IR-54); an adjacent match only hits the moss.
+- **LevelLoader:** no seeded colour draw for a pinned special; `fixed_tiles` and `pre_specials` specials carry no colour; the "3 matching swaps" check runs before pre-special placement and is not repeated (the loader never re-draws after placing).
+- **Validator (OQ-151 A):** a `"color"` key on a `line_h`, `line_v`, `firecracker`, `crane` or `orb` tile is an `IR-76` error, any value.
+- Not covered by an IR, left alone: `tests/greybox/test_theme_art_slots.gd` still tests "colour layer + badge" art for specials (one asset per special is a presentation change for godot-engineer; no rule text).

@@ -1,5 +1,5 @@
 # LevelLoader tests for pre-level booster and streak-chest specials on the starting board (IR-77):
-# placement by seed, never under moss, the piece's colour, and the Rocket's direction (more targets wins).
+# placement by seed, never under moss, no colour (OQ-131), and the Rocket's direction (more targets wins).
 # Test seams: options stub_special_cells and stub_tie_pick (API_CONTRACT.md 11.2). Check: run the GUT suite.
 extends "res://tests/level_loader/level_loader_test_base.gd"
 
@@ -27,7 +27,7 @@ func _brambles(cells: Array) -> Array:
 	return out
 
 
-func test_IR77_rocket_and_crane_same_seed_same_cells_and_colours_piece_colour_kept() -> void:
+func test_IR77_rocket_and_crane_same_seed_same_cells_neither_has_a_colour() -> void:
 	var level: Dictionary = LF.level(16)
 	var opts: Dictionary = {"seed": 1234, "pre_specials": ["rocket", "crane"]}
 	var a1: Variant = load_attempt(level, opts)
@@ -40,8 +40,8 @@ func test_IR77_rocket_and_crane_same_seed_same_cells_and_colours_piece_colour_ke
 	assert_eq(cells.size(), 2, "one Rocket and one Crane")
 	assert_eq(_special_cells(a2.board), cells, "same seed, same cells")
 	for c in cells:
-		assert_eq(a2.board.get_color(c.x, c.y), b1.get_color(c.x, c.y), "same colour at %s" % c)
-		assert_eq(b1.get_color(c.x, c.y), plain.board.get_color(c.x, c.y), "keeps the colour of the piece it replaced at %s" % c)
+		assert_eq(b1.get_color(c.x, c.y), "", "IR-77/IR-50: no colour at %s (changed 5 Dec 2026, OQ-131: was the replaced piece's colour)" % c)
+		assert_eq(a2.board.get_color(c.x, c.y), "", "no colour at %s on the second load" % c)
 		assert_eq(plain.board.get_kind(c.x, c.y), "plain", "it replaced a plain piece")
 	assert_eq(BB.find_kind(b1, "crane").size(), 1)
 	assert_eq(BB.find_kinds(b1, ROCKETS).size(), 1)
@@ -54,7 +54,7 @@ func test_IR77_firecracker_never_under_moss_never_replaces_fixed_tile_drop_or_ob
 		objects.append({"type": "OB03", "x": 1 + (i % 7), "y": 2 + floori(i / 7.0), "hp": 1})   # 20 moss cells
 	var level: Dictionary = LF.level(38, {
 		"objects": objects,
-		"fixed_tiles": [{"x": 4, "y": 8, "tile": "crane", "color": "red"}],
+		"fixed_tiles": [{"x": 4, "y": 8, "tile": "crane"}],
 		"spawn": {"drop_items": {"type": "OB11", "total": 2, "max_on_board": 2}, "generators": null}})
 	for s in range(1, 201):
 		var a: Variant = load_attempt(level, {"seed": s, "pre_specials": ["firecracker"]})
@@ -217,13 +217,14 @@ func test_IR83_IR84_booster_rocket_and_crane_plus_chest_four_specials_repeatable
 	assert_eq(BB.find_kinds(a1.board, ROCKETS).size(), 2)
 	assert_eq(_special_cells(a2.board), cells, "loaded again with seed 1234: the same 4 cells")
 	for c in cells:
-		assert_eq(a2.board.get_color(c.x, c.y), a1.board.get_color(c.x, c.y), "same colour at %s" % c)
+		assert_eq(a1.board.get_color(c.x, c.y), "", "no colour at %s (OQ-131)" % c)
+		assert_eq(a2.board.get_color(c.x, c.y), "", "no colour at %s on the second load" % c)
 	assert_false(BB.has_match(a1.board), "the board has no match")
 
 
 # ---- OQ-135 (4 Dec 2026): three separate pre-level items, any mix, placement order rocket, crane, firecracker
 
-func test_IR77_all_three_items_same_seed_same_cells_and_colours_no_match() -> void:
+func test_IR77_all_three_items_same_seed_same_cells_no_colour_no_match() -> void:
 	var level: Dictionary = LF.level(18)
 	var names: Array = ["rocket", "crane", "firecracker"]
 	var a1: Variant = load_attempt(level, {"seed": 1234, "pre_specials": names})
@@ -237,7 +238,8 @@ func test_IR77_all_three_items_same_seed_same_cells_and_colours_no_match() -> vo
 	assert_eq(BB.find_kind(a1.board, "firecracker").size(), 1)
 	assert_eq(_special_cells(a2.board), cells, "loaded twice with seed 1234: the same cells")
 	for c in cells:
-		assert_eq(a2.board.get_color(c.x, c.y), a1.board.get_color(c.x, c.y), "same colour at %s" % c)
+		assert_eq(a1.board.get_color(c.x, c.y), "", "no colour at %s (OQ-131)" % c)
+		assert_eq(a2.board.get_color(c.x, c.y), "", "no colour at %s on the second load" % c)
 	assert_false(BB.has_match(a1.board), "the board has no match")
 
 
@@ -322,3 +324,55 @@ func test_IR77_the_old_bundle_name_rocket_crane_is_an_unknown_name_and_is_named_
 		if String(e).begins_with("IR-77") and String(e).contains("rocket_crane"):
 			named = true
 	assert_true(named, "an error starting IR-77 names rocket_crane, got %s" % [errs])
+
+
+# ---- OQ-152 A (5 Dec 2026): the "at least 3 matching swaps" check is made before the specials are placed, not after
+
+func test_IR77_OQ152_placed_special_may_leave_fewer_than_3_matching_swaps_no_redraw() -> void:
+	# A small 5x4 board, so that boards with only 3 or 4 matching swaps are common and one placed Rocket can drop it below 3.
+	var level: Dictionary = LF.level(12, {"width": 5, "height": 4, "cells": LF.rows(5, 4, "#"), "underlay": LF.rows(5, 4, ".")})
+	var found_seed: int = -1
+	var found_cell: Vector2i = Vector2i(-1, -1)
+	for s in range(1, 301):
+		var plain: Variant = load_attempt(level, {"seed": s})
+		if plain == null:
+			return
+		var pb: BoardModel = plain.board
+		if LF.swaps_that_match(pb, 3) < 3:
+			continue
+		for y in range(pb.height):
+			for x in range(pb.width):
+				if pb.get_kind(x, y) != "plain" or pb.is_locked(x, y):
+					continue
+				var old_color: String = pb.get_color(x, y)
+				pb.set_piece(x, y, "rocket_row", "")
+				var few: bool = LF.swaps_that_match(pb, 3) < 3
+				pb.set_piece(x, y, "plain", old_color)
+				if few:
+					found_seed = s
+					found_cell = Vector2i(x, y)
+					break
+			if found_seed >= 0:
+				break
+		if found_seed >= 0:
+			break
+	assert_gt(found_seed, 0, "precondition: some seed has a board where one placed Rocket leaves fewer than 3 matching swaps")
+	if found_seed < 0:
+		return
+	var plain_a: Variant = load_attempt(level, {"seed": found_seed})
+	var placed: Variant = load_attempt(level, {"seed": found_seed, "pre_specials": ["rocket"], "stub_special_cells": [found_cell]})
+	if plain_a == null or placed == null:
+		return
+	var b: BoardModel = placed.board
+	assert_true(ROCKETS.has(String(b.get_kind(found_cell.x, found_cell.y))), "the Rocket is at the picked cell %s with no re-draw" % found_cell)
+	assert_lt(LF.swaps_that_match(b, 3), 3, "the board now has fewer than 3 matching swaps and the loader accepted it (no re-check)")
+	for y in range(b.height):
+		for x in range(b.width):
+			if Vector2i(x, y) == found_cell:
+				continue
+			assert_eq(b.get_kind(x, y), plain_a.board.get_kind(x, y), "(%d,%d) is the same piece as without the Rocket: no re-draw" % [x, y])
+			assert_eq(b.get_color(x, y), plain_a.board.get_color(x, y), "(%d,%d) same colour" % [x, y])
+	assert_eq(b.get_color(found_cell.x, found_cell.y), "", "the Rocket has no colour")
+	var moves: int = b.moves
+	assert_eq(MatchResolver.tap(b, found_cell).size() > 0, true, "the Rocket can be tapped")
+	assert_eq(b.moves, moves - 1)

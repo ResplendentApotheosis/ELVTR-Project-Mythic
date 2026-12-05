@@ -24,7 +24,7 @@ Level 1 has `"story_beat": "intro"`. A level with no hint writes `"tutorial": nu
 
 ## 5. §5 `fixed_tiles` and §6 checklist: specials have no colour (owner decision OQ-131, 5 Dec 2026; IR-50, IR-76)
 
-The `"color"` part depends on OQ-151, still open (rules-keeper default A shown here).
+The `"color"` part follows OQ-151, ANSWERED (owner decision, chat 5 Dec 2026, Option A: a `"color"` on any special tile is rejected). Being applied by the producer at the owner's request (5 Dec 2026), with the OQ-131/151/152 GDD edits.
 
 - §5 `fixed_tiles` line: replace "A Rocket, Firecracker or Crane takes an optional `"color"` (seeded random if absent); an `orb` tile has no `"color"`." with "No special tile (`line_h`, `line_v`, `firecracker`, `crane`, `orb`) has a `"color"`: specials have no colour and are never part of a match."
 - §6 checklist: "OB05 `needs`, OB08 `color` and fixed-tile colours are among the level's colours" becomes "… and plain fixed-tile colours …"; "no `"color"` on an `orb` tile" becomes "no `"color"` on any special tile".

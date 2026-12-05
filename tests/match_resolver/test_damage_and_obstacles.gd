@@ -539,7 +539,9 @@ func test_ir55_match_touching_with_one_end_only_counts_all_pieces_and_keeps_hp()
 	assert_eq(board.content_id(3, 3), "OB05", "the shrine stays")
 
 
-func test_ir55_lifted_coloured_rocket_in_the_match_fills_the_shrine() -> void:
+func test_ir55_special_in_the_line_breaks_it_so_it_fills_nothing() -> void:
+	# Replaces (5 Dec 2026, OQ-131) "the lifted Rocket counts" and "Rocket touching the shrine is enough".
+	# Shrine 3x1 at (2,4)-(4,4), hp 3, needs 3 R. R (2,5); row Rocket (3,5); Y (4,5); R (5,5). Swap (5,5)->(4,5).
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	board.moves = 10
@@ -548,38 +550,40 @@ func test_ir55_lifted_coloured_rocket_in_the_match_fills_the_shrine() -> void:
 	BB.put(board, "R-", [[3, 5]])
 	BB.put(board, "Y", [[4, 5]])
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(5, 5), Vector2i(4, 5))
-	assert_eq(BB.shrine_need(board, 2, 4, "R"), 0, "the lifted Rocket counts: 3 pieces fill 3 needs")
+	assert_eq(events.size(), 1, "no match (the Rocket breaks the line): one invalid_swap event")
+	if events.size() == 1:
+		assert_eq(events[0].type, "invalid_swap")
+	assert_eq(board.moves, 10, "snapped back, no move used")
+	assert_eq(BB.shrine_need(board, 2, 4, "R"), 3, "the shrine still needs 3 R")
+	assert_eq(board.content_hp(2, 4), 3, "hp 3")
+	assert_eq(EV.count(events, "rocket_fire"), 0, "no Rocket fire")
+	assert_eq(_lit_events(events).size(), 0)
+
+
+func test_ir55_swapped_special_next_to_a_filling_match_fills_nothing_itself() -> void:
+	# Shrine 3x1 at (2,4)-(4,4), hp 3, needs 3 R. R (2,5),(3,5); row Rocket (4,5); R (4,6). Swap (4,6)->(4,5):
+	# R now at (4,5), the Rocket at (4,6); R 3-match (2,5),(3,5),(4,5) touches the shrine and fills it by 3 (all plain).
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	board.moves = 10
+	BB.add_shrine(board, 2, 4, {"R": 3}, 3, 1, 3)
+	BB.put(board, "R", [[2, 5], [3, 5], [4, 6]])
+	BB.put(board, "R-", [[4, 5]])
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 6), Vector2i(4, 5))
+	assert_eq(BB.shrine_need(board, 2, 4, "R"), 0, "the 3 plain R fill 3 needs")
 	assert_eq(_lit_events(events).size(), 1, "a shrine-lit event")
 	var i_clear: int = EV.index_of(events, "clear", 0)
 	var i_lit: int = EV.index_of(events, "shrine_lit", 0)
 	var i_fall: int = EV.index_of(events, "fall", 0)
 	var i_refill: int = EV.index_of(events, "refill", 0)
 	var i_fire: int = EV.index_of(events, "rocket_fire", 0)
-	assert_true(i_clear >= 0 and i_clear < i_lit and i_lit < i_fall and i_fall < i_refill and i_refill < i_fire, "order: match clear, shrine lit, fall, refill, Rocket fires (got %s)" % [EV.sequence(events, ["clear", "shrine_lit", "fall", "refill", "rocket_fire"])])
-
-
-func test_ir55_rocket_touching_the_shrine_is_enough_then_rocket_clears_the_new_cells() -> void:
-	var board: BoardModel = _board_2x2_shrine({"R": 3})
-	BB.put(board, "R-", [[5, 4]])
-	BB.put(board, "R", [[6, 4], [7, 5]])
-	BB.put(board, "Y", [[7, 4]])
-	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(7, 5), Vector2i(7, 4))
-	assert_eq(_lit_events(events).size(), 1, "only the Rocket touches the shrine, and all 3 count: lit")
-	assert_eq(BB.shrine_need(board, 3, 3, "R"), 0)
-	var i_lit: int = EV.index_of(events, "shrine_lit", 0)
-	var i_fall: int = EV.index_of(events, "fall", 0)
-	var i_refill: int = EV.index_of(events, "refill", 0)
-	var i_fire: int = EV.index_of(events, "rocket_fire", 0)
-	assert_true(i_lit >= 0 and i_lit < i_fall and i_fall < i_refill and i_refill < i_fire, "order: lit, fall, refill, fire (got %s)" % [EV.sequence(events, ["shrine_lit", "fall", "refill", "rocket_fire"])])
-	if i_fire >= 0:
-		var fire: BoardEvent = events[i_fire]
-		assert_eq(fire.kind, "rocket_row")
-		assert_eq(fire.cells.size(), 9, "row 4 has 9 cells")
-		var i_clear: int = EV.index_after(events, "clear", i_fire)
-		assert_true(i_clear > i_fire and events[i_clear].cells.size() == 9, "the Rocket clears 9 pieces, including the ones now on (3,4) and (4,4)")
-		if i_clear > i_fire:
-			assert_true(events[i_clear].cells.has(Vector2i(3, 4)) and events[i_clear].cells.has(Vector2i(4, 4)))
-	assert_eq(EV.count(events, "shrine_lit"), 1, "the Rocket's later fire does not light a shrine again")
+	assert_true(i_clear >= 0 and i_clear < i_lit and i_lit < i_fall and i_fall < i_refill and i_refill < i_fire,
+		"order: match clear, shrine lit, fall, refill, Rocket fires (got %s)" % [EV.sequence(events, ["clear", "shrine_lit", "fall", "refill", "rocket_fire"])])
+	if i_clear >= 0:
+		assert_false(EV.to_set(events[i_clear].cells).has(Vector2i(4, 6)), "the lifted Rocket is not a cleared piece")
+	assert_eq(EV.cells_of(events, "rocket_fire"), [Vector2i(4, 6)], "the Rocket fires along row 6 from (4,6)")
+	assert_eq(EV.count(events, "shrine_lit"), 1, "lit once")
+	assert_eq(board.moves, 9)
 
 
 # IR-14: a match next to a shrine gives it no hit (OQ-59 A b).

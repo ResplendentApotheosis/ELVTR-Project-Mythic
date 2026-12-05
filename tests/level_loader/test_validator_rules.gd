@@ -128,7 +128,7 @@ func _tile_level(tile: Dictionary, overrides: Dictionary = {}) -> Dictionary:
 
 func test_IR76_valid_tiles() -> void:
 	expect_valid(_tile_level({"x": 4, "y": 8, "tile": "line_h"}), "line_h")
-	expect_valid(_tile_level({"x": 4, "y": 8, "tile": "line_v", "color": "blue"}), "line_v blue")
+	expect_valid(_tile_level({"x": 4, "y": 8, "tile": "line_v"}), "line_v")
 	expect_valid(_tile_level({"x": 2, "y": 2, "tile": "orb"}), "orb without colour")
 	expect_valid(_tile_level({"x": 4, "y": 4, "tile": "crane"}), "crane under moss (4,4)")
 
@@ -137,12 +137,30 @@ func test_IR76_bad_name_cell_and_colour_are_rejected() -> void:
 	expect_rejected(_tile_level({"x": 4, "y": 8, "tile": "rocket"}), "IR-76", "tile 'rocket'")
 	expect_rejected(_tile_level({"x": 0, "y": 6, "tile": "red"}), "IR-76", "on a bramble cell")
 	expect_rejected(_tile_level({"x": 0, "y": 8, "tile": "red"}, {"cells": LF.with_char(LF.rows(9, 9, "#"), 0, 8, ".")}), "IR-76", "on a . cell")
-	expect_rejected(_tile_level({"x": 4, "y": 8, "tile": "line_h", "color": "purple"}), "IR-76", "colour purple")
 	expect_rejected(LF.valid(28, THREE.merged({"fixed_tiles": [{"x": 4, "y": 8, "tile": "green"}]})), "IR-76", "green on a 3-colour level")
 
 
 func test_IR76_orb_has_no_colour() -> void:
 	expect_rejected(_tile_level({"x": 2, "y": 2, "tile": "orb", "color": "red"}), "IR-76", "orb with a colour")
+	expect_valid(_tile_level({"x": 2, "y": 2, "tile": "orb"}), "orb without a colour")
+
+
+func test_IR76_OQ151_a_color_on_any_special_tile_is_rejected() -> void:
+	# Owner decision OQ-151 A (5 Dec 2026): line_h, line_v, firecracker and crane take no "color" either.
+	for tile in ["line_h", "line_v", "firecracker", "crane"]:
+		for color in ["red", "blue", "purple"]:
+			expect_rejected(_tile_level({"x": 2, "y": 3, "tile": tile, "color": color}), "IR-76", "%s with colour %s" % [tile, color])
+		expect_valid(_tile_level({"x": 2, "y": 3, "tile": tile}), "%s without a colour" % tile)
+
+
+func test_IR69_a_special_between_same_colour_fixed_tiles_is_not_a_pre_made_match() -> void:
+	# R at (2,4), (4,4) and a line_h at (3,4): the Rocket breaks the line (IR-50), so no IR-69 pre-made match.
+	var d: Dictionary = LF.valid(12, {"fixed_tiles": [
+		{"x": 2, "y": 4, "tile": "red"}, {"x": 3, "y": 4, "tile": "line_h"}, {"x": 4, "y": 4, "tile": "red"},
+		{"x": 5, "y": 4, "tile": "red"}]})
+	var errs: Variant = errors_of(d)
+	if errs != null:
+		assert_eq(LF.count_ir(errs, "IR-69"), 0, "no IR-69 pre-made-match error: %s" % [errs])
 
 
 # ---------------------------------------------------------------- goal checks the validator reuses
