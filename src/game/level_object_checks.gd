@@ -81,7 +81,7 @@ static func check_fixed_tiles(level: Dictionary, colors: Array[String], shape_ok
 		var d: Dictionary = t
 		var c: Vector2i = Vector2i(LevelLoader.as_int(d.get("x"), -1), LevelLoader.as_int(d.get("y"), -1))
 		var tile: String = String(d.get("tile", ""))
-		var has_color: bool = d.get("color") != null
+		var has_color: bool = d.has("color")
 		var color: String = String(d.get("color", ""))
 		if not LevelLoader.COLOR_LETTERS.has(tile) and not LevelLoader.SPECIAL_TILES.has(tile):
 			errors.append("IR-76: unknown tile '%s' at (%d,%d)" % [tile, c.x, c.y])
@@ -98,14 +98,9 @@ static func check_fixed_tiles(level: Dictionary, colors: Array[String], shape_ok
 				errors.append("IR-76: tile '%s' at (%d,%d) is not one of the level's colours %s" % [tile, c.x, c.y, colors])
 			else:
 				probe.set_piece(c.x, c.y, "plain", LevelLoader.COLOR_LETTERS[tile])
-		elif tile == "orb":
-			if has_color:
-				errors.append("IR-76: the orb at (%d,%d) has no colour" % [c.x, c.y])
 		elif has_color:
-			if not colors.has(color):
-				errors.append("IR-76: tile '%s' at (%d,%d) has colour '%s', not one of the level's %s" % [tile, c.x, c.y, color, colors])
-			elif probe.in_bounds(c.x, c.y):
-				probe.set_piece(c.x, c.y, LevelLoader.SPECIAL_TILES[tile], LevelLoader.COLOR_LETTERS[color])
+			# OQ-151 A: specials have no colour (OQ-131), so any "color" on a special tile is an error.
+			errors.append("IR-76: the special '%s' at (%d,%d) has no colour; remove its \"color\" ('%s')" % [tile, c.x, c.y, String(d.get("color"))])
 	if errors.size() == before and not MatchFinder.find_groups(probe).is_empty():
 		errors.append("IR-69: the fixed tiles make a match on their own")
 	return errors.size() == before

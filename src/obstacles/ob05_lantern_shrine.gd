@@ -63,10 +63,9 @@ static func take_one_piece(board: BoardModel, content: BoardContent, events: Arr
 	check_lit(board, content, events)
 
 
-## A match of `color` was made; `pieces` are all its cells (plain pieces AND coloured specials the match
-## lifted). Owner decision, chat 27 Nov 2026 › OQ-59 (a): if ANY piece touches a shrine cell
-## (up/down/left/right), every piece of the match fills one need of that colour. Owner decision,
-## chat 27 Nov 2026 › OQ-61: a lifted coloured special counts like a plain piece of its colour.
+## A match of `color` was made; `pieces` are its cells (plain pieces only: specials have no colour and
+## never match, owner decision OQ-131, 5 Dec 2026). Owner decision, chat 27 Nov 2026 › OQ-59 (a): if ANY
+## piece touches a shrine cell (up/down/left/right), every piece of the match fills one need of that colour.
 static func fill_from_match(board: BoardModel, pieces: Array[Vector2i], color: String, events: Array[BoardEvent]) -> void:
 	for content in board.all_contents():
 		if content.id != "OB05" or content.lit:

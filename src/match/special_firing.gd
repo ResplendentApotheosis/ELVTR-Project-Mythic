@@ -97,7 +97,7 @@ static func double_blast(board: BoardModel, area: Array[Vector2i], centre: Vecto
 
 
 ## Clears every plain piece of `color` (IR-18, IR-19). Owner decisions: only plain pieces are
-## cleared, coloured specials are left alone (OQ-33); plain pieces under an overlay are ignored,
+## cleared, specials are left alone (OQ-33); plain pieces under an overlay are ignored,
 ## so neither they nor their overlay are touched (OQ-42, chat 27 Nov 2026).
 static func fire_orb(board: BoardModel, order: FireOrder, color: String, waiting: Array[FireOrder], events: Array[BoardEvent], skip: Vector2i = Vector2i(-1, -1)) -> void:
 	var own: Array[Vector2i] = take_off_board(board, order)
@@ -215,7 +215,7 @@ static func _pop_lowest(waiting: Array[FireOrder]) -> FireOrder:
 
 
 ## Most common colour among plain pieces; ties go R, Y, B, G, then other colours A-Z (IR-19, IR-47).
-## Owner decisions: coloured specials are not counted (OQ-33); plain pieces under an overlay are
+## Owner decisions: specials are not counted (OQ-33); plain pieces under an overlay are
 ## not counted (OQ-42, chat 27 Nov 2026).
 static func most_common_color(board: BoardModel, skip: Vector2i = Vector2i(-1, -1)) -> String:
 	var counts: Dictionary = {}

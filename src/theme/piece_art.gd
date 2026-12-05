@@ -1,5 +1,6 @@
 # Placeholder vector art for pieces (drawn with polygons, no image files): four colour shapes that differ in
-# outline as well as colour (so colour-blind players can tell them apart), the specials' symbols and drop items.
+# outline as well as colour (so colour-blind players can tell them apart), the specials and drop items.
+# Specials have no colour (OQ-131): each one is a single look, a cream disc with a gold ring and its own icon.
 # Check: F5 the greybox scene (every piece on the board is drawn here), or run tests/greybox/test_obstacle_theme.gd.
 class_name PieceArt
 extends RefCounted
@@ -15,7 +16,11 @@ const NEUTRAL: Color = Color(0.93, 0.90, 0.80)
 const UNKNOWN: Color = Color(0.5, 0.5, 0.5)
 const OUTLINE: Color = Color(0.10, 0.10, 0.12)
 const GLYPH: Color = Color(1.0, 1.0, 1.0)
-const JADE_DARK: Color = Color(0.05, 0.40, 0.30)
+# The one neutral look shared by every special (Rockets, Firecracker, Crane, Jade Orb). None of these
+# are piece colours, so a special is never mistaken for a plain piece.
+const SPECIAL_BASE: Color = Color(0.99, 0.96, 0.88)   # cream disc
+const GOLD: Color = Color(0.86, 0.64, 0.14)           # ring and icon details
+const INK: Color = Color(0.22, 0.17, 0.12)            # dark icon lines
 
 
 ## Draws one piece around the canvas origin; `size` is the piece's width in pixels.
@@ -25,10 +30,8 @@ static func draw(canvas: CanvasItem, look: Dictionary, size: float) -> void:
 	var h: float = size / 2.0
 	if kind == "drop":
 		draw_drop(canvas, String(look.get("item", "")), h)
-	elif kind == "orb":
-		_draw_orb(canvas, h)
-	elif kind == "rocket_row" or kind == "rocket_col" or kind == "firecracker" or kind == "crane":
-		draw_shape(canvas, color, Vector2.ZERO, h, 3.0, true)
+	elif BoardModel.SPECIAL_KINDS.has(kind):
+		_draw_special_base(canvas, h)   # the colour in `look` is ignored: specials have none (OQ-131)
 		_draw_glyph(canvas, kind, h)
 	else:
 		draw_shape(canvas, color, Vector2.ZERO, h, 2.5, false)
@@ -71,16 +74,25 @@ static func shape_points(color: String, h: float) -> PackedVector2Array:
 
 # ---------------------------------------------------------------- specials
 
+## The neutral base under every special: a cream disc, a gold ring and a dark outline.
+static func _draw_special_base(canvas: CanvasItem, h: float) -> void:
+	canvas.draw_circle(Vector2.ZERO, h * 0.92, SPECIAL_BASE)
+	canvas.draw_arc(Vector2.ZERO, h * 0.80, 0.0, TAU, 32, GOLD, 3.0)
+	canvas.draw_arc(Vector2.ZERO, h * 0.92, 0.0, TAU, 32, OUTLINE, 2.5)
+
+
 static func _draw_glyph(canvas: CanvasItem, kind: String, h: float) -> void:
 	match kind:
 		"rocket_row":
-			_poly(canvas, _arrow(h * 0.95, false), GLYPH)
+			_poly(canvas, _arrow(h * 0.95, false), GOLD)
 		"rocket_col":
-			_poly(canvas, _arrow(h * 0.95, true), GLYPH)
+			_poly(canvas, _arrow(h * 0.95, true), GOLD)
 		"firecracker":
 			_draw_firecracker(canvas, h)
 		"crane":
 			_draw_crane(canvas, h)
+		"orb":
+			_draw_orb(canvas, h)
 
 
 ## A double-headed arrow: it points the way the Rocket flies (sideways for a row, up and down for a column).
@@ -97,33 +109,33 @@ static func _arrow(s: float, vertical: bool) -> PackedVector2Array:
 
 static func _draw_firecracker(canvas: CanvasItem, h: float) -> void:
 	var s: float = h * 0.9
-	_poly(canvas, _scaled([Vector2(-0.26, -0.30), Vector2(0.26, -0.30), Vector2(0.26, 0.62), Vector2(-0.26, 0.62)], s), Color(0.80, 0.12, 0.10))
-	_poly(canvas, _scaled([Vector2(-0.26, 0.05), Vector2(0.26, 0.05), Vector2(0.26, 0.22), Vector2(-0.26, 0.22)], s), Color(0.98, 0.80, 0.25))
+	_poly(canvas, _scaled([Vector2(-0.26, -0.30), Vector2(0.26, -0.30), Vector2(0.26, 0.62), Vector2(-0.26, 0.62)], s), INK)      # tube
+	_poly(canvas, _scaled([Vector2(-0.26, 0.05), Vector2(0.26, 0.05), Vector2(0.26, 0.22), Vector2(-0.26, 0.22)], s), GOLD)       # band
 	var fuse: PackedVector2Array = _scaled([Vector2(0, -0.30), Vector2(0.05, -0.50), Vector2(0.22, -0.60)], s)
-	canvas.draw_polyline(fuse, OUTLINE, 4.0)
-	canvas.draw_polyline(fuse, GLYPH, 2.0)
+	canvas.draw_polyline(fuse, INK, 3.0)
 	var spark: PackedVector2Array = PackedVector2Array()
 	for i in range(8):
 		spark.append(Vector2.from_angle(TAU * i / 8.0) * (0.24 if i % 2 == 0 else 0.10) * s + Vector2(0.28, -0.66) * s)
-	_poly(canvas, spark, Color(1.0, 0.95, 0.30))
+	_poly(canvas, spark, GOLD)
 
 
 static func _draw_crane(canvas: CanvasItem, h: float) -> void:
 	var s: float = h * 0.95
 	_poly(canvas, _scaled([Vector2(-0.70, 0.12), Vector2(0.0, 0.52), Vector2(0.48, 0.10), Vector2(0.0, -0.06)], s), GLYPH)                  # body
-	_poly(canvas, _scaled([Vector2(-0.20, -0.02), Vector2(0.18, -0.66), Vector2(0.36, 0.02)], s), Color(0.88, 0.94, 1.0))                    # wing
+	_poly(canvas, _scaled([Vector2(-0.20, -0.02), Vector2(0.18, -0.66), Vector2(0.36, 0.02)], s), GOLD)                                    # wing
 	_poly(canvas, _scaled([Vector2(0.40, 0.04), Vector2(0.66, -0.48), Vector2(0.80, -0.42), Vector2(0.54, 0.14)], s), GLYPH)                 # neck and head
 
 
+## The Jade Orb's icon on the neutral base: a gold pearl with dark rings and a sparkle (no green fill, so it
+## is never mistaken for a green piece).
 static func _draw_orb(canvas: CanvasItem, h: float) -> void:
-	canvas.draw_circle(Vector2.ZERO, h * 0.92, GLYPH)
-	canvas.draw_circle(Vector2.ZERO, h * 0.80, Color(0.62, 0.92, 0.78))
-	canvas.draw_arc(Vector2.ZERO, h * 0.80, 0.0, TAU, 32, JADE_DARK, 3.0)
-	canvas.draw_arc(Vector2.ZERO, h * 0.46, 0.0, TAU, 24, JADE_DARK, 2.5)
-	canvas.draw_circle(Vector2.ZERO, h * 0.16, JADE_DARK)
+	canvas.draw_circle(Vector2.ZERO, h * 0.56, GOLD)
+	canvas.draw_arc(Vector2.ZERO, h * 0.56, 0.0, TAU, 28, INK, 2.5)
+	canvas.draw_arc(Vector2.ZERO, h * 0.32, 0.0, TAU, 24, INK, 2.0)
+	canvas.draw_circle(Vector2.ZERO, h * 0.12, INK)
 	var spark: PackedVector2Array = PackedVector2Array()
 	for i in range(8):
-		spark.append(Vector2.from_angle(TAU * i / 8.0) * (0.26 if i % 2 == 0 else 0.07) * h + Vector2(-0.38, -0.40) * h)
+		spark.append(Vector2.from_angle(TAU * i / 8.0) * (0.22 if i % 2 == 0 else 0.06) * h + Vector2(-0.30, -0.32) * h)
 	canvas.draw_colored_polygon(spark, GLYPH)
 
 
