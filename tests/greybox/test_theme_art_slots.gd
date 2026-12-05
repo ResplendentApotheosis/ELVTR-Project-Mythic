@@ -1,4 +1,4 @@
-# Tests the final-art texture table of ObstacleTheme: colour+badge pieces, hp-specific obstacle art, pillars built
+# Tests the final-art texture table of ObstacleTheme: plain colour pieces, one neutral image per special (no colour layer, OQ-131), hp-specific obstacle art, pillars built
 # from blocks, checker floor art and fragment markers. Art skin only; no game rule (IR) is tested here.
 # Check: run the GUT suite; this file is tests/greybox/test_theme_art_slots.gd.
 extends GutTest
@@ -121,7 +121,7 @@ func test_empty_table_every_plan_is_placeholder() -> void:
 	assert_eq(ObstacleTheme.floor_key(1, 0), "")
 
 
-# ---------------------------------------------------------------- (1) coloured specials with a badge
+# ---------------------------------------------------------------- (1) specials: one neutral image each, no colour layer (OQ-131)
 
 func test_plain_piece_uses_colour_art() -> void:
 	_give(["R"])
@@ -132,61 +132,59 @@ func test_plain_piece_uses_colour_art() -> void:
 	assert_eq(ObstacleTheme.piece_plan({"kind": "plain", "color": "Y"}).size(), 0, "no art for Y")
 
 
-func test_special_badge_draws_over_coloured_piece() -> void:
+func test_special_uses_one_neutral_image_and_ignores_any_colour() -> void:
 	for k in ["rocket_row", "firecracker", "crane"]:
 		ObstacleTheme.textures = {}
 		_give(["R", "B", k])
-		var plan: Array[Dictionary] = ObstacleTheme.piece_plan({"kind": k, "color": "R"})
-		assert_eq(_keys_of(plan), ["R", k], "%s: colour first, badge on top" % k)
-		assert_false(plan[0]["rotate"])
-		assert_false(plan[1]["rotate"])
+		for color in ["", "R", "B"]:
+			var plan: Array[Dictionary] = ObstacleTheme.piece_plan({"kind": k, "color": color})
+			assert_eq(_keys_of(plan), [k], "%s (look colour '%s'): one layer, the special's own image, no colour layer" % [k, color])
+			assert_false(plan[0]["rotate"])
 
 
-func test_red_and_blue_rocket_get_different_bottom_layers() -> void:
+func test_red_and_blue_looking_rockets_get_the_same_single_layer() -> void:
 	_give(["R", "B", "rocket_row"])
 	var red: Array[Dictionary] = ObstacleTheme.piece_plan({"kind": "rocket_row", "color": "R"})
 	var blue: Array[Dictionary] = ObstacleTheme.piece_plan({"kind": "rocket_row", "color": "B"})
-	assert_eq(red[0]["key"], "R")
-	assert_eq(blue[0]["key"], "B")
-	assert_eq(red[1]["key"], blue[1]["key"], "same badge on both")
+	assert_eq(_keys_of(red), ["rocket_row"])
+	assert_eq(_keys_of(blue), ["rocket_row"])
 
 
 func test_rocket_col_uses_own_art_when_present() -> void:
-	_give(["R", "rocket_row", "rocket_col"])
-	var plan: Array[Dictionary] = ObstacleTheme.piece_plan({"kind": "rocket_col", "color": "R"})
-	assert_eq(_keys_of(plan), ["R", "rocket_col"])
-	assert_false(plan[1]["rotate"])
+	_give(["rocket_row", "rocket_col"])
+	var plan: Array[Dictionary] = ObstacleTheme.piece_plan({"kind": "rocket_col", "color": ""})
+	assert_eq(_keys_of(plan), ["rocket_col"])
+	assert_false(plan[0]["rotate"])
 
 
 func test_rocket_col_falls_back_to_turned_row_art() -> void:
-	_give(["R", "rocket_row"])
-	var plan: Array[Dictionary] = ObstacleTheme.piece_plan({"kind": "rocket_col", "color": "R"})
-	assert_eq(_keys_of(plan), ["R", "rocket_row"])
-	assert_false(plan[0]["rotate"], "colour layer is never turned")
-	assert_true(plan[1]["rotate"], "row badge turned for a column rocket")
+	_give(["rocket_row"])
+	var plan: Array[Dictionary] = ObstacleTheme.piece_plan({"kind": "rocket_col", "color": ""})
+	assert_eq(_keys_of(plan), ["rocket_row"])
+	assert_true(plan[0]["rotate"], "row image turned for a column rocket")
 
 
 func test_rocket_row_never_rotates() -> void:
-	_give(["R", "rocket_row"])
-	var plan: Array[Dictionary] = ObstacleTheme.piece_plan({"kind": "rocket_row", "color": "R"})
-	assert_false(plan[1]["rotate"])
+	_give(["rocket_row"])
+	var plan: Array[Dictionary] = ObstacleTheme.piece_plan({"kind": "rocket_row", "color": ""})
+	assert_false(plan[0]["rotate"])
 
 
-func test_missing_badge_art_falls_back_whole_piece() -> void:
-	_give(["R"])
+func test_missing_special_art_falls_back_whole_piece() -> void:
+	_give(["R", "B"])
 	for k in BADGED:
-		assert_eq(ObstacleTheme.piece_plan({"kind": k, "color": "R"}).size(), 0, "%s without badge art is all placeholder" % k)
+		assert_eq(ObstacleTheme.piece_plan({"kind": k, "color": ""}).size(), 0, "%s without its image is all placeholder" % k)
 
 
-func test_missing_colour_art_falls_back_whole_piece() -> void:
+func test_special_needs_no_colour_art() -> void:
 	_give(["rocket_row", "rocket_col", "firecracker", "crane"])
 	for k in BADGED:
-		assert_eq(ObstacleTheme.piece_plan({"kind": k, "color": "R"}).size(), 0, "%s without colour art is all placeholder" % k)
+		assert_eq(ObstacleTheme.piece_plan({"kind": k, "color": ""}).size(), 1, "%s needs only its own image" % k)
 
 
-func test_rocket_col_with_no_row_or_col_badge_falls_back() -> void:
+func test_rocket_col_with_no_row_or_col_image_falls_back() -> void:
 	_give(["R"])
-	assert_eq(ObstacleTheme.piece_plan({"kind": "rocket_col", "color": "R"}).size(), 0)
+	assert_eq(ObstacleTheme.piece_plan({"kind": "rocket_col", "color": ""}).size(), 0)
 
 
 func test_orb_plan() -> void:

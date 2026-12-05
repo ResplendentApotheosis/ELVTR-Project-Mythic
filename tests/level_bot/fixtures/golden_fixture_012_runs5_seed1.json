@@ -5,8 +5,8 @@
 	"results": [
 		{
 			"goal_progress": 1.0,
-			"moves_left": 23,
-			"moves_used": 3,
+			"moves_left": 24,
+			"moves_used": 2,
 			"won": true
 		},
 		{
@@ -17,8 +17,8 @@
 		},
 		{
 			"goal_progress": 1.0,
-			"moves_left": 24,
-			"moves_used": 2,
+			"moves_left": 23,
+			"moves_used": 3,
 			"won": true
 		},
 		{

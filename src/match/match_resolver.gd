@@ -209,14 +209,10 @@ static func _special_with_piece(board: BoardModel, from: Vector2i, to: Vector2i,
 		SpecialFiring.fire_set_offs(board, waiting, events)
 		return
 	var groups: Array[MatchGroup] = MatchFinder.find_groups(board)
-	var extra: Array[FireOrder] = [order]
-	for g in groups:
-		if g.has_cell(special_cell):
-			extra = []   # it is in a match, so it fires as a matched special (IR-50)
-	if not groups.is_empty() and not extra.is_empty():
+	if not groups.is_empty():   # a special is never in a match (IR-50), so any match here is the plain piece's
 		board.clear_piece(special_cell.x, special_cell.y)   # lifted (OQ-54): no fall, no hits
 		order.on_board = false
-	_resolve_matches(board, groups, from, to, extra, events)
+	_resolve_matches(board, groups, from, to, [order] as Array[FireOrder], events)
 
 
 ## IR-27 with a match (IR-92 contrast, GDD row 26): Crane + Crane is the only special pair that makes
@@ -232,10 +228,9 @@ static func _no_combo_with_match(board: BoardModel, from: Vector2i, to: Vector2i
 
 
 ## Clears each match, gives its hits, fills lantern shrines next to it, places its special, then
-## fires `extra` specials and any specials that were in the matches (IR-21, IR-50, IR-55).
+## fires the `extra` specials (swapped specials lifted by the swap, IR-21, IR-39, IR-55).
 ## `from`/`to` are the swap cells, or NO_CELL in cascades.
-## Owner decision OQ-54 (chat 27 Nov 2026) and IR-50: a special in the match is lifted, not cleared,
-## so the `clear` event lists only the plain pieces the match clears.
+## IR-50 (owner decision OQ-131, 5 Dec 2026): specials have no colour, so a match holds only plain pieces.
 static func _resolve_matches(board: BoardModel, groups: Array[MatchGroup], from: Vector2i, to: Vector2i,
 		extra: Array[FireOrder], events: Array[BoardEvent], defer_to: Variant = null) -> void:
 	var queue: Array[FireOrder] = extra.duplicate()
@@ -247,10 +242,7 @@ static func _resolve_matches(board: BoardModel, groups: Array[MatchGroup], from:
 		events.append(m)
 		var cleared: Array[Vector2i] = []
 		for c in g.cells:
-			if board.is_special(c.x, c.y):
-				if not _queued(queue, c):
-					queue.append(FireOrder.new(board.get_kind(c.x, c.y), board.get_color(c.x, c.y), c, false))
-			elif board.has_item(c.x, c.y):
+			if board.has_item(c.x, c.y):
 				cleared.append(c)
 			board.clear_piece(c.x, c.y)
 		var clear: BoardEvent = BoardEvent.new("clear")
@@ -258,17 +250,16 @@ static func _resolve_matches(board: BoardModel, groups: Array[MatchGroup], from:
 		clear.source = "match"
 		events.append(clear)
 		BoardDamage.hit_by_match(board, g.cells, events)
-		LanternShrine.fill_from_match(board, g.cells, g.color, events)   # lifted specials count too (OQ-61)
+		LanternShrine.fill_from_match(board, g.cells, g.color, events)   # plain pieces only (OQ-131)
 		PaperLantern.hit_by_match(board, g.cells, g.color, events)   # IR-74: screen hit, or lit by its colour
 		var kind: String = g.special_kind()
 		if kind != "":
 			var cell: Vector2i = _special_cell(g, from, to, kind)
-			var color: String = "" if kind == "orb" else g.color
-			board.set_piece(cell.x, cell.y, kind, color)
+			board.set_piece(cell.x, cell.y, kind, "")   # no special has a colour (IR-50, OQ-131)
 			var made: BoardEvent = BoardEvent.new("special_created")
 			made.cell = cell
 			made.kind = kind
-			made.color = color
+			made.color = ""
 			events.append(made)
 	if defer_to == null:
 		_fire_waiting(board, queue, events)
@@ -309,13 +300,6 @@ static func _follow_falls(events: Array[BoardEvent], start: int, queue: Array[Fi
 					o.cell = m["to"]
 					break
 	return events.size()
-
-
-static func _queued(queue: Array[FireOrder], cell: Vector2i) -> bool:
-	for o in queue:
-		if o.cell == cell:
-			return true
-	return false
 
 
 ## IR-40: a player's match puts its special on the swap's target cell; a cascade match on its lowest,

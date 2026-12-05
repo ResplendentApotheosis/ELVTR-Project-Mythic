@@ -334,29 +334,38 @@ func test_ir54_covered_special_is_set_off_by_another_special() -> void:
 		assert_true(EV.same_set(EV.to_set(fires[1].cells), EV.to_set(EV.row_cells(6))), "along row 6")
 
 
-func test_ir54_covered_special_can_be_matched_by_colour_and_fires_from_its_cell() -> void:
-	# OQ-57 A + OQ-54 A. Red row Rocket under moss hp 2 at (2,6); R at (3,6); Y at (4,6); R at (4,7).
+func test_ir54_covered_special_is_not_matched_by_colour() -> void:
+	# Replaces (5 Dec 2026, OQ-131) "covered special can be matched by colour and fires from its cell".
+	# Row Rocket under moss hp 2 at (2,6); R at (1,6),(3,6); Y at (4,6); R at (4,7). Swap (4,7)->(4,6).
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	board.moves = 10
 	BB.put(board, "R-", [[2, 6]])
-	BB.put(board, "R", [[3, 6], [4, 7]])
+	BB.put(board, "R", [[1, 6], [3, 6], [4, 7]])
 	BB.put(board, "Y", [[4, 6]])
 	board.set_overlay(2, 6, "OB03", 2)
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 7), Vector2i(4, 6))
-	assert_eq(board.moves, 9)
-	var matched: Dictionary = EV.matched(events)
-	for c in [Vector2i(3, 6), Vector2i(4, 6)]:
-		assert_true(matched.has(c), "R match clears %s" % c)
-	var i_clear: int = EV.index_of_clear(events, "match")
-	var i_fall: int = EV.index_after(events, "fall", i_clear)
-	var i_refill: int = EV.index_after(events, "refill", i_fall)
-	var i_fire: int = EV.index_of(events, "rocket_fire")
-	assert_true(i_clear >= 0 and i_fall > i_clear and i_refill > i_fall and i_fire > i_refill, "events in order: match clear, fall, refill, Rocket fire")
-	if i_fall >= 0:
-		assert_eq(EV.fall_map(events[i_fall]).get(Vector2i(2, 6)), Vector2i(2, 5), "(2,6) refills by falling: the piece from (2,5) drops in")
-	if i_fire >= 0:
-		assert_eq(events[i_fire].cell, Vector2i(2, 6))
-		assert_eq(events[i_fire].kind, "rocket_row")
-		assert_true(EV.same_set(EV.to_set(events[i_fire].cells), EV.to_set(EV.row_cells(6))), "along row 6")
-	assert_eq(board.overlay_hp(2, 6), 0, "moss hp 2: one hit from the match, one from the Rocket that clears the piece that fell in")
+	assert_eq(events.size(), 1, "no match through (2,6): one invalid_swap event")
+	if events.size() == 1:
+		assert_eq(events[0].type, "invalid_swap")
+	assert_eq(board.moves, 10, "moves unchanged")
+	assert_eq(board.get_kind(2, 6), "rocket_row", "the Rocket stays")
+	assert_eq(board.overlay_hp(2, 6), 2, "moss hp 2 unchanged")
+
+
+func test_ir54_adjacent_match_hits_the_moss_but_does_not_set_off_the_covered_special() -> void:
+	# Row Rocket under moss hp 1 at (2,6); G at (1,5),(3,5); Y at (2,5); G at (2,4). Swap (2,4)->(2,5).
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	board.moves = 10
+	BB.put(board, "R-", [[2, 6]])
+	BB.put(board, "G", [[1, 5], [3, 5], [2, 4]])
+	BB.put(board, "Y", [[2, 5]])
+	board.set_overlay(2, 6, "OB03", 1)
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(2, 4), Vector2i(2, 5))
+	assert_eq(EV.count(events, "match"), 1, "the G 3-match")
+	assert_eq(board.overlay_hp(2, 6), 0, "the moss at (2,6) is removed by the adjacent match (IR-14)")
+	assert_eq(board.get_kind(2, 6), "rocket_row", "the Rocket is not set off and stays, now uncovered")
+	assert_eq(EV.count(events, "rocket_fire"), 0, "no Rocket fire")
+	var swap2: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(2, 6))
+	assert_eq(EV.count(swap2, "rocket_fire"), 1, "uncovered, it can be tapped")

@@ -219,6 +219,7 @@ static func _build_board(level: Dictionary, seed_value: int, options: Dictionary
 		LevelStartItems.place_drop_items(board, drops, fixed, options)
 		if MatchFinder.find_groups(board).is_empty() and count_matching_swaps(board, MIN_MATCHING_SWAPS) >= MIN_MATCHING_SWAPS:
 			break
+	# OQ-152 A: the "3 matching swaps" check above runs before pre-level specials are placed; no re-check.
 	LevelStartItems.place_pre_specials(board, level, fixed, options)
 	return board
 
@@ -259,13 +260,8 @@ static func place_fixed_tiles(board: BoardModel, level: Dictionary) -> Dictionar
 		var tile: String = String(d.get("tile", ""))
 		if COLOR_LETTERS.has(tile):
 			board.set_piece(cell.x, cell.y, "plain", COLOR_LETTERS[tile])
-		elif tile == "orb":
-			board.set_piece(cell.x, cell.y, "orb", "")
 		elif SPECIAL_TILES.has(tile):
-			var color: String = String(COLOR_LETTERS.get(String(d.get("color", "")), ""))
-			if color == "":
-				color = String(board.palette[board.rng.randi_range(0, board.palette.size() - 1)])   # seeded (IR-72)
-			board.set_piece(cell.x, cell.y, SPECIAL_TILES[tile], color)
+			board.set_piece(cell.x, cell.y, SPECIAL_TILES[tile], "")   # specials have no colour (OQ-131); no seeded draw
 		else:
 			continue
 		fixed[cell] = true
