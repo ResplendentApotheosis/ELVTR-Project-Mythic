@@ -78,7 +78,7 @@ The Nian has cursed Zodiac Forest: a creeping decay spreads across it and wraps 
 
 **Story beats, levels 1–50 (51–60 kept as the post-MVP plan)**
 
-Each beat plays once, the first time its level is reached; retries skip it; the save remembers which were seen.
+Each beat plays once, the first time its level is reached; retries skip it; the save remembers which were seen. Levels 1 and 15: the story beat plays before Play, as the one pop-up. Levels 17, 20, 30, 35, 40 and 45: right after Play, on the board (at the start of the level), never before Play. Finales 25 and 50: after the level is won, on the board, after the win finale and before the win result screen; a failed attempt never plays it.
 
 | Level | Beat | Delivered as |
 | --- | --- | --- |
@@ -86,12 +86,12 @@ Each beat plays once, the first time its level is reached; retries skip it; the 
 | 15 | Hard level: a Creep Wraith blocks the river crossing. Binturong asks how to get past; Kancil tricks it into chasing its own shadow | Story card (text over existing art) |
 | 17 | First freed creature tells of a dark beast at the river | Short dialogue |
 | 20 | The Creep Wraith, the first mid-boss, guards the temple road; party breaks through | Hard level + story card |
-| 25 | Jade Temple. Proboscis Monkey: the Nian defeated all 12 guardians; their bodies are stone, their souls scattered. He survived only because the temple's red lanterns kept the Nian out; the guardians fell because the Nian caught them away from the temple. But a soul can be gathered again, and a guardian whose soul is whole will wake | Poster (big reveal); soul fragments unlock |
+| 25 | Jade Temple. Proboscis Monkey: the Nian defeated all 12 guardians; their bodies are stone, their souls scattered. He survived only because the temple's red lanterns kept the Nian out; the guardians fell because the Nian caught them away from the temple. But a soul can be gathered again, and a guardian whose soul is whole will wake | Poster (big reveal) after the win; soul fragments unlock |
 | 30 | Monkey joins as guide. Binturong asks who will save the forest now; Kancil's answer: the four will wake the guardians themselves. The Rat fragment freed at 26 begins to glow | Dialogue |
 | 35 | Hard level: the Creep Wraith returns to snatch the next Rat fragment; Red Panda spots it from the treetops | Story card (text over existing art) |
 | 40 | Hard level: Nian's Stone Golem tries to smash the Rat's statue in the bamboo grove; Kancil tricks it into smashing a boulder instead | Story card (text over existing art) |
 | 45 | Hard level: the Stone Golem stirs again; Peafowl's loud call warns the party just in time | Story card (text over existing art) |
-| 50 | Rat guardian restored: the statue cracks, the Rat wakes, blesses the party and sniffs the wind toward the Ox's valley. Kancil: "One guardian down. Eleven to go." End of the MVP | Poster + celebration |
+| 50 | Rat guardian restored: the statue cracks, the Rat wakes, blesses the party and sniffs the wind toward the Ox's valley. Kancil: "One guardian down. Eleven to go." End of the MVP | Poster + celebration after the win |
 | 51 (post-MVP) | The Rat sniffs out the Ox's trail; every fragment in 51–60 is an Ox fragment | Dialogue |
 | 55 (post-MVP) | Hard level: the Ox's statue lies half-buried in stone; Binturong asks whether the Ox can hear them, and the Rat says yes | Story card (text over existing art) |
 | 60 (post-MVP) | Cliffhanger: the Nian notices the Rat has woken. Its great Eye opens over the Ox's valley. Kancil: "Then we just have to be quicker than it." | Dialogue + cliffhanger card (Nian's Eye reaches the board at 61, after the MVP) |
@@ -130,7 +130,7 @@ Animal facts: [Lesser mouse-deer](https://en.wikipedia.org/wiki/Lesser_mouse-dee
 | Level won | "Told you there was a way." | "Can we have snacks now?" | "Too easy!" | "Applause is welcome." |
 | Fragment freed | "One more piece of the {guardian}'s soul." | "Is it warm? It feels warm." | "Got it!" | "It glows almost as much as I do." |
 
-**Level 1 intro comic (4 panels, skippable; the player makes a first swap before it plays)**
+**Level 1 intro comic (4 panels, skippable; plays before the board)**
 
 1. The grey forest; creep wraps a sleeping hedgehog. Peafowl: "Our forest is fading!"
 2. Binturong: "Oh no, what do we do?"
@@ -161,7 +161,7 @@ Standard swap-to-match on a board up to 9×9 with 4 colours, four special pieces
 | --- | --- | --- | --- |
 | 4 in a line | Bamboo Rocket | 2 | Clears its full row or column |
 | L or T shape (5) | Firecracker | 3 | 3×3 blast, twice (noise scares the Nian) |
-| 2×2 square | **Paper Crane** (signature) | 5 | Flies to a goal tile; its target is shown with a dotted path before it flies |
+| 2×2 square | **Paper Crane** (signature) | 5 | Flies to a goal tile; its target is shown with a dotted path before it flies. Bumps other Cranes: a swap that leaves a Crane touching another Crane sets that Crane off too (see Combos and Interaction rules) |
 | 5 in a line | Jade Orb | 6 | Clears every uncovered plain piece of the colour it's swapped with; specials and pieces under an overlay are left alone |
 
 The Paper Crane is the one "signature, telegraphed" twist the research recommends: always helpful, and always shows where it will land.
@@ -179,7 +179,7 @@ The Paper Crane is the one "signature, telegraphed" twist the research recommend
 | Jade Orb + special | Every uncovered plain piece of the most common colour becomes that special. The converted pieces leave the board at once and their cells refill; each fires from the cell it was converted in, lowest then left-most, one at a time |
 | Jade Orb + Jade Orb | Clears the whole board and hits the top layer of every cell once |
 
-The Paper Crane always takes the lead in a combo: swapped with a Rocket or Firecracker it carries that special to its target, and swapped with a Jade Orb the most common colour turns into Cranes (above). Crane + Crane is not a combo: each Crane flies on its own, the dragged one first (see Interaction rules). Two combos get a tutorial: Rocket + Rocket at level 8 and Rocket + Firecracker at level 12. The others are found through play, and the idle hint shows a combo swap whenever one exists.
+The Paper Crane always takes the lead in a combo: swapped with a Rocket or Firecracker it carries that special to its target, and swapped with a Jade Orb the most common colour turns into Cranes (above). Crane + Crane is not a combo: each Crane flies on its own, the dragged one first (see Interaction rules). Cranes also bump each other: if a swap leaves a Crane touching another Crane (up, down, left or right, any colour), that Crane is set off too, and the bump carries on to every Crane touching it, like a Newton's cradle, so a row of Cranes goes off together. It works the same for every player: there is no swipe strength to get right. Only Cranes bump; Rockets, Firecrackers and Jade Orbs do not. Each Crane then flies on its own to its own target. Two combos get a tutorial: Rocket + Rocket at level 8 and Rocket + Firecracker at level 12. The others are found through play, and the idle hint shows a combo swap whenever one exists. The Crane bump is not taught and the idle hint does not show it; players find it through play.
 
 **Goals per level:** 1 on intro levels, 1–2 on easy levels, 2–3 on medium levels, 3–4 on hard levels, 4 on finales. Goals are always obstacles to clear, free or collect (see the obstacle table); No colour goals in levels 1–50; every goal is an obstacle goal. One unit of a goal is one obstacle fully gone (a bramble with no layers left, a moss or goo cell cleared, a pillar ground down, a creature freed, an idol cleared, a shrine lit, a drop item collected, a cell given dew); the count equals the number placed (trial). A goal's progress stops at its count. On a fragment level the soul fragment is always one of the goals and uses one of the tier's slots, never an extra one, so a level cannot be won without it.
 
@@ -198,7 +198,8 @@ Every special, obstacle and layer follows this one table. MatchResolver, the GUT
 | Soul fragments and drop items | Never destroyed by any special, combo or board clear. A freed cocoon collects its fragment at once; a drop item still has to reach the bottom row unless a Crane or Orb + Orb collects it |
 | Jade Orb + Jade Orb | Clears the whole board, collects every collectible goal item (fragments included) and hits the top obstacle layer of every cell once (goo under moss is not hit). Other specials are cleared without firing |
 | Hazards | None in the MVP. Nian's Eye moves to level 61 and Nian's Jar stays at 86; their beam and trap rules are written before level 61 is built |
-| Crane swapped with another special (Jade Orb included) | The Crane takes the lead: with a Rocket or Firecracker it carries that special to its target, where the special goes off; with a Jade Orb the most common colour turns into Cranes that each fly to a target (see Combos). With another Crane there is no combo: each flies on its own, the dragged one first |
+| Crane swapped with another special (Jade Orb included) | The Crane takes the lead: with a Rocket or Firecracker it carries that special to its target, where the special goes off; with a Jade Orb the most common colour turns into Cranes that each fly to a target (see Combos). With another Crane there is no combo: each flies on its own, the dragged one first (a bump may set off a third Crane touching them, see Crane bump) |
+| Crane bump | A swap that leaves a Crane touching another Crane (up, down, left or right, any colour) sets that Crane off, and the bump carries on to every Crane touching a bumped Crane. Each bumped Crane is lifted off the board and fires as its own special after the swapped Crane, from the shared waiting list (row 04: lowest, then left-most), picking its own target, so in a row Crane 1, Crane 2, tile, Crane 3 the flights are Crane 3, Crane 1, Crane 2 (the knock animation may still show the wave 3, 2, 1). The swapped Crane flies as usual. Only Cranes bump. Only the player's swap bumps (not a tap, booster, fall, refill, cascade or a Crane made by a match; row 138). The carry reaches the whole connected group of Cranes, sideways and round corners (row 139). Contact is read on the board as the swap leaves it; a match the swap makes resolves first, then the bump; a Crane in that match is not bumped twice but passes the carry on (row 140). Every accepted Crane swap bumps, combos included, Crane + Jade Orb too (row 142). A Crane under moss is not bumped and passes nothing on (row 144) |
 | Firecracker's double blast | The two blasts together count as one hit on any single obstacle |
 | Which obstacles are multi-cell | Petrified pillar (OB06) and any obstacle drawn across 2 or more cells. Creep moss (OB03) is one obstacle per cell |
 | Hero boosters on fragments and drop items | Never deleted. Hoof Tap, Tail Slam and Bamboo Dash collect a fragment or drop item they hit; Feather Fan moves pieces only, never fragments or drop items |
@@ -208,7 +209,7 @@ Every special, obstacle and layer follows this one table. MatchResolver, the GUT
 
 ### Rules clarifications (owner decisions, 27 Nov 2026)
 
-These answer the Rules Keeper's open questions OQ-01 to OQ-132 (OQ-131, coloured or colourless specials, waits for user testing) (`spec/open_questions.md`). Later questions are tracked there until answered. Rows marked *trial* are trial decisions to revisit after playtesting.
+These answer the Rules Keeper's open questions OQ-01 to OQ-150 (OQ-131, coloured or colourless specials, waits for user testing) (`spec/open_questions.md`). Later questions are tracked there until answered. Rows marked *trial* are trial decisions to revisit after playtesting.
 
 | OQ | Question | Rule |
 | --- | --- | --- |
@@ -293,7 +294,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-132 (OQ-131, coloured
 | 79 | When and where drop items appear (*trial*) | The first `max_on_board` start in the top row (seeded columns); each collected item is replaced at the next refill at the top of a random column (seeded), until `total` have appeared |
 | 80 | `fixed_tiles` names and colours (*trial*) | `red`, `yellow`, `blue`, `green`, `line_h`, `line_v`, `firecracker`, `crane`, `orb`; a coloured special takes an optional `"color"` (seeded random if absent); only on cells that would hold a piece, under moss allowed |
 | 81 | Smaller level-file rules | A 3-colour level names its colours in `color_set`; no underlay on a `.` cell; no spawners in levels 1–50; `hp` 1–3 for moss, shrine and creature (pillar: row 87) |
-| 82 | Where pre-level and streak-chest specials appear | Each replaces a random plain piece of the finished starting board (seeded), not under moss, taking its colour; the board still has no match; a Rocket points along whichever of its row and column holds more targets |
+| 82 | Where pre-level and streak-chest specials appear | Each replaces a random plain piece of the finished starting board (seeded), not under moss, taking its colour; the board still has no match; a Rocket points along whichever of its row and column holds more targets. Pre-level specials are placed in the order Rocket, Crane, Firecracker, each on its own piece; the streak chest's Rocket and Crane come after them |
 | 83 | The level 10 story beat | Moves to level 17, the creature intro |
 | 84 | Paper-screen lantern details | Lit = removed, its cell fills by falling; a colour match that takes the last screen hit also lights it; a special, combo, booster or Orb + Orb covering an open lantern lights it; a Crane landing is one screen hit on a closed lantern and lights an open one; `hp` 1–3; `"color"` one of the level's colours |
 | 85 | Drop-item placement details | Starting items go in the top playable cell of different columns whose top cell holds an uncovered plain piece, numbered left to right; replacements enter in the same refill, in columns getting a new piece, each in a different column |
@@ -304,7 +305,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-132 (OQ-131, coloured
 | 90 | Playing at 0 lives | No level can be started or retried, except the chapter finales (25, 50) and while unlimited lives run; the retry screen offers only waiting or buying all 5 |
 | 91 | Unlimited lives | 10 minutes after winning a chapter finale, in real time from the win; a fail during them costs no life |
 | 92 | App closed or killed mid-level | Counts as a quit: life lost where a fail costs one, first try used, streak reset; the next launch opens the map |
-| 93 | Booster unlocks and payment | Unlocks when its level is first started; paid at the moment of use, never ahead; one pre-level booster per attempt, spent per attempt |
+| 93 | Booster unlocks and payment | Unlocks when its level is first started; paid at the moment of use, never ahead; pre-level boosters are three separate items (Rocket, Crane, Firecracker) in any mix, each 150 coins unless owned, spent per attempt |
 | 94 | Win streak and the chest | The streak resets when the chest drops; the chest board's attempt uses it up, won or failed; no chest from a 6th win on level 50 |
 | 95 | Upgrade milestones at 20 and 50 | Shown, but nothing saved in the MVP; rewards come with the upgrade flow |
 | 96 | Story beats | Play once, the first time the level is reached; retries skip them |
@@ -343,6 +344,24 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-132 (OQ-131, coloured
 | 129 | Crane + Jade Orb: hits from the new Cranes | Each new Crane is its own special: every landing does its full job, even on an obstacle the combo already hit |
 | 130 | Crane + Jade Orb: a special set off by one of the new Cranes (*trial*) | It waits until the last new Crane has landed, then fires (shared waiting list, lowest then left-most) |
 | 132 | Cells of the two specials a combo uses up (Jade Orb + Rocket/Firecracker, Crane + Jade Orb) | Not hit: they just refill |
+| 133 | The booster choice screen (owner decision, 5 Dec 2026) | Every item can be tapped; one you can't afford doesn't switch on and shows "you have less than N coins"; nothing is switched on when the screen opens, retries included. Labels: "150 coins", or "Free" only for an owned item |
+| 134 | Booster choice and story beats (owner decision, 5 Dec 2026) | The booster choice is the one pop-up before Play; story beats play after Play, on the board; the finale posters (25, 50) play after the win (row 148). Levels 1 and 15, which have no booster choice: row 145 |
+| 135 | Pre-level boosters as three items (owner decision, 4 Dec 2026) | Rocket, Crane and Firecracker are chosen separately, any mix, 150 coins each, no free uses; owned items (always 0 in the MVP) are used before coins; a pick that would take the total above the coins held is refused; a cancelled attempt gives every chosen item back; the streak chest is a gift and is unchanged |
+| 136 | Pre-level boosters: edge cases (owner decision, 5 Dec 2026) | A whole start request over the coins held is refused; the same item twice is refused; old free uses are dropped and owned counts start at 0; in the refusal message N is the total the pick would reach (300 for a 2nd paid item, 450 for a 3rd) |
+| 137 | Crane bump (owner decision, 5 Dec 2026) | A swap that leaves a Crane touching another Crane bumps it, and the bump carries on down the line like Newton's cradle; each Crane then flies on its own as today. No swipe-strength dependence. Cranes only: Rockets, Firecrackers and Jade Orbs do not bump |
+| 138 | Crane bump: what sets it off | Only the player's swap: a tap, a booster, a fall, a refill, a cascade or a Crane made by a match never bumps |
+| 139 | Crane bump: how far it carries | The whole connected group of touching Cranes, sideways and round corners |
+| 140 | Crane bump and a match made by the same swap | The match resolves first, then the bump; a Crane in that match is not bumped twice but passes the carry on |
+| 141 | Crane bump: flight order | The shared waiting list order (row 04); in a row Crane 1, Crane 2, tile, Crane 3 the flights are Crane 3, Crane 1, Crane 2 |
+| 142 | Crane bump in combos | Every accepted Crane swap bumps, combos included (Crane + Rocket, Crane + Firecracker, Crane + Jade Orb) |
+| 143 | Is the Crane bump taught? | No tutorial and no idle hint: players find it through play. The level bot never plans a bump but does not avoid one |
+| 144 | Crane under moss | Not bumped, and passes nothing on |
+| 145 | Story beats on levels 1 and 15 (owner decision, 5 Dec 2026) | They play before Play, as the one pop-up on those levels (no booster choice exists below level 16) |
+| 146 | Hero boosters: one free use, tutorial level only (owner decision, 5 Dec 2026) | Each hero booster has one free use in the level that unlocks it (11, 23, 29, 36), spent only when a cell is tapped or the booster fired; retries keep it until used; a cancelled attempt gives it back; unused, it is gone when the level is won; then 100 / 200 / 150 / 100 coins a use; the save keeps only which are unlocked; a save with old counts drops them |
+| 147 | How Tail Slam is used (owner decision, 5 Dec 2026) | As Hoof Tap (rows 102 to 105): arm, then tap a playable cell = the centre of the 3×3; near an edge or a hole only playable cells are hit; a hole tapped cancels; 200 coins, free once on level 23 |
+| 148 | Finale posters (owner decision, 5 Dec 2026) | Levels 25 and 50: after the win (after the win finale, before the result screen); never on a failed attempt |
+| 149 | Story-card text in the grey box (owner decision, 5 Dec 2026) | Placeholder = the GDD beat text (level 1: the 4 intro-comic lines), one file per beat in `data/story/`, Skip or tap-to-continue; art and final words replace it later |
+| 150 | Level 1 intro comic (owner decision, 5 Dec 2026) | Plays before the board; the player makes no swap before it |
 
 ## Board layers & obstacles
 
@@ -484,25 +503,25 @@ The MVP economy is small and fair: coins, generous lives, four hero boosters tha
 
 | Item | Rule |
 | --- | --- |
-| Coins | Start 500. Win = 20 + 5 per finale rocket (about 40 a win). Spent on the continue, life refills and hero boosters; balance coin income against prices for each 5-level block in the economy sheet. No purchase (continue, life refill, booster) can be made with fewer coins than its price; coins never go below 0 |
+| Coins | Start 500. Win = 20 + 5 per finale rocket (about 40 a win). Spent on the continue, life refills, hero boosters and pre-level boosters; balance coin income against prices for each 5-level block in the economy sheet. No purchase (continue, life refill, booster) can be made with fewer coins than its price; coins never go below 0 |
 | Lives | 5 max; lose one when an attempt ends in a fail (a declined offer, moves out a 6th time, or a quit), at most one per attempt; an attempt won after continues costs no life; chapter finales cost no life on a fail; refill 1 per 20 min, or buy all 5 back for 150 coins; 10 min of unlimited lives after winning a chapter finale, counted in real time from the win; during them a fail costs no life. A new player starts with 5 lives. The refill runs on real time, also while the game is closed: the 20 minutes start when lives drop below 5, each life back starts the next 20, another loss doesn't restart them, and they stop at 5 lives or when all 5 are bought. If the device clock is set back, no life comes back until it passes the saved time again, and no life is taken away. The refill countdown doesn't run during unlimited lives: a countdown running when they begin is dropped, and when they end, if lives are below 5, a fresh 20 minutes start (also while the game is closed). Buying all 5 at 5 lives is refused (no coins charged) with the message "You already have 5 lives". No level can be started or retried at 0 lives unless unlimited lives are running, except the chapter finales (25, 50), which can be played at 0 lives. At 0 lives the retry screen offers only waiting or buying all 5 |
 | Continue | Optional "+5 moves" when moves run out: 300 coins for the 1st offer, 500 for the 2nd to 5th; at most 5 per attempt |
-| Win streak | 6 wins in a row: a chest drops a free Rocket and Crane onto the next board, placed as for pre-level boosters. The streak goes back to 0 when the chest drops (the next chest needs 6 more wins). The chest board's attempt uses the chest up, won or failed. A 6th win on level 50 gives no chest. A fail (declined offer, moves out a 6th time, or a quit) sets the streak to 0; a win after continues counts. A pre-level booster can be used on the chest board; the chest's Rocket and Crane are placed after the booster's specials |
+| Win streak | 6 wins in a row: a chest drops a free Rocket and Crane onto the next board, placed as for pre-level boosters. The streak goes back to 0 when the chest drops (the next chest needs 6 more wins). The chest board's attempt uses the chest up, won or failed. A 6th win on level 50 gives no chest. A fail (declined offer, moves out a 6th time, or a quit) sets the streak to 0; a win after continues counts. A pre-level booster can be used on the chest board; the chest's Rocket and Crane are placed after the booster's specials. The chest is a gift, not a booster choice: it costs nothing and uses no owned pre-level items |
 | Soul fragments | Not spendable; restore guardians |
 | Soul Dust | Cut from the MVP (see Soul fragments) |
 
 **Booster unlocks (MV's proven levels, our themes)**
 
-A booster unlocks when its level is first started, so it can be used on that level. With no free uses left, each use costs its price at the moment of use; uses are never bought ahead. Pre-level boosters: one of the two per attempt, spent per attempt (a retry needs another, free or 150 coins).
+A booster unlocks when its level is first started, so it can be used on that level. Each hero booster has one free use, in its tutorial level only (the level that unlocks it); it is spent only when a cell is actually tapped or the booster fired, retries of that level still have it until it is used, and an unused one is gone when the level is won. Every other use costs its price at the moment of use; uses are never bought ahead. Pre-level boosters: Rocket, Crane and Firecracker are three separate items; before an attempt the player turns each on or off, in any mix. Each chosen item is spent per attempt (a retry needs them again) and costs 150 coins, or one owned item of that kind if the player has one (owned items are used before coins). A pick that would take the attempt's total above the coins the player has is refused; the other picks stay. None is free.
 
-| Unlock | Booster | Type | Effect | Free uses, then |
+| Unlock | Booster | Type | Effect | Free use, then |
 | --- | --- | --- | --- | --- |
-| 11 | Kancil's Hoof Tap | In-level | Clears the piece in one cell of the player's choice and gives that cell's top obstacle layer one hit. Tap the button to arm it, then tap a cell; tapping the button again, or anywhere off the board (a hole in the board shape included), cancels with nothing spent. With too few coins the tap is refused and the button stays armed. Can't be used while a move or booster resolves, in the win finale, on result screens or during the continue offer | 3 free, then 100 coins each |
-| 16 | Pre-level boosters | Pre-level | Start with a Rocket + Crane, or a Firecracker. Each special replaces a random plain piece of the starting board (seeded), not under moss, and takes its colour; a Rocket points along its row or its column, whichever holds more targets, 50/50 (seeded) on a tie. Targets in a line: each goal obstacle with a cell in it counts once; for a dew goal, its playable cells without dew; each drop item, 1 | 1 each free, then 150 coins each |
-| 23 | Binturong's Tail Slam | In-level | Smashes a 3×3 block (one hit to every cell in it) | 2 free, then 200 coins each |
-| 29 | Red Panda's Bamboo Dash | In-level | Clears one full line in any direction: a row, a column or a diagonal | 2 free, then 150 coins each |
+| 11 | Kancil's Hoof Tap | In-level | Clears the piece in one cell of the player's choice and gives that cell's top obstacle layer one hit. Tap the button to arm it, then tap a cell; tapping the button again, or anywhere off the board (a hole in the board shape included), cancels with nothing spent. With too few coins the tap is refused and the button stays armed. Can't be used while a move or booster resolves, in the win finale, on result screens or during the continue offer | 1 free use in the tutorial level only, then 100 coins |
+| 16 | Pre-level boosters | Pre-level | Start with any mix of a Rocket, a Crane and a Firecracker (three separate items, each on or off). Each special replaces a random plain piece of the starting board (seeded), not under moss, and takes its colour; a Rocket points along its row or its column, whichever holds more targets, 50/50 (seeded) on a tie. Targets in a line: each goal obstacle with a cell in it counts once; for a dew goal, its playable cells without dew; each drop item, 1. Placed in the order Rocket, Crane, Firecracker, each on its own piece | 150 coins each (an owned item is used first); no free uses |
+| 23 | Binturong's Tail Slam | In-level | Smashes a 3×3 block (one hit to every cell in it). Tap the button to arm it, then tap a cell: the block is centred on that cell; near an edge or a hole only the board's playable cells in the block are hit. Cancelling, refusal for coins and when it can't be used are as for Hoof Tap | 1 free use in the tutorial level only, then 200 coins |
+| 29 | Red Panda's Bamboo Dash | In-level | Clears one full line in any direction: a row, a column or a diagonal | 1 free use in the tutorial level only, then 150 coins |
 | 30 | Monkey's Staff (story gift) | In-level | Removes one layer from every cell of one multi-cell obstacle | Cut from the MVP for now |
-| 36 | Peafowl's Feather Fan | In-level | Reshuffles the board (the free auto-shuffle still happens when no move exists) | 2 free, then 100 coins each |
+| 36 | Peafowl's Feather Fan | In-level | Reshuffles the board (the free auto-shuffle still happens when no move exists) | 1 free use in the tutorial level only, then 100 coins |
 | 50 | **Rat's Nibble** (first guardian power) | In-level | Rat gnaws through a whole row of obstacles | Post-MVP (first update) |
 | \~110 / \~165 / \~200 | Ox's Charge / Rabbit's Hop / Dog's Fetch | In-level | Column smash ignoring stone / swap any two pieces / pull a goal item to the counter | Post-MVP; 1 free charge every level |
 
@@ -510,7 +529,7 @@ Using a booster uses no move. Prices are starting values for the economy sheet. 
 
 **Fairness rules (from the research)**
 
-- At most one pop-up between the lobby and Play. After a win, at most 2 screens; any other reward (an unlock, a gift, the unlimited-lives grant) shows as a badge on the map.
+- At most one pop-up between the lobby and Play (from level 16 this pop-up is the booster choice; story cards are not shown before Play; on levels 1 and 15, which have no booster choice, the story beat is the one pop-up). After a win, at most 2 screens (on finales: the chapter poster, then the result screen); any other reward (an unlock, a gift, the unlimited-lives grant) shows as a badge on the map.
 - No "pay to pass" spikes: every level's human first-try win rate must sit inside its tier's band: never below it and no more than 5 points above it, since 500 bot runs carry about ±4 points of noise. Measured without boosters or continues.
 - After launch, at most 3 evergreen live-ops loops (for example a daily puzzle, a weekly event and a collection).
 
@@ -550,8 +569,8 @@ Build our own board core in Godot around the 4-layer cell model, with logic sepa
 | `GoalTracker` | Goals and moves; win or fail |
 | `LevelLoader` | Reads `res://levels/level_NNN.json` |
 | `SaveService` | A local save with a schema version and a migration hook. Sharing one profile across Zodiac games is post-MVP and needs an account server |
-| `StoryPlayer` | Dialogues and story cards from `data/story/*.json` |
-| `tools/level_bot` | Headless bot: plays each level 500× with a greedy, human-like policy that uses only taught specials and combos, no boosters, pre-level boosters, streak-chest specials or continues; reports first-try win rate |
+| `StoryPlayer` | Dialogues and story cards from `data/story/*.json`, one file per beat (`beat_NNN.json`); in the grey box each shows its Story beats text as a placeholder, with Skip and tap-to-continue |
+| `tools/level_bot` | Headless bot: plays each level 500× with a greedy, human-like policy that uses only taught specials and combos (it never plans a Crane bump but does not avoid one: if its chosen swap bumps, the bump happens), no boosters, pre-level boosters, streak-chest specials or continues; reports first-try win rate |
 
 **Level format:** exactly the schema in `level_agent_brief.md` section 5 (`id`, `chapter`, `tier`, `moves`, `colors`, `cells`, `underlay`, `objects` by OB ID, `fixed_tiles`, `spawn`, `goals`, `story_beat`, `designer_notes`), plus one Mythic field: `"fragment": {"guardian": "rat", "scripted": true}` on fragment levels. A fragment level also lists the fragment in goals, inside the tier's goal count, as an obstacle goal with a flag, e.g. `{"obstacle": "OB07", "count": 1, "fragment": true}`; the fragment's cocoon or drop item also counts toward a plain OB07 / OB11 goal on the same level. The fragment's cocoon is the OB07 entry in `objects` with `"fragment": true`; a fragment drop item is set by `"fragment_item": n` in `spawn.drop_items` (the n-th item spawned carries it).
 
@@ -566,7 +585,7 @@ Build our own board core in Godot around the 4-layer cell model, with logic sepa
 
 **Save file (local, versioned)**
 
-The save also keeps the life refill time, the unlimited-lives end time, which boosters are unlocked, the win streak and a waiting chest, seen story beats and an "attempt in progress" mark (field names are the engineer's choice). A save that can't be read, with no temporary copy, starts the player as a new player.
+The save also keeps the life refill time, the unlimited-lives end time, which boosters are unlocked, the owned count of each pre-level item (Rocket, Crane, Firecracker; always 0 in the MVP), the win streak and a waiting chest, seen story beats and an "attempt in progress" mark (field names are the engineer's choice). A save that can't be read, with no temporary copy, starts the player as a new player.
 
 ```json
 {
@@ -576,7 +595,7 @@ The save also keeps the life refill time, the unlimited-lives end time, which bo
   "lives": 5,
   "fragments": {"rat": 1, "ox": 0},
   "restored": [],
-  "boosters": {"hoof_tap": 3, "tail_slam": 2, "bamboo_dash": 0, "feather_fan": 0}
+  "boosters": ["hoof_tap", "tail_slam"]
 }
 ```
 
@@ -604,7 +623,7 @@ The MVP keeps the 20-week plan and Option A budget (about US$210) until live pla
 2. Pre-level boosters (level 16).
 3. Recorded sound library: use stock sounds and keep the three-layer timing rules.
 4. Hero quip table: one templated line per moment instead of four.
-5. Jade Orb + Rocket/Firecracker and Firecracker + Firecracker combos. Neither is taught, so tuned win rates don't change. The Crane combos are never cut: the Crane is the selling point.
+5. Jade Orb + Rocket/Firecracker and Firecracker + Firecracker combos. Neither is taught, so tuned win rates don't change. The Crane combos and the Crane bump are never cut: the Crane is the selling point.
 6. Content (levels, story beats) is cut last.
 
 Already out of the MVP: levels 51–60, the Monkey's Staff, Rat's Nibble, the Terracotta minion, Nian's Eye, random fragments, the pity rule, Soul Dust and the shared cross-game profile.

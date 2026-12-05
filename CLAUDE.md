@@ -84,7 +84,7 @@ The last two scripts are built by godot-engineer. Until they exist, balance-anal
 
 Levels 51+, Monkey's Staff, Rat's Nibble, Terracotta minion, Nian's Eye, Nian's Jar, random fragment drops, the pity rule, Soul Dust, shared cross-game profiles, monetisation.
 
-**Cut list if a milestone slips** (cut in this order): win-streak chest → pre-level boosters → stock sounds instead of the recorded library → one quip per moment → Jade Orb + Rocket/Firecracker and Firecracker + Firecracker combos (never the Crane combos: the Crane is the selling point) → content last.
+**Cut list if a milestone slips** (cut in this order): win-streak chest → pre-level boosters → stock sounds instead of the recorded library → one quip per moment → Jade Orb + Rocket/Firecracker and Firecracker + Firecracker combos (never the Crane combos or the Crane bump: the Crane is the selling point) → content last.
 
 ## Milestones
 
