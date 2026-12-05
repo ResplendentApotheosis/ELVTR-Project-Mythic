@@ -77,14 +77,46 @@ func test_IR88_hero_booster_unlocked_by_the_cancelled_start_is_locked_again() ->
 		return
 	assert_true(started(start(s, 11)))
 	assert_true(s.hero_unlocked("hoof_tap"))
+	assert_true(free_avail(s, "hoof_tap"))
 	_cancel(s)
 	assert_false(s.hero_unlocked("hoof_tap"), "locked again")
-	assert_eq(int(s.hero_free_uses("hoof_tap")), 0, "no free uses given")
-	assert_false(s.use_hero_booster("hoof_tap"))
+	assert_false(free_avail(s, "hoof_tap"), "locked: no free use")
+	assert_false(s.use_hero_booster("hoof_tap"), "a locked booster can't be used")
+	assert_eq(int(s.coins()), 500, "nothing charged")
 	assert_true(started(start(s, 11)))
 	assert_true(s.hero_unlocked("hoof_tap"))
-	assert_eq(int(s.hero_free_uses("hoof_tap")), 3, "unlocks with its 3 free uses on the next real start")
+	assert_true(free_avail(s, "hoof_tap"), "the cancelled start spent no free use")
 	assert_true(s.use_hero_booster("hoof_tap"))
+	assert_eq(int(s.coins()), 500, "first use free (OQ-146)")
+	assert_true(s.use_hero_booster("hoof_tap"))
+	assert_eq(int(s.coins()), 400, "later uses cost 100")
+
+
+func test_IR88_a_free_use_spent_in_the_cancelled_attempt_is_available_again() -> void:
+	var s: Variant = save_with({"next_level": 11, "coins": 500})
+	if s == null:
+		return
+	assert_true(started(start(s, 11)))
+	assert_true(s.use_hero_booster("hoof_tap"))
+	assert_false(free_avail(s, "hoof_tap"))
+	_cancel(s)
+	assert_true(started(start(s, 11)))
+	assert_true(free_avail(s, "hoof_tap"), "given back by the cancel")
+	assert_true(s.use_hero_booster("hoof_tap"))
+	assert_eq(int(s.coins()), 500, "free again")
+
+
+func test_IR88_cancel_does_not_give_back_a_free_use_spent_in_an_earlier_real_attempt() -> void:
+	var s: Variant = save_with({"next_level": 11, "coins": 500})
+	if s == null:
+		return
+	assert_true(started(start(s, 11)))
+	assert_true(s.use_hero_booster("hoof_tap"))
+	s.end_attempt("fail")
+	assert_true(started(start(s, 11)), "retry")
+	_cancel(s)
+	assert_true(started(start(s, 11)))
+	assert_false(free_avail(s, "hoof_tap"), "spent in attempt 1, which was a real attempt")
 
 
 func test_IR88_pre_level_boosters_unlocked_by_the_cancelled_start_are_locked_again() -> void:

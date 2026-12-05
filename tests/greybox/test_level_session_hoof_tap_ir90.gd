@@ -60,15 +60,27 @@ func _level_file(id: int, moves: int = 26, objects: Array = [], goals: Array = [
 	return path
 
 
-## Hoof Tap unlocked on the save with `free` free uses and `coins` coins (level 12 next), then a session.
-func _hoof_save(coins: int, free: int) -> void:
-	_save.debug_set({"next_level": 12, "coins": coins, "lives": 5, "hero_unlocked": ["hoof_tap"], "hero_free": {"hoof_tap": free}})
+## Hoof Tap unlocked on the save with `coins` coins (level 12 next), then a session. Level 12 is not Hoof Tap's tutorial
+## level, so every use here is paid (IR-82, OQ-146).
+func _hoof_save(coins: int) -> void:
+	_save.debug_set({"next_level": 12, "coins": coins, "lives": 5, "hero_unlocked": ["hoof_tap"]})
 
 
 ## A started level-12 session (fixture board, 26 moves) with every free cell a unique filler: nothing can match.
-func _playing(coins: int, free: int, path: String = FIXTURE) -> Variant:
-	_hoof_save(coins, free)
+func _playing(coins: int, path: String = FIXTURE) -> Variant:
+	_hoof_save(coins)
 	var s: Variant = LevelSession.new(path, _save)
+	assert_true(s.start({"seed": 7}), "start works: " + s.last_error)
+	if not _api_ok(s):
+		return null
+	_freeze(s)
+	return s
+
+
+## A started level-11 session (Hoof Tap's tutorial level, first attempt): its one free use is available (IR-82, OQ-146).
+func _playing_11(coins: int) -> Variant:
+	_save.debug_set({"next_level": 11, "coins": coins, "lives": 5})
+	var s: Variant = LevelSession.new(_level_file(11), _save)
 	assert_true(s.start({"seed": 7}), "start works: " + s.last_error)
 	if not _api_ok(s):
 		return null
@@ -125,7 +137,7 @@ func _creature_level() -> String:
 	return _level_file(12, 10, [{"type": "OB07", "x": 4, "y": 4, "hp": 1}], [{"obstacle": "OB07", "count": 1}])
 
 
-# ---------------------------------------------------------------- (a) the button: locked, free uses, price
+# ---------------------------------------------------------------- (a) the button: locked, "free" in level 11 while available, else the price (OQ-146)
 
 func test_IR90_T1_locked_before_level_11_is_started() -> void:
 	_save.debug_set({"next_level": 10, "coins": 500, "lives": 5})
@@ -135,26 +147,47 @@ func test_IR90_T1_locked_before_level_11_is_started() -> void:
 	assert_true(s.start({"seed": 7}), s.last_error)
 	var st: Dictionary = s.hero_booster_state("hoof_tap")
 	assert_false(bool(st.get("unlocked", true)), "locked")
-	assert_eq(int(st.get("free_uses", -1)), 0, "free uses 0 (locked)")
 	assert_false(bool(st.get("usable", true)))
 	assert_false(s.arm_hero_booster("hoof_tap"), "tapping a locked button arms nothing")
 	assert_eq(s.armed_hero_booster(), "")
 	assert_false(bool(s.hero_booster_state("hoof_tap").get("armed", true)))
 
 
-func test_IR90_T1_level_11_first_attempt_unlocks_with_3_free_uses() -> void:
+func test_IR90_T1_level_11_first_attempt_unlocks_and_shows_free_no_count() -> void:
 	_save.debug_set({"next_level": 11, "coins": 500, "lives": 5})
 	var s: Variant = LevelSession.new(_level_file(11), _save)
 	if not _api_ok(s):
 		return
 	assert_false(bool(s.hero_booster_state("hoof_tap").get("unlocked", true)), "locked before the start")
+	assert_false(bool(s.hero_booster_state("hoof_tap").get("free", true)), "no free use before the start")
 	assert_true(s.start({"seed": 7}), s.last_error)
 	var st: Dictionary = s.hero_booster_state("hoof_tap")
 	assert_true(bool(st.get("unlocked", false)))
-	assert_eq(int(st.get("free_uses", -1)), 3)
-	assert_eq(int(st.get("price", -1)), 100)
+	assert_true(bool(st.get("free", false)), "the button shows free in the tutorial level")
+	assert_eq(int(st.get("price", -1)), 100, "price stays 100 (what a later use costs)")
+	assert_false(st.has("free_uses"), "no count, ever (OQ-146)")
 	assert_false(bool(st.get("armed", true)))
 	assert_true(bool(st.get("usable", false)), "usable while playing")
+
+
+func test_IR90_T1_cancelled_level_11_start_shows_locked_again_then_free_on_the_next_build() -> void:
+	_save.debug_set({"next_level": 11, "coins": 500, "lives": 5})
+	var bad: String = "user://zf_hoof_bad_11_%d.json" % Time.get_ticks_usec()
+	var text: String = FileAccess.get_file_as_string(BAD).replace("\"id\": 12,", "\"id\": 11,")
+	var f: FileAccess = FileAccess.open(bad, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+	_scratch.append(bad)
+	var s: Variant = LevelSession.new(bad, _save)
+	if not _api_ok(s):
+		return
+	assert_false(s.start({"seed": 7}), "the board fails to build (IR-88)")
+	var st: Dictionary = s.hero_booster_state("hoof_tap")
+	assert_false(bool(st.get("unlocked", true)), "locked again")
+	assert_false(bool(st.get("free", true)))
+	var s2: Variant = LevelSession.new(_level_file(11), _save)
+	assert_true(s2.start({"seed": 7}), s2.last_error)
+	assert_true(bool(s2.hero_booster_state("hoof_tap").get("free", false)), "free use available on the next attempt that builds")
 
 
 func test_IR90_T1_cancelled_start_locks_it_again() -> void:
@@ -165,28 +198,124 @@ func test_IR90_T1_cancelled_start_locks_it_again() -> void:
 	assert_false(s.start({"seed": 7}), "the board fails to build (IR-88)")
 	var st: Dictionary = s.hero_booster_state("hoof_tap")
 	assert_false(bool(st.get("unlocked", true)), "locked again")
-	assert_eq(int(st.get("free_uses", -1)), 0, "3 free uses not given")
 
 
-func test_IR90_T2_price_shows_when_no_free_uses_are_left() -> void:
-	var s: Variant = _playing(500, 0)
+func test_IR90_T2_outside_level_11_the_price_shows_not_free_and_there_is_no_count() -> void:
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	var st: Dictionary = s.hero_booster_state("hoof_tap")
 	assert_true(bool(st.get("unlocked", false)))
-	assert_eq(int(st.get("free_uses", -1)), 0)
 	assert_eq(int(st.get("price", -1)), 100)
+	assert_false(bool(st.get("free", true)), "level 12: not free")
+	assert_false(st.has("free_uses"), "no free-use count (OQ-146)")
+	assert_eq(st.keys().size(), 5, "state keys: unlocked, price, armed, usable, free and nothing else")
 
 
-func test_IR90_T2_free_uses_show_instead_of_the_price() -> void:
-	var s: Variant = _playing(500, 2)
+func test_IR90_T5_in_level_12_every_use_takes_100_the_second_too() -> void:
+	var s: Variant = _playing(500)
 	if s == null:
 		return
-	assert_eq(int(s.hero_booster_state("hoof_tap").get("free_uses", -1)), 2)
+	assert_true(bool(_arm_and_use(s, Vector2i(2, 5)).get("ok", false)))
+	assert_eq(s.coins(), 400)
+	assert_true(bool(_arm_and_use(s, Vector2i(5, 5)).get("ok", false)))
+	assert_eq(s.coins(), 300)
+	assert_eq(_save.coins(), 300)
+
+
+# ---- the free use in level 11 (IR-82, IR-90, OQ-146 revised)
+
+func test_IR90_free_first_use_in_level_11_takes_no_coins_then_button_shows_price() -> void:
+	var s: Variant = _playing_11(500)
+	if s == null:
+		return
+	assert_true(bool(_arm_and_use(s, Vector2i(2, 5)).get("ok", false)))
+	assert_eq(s.coins(), 500, "free: no coins")
+	assert_eq(_save.coins(), 500)
+	var st: Dictionary = s.hero_booster_state("hoof_tap")
+	assert_false(bool(st.get("free", true)), "spent: the button shows the price now")
+	assert_eq(int(st.get("price", -1)), 100)
+	assert_true(bool(_arm_and_use(s, Vector2i(5, 5)).get("ok", false)))
+	assert_eq(s.coins(), 400, "the second use costs 100")
+	assert_true(bool(_arm_and_use(s, Vector2i(6, 6)).get("ok", false)))
+	assert_eq(s.coins(), 300)
+
+
+func test_IR90_free_use_with_0_coins_goes_through_second_refused() -> void:
+	var s: Variant = _playing_11(0)
+	if s == null:
+		return
+	var r: Dictionary = _arm_and_use(s, Vector2i(2, 5))
+	assert_true(bool(r.get("ok", false)), "a free use is not refused for lack of coins")
+	assert_eq(s.coins(), 0)
+	var r2: Dictionary = _arm_and_use(s, Vector2i(5, 5))
+	assert_false(bool(r2.get("ok", true)))
+	assert_eq(r2.get("reason", ""), "not_enough_coins")
+	assert_eq(s.coins(), 0)
+
+
+func test_IR90_free_use_is_spent_only_when_a_cell_tap_goes_through() -> void:
+	var s: Variant = _playing_11(500)
+	if s == null:
+		return
+	# arm and cancel by the button
+	assert_true(s.arm_hero_booster("hoof_tap"))
+	assert_true(bool(s.hero_booster_state("hoof_tap").get("free", false)), "arming does not spend it")
+	s.cancel_hero_booster()
+	assert_true(bool(s.hero_booster_state("hoof_tap").get("free", false)), "cancelling does not spend it")
+	# a tap on a hole of the board shape
+	var hole: Vector2i = Vector2i(-1, -1)
+	var b: BoardModel = s.board()
+	for y in range(b.height):
+		for x in range(b.width):
+			if not b.is_playable(x, y) and hole.x < 0:
+				hole = Vector2i(x, y)
+	if hole.x >= 0:
+		assert_true(s.arm_hero_booster("hoof_tap"))
+		var rh: Dictionary = s.use_hero_booster(hole)
+		assert_false(bool(rh.get("ok", true)))
+		assert_true(bool(s.hero_booster_state("hoof_tap").get("free", false)), "a hole tap does not spend it")
+	# tap while busy
+	assert_true(s.arm_hero_booster("hoof_tap"))
+	s.set_busy(true)
+	assert_true(bool(s.hero_booster_state("hoof_tap").get("free", false)), "a busy refusal does not spend it")
+	s.set_busy(false)
+	assert_eq(s.coins(), 500)
+	# now a real tap: free, then spent
+	assert_true(bool(_arm_and_use(s, Vector2i(2, 5)).get("ok", false)))
+	assert_eq(s.coins(), 500)
+	assert_false(bool(s.hero_booster_state("hoof_tap").get("free", true)))
+
+
+func test_IR90_retry_of_level_11_without_a_use_still_shows_free_and_a_used_one_does_not() -> void:
+	var s: Variant = _playing_11(500)
+	if s == null:
+		return
+	# fail with no use
+	s.attempt.board.moves = 0
+	s.attempt.tracker.moves_ran_out(s.attempt.board)
+	s.state = LevelSession.OFFER
+	s.decline_offer()
+	assert_eq(s.state, LevelSession.RETRY)
+	assert_true(s.retry({"seed": 8}), s.last_error)
+	_freeze(s)
+	assert_true(bool(s.hero_booster_state("hoof_tap").get("free", false)), "no use in attempt 1: still free")
+	assert_true(bool(_arm_and_use(s, Vector2i(2, 5)).get("ok", false)))
+	assert_eq(s.coins(), 500, "free")
+	# fail again after the free use
+	s.attempt.board.moves = 0
+	s.attempt.tracker.moves_ran_out(s.attempt.board)
+	s.state = LevelSession.OFFER
+	s.decline_offer()
+	assert_true(s.retry({"seed": 9}), s.last_error)
+	_freeze(s)
+	assert_false(bool(s.hero_booster_state("hoof_tap").get("free", true)), "used in attempt 2: it does not come back")
+	assert_true(bool(_arm_and_use(s, Vector2i(2, 5)).get("ok", false)))
+	assert_eq(s.coins(), 400, "now it costs 100")
 
 
 func test_IR90_T2_with_90_coins_the_price_still_shows_and_arming_works() -> void:
-	var s: Variant = _playing(90, 0)
+	var s: Variant = _playing(90)
 	if s == null:
 		return
 	var st: Dictionary = s.hero_booster_state("hoof_tap")
@@ -200,7 +329,7 @@ func test_IR90_T2_with_90_coins_the_price_still_shows_and_arming_works() -> void
 # ---------------------------------------------------------------- (b) arm, tap a cell, cancel
 
 func test_IR90_T3_armed_tap_on_a_cell_is_one_use_then_disarmed() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	var r: Dictionary = _arm_and_use(s, CELL)
@@ -209,7 +338,7 @@ func test_IR90_T3_armed_tap_on_a_cell_is_one_use_then_disarmed() -> void:
 	assert_eq(s.board().get_color(3, 3), "f3_2")
 	assert_gt((r.get("events", []) as Array).size(), 0)
 	assert_gte(_type_index(r.events, "booster"), 0, "a booster event is returned for the animation")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 2)
+	assert_eq(s.coins(), 400, "the use took 100 coins (no free use, OQ-146)")
 	assert_eq(s.armed_hero_booster(), "", "one tap, one use")
 	assert_false(bool(s.hero_booster_state("hoof_tap").armed))
 	var before: String = _snap(s)
@@ -218,11 +347,11 @@ func test_IR90_T3_armed_tap_on_a_cell_is_one_use_then_disarmed() -> void:
 	assert_eq(r2.get("reason", ""), "not_armed")
 	assert_eq((r2.get("events", []) as Array).size(), 0)
 	assert_eq(_snap(s), before)
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 2)
+	assert_eq(s.coins(), 400, "the use took 100 coins (no free use, OQ-146)")
 
 
 func test_IR90_T4_button_tapped_again_cancels_with_nothing_spent() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	var before: String = _snap(s)
@@ -231,7 +360,6 @@ func test_IR90_T4_button_tapped_again_cancels_with_nothing_spent() -> void:
 	s.cancel_hero_booster()   # the second tap on the button
 	assert_eq(s.armed_hero_booster(), "")
 	assert_false(bool(s.hero_booster_state("hoof_tap").armed))
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 3)
 	assert_eq(s.coins(), 500)
 	assert_eq(_snap(s), before)
 	assert_eq(s.moves_left(), moves)
@@ -240,26 +368,24 @@ func test_IR90_T4_button_tapped_again_cancels_with_nothing_spent() -> void:
 
 
 func test_IR90_T4_tap_outside_the_board_cancels_with_nothing_spent() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	assert_true(s.arm_hero_booster("hoof_tap"))
 	# the scene sees no cell under the pointer and calls cancel (a non-cell area)
 	s.cancel_hero_booster()
 	assert_eq(s.armed_hero_booster(), "")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 3)
 	assert_eq(s.coins(), 500)
 
 
 func test_IR90_T4_arming_is_free() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	var before: String = _snap(s)
 	assert_true(s.arm_hero_booster("hoof_tap"))
 	assert_eq(s.armed_hero_booster(), "hoof_tap")
 	assert_true(bool(s.hero_booster_state("hoof_tap").armed))
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 3)
 	assert_eq(s.coins(), 500)
 	assert_eq(_save.coins(), 500)
 	assert_eq(_snap(s), before)
@@ -267,28 +393,17 @@ func test_IR90_T4_arming_is_free() -> void:
 
 # ---------------------------------------------------------------- (c) payment at the moment of use
 
-func test_IR90_T5_free_use_first_coins_untouched() -> void:
-	var s: Variant = _playing(500, 3)
-	if s == null:
-		return
-	assert_true(bool(_arm_and_use(s).get("ok", false)))
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 2)
-	assert_eq(s.coins(), 500, "never a free use and coins for the same use")
-	assert_eq(_save.coins(), 500)
-
-
-func test_IR90_T5_no_free_uses_costs_100() -> void:
-	var s: Variant = _playing(500, 0)
+func test_IR90_T5_costs_100() -> void:
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	assert_true(bool(_arm_and_use(s).get("ok", false)))
 	assert_eq(s.coins(), 400)
 	assert_eq(_save.coins(), 400)
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 0)
 
 
 func test_IR90_T5_exactly_100_coins_goes_to_0() -> void:
-	var s: Variant = _playing(100, 0)
+	var s: Variant = _playing(100)
 	if s == null:
 		return
 	assert_true(bool(_arm_and_use(s).get("ok", false)))
@@ -297,7 +412,7 @@ func test_IR90_T5_exactly_100_coins_goes_to_0() -> void:
 
 
 func test_IR90_T6_refused_for_lack_of_coins_changes_nothing() -> void:
-	var s: Variant = _playing(90, 0)
+	var s: Variant = _playing(90)
 	if s == null:
 		return
 	var before: String = _snap(s)
@@ -314,7 +429,7 @@ func test_IR90_T6_refused_for_lack_of_coins_changes_nothing() -> void:
 
 
 func test_IR90_T6_OQ103_A_refused_use_leaves_the_button_armed() -> void:
-	var s: Variant = _playing(90, 0)
+	var s: Variant = _playing(90)
 	if s == null:
 		return
 	assert_false(bool(_arm_and_use(s, CELL).get("ok", true)))
@@ -343,27 +458,27 @@ func test_IR90_T7_locked_booster_is_refused_and_changes_nothing() -> void:
 # ---------------------------------------------------------------- (d) which cells
 
 func test_IR90_T8_plain_piece_is_a_use() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	assert_true(bool(_arm_and_use(s, Vector2i(2, 5)).get("ok", false)))
 	assert_eq(s.board().get_color(2, 5), "f2_4")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 2)
+	assert_eq(s.coins(), 400, "the use took 100 coins (no free use, OQ-146)")
 
 
 func test_IR90_T8_piece_on_goo_hp2_is_a_use_and_goo_takes_one_hit() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	s.board().set_underlay(3, 3, "OB10", 2)
 	assert_true(bool(_arm_and_use(s).get("ok", false)))
 	assert_eq(s.board().underlay_hp(3, 3), 1, "IR-36: goo hp 2 -> 1")
 	assert_eq(s.board().get_color(3, 3), "f3_2", "the piece was cleared too")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 2)
+	assert_eq(s.coins(), 400, "the use took 100 coins (no free use, OQ-146)")
 
 
 func test_IR90_T8_piece_under_moss_is_a_use_top_layer_only() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	s.board().set_overlay(3, 3, "OB03", 1)
@@ -371,32 +486,32 @@ func test_IR90_T8_piece_under_moss_is_a_use_top_layer_only() -> void:
 	assert_true(bool(_arm_and_use(s).get("ok", false)))
 	assert_eq(s.board().overlay_hp(3, 3), 0, "moss removed")
 	assert_eq(s.board().underlay_hp(3, 3), 1, "goo underneath untouched (IR-36)")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 2)
+	assert_eq(s.coins(), 400, "the use took 100 coins (no free use, OQ-146)")
 
 
 func test_IR90_T8_obstacle_only_cell_is_a_use() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	s.board().add_content("OB02", 5, 5, 2)   # a 2-layer bramble
 	assert_true(bool(_arm_and_use(s, Vector2i(5, 5)).get("ok", false)))
 	assert_eq(s.board().content_hp(5, 5), 1, "IR-36: bramble 2 layers -> 1")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 2)
+	assert_eq(s.coins(), 400, "the use took 100 coins (no free use, OQ-146)")
 
 
 func test_IR90_T8_hatchling_is_collected_and_is_a_use() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	s.board().set_drop_item(4, 2, "OB11")
 	var r: Dictionary = _arm_and_use(s, Vector2i(4, 2))
 	assert_true(bool(r.get("ok", false)))
 	assert_gte(_type_index(r.events, "collected"), 0, "IR-34: collected, never deleted")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 2, "it counts as a use")
+	assert_eq(s.coins(), 400, "the use took 100 coins (no free use, OQ-146)")
 
 
-func test_IR90_T8_hatchling_with_no_free_uses_costs_100() -> void:
-	var s: Variant = _playing(500, 0)
+func test_IR90_T8_hatchling_with_costs_100() -> void:
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	s.board().set_drop_item(4, 2, "OB11")
@@ -405,7 +520,7 @@ func test_IR90_T8_hatchling_with_no_free_uses_costs_100() -> void:
 
 
 func test_IR90_T9_non_playable_cell_is_not_a_use_and_disarms() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	var before: String = _snap(s)
@@ -415,7 +530,6 @@ func test_IR90_T9_non_playable_cell_is_not_a_use_and_disarms() -> void:
 	assert_false(bool(r.get("ok", true)))
 	assert_eq(r.get("reason", ""), "non_playable_cell")
 	assert_eq((r.get("events", []) as Array).size(), 0)
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 3)
 	assert_eq(s.coins(), 500)
 	assert_eq(_snap(s), before)
 	assert_eq(s.moves_left(), moves)
@@ -423,18 +537,17 @@ func test_IR90_T9_non_playable_cell_is_not_a_use_and_disarms() -> void:
 
 
 func test_IR90_T9_cell_outside_the_grid_is_not_a_use() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	var r: Dictionary = _arm_and_use(s, Vector2i(-1, 12))
 	assert_false(bool(r.get("ok", true)))
 	assert_eq(r.get("reason", ""), "non_playable_cell")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 3)
 	assert_eq(s.coins(), 500)
 
 
 func test_IR90_T8_OQ106_B_hoof_tap_on_a_rocket_is_a_use_and_the_rocket_fires() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	s.board().set_piece(3, 3, "rocket_row", "R")
@@ -442,16 +555,15 @@ func test_IR90_T8_OQ106_B_hoof_tap_on_a_rocket_is_a_use_and_the_rocket_fires() -
 	var r: Dictionary = _arm_and_use(s, CELL)
 	assert_true(bool(r.get("ok", false)), str(r))
 	assert_gte(_type_index(r.events, "rocket_fire"), 0, "IR-36: the Rocket fires")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 2, "a use that spends a free use")
-	assert_eq(s.coins(), 500)
+	assert_eq(s.coins(), 400, "the use took 100 coins (no free use, OQ-146)")
 	assert_eq(s.moves_left(), moves, "IR-62: no move used")
 	assert_eq(s.state, LevelSession.PLAYING)
 	assert_eq(_type_index(r.events, "fail"), -1)
 	assert_eq(s.armed_hero_booster(), "")
 
 
-func test_IR90_T8_OQ106_B_hoof_tap_on_a_rocket_with_no_free_uses_costs_100() -> void:
-	var s: Variant = _playing(500, 0)
+func test_IR90_T8_OQ106_B_hoof_tap_on_a_rocket_with_costs_100() -> void:
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	s.board().set_piece(3, 3, "rocket_col", "Y")
@@ -463,7 +575,7 @@ func test_IR90_T8_OQ106_B_hoof_tap_on_a_rocket_with_no_free_uses_costs_100() -> 
 
 
 func test_IR90_T8_OQ108_A_hoof_tap_on_a_special_under_moss_is_a_use() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	s.board().set_piece(3, 3, "rocket_row", "R")
@@ -472,11 +584,11 @@ func test_IR90_T8_OQ108_A_hoof_tap_on_a_special_under_moss_is_a_use() -> void:
 	assert_true(bool(r.get("ok", false)), str(r))
 	assert_eq(s.board().overlay_hp(3, 3), 0, "moss removed")
 	assert_gte(_type_index(r.events, "rocket_fire"), 0, "OQ-108 A: the covered Rocket fires")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 2)
+	assert_eq(s.coins(), 400, "the use took 100 coins (no free use, OQ-146)")
 
 
 func test_IR90_T8_OQ107_B_hoof_tap_on_a_jade_orb_clears_the_colour_counted_after_the_fall() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	var b: BoardModel = s.board()
@@ -500,16 +612,15 @@ func test_IR90_T8_OQ107_B_hoof_tap_on_a_jade_orb_clears_the_colour_counted_after
 		assert_eq((events[i_fire] as BoardEvent).cells.size(), 4, "the 4 red pieces; not the Orb's cell")
 		assert_gt(i_fire, _type_index(events, "refill"), "counted after the first refill")
 	assert_eq(BB.find_color(b, "R").size(), 0, "no red left")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 2, "a use that spends a free use")
-	assert_eq(s.coins(), 500)
+	assert_eq(s.coins(), 400, "the use took 100 coins (no free use, OQ-146)")
 	assert_eq(s.moves_left(), moves, "IR-62: no move used")
 	assert_eq(s.state, LevelSession.PLAYING)
 	assert_eq(_type_index(events, "fail"), -1)
 	assert_eq(s.armed_hero_booster(), "")
 
 
-func test_IR90_T8_OQ107_B_hoof_tap_on_a_jade_orb_with_no_free_uses_costs_100() -> void:
-	var s: Variant = _playing(500, 0)
+func test_IR90_T8_OQ107_B_hoof_tap_on_a_jade_orb_with_costs_100() -> void:
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	var b: BoardModel = s.board()
@@ -525,7 +636,7 @@ func test_IR90_T8_OQ107_B_hoof_tap_on_a_jade_orb_with_no_free_uses_costs_100() -
 
 
 func test_IR90_T8_OQ111_A_hoof_tap_on_a_jade_orb_with_no_plain_piece_is_still_a_use() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	var b: BoardModel = s.board()
@@ -552,14 +663,14 @@ func test_IR90_T8_OQ111_A_hoof_tap_on_a_jade_orb_with_no_plain_piece_is_still_a_
 	assert_eq(_type_index(r.events, "rocket_fire"), -1, "the Rockets do not fire")
 	assert_eq(b.get_kind(2, 3), "rocket_row", "the Rockets stay")
 	assert_eq(b.get_kind(4, 3), "rocket_col")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 2, "the use is spent (OQ-111 A)")
+	assert_eq(s.coins(), 400, "the use took 100 coins (no free use, OQ-146)")
 	assert_eq(s.moves_left(), moves)
 	assert_eq(s.state, LevelSession.PLAYING)
 	assert_eq(_type_index(r.events, "fail"), -1)
 
 
 func test_IR90_T13_OQ106_B_a_set_off_rocket_can_win_the_level() -> void:
-	var s: Variant = _playing(500, 1, _creature_level())
+	var s: Variant = _playing(500, _creature_level())
 	if s == null:
 		return
 	s.board().set_piece(4, 3, "rocket_col", "R")   # column 4 covers the creature at (4,4)
@@ -574,26 +685,23 @@ func test_IR90_T13_OQ106_B_a_set_off_rocket_can_win_the_level() -> void:
 	assert_gt(i_win, i_goal, "then the win")
 	assert_eq(s.state, LevelSession.WON)
 	assert_eq(s.moves_left(), 10, "IR-62")
-	assert_eq(s.coins(), 570, "500 + 20 + 5 x 10")
-	assert_eq(int(_save.hero_free_uses("hoof_tap")), 0)
+	assert_eq(s.coins(), 470, "500 - 100 (the use) + 20 + 5 x 10")
 
 
 func test_IR90_OQ104_A_tap_on_a_hole_disarms_and_spends_nothing() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	assert_true(s.arm_hero_booster("hoof_tap"))
 	var r: Dictionary = s.use_hero_booster(Vector2i(0, 0))   # a hole of the fixture's shape
 	assert_false(bool(r.get("ok", true)))
 	assert_eq(s.armed_hero_booster(), "", "a hole counts as a non-cell area: disarmed")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 3)
 	assert_eq(s.coins(), 500)
 	assert_false(bool(s.use_hero_booster(CELL).get("ok", true)), "a following tap does nothing until armed again")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 3)
 
 
 func test_IR90_OQ103_A_refused_use_stays_armed_and_the_button_tap_disarms_it() -> void:
-	var s: Variant = _playing(90, 0)
+	var s: Variant = _playing(90)
 	if s == null:
 		return
 	var r: Dictionary = _arm_and_use(s, CELL)
@@ -606,27 +714,25 @@ func test_IR90_OQ103_A_refused_use_stays_armed_and_the_button_tap_disarms_it() -
 
 
 func test_IR90_OQ105_A_a_move_starting_disarms_the_button() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	assert_true(s.arm_hero_booster("hoof_tap"))
 	s.set_busy(true)
 	assert_eq(s.armed_hero_booster(), "")
 	assert_false(bool(s.use_hero_booster(CELL).get("ok", true)), "ignored while busy")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 3)
 	assert_eq(s.coins(), 500)
 
 
 # ---------------------------------------------------------------- (e) when it can't be used
 
 func test_IR90_T10_not_on_the_win_screen() -> void:
-	var s: Variant = _playing(500, 3, _creature_level())
+	var s: Variant = _playing(500, _creature_level())
 	if s == null:
 		return
 	assert_true(bool(_arm_and_use(s, Vector2i(4, 4)).get("ok", false)), "this tap wins")
 	assert_eq(s.state, LevelSession.WON)
 	var coins: int = s.coins()
-	var free: int = int(_save.hero_free_uses("hoof_tap"))
 	assert_false(s.arm_hero_booster("hoof_tap"), "nothing is armed on the win screen")
 	assert_eq(s.armed_hero_booster(), "")
 	assert_false(bool(s.hero_booster_state("hoof_tap").usable))
@@ -634,11 +740,10 @@ func test_IR90_T10_not_on_the_win_screen() -> void:
 	assert_false(bool(r.get("ok", true)))
 	assert_eq(r.get("reason", ""), "not_playing")
 	assert_eq(s.coins(), coins)
-	assert_eq(int(_save.hero_free_uses("hoof_tap")), free)
 
 
 func test_IR90_T10_not_on_the_retry_screen_after_a_fail() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	_spend_last_move(s)
@@ -650,12 +755,11 @@ func test_IR90_T10_not_on_the_retry_screen_after_a_fail() -> void:
 	var r: Dictionary = s.use_hero_booster(CELL)
 	assert_false(bool(r.get("ok", true)))
 	assert_eq(r.get("reason", ""), "not_playing")
-	assert_eq(int(_save.hero_free_uses("hoof_tap")), 3)
 	assert_eq(_save.coins(), 500)
 
 
 func test_IR90_T11_not_while_a_move_is_resolving() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	s.set_busy(true)   # the scene sets this while a move's events are still playing
@@ -665,7 +769,6 @@ func test_IR90_T11_not_while_a_move_is_resolving() -> void:
 	var r: Dictionary = s.use_hero_booster(CELL)
 	assert_false(bool(r.get("ok", true)), "cell tap ignored")
 	assert_eq(r.get("reason", ""), "busy")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 3)
 	assert_eq(s.coins(), 500)
 	assert_eq(_snap(s), before)
 	s.set_busy(false)
@@ -674,7 +777,7 @@ func test_IR90_T11_not_while_a_move_is_resolving() -> void:
 
 
 func test_IR90_T11_OQ105_A_armed_button_is_disarmed_when_a_move_starts() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	assert_true(s.arm_hero_booster("hoof_tap"))
@@ -683,11 +786,10 @@ func test_IR90_T11_OQ105_A_armed_button_is_disarmed_when_a_move_starts() -> void
 	s.set_busy(false)
 	var r: Dictionary = s.use_hero_booster(CELL)
 	assert_false(bool(r.get("ok", true)), "not armed any more")
-	assert_eq(int(s.hero_booster_state("hoof_tap").free_uses), 3)
 
 
 func test_IR90_T11_OQ105_A_swap_and_tap_are_ignored_while_armed() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	var b: BoardModel = s.board()
@@ -704,7 +806,7 @@ func test_IR90_T11_OQ105_A_swap_and_tap_are_ignored_while_armed() -> void:
 
 
 func test_IR90_T12_not_during_the_continue_offer() -> void:
-	var s: Variant = _playing(500, 3)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	_spend_last_move(s)
@@ -715,7 +817,6 @@ func test_IR90_T12_not_during_the_continue_offer() -> void:
 	assert_false(bool(r.get("ok", true)))
 	assert_eq(r.get("reason", ""), "not_playing")
 	assert_eq(s.coins(), 500)
-	assert_eq(int(_save.hero_free_uses("hoof_tap")), 3)
 	assert_eq(s.state, LevelSession.OFFER, "the offer is still on screen")
 	assert_true(s.accept_offer())
 	assert_true(s.arm_hero_booster("hoof_tap"), "after accepting, play and the button work again")
@@ -724,7 +825,7 @@ func test_IR90_T12_not_during_the_continue_offer() -> void:
 # ---------------------------------------------------------------- (f) win and last move
 
 func test_IR90_T13_the_use_can_finish_the_goals_and_win() -> void:
-	var s: Variant = _playing(500, 1, _creature_level())
+	var s: Variant = _playing(500, _creature_level())
 	if s == null:
 		return
 	var r: Dictionary = _arm_and_use(s, Vector2i(4, 4))
@@ -739,14 +840,13 @@ func test_IR90_T13_the_use_can_finish_the_goals_and_win() -> void:
 	assert_eq(s.moves_left(), 10, "IR-62: no move used")
 	assert_eq(s.finale_rockets, 10)
 	assert_eq(s.win_coins, 70)
-	assert_eq(s.coins(), 570, "500 + 20 + 5 x 10")
-	assert_eq(_save.coins(), 570)
-	assert_eq(int(_save.hero_free_uses("hoof_tap")), 0, "the one free use was spent")
+	assert_eq(s.coins(), 470, "500 - 100 (the use) + 20 + 5 x 10")
+	assert_eq(_save.coins(), 470)
 	assert_eq(_save.next_level(), 13, "the win was saved")
 
 
 func test_IR90_T14_last_move_and_a_paid_use_no_fail_no_offer() -> void:
-	var s: Variant = _playing(400, 0)
+	var s: Variant = _playing(400)
 	if s == null:
 		return
 	s.board().moves = 1
@@ -769,7 +869,7 @@ func test_IR90_T14_last_move_and_a_paid_use_no_fail_no_offer() -> void:
 # ---------------------------------------------------------------- (g) tracker and save share one balance
 
 func test_IR90_T15_price_is_taken_from_the_trackers_coins() -> void:
-	var s: Variant = _playing(500, 0)
+	var s: Variant = _playing(500)
 	if s == null:
 		return
 	s.attempt.tracker.coins = 200   # a continue accepted earlier, not yet synced to the save
@@ -780,14 +880,13 @@ func test_IR90_T15_price_is_taken_from_the_trackers_coins() -> void:
 
 
 func test_IR90_T16_100_coins_one_use_then_the_next_is_refused() -> void:
-	var s: Variant = _playing(100, 0)
+	var s: Variant = _playing(100)
 	if s == null:
 		return
 	assert_true(bool(_arm_and_use(s).get("ok", false)))
 	assert_eq(s.attempt.tracker.coins, 0)
 	assert_eq(_save.coins(), 0)
 	var st: Dictionary = s.hero_booster_state("hoof_tap")
-	assert_eq(int(st.get("free_uses", -1)), 0)
 	assert_eq(int(st.get("price", -1)), 100, "the button shows the price")
 	var r: Dictionary = _arm_and_use(s, Vector2i(5, 5))
 	assert_false(bool(r.get("ok", true)), "a further use is refused")

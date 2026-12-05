@@ -13,12 +13,12 @@ const BUY_LIVES_PRICE: int = 150           # buy all 5 lives back (IR-80, IR-81)
 const STREAK_FOR_CHEST: int = 6            # IR-84
 const RAT_FRAGMENTS_NEEDED: int = 8        # IR-85
 
-# Hero boosters (IR-82): level that unlocks it, free uses given once, price per use after that.
+# Hero boosters (IR-82): level that unlocks it (also its one free-use level, owner decision, 5 Dec 2026, OQ-146), price per paid use.
 const HERO_BOOSTERS: Dictionary = {
-	"hoof_tap": {"level": 11, "free": 3, "price": 100},
-	"tail_slam": {"level": 23, "free": 2, "price": 200},
-	"bamboo_dash": {"level": 29, "free": 2, "price": 150},
-	"feather_fan": {"level": 36, "free": 2, "price": 100},
+	"hoof_tap": {"level": 11, "price": 100},
+	"tail_slam": {"level": 23, "price": 200},
+	"bamboo_dash": {"level": 29, "price": 150},
+	"feather_fan": {"level": 36, "price": 100},
 }
 
 # Pre-level boosters (IR-83, OQ-135): three separate items, 150 coins each unless one is owned. None is free.

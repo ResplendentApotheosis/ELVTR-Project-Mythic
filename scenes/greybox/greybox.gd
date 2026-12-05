@@ -203,8 +203,8 @@ func _show_hoof_button() -> void:
 		hoof_status.text = "Locked until level 11 is started"
 	elif armed:
 		hoof_status.text = "tap a cell"
-	elif int(st.free_uses) > 0:
-		hoof_status.text = "%d free" % int(st.free_uses)
+	elif bool(st.free):   # owner decision, 5 Dec 2026: one free use in level 11, never a count
+		hoof_status.text = "free"
 	else:
 		hoof_status.text = "%d coins" % int(st.price)
 

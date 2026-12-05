@@ -53,7 +53,7 @@ func test_ir85_levels_1_to_50_won_in_order_fragment_counts() -> void:
 func test_ir85_fail_continue_and_booster_do_not_change_fragments() -> void:
 	var s: Variant = save_with({
 		"next_level": 12, "fragments_rat": 3, "coins": 1000,
-		"hero_unlocked": ["hoof_tap"], "hero_free": {"hoof_tap": 0},
+		"hero_unlocked": ["hoof_tap"],
 	})
 	if s == null:
 		return
