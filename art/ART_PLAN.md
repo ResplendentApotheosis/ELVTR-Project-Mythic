@@ -9,7 +9,7 @@ Last updated 5 Dec 2026. Repo copy of two claude.ai artifacts: the doc "Zodiac F
 - **Animation:** no paid animation. Booster actions and pose changes are still images moved by Godot tweens in `src/presentation/`.
 - **Not chosen:** asset packs (none match the theme), a full commission (over budget), SpriteHatch (extra cost, a second style, trains on uploads).
 - **Jade Orb look (owner, 5 Dec 2026, option A):** totally different from the colour pieces, never green or any piece colour: a white, pearl or clear crystal gem with rainbow glints, its own gem-cut shape and a slow constant shimmer. Rules unchanged (the GDD already says the Orb has no colour). Chosen because players kept expecting a green Orb to match green pieces (levels 17 and 19).
-- **Waiting specials:** a special that is set off and waiting to fire is off the board (IR-41), so it must not look matchable. Done in code, no extra art: lift it above the board with a shadow under it and fade its colour slightly, as well as the glow.
+- **Waiting specials (owner, 5 Dec 2026):** no special "waiting" look. Instead, chained specials fire with quick, punchy juice so the waiting moment is too short to be mistaken for a matchable piece. Code only, no extra art.
 - **Fallback:** if the style model can't hold a consistent look after about a week, commission only the 8 core board images (4 pieces, 4 special badges) and keep AI for the rest.
 
 ## Scope (confirmed 4 Dec 2026)
