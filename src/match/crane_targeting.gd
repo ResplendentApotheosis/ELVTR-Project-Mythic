@@ -89,7 +89,7 @@ static func _goal_cells(board: BoardModel, goal: String, exclude: Array[Vector2i
 
 
 ## Hits left for a goal (owner decision OQ-34): dew = uncovered target cells; lantern shrine =
-## pieces still needed; drop items = items still on the board; others = the sum of hp of its
+## pieces still needed; paper-screen lantern = screen hp + 1 each; drop items = items still on the board; others = the sum of hp of its
 ## obstacles (each multi-cell obstacle once).
 static func _hits_left(board: BoardModel, goal: String) -> int:
 	if goal == "OB04":
@@ -97,7 +97,12 @@ static func _hits_left(board: BoardModel, goal: String) -> int:
 	var total: int = 0
 	for content in board.all_contents():
 		if content.id == goal:
-			total += LanternShrine.pieces_needed(content) if goal == "OB05" else content.hp
+			if goal == "OB05":
+				total += LanternShrine.pieces_needed(content)
+			elif goal == "OB08":
+				total += content.hp + 1   # IR-49: screen hits left + 1 to light it (an open lantern still counts 1)
+			else:
+				total += content.hp
 	for y in range(board.height):
 		for x in range(board.width):
 			if board.overlay_id(x, y) == goal:

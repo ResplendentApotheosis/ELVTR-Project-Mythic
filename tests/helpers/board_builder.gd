@@ -290,6 +290,13 @@ static func add_shrine(board: BoardModel, x: int, y: int, needs: Dictionary, w: 
 		board.call("set_shrine_needs", x, y, needs)
 
 
+## Paper-screen lantern (OB08, IR-74) at (x, y): screen `hp` hits, colour e.g. "R". hp 0 = an OPEN lantern
+## (screen off, not lit yet): it stays on the board (content_id "OB08", content_hp 0) until it is lit (new API).
+static func add_lantern(board: BoardModel, x: int, y: int, hp: int, color: String = "R") -> void:
+	board.add_content("OB08", x, y, hp)
+	board.set_content_color(x, y, color)
+
+
 static func shrine_need(board: BoardModel, x: int, y: int, color: String) -> int:
 	if board.has_method("shrine_needs"):
 		var needs: Dictionary = board.call("shrine_needs", x, y)

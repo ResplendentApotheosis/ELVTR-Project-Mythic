@@ -3,10 +3,12 @@
 # win / continue-offer / retry panels. All rules come from LevelSession -> the real modules.
 # Debug builds only (DebugGate): "Play again", jump-to-level, a "moves next attempt" box (keys 1-9) and a
 # "Level" box: press L (or click it), type 1-50, press Enter or Load to play res://levels/level_NNN.json.
-# The "Kancil: Hoof Tap" button (IR-90): tap it, then tap a cell to clear it; tap it again or off the board to cancel.
-# From level 16 the booster panel is the one pre-level pop-up, shown before Play (IR-95; owner decision, 5 Dec 2026, OQ-133 A / OQ-134). Story cards play after Play, on the board.
+# Hero booster buttons "Kancil: Hoof Tap" (IR-90) and "Binturong: Tail Slam" (IR-97): tap one, then tap a cell
+# (Tail Slam hits the 3x3 block around it); tap it again or off the board to cancel. Arming one disarms the other.
+# From level 16 the booster panel is the one pre-level pop-up, shown before Play (IR-95; owner decision, 5 Dec 2026, OQ-133 A / OQ-134).
+# Story beats (IR-87, IR-98): 1 and 15 before the board, 17 and 20 right after Play, 25 after the win; tap = next panel, Skip = close.
 # Check: press F5 in the editor (this is the main scene) and make a match; press L, type 11, press Enter, click Hoof Tap;
-# press L, type 16, Enter, pick a booster, see the special on the board.
+# press L, type 23, Enter, click Tail Slam ("free"), tap a cell; press L, type 15, Enter: the story card shows first.
 extends Control
 
 ## The level this scene starts with. The debug "Level" box (key L) switches to res://levels/level_NNN.json.
@@ -44,21 +46,34 @@ const SAVE_PATH: String = "user://greybox_save.json"
 	"firecracker": $PrePanel/Box/FirecrackerButton,
 }
 @onready var hoof_button: Button = $Hud/HoofRow/HoofButton
-@onready var hoof_status: Label = $Hud/HoofRow/HoofStatus
+## One button and one status label per hero booster, in the order they unlock.
+@onready var hero_buttons: Dictionary = {
+	"hoof_tap": $Hud/HoofRow/HoofButton,
+	"tail_slam": $Hud/TailRow/TailButton,
+}
+@onready var hero_status: Dictionary = {
+	"hoof_tap": $Hud/HoofRow/HoofStatus,
+	"tail_slam": $Hud/TailRow/TailStatus,
+}
+@onready var story_panel: PanelContainer = $StoryPanel
+@onready var story_title: Label = $StoryPanel/Box/Title
+@onready var story_text: Label = $StoryPanel/Box/Text
+@onready var story_hint: Label = $StoryPanel/Box/Hint
+@onready var story_skip_button: Button = $StoryPanel/Box/SkipButton
+@onready var forget_story_button: Button = $DebugPanel/ForgetStoryButton
 @onready var debug_panel: VBoxContainer = $DebugPanel
 @onready var debug_moves_box: SpinBox = $DebugPanel/Row/MovesBox
 @onready var debug_status: Label = $DebugPanel/Status
 @onready var debug_level_box: SpinBox = $DebugPanel/LevelRow/LevelBox
 @onready var debug_load_button: Button = $DebugPanel/LevelRow/LoadButton
 
-## What the player reads when Hoof Tap is refused (IR-90).
-const HOOF_REFUSALS: Dictionary = {
-	"not_enough_coins": "Not enough coins (Hoof Tap costs 100). Tap a cell to try again, or the button to cancel.",
-	"non_playable_cell": "That is not a cell: Hoof Tap cancelled",
-	"busy": "Wait for the move to finish",
-	"not_playing": "Hoof Tap can't be used now",
-	"not_armed": "Tap the Hoof Tap button first",
+## The button caption of each hero booster (hero name: booster name, GDD "The four heroes").
+const HERO_TITLES: Dictionary = {
+	"hoof_tap": "Kancil: Hoof Tap",
+	"tail_slam": "Binturong: Tail Slam",
 }
+## Short booster names for messages.
+const HERO_NAMES: Dictionary = {"hoof_tap": "Hoof Tap", "tail_slam": "Tail Slam"}
 
 var save: SaveService
 var session: LevelSession
@@ -69,6 +84,8 @@ var _choosing_retry: bool = false      # ... and the attempt it starts is a retr
 var _pre_selected: Array = []          # the items switched on in the panel (the view keeps it; PreLevelChoice does not)
 var _level_path: String = LEVEL_PATH   # the level file being played now
 var _done_now: Dictionary = {}         # goal index -> true, for goals announced by goal_done during this move's animation
+var _story: StoryPlayer = null         # the story beat on screen (null = none)
+var _after_story: Callable = Callable()   # what to do when the story closes (e.g. build the board for level 1 / 15)
 
 
 func _ready() -> void:
@@ -79,7 +96,11 @@ func _ready() -> void:
 	$Background.color = ObstacleTheme.BACKGROUND   # plain forest green; the placeholder skin lives in src/theme/
 	hoof_button.icon = ObstacleTheme.hoof_icon()
 	hoof_button.expand_icon = false
-	hoof_button.pressed.connect(_on_hoof_button)
+	for booster in hero_buttons:
+		(hero_buttons[booster] as Button).pressed.connect(_on_hero_button.bind(booster))
+	story_panel.gui_input.connect(_on_story_input)
+	story_skip_button.pressed.connect(_on_story_skip)
+	forget_story_button.pressed.connect(_on_forget_story)
 	queue.goal_reached.connect(_on_goal_reached)
 	play_again_button.pressed.connect(_on_play_again)
 	accept_button.pressed.connect(_on_accept)
@@ -137,7 +158,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _debug_key(event):
 		get_viewport().set_input_as_handled()
 		return
-	if _hoof_click(event):
+	if _story != null:
+		return   # the story card is on top: the board waits
+	if _hero_click(event):
 		get_viewport().set_input_as_handled()
 		return
 	if not _can_play():
@@ -153,8 +176,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_do(input.move(board_view.to_local((event as InputEventMouseMotion).position)))
 
 
-## While Hoof Tap is armed, the next left click is the cell to hit: a cell uses it, anything else cancels it.
-func _hoof_click(event: InputEvent) -> bool:
+## While a hero booster is armed, the next left click is the cell to hit: a cell uses it, anything else cancels it.
+func _hero_click(event: InputEvent) -> bool:
 	if session.armed_hero_booster() == "" or not event is InputEventMouseButton:
 		return false
 	var click: InputEventMouseButton = event
@@ -169,48 +192,67 @@ func _hoof_click(event: InputEvent) -> bool:
 			session.cancel_hero_booster()
 			_note = ""
 		else:
-			_use_hoof_tap(cell)
+			_use_hero_booster(cell)
 		_refresh()
 	return true   # the press and its release are both used up
 
 
-func _use_hoof_tap(cell: Vector2i) -> void:
+func _use_hero_booster(cell: Vector2i) -> void:
+	var booster: String = session.armed_hero_booster()
 	var before: Dictionary = BoardSnapshot.piece_grid(session.board())
 	var result: Dictionary = session.use_hero_booster(cell)
 	if bool(result.get("ok", false)):
 		_play(result.events, before)
 	else:
-		_note = HOOF_REFUSALS.get(String(result.get("reason", "")), "Hoof Tap can't be used now")
+		_note = _refusal_text(booster, String(result.get("reason", "")))
 
 
-## The Hoof Tap button: tap to arm, tap again to cancel.
-func _on_hoof_button() -> void:
+## What the player reads when a hero booster is refused (IR-90, IR-97).
+func _refusal_text(booster: String, reason: String) -> String:
+	var booster_name: String = HERO_NAMES.get(booster, "The booster")
+	match reason:
+		"not_enough_coins":
+			return "Not enough coins (%s costs %d). Tap a cell to try again, or the button to cancel." % [booster_name, LevelSession.hero_price(booster)]
+		"non_playable_cell":
+			return "That is not a cell: %s cancelled" % booster_name
+		"busy":
+			return "Wait for the move to finish"
+		"not_armed":
+			return "Tap the %s button first" % booster_name
+	return "%s can't be used now" % booster_name
+
+
+## A hero booster button: tap to arm (this disarms the other one), tap again to cancel.
+func _on_hero_button(booster: String) -> void:
 	_note = ""
-	if session.armed_hero_booster() == "hoof_tap":
+	if session.armed_hero_booster() == booster:
 		session.cancel_hero_booster()
-	elif not session.arm_hero_booster("hoof_tap"):
-		_note = "Hoof Tap can't be used now"
+	elif not session.arm_hero_booster(booster):
+		_note = "%s can't be used now" % HERO_NAMES[booster]
 	_refresh()
 
 
-func _show_hoof_button() -> void:
-	var st: Dictionary = session.hero_booster_state("hoof_tap")
-	var armed: bool = bool(st.armed)
-	hoof_button.text = "Kancil: Hoof Tap"
-	hoof_button.disabled = not bool(st.usable) and not armed
-	hoof_button.modulate = Color(1.0, 0.9, 0.3) if armed else Color.WHITE
-	if not bool(st.unlocked):
-		hoof_status.text = "Locked until level 11 is started"
-	elif armed:
-		hoof_status.text = "tap a cell"
-	elif bool(st.free):   # owner decision, 5 Dec 2026: one free use in level 11, never a count
-		hoof_status.text = "free"
-	else:
-		hoof_status.text = "%d coins" % int(st.price)
+func _show_hero_buttons() -> void:
+	for booster in hero_buttons:
+		var button: Button = hero_buttons[booster]
+		var status: Label = hero_status[booster]
+		var st: Dictionary = session.hero_booster_state(booster)
+		var armed: bool = bool(st.armed)
+		button.text = HERO_TITLES[booster]
+		button.disabled = (not bool(st.usable) and not armed) or _story != null
+		button.modulate = Color(1.0, 0.9, 0.3) if armed else Color.WHITE
+		if not bool(st.unlocked):
+			status.text = "Locked until level %d is started" % int(MetaRules.HERO_BOOSTERS[booster].level)
+		elif armed:
+			status.text = "tap a cell"
+		elif bool(st.free):   # owner decision, 5 Dec 2026: one free use in the booster's own level, never a count
+			status.text = "free"
+		else:
+			status.text = "%d coins" % int(st.price)
 
 
 func _can_play() -> bool:
-	return input != null and session.state == LevelSession.PLAYING and not queue.is_playing()
+	return input != null and session.state == LevelSession.PLAYING and not queue.is_playing() and _story == null
 
 
 func _do(intent: Dictionary) -> void:
@@ -252,8 +294,13 @@ func _play(events: Array[BoardEvent], before: Dictionary) -> void:
 # preselected) and OQ-134 (the booster choice is the one pop-up before Play): a plain panel with three toggles, a total line and a Start button.
 # The logic is PreLevelChoice.
 
-## Starts (or retries) the attempt. From level 16 it first opens the booster panel and waits for a pick.
+## Starts (or retries) the attempt. Levels 1 and 15 first show their story card (IR-87); from level 16 it
+## first opens the booster panel and waits for a pick.
 func _begin_attempt(is_retry: bool) -> void:
+	var beat: int = session.play_story_beat("before_board")
+	if beat > 0:
+		_show_story(beat, _begin_attempt.bind(is_retry))
+		return
 	var level: int = _level_number()
 	if PreLevelChoice.is_offered(level):
 		_choosing = true
@@ -307,6 +354,72 @@ func _start_with(pre_boosters: Array, is_retry: bool) -> void:
 	var started: bool = session.retry(options) if is_retry else session.start(options)
 	_note = "" if started else _session_message()
 	_show_board()
+	_refresh()
+	# Levels 17, 20 (and the later mid-chapter beats): the card plays right after Play, on the board (IR-87).
+	var beat: int = session.play_story_beat("after_play")
+	if beat > 0:
+		_show_story(beat, Callable())
+
+
+# ---------------------------------------------------------------- story beats (IR-87, IR-98)
+# A plain panel with the beat's text. A tap on the panel shows the next panel; Skip closes it at once.
+# LevelSession.play_story_beat has already marked the beat seen; StoryPlayer marks it again on close (harmless).
+
+## Shows beat `level`; `then` runs when it closes (an empty Callable = just go back to the board).
+func _show_story(level: int, then: Callable) -> void:
+	_story = StoryPlayer.new(level, save)
+	_after_story = then
+	if not _story.is_open():   # no data file: nothing to show, carry on
+		_close_story()
+		return
+	_hide_panels()
+	_show_story_panel()
+	_refresh()
+
+
+func _show_story_panel() -> void:
+	story_title.text = "Story: level %d (%s)" % [_story.level(), _story.delivered_as()]
+	story_text.text = _story.current_text()
+	var last: bool = _story.current_index() == _story.panel_count() - 1
+	story_hint.text = "%d / %d    Tap the card to %s" % [_story.current_index() + 1, _story.panel_count(), "close" if last else "continue"]
+	story_panel.visible = true
+
+
+func _on_story_input(event: InputEvent) -> void:
+	if _story == null or not event is InputEventMouseButton:
+		return
+	var click: InputEventMouseButton = event
+	if click.button_index != MOUSE_BUTTON_LEFT or not click.pressed:
+		return
+	_story.tap()
+	if _story.is_open():
+		_show_story_panel()
+	else:
+		_close_story()
+
+
+func _on_story_skip() -> void:
+	if _story == null:
+		return
+	_story.skip()
+	_close_story()
+
+
+func _close_story() -> void:
+	_story = null
+	story_panel.visible = false
+	var then: Callable = _after_story
+	_after_story = Callable()
+	if then.is_valid():
+		then.call()
+	else:
+		_refresh()
+
+
+## DEBUG BUILDS ONLY: forget which story beats were seen, so they play again.
+func _on_forget_story() -> void:
+	save.debug_set({"seen_beats": []})
+	_note = "Story beats will play again"
 	_refresh()
 
 
@@ -435,16 +548,20 @@ func _show_goals() -> void:
 func _on_queue_finished() -> void:
 	session.set_busy(false)
 	_refresh()
+	# Levels 25 and 50: the poster plays after the win finale, before the win result screen (IR-87).
+	var beat: int = session.play_story_beat("after_win")
+	if beat > 0:
+		_show_story(beat, Callable())
 
 
 func _refresh() -> void:
-	_show_hoof_button()
+	_show_hero_buttons()
 	level_label.text = "Level %d   (grey box)" % session.level_id()
 	moves_label.text = "Moves left: %d" % session.moves_left()
 	_show_goals()
 	wallet_label.text = "Coins: %d     Lives: %d" % [session.coins(), session.lives()]
 	note_label.text = _note
-	if queue.is_playing():
+	if queue.is_playing() or _story != null:
 		_hide_panels()
 		return
 	win_panel.visible = session.state == LevelSession.WON

@@ -82,7 +82,7 @@ static func hit_overlay(board: BoardModel, cell: Vector2i, hitset: Dictionary, e
 	var id: String = board.overlay_id(cell.x, cell.y)
 	var hp: int = board.overlay_hp(cell.x, cell.y) - 1
 	board.set_overlay_hp(cell.x, cell.y, hp)
-	events.append(_hit_event(cell, "overlay", id, hp))
+	events.append(make_hit_event(cell, "overlay", id, hp))
 	if hp <= 0:
 		events.append_array(ObstacleRegistry.behaviour(id).on_cleared(board, id, cell, null))
 		GoalHook.announce(board, events)
@@ -98,7 +98,7 @@ static func hit_underlay(board: BoardModel, cell: Vector2i, hitset: Dictionary, 
 	hitset[key] = true
 	var hp: int = board.underlay_hp(cell.x, cell.y) - 1
 	board.set_underlay_hp(cell.x, cell.y, hp)
-	events.append(_hit_event(cell, "underlay", id, hp))
+	events.append(make_hit_event(cell, "underlay", id, hp))
 	if hp <= 0:
 		events.append_array(ObstacleRegistry.behaviour(id).on_cleared(board, id, cell, null))
 		GoalHook.announce(board, events)
@@ -111,16 +111,14 @@ static func hit_content(board: BoardModel, content: BoardContent, hitset: Dictio
 	if not behaviour.can_be_hit(content):
 		return
 	hitset[content] = true
-	content.hp -= 1
-	events.append(_hit_event(content.rect.position, "content", content.id, content.hp))
-	behaviour.after_content_hit(board, content, events)
+	behaviour.on_special_hit(board, content, events)
 
 
 static func neighbours(c: Vector2i) -> Array[Vector2i]:
 	return [c + Vector2i.UP, c + Vector2i.DOWN, c + Vector2i.LEFT, c + Vector2i.RIGHT]
 
 
-static func _hit_event(cell: Vector2i, layer: String, id: String, hp_left: int) -> BoardEvent:
+static func make_hit_event(cell: Vector2i, layer: String, id: String, hp_left: int) -> BoardEvent:
 	var e: BoardEvent = BoardEvent.new("hit")
 	e.cell = cell
 	e.data = {"layer": layer, "id": id, "hp": maxi(hp_left, 0)}

@@ -44,6 +44,10 @@ Status: `OPEN` / `ANSWERED`. "Blocks" names the rules whose tests can't be writt
 
 **Update (5 Dec 2026, later):** OQ-145 ANSWERED (OWNER DECISION, chat 5 Dec 2026, Option B): the story beats of levels 1 and 15 may play before Play, as the one pop-up on those levels (no booster pop-up exists before level 16); levels 16 to 50 stay as OQ-134 (booster pop-up before Play, story cards right after Play, on the board). Now in IR-87. No question is open.
 
+**Update (5 Dec 2026, Tail Slam, finale beats, story text):** OQ-147 (Tail Slam used like Hoof Tap, the tapped playable cell is the centre, the block cut off by the board's edge and holes), OQ-148 (the finale posters of 25 and 50 play after the win, before the result screen) and OQ-149 (grey-box story cards show the GDD beat text from `data/story/beat_NNN.json`, with Skip) ANSWERED, Option A each, cited as "Owner decision, chat 5 Dec 2026 › OQ-xx". Now in IR-97 (new), IR-98 (new), IR-87, and pointers in IR-90, IR-63, IR-95. Rules-keeper defaults are flagged under each. GDD lines to update: under each of OQ-147 to OQ-149 (and OQ-134's block, item 2, updated). OPEN: OQ-150 (level 1 comic: GDD line 133 says after a first swap; IR-87 says before the board).
+
+**Update (5 Dec 2026, later):** OQ-150 ANSWERED (OWNER DECISION, chat 5 Dec 2026, Option A): level 1's intro comic plays before the board, as IR-63 and IR-87 say. IR-87's "Blocked by OQ-150" line removed; no rule text changed. GDD line to update: under OQ-150 (delete "the player makes a first swap before it plays", line 133). No question is open.
+
 ---
 
 ### OQ-01 · Bamboo Rocket: row or column? — ANSWERED
@@ -1337,8 +1341,8 @@ Decision: Owner decision, chat 5 Dec 2026. Her words: "Booster is a pop up or lo
 
 **GDD text to update (owner only), for OQ-134:**
 1. Meta & economy › Fairness rules › "At most one pop-up between the lobby and Play": add "(from level 16 this pop-up is the booster choice; story cards are not shown before Play; on levels 1 and 15, which have no booster choice, the story beat is the one pop-up)".
-2. Story › Story beats (intro or note under the table): add the Story rule, updated 5 Dec 2026 for OQ-145 (Option B): "Levels 1 and 15: the story beat plays before Play, as the one pop-up. Levels 16 to 50: right after Play, on the board (at the start of the level), never before Play." Also Story › "Each beat plays once, the first time its level is reached": keep, and add the placement sentence after it.
-3. Rules clarifications: add a row 134 "Booster choice and story beats (owner decision, 5 Dec 2026) | The booster choice is the one pop-up before Play; story beats play after Play, on the board".
+2. Story › Story beats (intro or note under the table): add the Story rule, updated 5 Dec 2026 for OQ-145 (Option B): "Levels 1 and 15: the story beat plays before Play, as the one pop-up. Levels 16 to 50: right after Play, on the board (at the start of the level), never before Play." (Updated again 5 Dec 2026 for OQ-148: use the sentence under OQ-148 item 1 instead, which moves the finale posters of 25 and 50 to after the win.) Also Story › "Each beat plays once, the first time its level is reached": keep, and add the placement sentence after it.
+3. Rules clarifications: add a row 134 "Booster choice and story beats (owner decision, 5 Dec 2026) | The booster choice is the one pop-up before Play; story beats play after Play, on the board" (OQ-148: add "; the finale posters (25, 50) play after the win").
 
 Original question, kept:
 GDD says: Meta & economy › Fairness rules › "At most one pop-up between the lobby and Play. After a win, at most 2 screens; any other reward (an unlock, a gift, the unlimited-lives grant) shows as a badge on the map"; Story › "Each beat plays once, the first time its level is reached" (levels 17 short dialogue; 20, 35, 40, 45 story cards; 25 and 50 posters; 30 dialogue); IR-87 "Not yet specified … whether each plays before or after its level". The GDD doesn't say whether the choice screen counts as that one pop-up, so on level 20, for example, a story card plus the choice screen could be two screens before Play.
@@ -1534,6 +1538,75 @@ GDD text to update (owner only), for OQ-146 (line numbers in `docs/gdd/zodiac-fo
 9. Rules clarifications rows 102 and 103 (lines 316 and 317, the Hoof Tap button and the refused tap): checked, they do not mention free uses; the button's "free" label (default (b)) could be added to row 102. Row 93 (one pre-level booster per attempt) is OQ-135's block.
 10. Optional, add a Rules clarifications row 146: "Hero boosters: one free use, tutorial level only | Each hero booster has one free use in the level that unlocks it (11, 23, 29, 36), spent only when a cell is tapped or the booster fired; retries keep it until used; a cancelled attempt gives it back; unused, it is gone when the level is won; then 100 / 200 / 150 / 100 coins a use; the save keeps only which are unlocked; a save with old counts drops them".
 Checked and left alone: line 481 ("four hero boosters that unlock one at a time" says nothing about free uses); line 487 (Coins, "Spent on the continue, life refills and hero boosters": still true); line 507 (post-MVP guardian boosters "1 free charge every level": Ox, Rabbit and Dog boosters are out of scope; the owner decides whether that cell follows this logic when those are designed); line 509 ("Using a booster uses no move"; "Win targets assume no boosters"): unchanged. `CLAUDE.md` Owner decisions already says "coins pay for hero boosters (100–200)" and "any free per-level powers" are cut: no change needed there.
+
+## Owner answers on Tail Slam, finale beats and story-card text (chat 5 Dec 2026)
+
+### OQ-147 · How is Tail Slam used in a level, and what does it cover near an edge? — ANSWERED (OWNER DECISION, chat 5 Dec 2026, Option A)
+Decision: Option A. "Like Hoof Tap: arm the button, tap any playable cell = the centre of the 3×3. Near an edge the block is cut off by the board (only cells on the board/playable are covered). Same cancel/refuse rules as Hoof Tap; 200 coins, free once on level 23 (OQ-146)." Now in IR-97 (new, section I); pointer in IR-90 (its "Tail Slam … NOT yet specified" now names IR-97 for Tail Slam; Bamboo Dash and Feather Fan stay unspecified).
+GDD says: Meta & economy › Booster unlocks › "23 | Binturong's Tail Slam | In-level | Smashes a 3×3 block (one hit to every cell in it)" (no word on how the block is chosen or what happens at an edge or next to a hole); the Hoof Tap row and Rules clarifications rows 102 to 105 give the arm-then-tap flow for Hoof Tap only; IR-90 "Tail Slam, Bamboo Dash and Feather Fan: the same flow is NOT yet specified".
+Options shown:
+- Option A (chosen): Like Hoof Tap: arm the button, tap any playable cell = the centre of the 3×3. Near an edge the block is cut off by the board (only cells on the board/playable are covered). Same cancel/refuse rules as Hoof Tap; 200 coins, free once on level 23 (OQ-146).
+- Option B: The same, but the centre can't be an edge cell (a tap on an edge cell is refused or moves the centre in), so the block is always a full 3×3 on a rectangular board.
+Settled by existing rules, so not asked: what the use does to each covered cell (IR-36, IR-34, OQ-110 A: specials set off), no move used (IR-62), can win (IR-56), a hole tapped as the centre cancels (OQ-104 A, "same cancel rules"), refused with too few coins and stays armed (OQ-103 A), not usable while a move or booster resolves, in the finale, on result screens or during the continue offer (OQ-105 A), the one free use in level 23 only (OQ-146), a cancelled attempt relocks it (IR-88). Code check (5 Dec 2026): `SpecialFiring.rect_cells` already returns only the playable cells of the 3×3 (off-board cells and holes skipped), so `BoosterService.tail_slam` already clips as Option A says; `LevelSession` arms only `hoof_tap` today (level_session.gd line 182), so the button flow is still to build.
+Defaults chosen by the rules-keeper (NOT owner decisions; flagged, not asked):
+- (a) Only one hero booster can be armed at a time: arming Tail Slam while Hoof Tap is armed disarms Hoof Tap (and the other way round); nothing is spent by either. If the owner wants otherwise, say so.
+- (b) Holes inside the 3×3 are not hit and get no event; a multi-cell obstacle with cells both inside and outside the block still takes one hit (IR-36, IR-07).
+Blocks: nothing.
+
+GDD text to update (owner only), for OQ-147 (line numbers in `docs/gdd/zodiac-forest-gdd-final.md` as of 5 Dec 2026):
+1. Meta & economy › Booster unlocks table, Tail Slam row, Effect cell (line 502): "Smashes a 3×3 block (one hit to every cell in it)" becomes "Smashes a 3×3 block (one hit to every cell in it). Tap the button to arm it, then tap a cell: the block is centred on that cell; near an edge or a hole only the board's playable cells in the block are hit. Cancelling, refusal for coins and when it can't be used are as for Hoof Tap". The last cell of that row is OQ-146's block (item 4).
+2. Optional, Rules clarifications: add a row 147 "How Tail Slam is used | As Hoof Tap (rows 102 to 105): arm, then tap a playable cell = the centre of the 3×3; near an edge or a hole only playable cells are hit; a hole tapped cancels; 200 coins, free once on level 23".
+Checked and left alone: line 108 (Binturong profile, "Tail Slam: smashes a 3×3 block (23)"): still true; line 204 (Interaction rules row, boosters on fragments and drop items) and row 110 (line 324, Tail Slam on specials): unchanged.
+
+### OQ-148 · When do the chapter finale beats (posters) of levels 25 and 50 play: at the start or after the win? — ANSWERED (OWNER DECISION, chat 5 Dec 2026, Option A)
+Decision: Option A. "After winning 25: story as a reward, matches 'ends with'. Plays on the board after the win, before the result screen. Same rule later for 50." Now in IR-87 (rule, Applies to, tests changed); pointers in IR-63 and IR-95. This replaces, for levels 25 and 50 only, OQ-134's "right after Play, on the board, at the start of the level"; the beats of 17, 20, 30, 35, 40 and 45 still play right after Play.
+GDD says: Level progression › Chapters (line 448) "Each finale ends with a chapter story card"; plan CSV (`levels_1_100_plan.csv`) rows 25 and 50 "Chapter finale: 4 goals, open board, ends with a story card"; Story › Story beats (line 89) level 25 "Poster (big reveal); soul fragments unlock", (line 94) level 50 "Poster + celebration"; Overview › design pillar 4 (line 16) "Story as reward"; against IR-87 (from OQ-134) "levels 17 to 50 play right after Play, on the board", whose test listed "a poster on 25 and 50 after Play".
+Options shown:
+- Option A (chosen): After winning 25: story as a reward, matches "ends with". Plays on the board after the win, before the result screen. Same rule later for 50.
+- Option B: At the start, as IR-87 says now (right after Play, on the board).
+- Option C: Both: a short part at the start and the poster after the win.
+Defaults chosen by the rules-keeper (NOT owner decisions; flagged, not asked):
+- (a) "After the win, before the result screen" = after the win finale (the remaining moves turned into finale Rockets that fire, IR-16, and the board settles), then the poster on the board, then the win result screen. The finale Rockets' coins are already counted when the poster plays; the poster changes no coins, moves or goals.
+- (b) A failed attempt of 25 or 50 never plays the poster and does not mark it seen (a fail with a continue, a declined offer, a quit or a killed app included); the next attempt that is won plays it. A cancelled attempt (IR-88) can't reach it (its board never built).
+- (c) The poster is marked seen when it starts playing (skipping it still counts, IR-87). A won level can't be replayed (IR-79), so it can never play twice anyway; if the game is closed during the poster, the win already counts and the poster is not shown again.
+- (d) Fairness check: "After a win, at most 2 screens" (line 513) holds: the poster and the win result screen are the 2; level 25's "soul fragments unlock" and level 50's restoration show as badges on the map (same line), not as extra screens. If the owner counts the poster as a screen and wants the milestone (OQ-95) or another screen after it, the fairness line needs her edit.
+Blocks: nothing.
+
+GDD text to update (owner only), for OQ-148 (line numbers as of 5 Dec 2026):
+1. Story › Story beats, line 81 (and the placement sentence added under OQ-134 item 2): the placement sentence becomes "Levels 1 and 15: the story beat plays before Play, as the one pop-up. Levels 17, 20, 30, 35, 40 and 45: right after Play, on the board (at the start of the level), never before Play. Finales 25 and 50: after the level is won, on the board, after the win finale and before the win result screen; a failed attempt never plays it."
+2. Story beats table, level 25 "Delivered as" cell (line 89): "Poster (big reveal); soul fragments unlock" becomes "Poster (big reveal) after the win; soul fragments unlock". Level 50 cell (line 94): "Poster + celebration" becomes "Poster + celebration after the win".
+3. Meta & economy › Fairness rules, line 513: optional, after "After a win, at most 2 screens" add "(on finales: the chapter poster, then the result screen)".
+4. Rules clarifications row 134 (proposed under OQ-134 item 3, not yet in the GDD): "story beats play after Play, on the board" becomes "story beats play after Play, on the board; the finale posters (25, 50) play after the win". Optional new row 148 "Finale posters | Levels 25 and 50: after the win (after the win finale, before the result screen); never on a failed attempt".
+Checked and left alone: line 448 ("Each finale ends with a chapter story card") and the plan CSV ("ends with a story card") now agree with the spec; line 16 (pillar 4) fits.
+
+### OQ-149 · What text do story cards show in the grey box, and where does it live? — ANSWERED (OWNER DECISION, chat 5 Dec 2026, Option A)
+Decision: Option A. "GDD lines as placeholders: each card shows its GDD beat text (GDD › Story › Story beats table) with a Skip button, read from data/story/*.json, so the art chat can swap in art and final words later." Now in IR-98 (new, section K).
+GDD says: Technical design (line 553) "`StoryPlayer` | Dialogues and story cards from `data/story/*.json`"; Story › Story beats table (lines 85 to 94, "Beat" column); level 1 "Intro comic (4 panels, skippable…)" (line 85) and its 4 panels written out under "Level 1 intro comic" (lines 133 to 138). The GDD gives no file layout and no grey-box text rule.
+Options shown:
+- Option A (chosen): GDD lines as placeholders: each card shows its GDD beat text (GDD › Story › Story beats table) with a Skip button, read from data/story/*.json, so the art chat can swap in art and final words later.
+- Option B: The owner writes the final lines first; StoryPlayer waits for them.
+Defaults chosen by the rules-keeper (NOT owner decisions; flagged, not asked):
+- (a) One file per beat, `data/story/beat_NNN.json` (NNN = the level, 3 digits), holding the level number, how it is delivered (comic, card, dialogue, poster) and a list of 1 or more text panels. Field names are the engineer's (API_CONTRACT).
+- (b) Files are required now for the chapter 1 beats only: 1, 15, 17, 20, 25 (the levels built so far reach 25). The files for 30, 35, 40, 45 and 50 become required when levels 26 to 50 are built; until then, what StoryPlayer does with a missing file is not specified.
+- (c) Level 1's comic has 4 panels, taken from the GDD's "Level 1 intro comic" list (lines 135 to 138), one line per panel; every other beat has 1 panel with its "Beat" text from the table.
+- (d) Tap-to-continue goes to the next panel and closes the beat after the last panel; Skip closes the whole beat at once. Both mark it seen (IR-87).
+Blocks: nothing.
+
+GDD text to update (owner only), for OQ-149:
+1. Technical design, line 553: "`StoryPlayer` | Dialogues and story cards from `data/story/*.json`" becomes "`StoryPlayer` | Dialogues and story cards from `data/story/*.json`, one file per beat (`beat_NNN.json`); in the grey box each shows its Story beats text as a placeholder, with Skip and tap-to-continue".
+2. Optional, Rules clarifications row 149 "Story-card text in the grey box | Placeholder = the GDD beat text (level 1: the 4 intro-comic lines), one file per beat in `data/story/`, Skip or tap-to-continue; art and final words replace it later".
+
+### OQ-150 · Level 1's intro comic: before the board, or after the player's first swap? — ANSWERED (OWNER DECISION, chat 5 Dec 2026, Option A)
+Decision: Option A. Level 1's intro comic plays before the board, as IR-63 and IR-87 already say (28 Nov 2026 decision, OQ-145 B); the player makes no swap before it. The GDD's "the player makes a first swap before it plays" (line 133) is dropped. IR-87's "Blocked by OQ-150" line removed; its three level 1 placement tests stand unchanged. No rule text changed.
+Found while writing IR-98 (5 Dec 2026). Two parts disagree.
+GDD says: Story › "Level 1 intro comic (4 panels, skippable; the player makes a first swap before it plays)" (line 133). Against: IR-63 / IR-87 from Owner decision, chat 28 Nov 2026 › story_beat "intro" ("the opening comic, plays once before the board") and OQ-145 Option B (level 1's beat plays before Play, as the one pop-up; IR-87 test "the board shows only after the comic ends or is skipped").
+Example: a new player presses Play on level 1 for the first time.
+- Option A (chosen): Before the board, as IR-87 says now; the owner removes "the player makes a first swap before it plays" from line 133.
+- Option B: The board shows first, the player makes one swap, then the comic plays on the board (moves as after any swap); IR-63 and IR-87 change for level 1, and level 1 has no pop-up before Play.
+Blocks: nothing (was: the level 1 placement tests of IR-87).
+
+GDD text to update (owner only), for OQ-150 (line numbers in `docs/gdd/zodiac-forest-gdd-final.md` as of 5 Dec 2026):
+1. Story › "Level 1 intro comic" heading (line 133): delete "the player makes a first swap before it plays", so it reads "Level 1 intro comic (4 panels, skippable)". Optional: add "plays before the board".
 
 ---
 

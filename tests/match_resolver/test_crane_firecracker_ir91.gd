@@ -289,8 +289,19 @@ func test_IR91_paper_screen_lantern_takes_one_hit() -> void:
 
 
 func test_IR91_paper_screen_lantern_already_open_is_lit_by_the_landing() -> void:
-	# Open screen (hp 0) is not specified by the board API in tests/API_CONTRACT.md; asked of rules-keeper / godot-engineer.
-	pending("open-screen OB08 cannot be built through the board API yet (no way to set screen hp 0)")
+	# Open screen = add_content("OB08", x, y, 0) (API_CONTRACT.md section 19); lit = a `lantern_lit` event.
+	var board: BoardModel = _board(10, "OB08")
+	BB.add_lantern(board, 6, 2, 0, "R")
+	var t: Variant = track(board, [obstacle_goal("OB08", 1)])
+	if t == null:
+		return
+	var events: Array[BoardEvent] = _swap(board)
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 2)], "the open lantern is the goal target")
+	assert_eq(EV.cells_of(events, "lantern_lit"), [Vector2i(6, 2)], "the landing lights it, once")
+	assert_true(EV.index_of(events, "lantern_lit") < EV.index_of(events, "blast"), "lit before blast 1")
+	assert_eq(board.content_id(6, 2), "", "removed")
+	assert_eq(units(t, 0), 1, "goal done")
+	assert_eq(EV.count(events, "win"), 1)
 
 
 # ---------------------------------------------------------------- the Firecracker's cell (row 122)

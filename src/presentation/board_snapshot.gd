@@ -54,10 +54,10 @@ static func apply_hit(obstacles: Dictionary, layer: String, cell: Vector2i, id: 
 		var key: Variant = content_key_at(obstacles, cell)
 		if key == null:
 			return
-		if hp <= 0:
+		if hp <= 0 and id != "OB08":   # an open paper-screen lantern (hp 0) stays until lit (IR-74)
 			(obstacles.content as Dictionary).erase(key)
 		else:
-			obstacles.content[key].hp = hp
+			obstacles.content[key].hp = maxi(hp, 0)
 		return
 	if not obstacles.has(layer):
 		return
