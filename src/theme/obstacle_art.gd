@@ -1,5 +1,5 @@
 # Placeholder vector art for the board floor and the obstacles of levels 1-15 (bramble, moss, dew, goo,
-# lantern shrine, petrified pillar), drawn with simple shapes. The layers a player must still remove
+# lantern shrine, petrified pillar, paper-screen lantern), drawn with simple shapes. The layers a player must still remove
 # (bramble rings, moss blankets, pillar blocks, shrine needs) are drawn from the obstacle's hp and needs.
 # Check: F5 the greybox scene and load level 11 (debug key L); or run tests/greybox/test_obstacle_theme.gd.
 class_name ObstacleArt
@@ -75,6 +75,8 @@ static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, f
 			_shrine(canvas, rect, content, hp, font)
 		"OB06":
 			_pillar(canvas, rect, hp)
+		"OB08":
+			_paper_lantern(canvas, rect, content, hp)
 		_:
 			canvas.draw_rect(rect, STONE_DARK)
 			canvas.draw_rect(rect, OUTLINE, false, 2.0)
@@ -134,6 +136,27 @@ static func _pillar(canvas: CanvasItem, rect: Rect2, hp: int) -> void:
 	var c: Vector2 = rect.get_center()
 	var u: float = minf(rect.size.x, rect.size.y) * 0.2
 	canvas.draw_polyline(PackedVector2Array([c + Vector2(-u, -1.6 * u), c + Vector2(0.3 * u, -0.5 * u), c + Vector2(-0.4 * u, 0.4 * u), c + Vector2(u, 1.6 * u)]), STONE_DARK, 2.5)
+
+
+# ---------------------------------------------------------------- paper-screen lantern
+
+## Closed (hp > 0): a cream paper screen with one dark slat per screen hit left and a small dot of the
+## lantern's colour. Open (hp 0): no screen, the lantern glows in its colour, ready to light (IR-74).
+static func _paper_lantern(canvas: CanvasItem, rect: Rect2, content: Dictionary, hp: int) -> void:
+	var glow: Color = PieceArt.COLORS.get(String(content.get("color", "")), WINDOW_GLOW)
+	canvas.draw_rect(rect, STONE_DARK)
+	var body: Rect2 = rect.grow(-rect.size.x * 0.18)
+	if hp <= 0:
+		canvas.draw_circle(body.get_center(), body.size.x * 0.62, Color(glow, 0.35))
+		canvas.draw_rect(body, glow)
+		canvas.draw_rect(body, OUTLINE, false, 2.0)
+		return
+	canvas.draw_rect(body, PieceArt.NEUTRAL)
+	canvas.draw_rect(body, OUTLINE, false, 2.0)
+	for i in range(hp):
+		var y: float = body.position.y + body.size.y * float(i + 1) / float(hp + 1)
+		canvas.draw_line(Vector2(body.position.x, y), Vector2(body.end.x, y), BRAMBLE_BASE, 3.0)
+	canvas.draw_circle(body.get_center(), body.size.x * 0.12, glow)
 
 
 # ---------------------------------------------------------------- shrine

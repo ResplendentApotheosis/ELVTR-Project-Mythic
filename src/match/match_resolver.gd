@@ -7,6 +7,7 @@ extends RefCounted
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 const MAX_CASCADES: int = 200
 const LanternShrine: GDScript = preload("res://src/obstacles/ob05_lantern_shrine.gd")
+const PaperLantern: GDScript = preload("res://src/obstacles/ob08_paper_screen_lantern.gd")
 
 
 ## The player drags the piece at `from` into `to` (IR-01, IR-18, IR-22..27, IR-39, IR-52).
@@ -258,6 +259,7 @@ static func _resolve_matches(board: BoardModel, groups: Array[MatchGroup], from:
 		events.append(clear)
 		BoardDamage.hit_by_match(board, g.cells, events)
 		LanternShrine.fill_from_match(board, g.cells, g.color, events)   # lifted specials count too (OQ-61)
+		PaperLantern.hit_by_match(board, g.cells, g.color, events)   # IR-74: screen hit, or lit by its colour
 		var kind: String = g.special_kind()
 		if kind != "":
 			var cell: Vector2i = _special_cell(g, from, to, kind)

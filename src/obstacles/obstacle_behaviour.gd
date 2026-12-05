@@ -20,6 +20,14 @@ func can_be_hit(_content: BoardContent) -> bool:
 	return true
 
 
+## A special (or booster, or Crane landing) hits this content obstacle once. Default: lose 1 hp, then
+## after_content_hit. The paper-screen lantern (OB08) overrides this.
+func on_special_hit(board: BoardModel, content: BoardContent, events: Array[BoardEvent]) -> void:
+	content.hp -= 1
+	events.append(BoardDamage.make_hit_event(content.rect.position, "content", content.id, content.hp))
+	after_content_hit(board, content, events)
+
+
 ## Called after a content obstacle lost 1 hp. Default: at 0 hp it leaves the board and is counted.
 func after_content_hit(board: BoardModel, content: BoardContent, events: Array[BoardEvent]) -> void:
 	if content.hp <= 0:

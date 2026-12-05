@@ -100,6 +100,8 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				steps.append({"type": "obstacle_cleared", "cell": e.cell, "id": String(e.data.get("id", "")), "duration": OBSTACLE_GONE})
 			"shrine_lit":
 				steps.append({"type": "obstacle_cleared", "cell": e.cell, "id": "OB05", "duration": OBSTACLE_GONE})
+			"lantern_lit":
+				steps.append({"type": "obstacle_cleared", "cell": e.cell, "id": "OB08", "duration": OBSTACLE_GONE})
 			"collected":
 				looks.erase(e.cell)
 				steps.append({"type": "collect", "cell": e.cell, "item": String(e.data.get("item", "")), "duration": COLLECT})

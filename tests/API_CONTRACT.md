@@ -725,3 +725,14 @@ static func preselected(save: SaveService, level: int) -> Array                 
 - A retry offers the choice again: `options` reads the save each time, so a spent owned item reads "150 coins" (owned 0).
 - Through LevelSession no new API: `start` / `retry` with `"pre_boosters"` as in 12.2 / 14 (an Array of item names; `[]` or no key for nothing).
 - NOT tested: the scene, the pop-up limit (OQ-134), greyed-out visuals, unknown names inside `selected`.
+
+## 19. Paper-screen lantern OB08 (IR-74, and its lines in IR-35, IR-36, IR-49, IR-61, IR-91, IR-93) - NEW API
+
+Tests: `tests/obstacles/test_ob08_paper_screen_lantern_ir74.gd`, `test_IR91_paper_screen_lantern_*` in `tests/match_resolver/test_crane_firecracker_ir91.gd`. Helper `BB.add_lantern(board, x, y, hp, color)` = `add_content("OB08", x, y, hp)` + `set_content_color(x, y, color)`.
+
+- **Behaviour script** `src/obstacles/ob08_paper_screen_lantern.gd`, registered in `ObstacleRegistry`.
+- **Open lantern = `add_content("OB08", x, y, 0)`.** An OB08 content with hp 0 is valid and stays on the board: `content_id` `"OB08"`, `content_hp` 0, `content_color` kept, its cell holds no piece and blocks falling, until it is lit. A screen reaching hp 0 never removes the lantern by itself (no `obstacle_cleared`).
+- **New event `lantern_lit`:** `cell` = the lantern's cell, `color` = its colour. Emitted once per lantern in the resolve that lights it; at that moment the lantern is removed (`content_id` `""`) and its cell fills by normal falling. For a match that lights it: `clear`, `lantern_lit`, (`goal_done`), `fall`, `refill`. For a Crane combo landing: before the first `blast` / `rocket_fire`.
+- **GoalTracker:** `lantern_lit` = +1 to every non-fragment `"OB08"` goal; `obstacle_cleared` must NOT also be emitted for OB08 (no double count). `goal_done` follows at index `i + 1` (10.9).
+- **Hits:** a match with a piece orthogonally next to a closed lantern = one screen hit (any colour; lights it too if it took the last hit and is the lantern's colour). A special / combo / booster covering a closed lantern = one screen hit, never lights in that same special (Firecracker's two blasts = one special). On an open lantern: a match of its colour touching it, any special, combo, Orb + Orb or booster hit lights it; other-colour matches and the Feather Fan do nothing.
+- **Crane:** landing on a closed lantern = one screen hit; on an open one = lit. Hits left of an OB08 goal = sum of screen hp + 1 per unlit lantern; an open lantern (hp 0) is still an unfinished goal target; a removed lantern is never a target.

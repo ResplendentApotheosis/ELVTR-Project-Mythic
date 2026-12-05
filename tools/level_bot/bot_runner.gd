@@ -392,6 +392,8 @@ static func goal_left(board: BoardModel, ids: Array) -> int:
 	for c in board.all_contents():
 		if ids.has(c.id) or (c.fragment and ids.has("fragment")):
 			n += c.hp
+			if c.id == "OB08":
+				n += 1   # a lantern still needs lighting after its screen is open
 			for k in c.needs:
 				n += int(c.needs[k])
 	for y in range(board.height):

@@ -11,6 +11,7 @@ const SCRIPTS: Dictionary = {
 	"OB05": preload("res://src/obstacles/ob05_lantern_shrine.gd"),
 	"OB06": preload("res://src/obstacles/ob06_petrified_pillar.gd"),
 	"OB07": preload("res://src/obstacles/ob07_mummified_creature.gd"),
+	"OB08": preload("res://src/obstacles/ob08_paper_screen_lantern.gd"),
 	"OB10": preload("res://src/obstacles/ob10_creep_goo.gd"),
 	"OB12": preload("res://src/obstacles/ob12_frozen_idol.gd"),
 }

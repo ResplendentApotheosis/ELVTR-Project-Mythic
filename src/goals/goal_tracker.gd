@@ -54,6 +54,8 @@ func observe(event: BoardEvent) -> void:
 			_add_plain(String(event.data.get("id", "")))
 		"shrine_lit":
 			_add_plain("OB05")
+		"lantern_lit":
+			_add_plain("OB08")   # IR-61: one lit lantern = one unit (no obstacle_cleared is sent for OB08)
 		"collected":
 			var item: String = String(event.data.get("item", ""))
 			if item == "fragment":
