@@ -24,6 +24,7 @@ const COLLECT: float = 0.25       # provisional (the GDD's collect ring is 250-3
 const SHUFFLE: float = 0.3        # provisional
 const LIFT_HOLD: float = 0.25     # provisional: a set-off special glows this long at its cell before it fires
 const CRANE_TARGET: float = 0.3   # provisional: the Crane's target marker shows
+const CRANE_BUMP: float = 0.15    # provisional: pause for each Crane bump
 const CRANE_FLIGHT: float = 0.4   # provisional: the Crane flies from its cell to the target
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 
@@ -102,6 +103,9 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				steps.append({"type": "obstacle_cleared", "cell": e.cell, "id": "OB05", "duration": OBSTACLE_GONE})
 			"lantern_lit":
 				steps.append({"type": "obstacle_cleared", "cell": e.cell, "id": "OB08", "duration": OBSTACLE_GONE})
+			"crane_bump":
+				# IR-96: a short pause so the player sees the bump; the bumped Crane stays on screen until it takes off.
+				steps.append({"type": "wait", "duration": CRANE_BUMP})
 			"collected":
 				looks.erase(e.cell)
 				steps.append({"type": "collect", "cell": e.cell, "item": String(e.data.get("item", "")), "duration": COLLECT})
