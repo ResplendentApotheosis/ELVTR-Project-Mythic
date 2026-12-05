@@ -1,6 +1,7 @@
 # Placeholder vector art for pieces (drawn with polygons, no image files): four colour shapes that differ in
-# outline as well as colour (so colour-blind players can tell them apart), the specials' symbols and drop items.
-# Check: F5 the greybox scene (every piece on the board is drawn here), or run tests/greybox/test_obstacle_theme.gd.
+# outline as well as colour (so colour-blind players can tell them apart), the specials' symbols, the colourless
+# pearl-gem Jade Orb (so it never reads as a piece colour) and drop items.
+# Check: F5 the greybox scene, or run tests/greybox/test_obstacle_theme.gd and tests/greybox/test_placeholder_orb.gd.
 class_name PieceArt
 extends RefCounted
 
@@ -15,7 +16,17 @@ const NEUTRAL: Color = Color(0.93, 0.90, 0.80)
 const UNKNOWN: Color = Color(0.5, 0.5, 0.5)
 const OUTLINE: Color = Color(0.10, 0.10, 0.12)
 const GLYPH: Color = Color(1.0, 1.0, 1.0)
-const JADE_DARK: Color = Color(0.05, 0.40, 0.30)
+## Jade Orb: a pale pearl body, a slightly darker shade for the lower facets, soft lilac-grey facet lines,
+## and rainbow glints (gold, sky blue, lilac, pink). None of these is close to a piece colour.
+const ORB_BODY: Color = Color(0.95, 0.95, 0.98)
+const ORB_SHADE: Color = Color(0.85, 0.85, 0.92)
+const ORB_FACET: Color = Color(0.62, 0.60, 0.72)
+const ORB_GLINTS: Array[Color] = [
+	Color(1.0, 0.86, 0.55),
+	Color(0.55, 0.82, 1.0),
+	Color(0.80, 0.62, 1.0),
+	Color(1.0, 0.55, 0.72),
+]
 
 
 ## Draws one piece around the canvas origin; `size` is the piece's width in pixels.
@@ -115,16 +126,65 @@ static func _draw_crane(canvas: CanvasItem, h: float) -> void:
 	_poly(canvas, _scaled([Vector2(0.40, 0.04), Vector2(0.66, -0.48), Vector2(0.80, -0.42), Vector2(0.54, 0.14)], s), GLYPH)                 # neck and head
 
 
+# ---------------------------------------------------------------- Jade Orb
+# The Jade Orb has no colour, so it is drawn as a colourless pearl gem with small rainbow glints and its own
+# six-sided gem cut. That way it never looks like a red, yellow, blue or green piece.
+
+## Every colour _draw_orb uses (tests check that none is close to a piece colour).
+static func orb_colors() -> Array[Color]:
+	var cols: Array[Color] = [ORB_BODY, ORB_SHADE, ORB_FACET, OUTLINE, GLYPH]
+	cols.append_array(ORB_GLINTS)
+	return cols
+
+
+## The gem-cut outline: a flat-topped hexagon (6 points, unlike any piece shape).
+static func orb_points(h: float) -> PackedVector2Array:
+	return _gem_ring(h * 0.95)
+
+
+## Six corners of a hexagon with flat top and bottom, `r` from the centre.
+static func _gem_ring(r: float) -> PackedVector2Array:
+	var pts: PackedVector2Array = PackedVector2Array()
+	for i in range(6):
+		pts.append(Vector2.from_angle(TAU * i / 6.0) * r)
+	return pts
+
+
 static func _draw_orb(canvas: CanvasItem, h: float) -> void:
-	canvas.draw_circle(Vector2.ZERO, h * 0.92, GLYPH)
-	canvas.draw_circle(Vector2.ZERO, h * 0.80, Color(0.62, 0.92, 0.78))
-	canvas.draw_arc(Vector2.ZERO, h * 0.80, 0.0, TAU, 32, JADE_DARK, 3.0)
-	canvas.draw_arc(Vector2.ZERO, h * 0.46, 0.0, TAU, 24, JADE_DARK, 2.5)
-	canvas.draw_circle(Vector2.ZERO, h * 0.16, JADE_DARK)
-	var spark: PackedVector2Array = PackedVector2Array()
+	var outer: PackedVector2Array = orb_points(h)
+	var table: PackedVector2Array = _gem_ring(h * 0.48)    # the flat top face in the middle
+	# Pearl body, with the lower three facets a touch darker so it looks cut.
+	canvas.draw_colored_polygon(outer, ORB_BODY)
+	for i in range(3):
+		var j: int = (i + 1) % 6
+		canvas.draw_colored_polygon(PackedVector2Array([outer[i], outer[j], table[j], table[i]]), ORB_SHADE)
+	# Facet lines: the table, plus a line from each table corner to the outer corner.
+	var table_ring: PackedVector2Array = table.duplicate()
+	table_ring.append(table[0])
+	canvas.draw_polyline(table_ring, ORB_FACET, 2.0)
+	for i in range(6):
+		canvas.draw_line(table[i], outer[i], ORB_FACET, 2.0)
+	# Clear dark outline so it reads at small sizes.
+	var ring: PackedVector2Array = outer.duplicate()
+	ring.append(outer[0])
+	canvas.draw_polyline(ring, OUTLINE, 3.0)
+	# Small rainbow glints around the gem.
+	var spots: Array[Vector2] = [Vector2(0.42, -0.30), Vector2(0.20, 0.52), Vector2(-0.48, 0.26), Vector2(0.62, 0.18)]
+	for i in range(ORB_GLINTS.size()):
+		_draw_star(canvas, spots[i % spots.size()] * h, h * 0.15, ORB_GLINTS[i])
+	# White sparkle on the top-left, outlined so it shows on the pale body.
+	_draw_star(canvas, Vector2(-0.30, -0.36) * h, h * 0.30, GLYPH)
+
+
+## A small four-pointed star, outlined in the facet colour.
+static func _draw_star(canvas: CanvasItem, center: Vector2, r: float, fill: Color) -> void:
+	var pts: PackedVector2Array = PackedVector2Array()
 	for i in range(8):
-		spark.append(Vector2.from_angle(TAU * i / 8.0) * (0.26 if i % 2 == 0 else 0.07) * h + Vector2(-0.38, -0.40) * h)
-	canvas.draw_colored_polygon(spark, GLYPH)
+		pts.append(center + Vector2.from_angle(TAU * i / 8.0 - PI / 2.0) * (r if i % 2 == 0 else r * 0.30))
+	canvas.draw_colored_polygon(pts, fill)
+	var ring: PackedVector2Array = pts.duplicate()
+	ring.append(pts[0])
+	canvas.draw_polyline(ring, ORB_FACET, 1.0)
 
 
 # ---------------------------------------------------------------- drop items
