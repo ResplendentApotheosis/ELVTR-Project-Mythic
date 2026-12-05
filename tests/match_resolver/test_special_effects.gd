@@ -144,7 +144,7 @@ func test_ir17_oq115_special_hit_between_the_blasts_fires_after_both_blasts_work
 
 func test_ir17_oq115_three_firecrackers_in_a_chain_fire_a_then_b_then_c_from_the_top_level_worked_example_2() -> void:
 	# Rewritten 5 Dec 2026 for OQ-131. A is tapped. B falls to (3,5) inside A's 3x3 and is set off by A's blast 2
-	# (not matched). B's blast 1 clears (2-4,4-6); C falls from (2,2) to (2,6), inside B's 3x3, and is set off by B's blast 2.
+	# (not matched). B's blast 1 clears (2-4,4-6); column 2 loses (2,4),(2,5),(2,6), so the piece at (2,3) drops to (2,6) and C, from (2,2), lands on (2,5), inside B's 3x3 (x 2-4, y 4-6); B's blast 2 sets it off.
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	BB.put(board, "R", [[1, 5], [2, 5]])
@@ -154,10 +154,10 @@ func test_ir17_oq115_three_firecrackers_in_a_chain_fire_a_then_b_then_c_from_the
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
 	assert_eq(EV.count(events, "match"), 0, "IR-50: a special falling next to same-colour pieces matches nothing")
 	assert_eq(EV.cells_of(events, "blast"),
-		[Vector2i(4, 4), Vector2i(4, 4), Vector2i(3, 5), Vector2i(3, 5), Vector2i(2, 6), Vector2i(2, 6)],
+		[Vector2i(4, 4), Vector2i(4, 4), Vector2i(3, 5), Vector2i(3, 5), Vector2i(2, 5), Vector2i(2, 5)],
 		"A (both blasts), then B (both), then C (both)")
-	assert_eq(EV.blast_centres(events, 1), [Vector2i(4, 4), Vector2i(3, 5), Vector2i(2, 6)], "blast 1 of A, B, C in order")
-	assert_eq(EV.blast_centres(events, 2), [Vector2i(4, 4), Vector2i(3, 5), Vector2i(2, 6)], "blast 2 of A, B, C in order")
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(4, 4), Vector2i(3, 5), Vector2i(2, 5)], "blast 1 of A, B, C in order")
+	assert_eq(EV.blast_centres(events, 2), [Vector2i(4, 4), Vector2i(3, 5), Vector2i(2, 5)], "blast 2 of A, B, C in order")
 	# Nothing nests: each Firecracker's blast 2 comes before the next Firecracker's blast 1.
 	var i_a2: int = EV.index_of(events, "blast", 1)
 	var i_b1: int = EV.index_of(events, "blast", 2)

@@ -17,7 +17,7 @@ func test_piece_grid_lists_only_cells_with_pieces() -> void:
 func test_look_at_special_and_drop_item() -> void:
 	var b: BoardModel = BB.from_rows(["R- H", "Q RF"])
 	assert_eq(BoardSnapshot.look_at(b, Vector2i(0, 0)).kind, "rocket_row")
-	assert_eq(BoardSnapshot.look_at(b, Vector2i(0, 0)).color, "R")
+	assert_eq(BoardSnapshot.look_at(b, Vector2i(0, 0)).color, "", "a special has no colour (OQ-131)")
 	assert_eq(BoardSnapshot.look_at(b, Vector2i(1, 0)).item, "OB11")
 	assert_eq(BoardSnapshot.look_at(b, Vector2i(0, 1)).item, "fragment")
 	assert_eq(BoardSnapshot.look_at(b, Vector2i(1, 1)).kind, "firecracker")

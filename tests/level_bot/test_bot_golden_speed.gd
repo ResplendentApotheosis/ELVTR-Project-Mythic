@@ -4,6 +4,8 @@
 # (made with: level_bot.gd -- tests/level_loader/fixtures/level_fixture_012.json --runs 5 --seed 1).
 # Re-recorded 28 Nov 2026 after IR-40 (Firecracker and Crane made by a swap also appear on a swapped cell):
 # run 0 now uses 3 moves, average moves left 23.8 (was 24.0).
+# Re-recorded 5 Dec 2026 after OQ-131 (specials never match): runs 0 and 2 swapped their move counts (2/3 and 3/2);
+# the average is unchanged. Regenerate: LevelBot.run(FIXTURE, 5, 1), JSON with tab indent and sorted keys.
 extends GutTest
 
 const FIXTURE: String = "res://tests/level_loader/fixtures/level_fixture_012.json"

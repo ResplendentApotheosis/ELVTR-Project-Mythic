@@ -66,14 +66,8 @@ static func piece_plan(look: Dictionary) -> Array[Dictionary]:
 			if kind == "rocket_col" and not has_art("rocket_col"):
 				badge = "rocket_row"
 				turn = true
-			if color == "":
-				# A real board: specials have no colour (OQ-131), so one image per special.
-				if has_art(badge):
-					plan.append({"key": badge, "rotate": turn})
-			elif has_art(color) and has_art(badge):
-				# Old colour + badge look: only reached by a look that still carries a colour (never from a board
-				# since OQ-131). Kept until tests/greybox/test_theme_art_slots.gd is updated; then delete this branch.
-				plan.append({"key": color, "rotate": false})
+			# Specials have no colour (OQ-131): one image per special; any colour in `look` is ignored.
+			if has_art(badge):
 				plan.append({"key": badge, "rotate": turn})
 		"orb":
 			if has_art("orb"):
