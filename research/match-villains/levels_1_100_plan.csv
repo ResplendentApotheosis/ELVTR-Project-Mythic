@@ -9,7 +9,7 @@ id,chapter,tier,moves,colors,goals,new_obstacle,unlock,board_shape,target_first_
 8,1,easy,28,4,OB03 x26; OB02 x31,,,two towers joined at the base,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
 9,1,easy,28,4,OB03 x27; OB02 x23,,,staircase,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
 10,1,intro,30,4,OB05 x1,OB05,,open top rows + blocker band below,95%,Teach colour_lock_object alone; place it where the first 2-3 obvious matches touch it.
-11,1,easy,28,4,OB05 x1; OB02 x23,,In-level booster 1: single-cell smash (3 free),T-shape,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
+11,1,easy,28,4,OB05 x1; OB02 x23,,"In-level booster 1: Kancil's Hoof Tap, one cell (1 free use in level 11, then 100 coins)",T-shape,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
 12,1,medium,26,4,OB05 x1; OB04 x58,,,split halves with a 1-cell bridge,60-70%,Combine 2-3 known obstacles; one priority decision (what to clear first).
 13,1,intro,30,4,OB06 x2,OB06,,open top rows + blocker band below,95%,Teach tall_column alone; place it where the first 2-3 obvious matches touch it.
 14,1,easy,28,4,OB06 x3,,,hourglass,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
@@ -20,21 +20,21 @@ id,chapter,tier,moves,colors,goals,new_obstacle,unlock,board_shape,target_first_
 19,1,medium,26,4,OB07 x42; OB03 x40; OB06 x6,,,columns / pillars,60-70%,Combine 2-3 known obstacles; one priority decision (what to clear first).
 20,1,hard,30,4,OB06 x6; OB07 x25; OB05 x1,,,"wide open 9x9, blockers spread evenly",35-45%,"Fair hard level: open board, difficulty from goal counts vs moves. Player should always know what to do."
 21,1,easy,28,4,OB06 x3,,,open top rows + blocker band below,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
-22,1,intro,30,4,OB08 x16,OB08,In-level booster 2: column clear (free first use),open top rows + blocker band below,95%,Teach shutter_colour alone; place it where the first 2-3 obvious matches touch it.
-23,1,easy,28,4,OB08 x25; OB02 x19,,,narrow vertical channel through blockers,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
+22,1,intro,30,4,OB08 x16,OB08,,open top rows + blocker band below,95%,Teach shutter_colour alone; place it where the first 2-3 obvious matches touch it.
+23,1,easy,28,4,OB08 x25; OB02 x19,,"In-level booster 2: Binturong's Tail Slam, 3x3 (1 free use in level 23, then 200 coins)",narrow vertical channel through blockers,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
 24,1,medium,26,4,OB08 x23; OB05 x1; OB06 x5,,,arch opening,60-70%,Combine 2-3 known obstacles; one priority decision (what to clear first).
 25,1,finale,32,4,OB08 x36; OB07 x28; OB05 x1,,Chapter 1 story card,"wide open 9x9, blockers spread evenly",25-35%,"Chapter finale: 4 goals, open board, ends with a story card."
 26,2,easy,24,4,OB07 x25,,,diamond,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
 27,2,easy,24,4,OB05 x1; OB06 x2,,,two towers joined at the base,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
 28,2,intro,26,4,OB10 x22,OB10,,open top rows + blocker band below,95%,Teach underlay_clear alone; place it where the first 2-3 obvious matches touch it.
-29,2,easy,24,4,OB10 x33,,In-level booster 3: board shuffle (free first use),staircase,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
+29,2,easy,24,4,OB10 x33,,"In-level booster 3: Red Panda's Bamboo Dash, row/column/diagonal (1 free use in level 29, then 150 coins)",staircase,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
 30,2,hard,25,4,OB10 x33; OB07 x28; OB04 x75,,,"wide open 9x9, blockers spread evenly",35-45%,"Fair hard level: open board, difficulty from goal counts vs moves. Player should always know what to do."
 31,2,easy,24,4,OB07 x19; OB10 x21,,,T-shape,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
 32,2,easy,24,4,OB07 x20; OB05 x1,,,split halves with a 1-cell bridge,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
 33,2,medium,22,4,OB10 x31; OB05 x1; OB07 x41,,,hourglass,60-70%,Combine 2-3 known obstacles; one priority decision (what to clear first).
 34,2,intro,26,4,OB11 x1,OB11,,open top rows + blocker band below,95%,Teach drop_item alone; place it where the first 2-3 obvious matches touch it.
 35,2,hard,25,4,OB11 x1; OB03 x64; OB05 x1,,,"wide open 9x9, blockers spread evenly",35-45%,"Fair hard level: open board, difficulty from goal counts vs moves. Player should always know what to do."
-36,2,easy,24,4,OB11 x3,,,ring around a centre target,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
+36,2,easy,24,4,OB11 x3,,"In-level booster 4: Peafowl's Feather Fan, reshuffle (1 free use in level 36, then 100 coins)",ring around a centre target,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
 37,2,easy,24,4,OB03 x50,,,L-shape,85-90%,Relief level; reinforce the newest obstacle with one familiar partner.
 38,2,medium,22,4,OB10 x36; OB05 x1; OB04 x75,,,columns / pillars,60-70%,Combine 2-3 known obstacles; one priority decision (what to clear first).
 39,2,medium,22,4,OB08 x29; OB11 x4,,,open top rows + blocker band below,60-70%,Combine 2-3 known obstacles; one priority decision (what to clear first).
