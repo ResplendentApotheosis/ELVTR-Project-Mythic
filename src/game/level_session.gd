@@ -24,7 +24,8 @@ var finale_rockets: int = 0      # moves left at the win
 var debug_enabled: bool = DebugGate.enabled()   # debug shortcuts allowed? (never in a release build)
 var debug_moves: int = 0         # debug only: moves for the NEXT start or retry (0 = the file's moves)
 
-const HERO_PRICE: int = 100   # coins for a Hoof Tap use for a paid use (owner decision, 5 Dec 2026)
+## The hero boosters this session can arm and use (IR-90 Hoof Tap, IR-97 Tail Slam). Prices: MetaRules.HERO_BOOSTERS.
+const HERO_BOOSTERS_IN_LEVEL: Array[String] = ["hoof_tap", "tail_slam"]
 
 var _armed: String = ""          # the hero booster waiting for a cell tap ("" = none)
 var _busy: bool = false          # true while the scene plays a move's events
@@ -163,14 +164,21 @@ func tap(cell: Vector2i) -> Array[BoardEvent]:
 	return events
 
 
-# ---------------------------------------------------------------- hero boosters (IR-90)
+# ---------------------------------------------------------------- hero boosters (IR-90, IR-97)
+
+## Coins for one paid use of `booster`, from MetaRules (Hoof Tap 100, Tail Slam 200). 0 for an unknown name.
+static func hero_price(booster: String) -> int:
+	if not MetaRules.HERO_BOOSTERS.has(booster):
+		return 0
+	return int(MetaRules.HERO_BOOSTERS[booster].price)
+
 
 ## What the button shows: {"unlocked", "price", "armed", "usable", "free"} (owner decision, 5 Dec 2026, OQ-146: no count). Works with no attempt.
 func hero_booster_state(booster: String) -> Dictionary:
 	var unlocked: bool = _save.hero_unlocked(booster)
 	return {
 		"unlocked": unlocked,
-		"price": HERO_PRICE,
+		"price": hero_price(booster),
 		"armed": _armed == booster and booster != "",
 		"usable": unlocked and state == PLAYING and not _busy,
 		"free": _save.hero_free_available(booster),
@@ -178,8 +186,9 @@ func hero_booster_state(booster: String) -> Dictionary:
 
 
 ## The button tap. Free. True = now armed. False when locked, not playing, or a move is still playing.
+## Only one booster is armed at a time: arming one disarms the other (IR-97 default (a)).
 func arm_hero_booster(booster: String) -> bool:
-	if booster != "hoof_tap" or not bool(hero_booster_state(booster).usable):
+	if not HERO_BOOSTERS_IN_LEVEL.has(booster) or not bool(hero_booster_state(booster).usable):
 		return false
 	_armed = booster
 	return true
@@ -190,7 +199,7 @@ func cancel_hero_booster() -> void:
 	_armed = ""
 
 
-## "" when nothing is armed, else "hoof_tap".
+## "" when nothing is armed, else "hoof_tap" or "tail_slam".
 func armed_hero_booster() -> String:
 	return _armed
 
@@ -202,7 +211,8 @@ func set_busy(value: bool) -> void:
 		_armed = ""
 
 
-## The cell tap while armed: pays (free use first, else coins), then runs Hoof Tap on that cell.
+## The cell tap while armed: pays (free use first, else coins), then runs the armed booster on that cell
+## (Hoof Tap: that one cell; Tail Slam: the 3x3 block centred on it, IR-97).
 ## Returns {"ok", "reason", "events"}; events is empty whenever ok is false.
 func use_hero_booster(cell: Vector2i) -> Dictionary:
 	var none: Array[BoardEvent] = []
@@ -219,8 +229,13 @@ func use_hero_booster(cell: Vector2i) -> Dictionary:
 		return {"ok": false, "reason": "non_playable_cell", "events": none}
 	if not _save.use_hero_booster(_armed):
 		return {"ok": false, "reason": "not_enough_coins", "events": none}   # stays armed (OQ-103 A)
+	var booster: String = _armed
 	_armed = ""
-	var events: Array[BoardEvent] = BoosterService.hoof_tap(attempt.board, cell)
+	var events: Array[BoardEvent] = []
+	if booster == "tail_slam":
+		events = BoosterService.tail_slam(attempt.board, cell)
+	else:
+		events = BoosterService.hoof_tap(attempt.board, cell)
 	_after_move(events)
 	return {"ok": true, "reason": "", "events": events}
 
@@ -243,6 +258,35 @@ func _after_move(events: Array[BoardEvent]) -> void:
 			# 6th run-out: the tracker has already ended the attempt as a fail (IR-37, IR-60).
 			_save.end_attempt("fail")
 			state = RETRY
+
+
+# ---------------------------------------------------------------- story beats (IR-87)
+
+## The beat level to play at `moment` ("before_board", "after_play", "after_win"), else 0. Marks nothing.
+## before_board: only before the board exists; after_play: board up and PLAYING; after_win: state WON.
+func story_beat_due(moment: String) -> int:
+	var level: int = _level_id if _level_id > 0 else _read_level_id()
+	if level <= 0 or MetaRules.story_moment(level) != moment:
+		return 0
+	var right_time: bool = false
+	match moment:
+		"before_board":
+			right_time = attempt == null and state == NOT_STARTED
+		"after_play":
+			right_time = attempt != null and state == PLAYING
+		"after_win":
+			right_time = state == WON
+	if not right_time or not _save.should_play_story_beat(level):
+		return 0
+	return level
+
+
+## If a beat is due at `moment`, marks it seen and returns its level (the scene then shows it); else 0.
+func play_story_beat(moment: String) -> int:
+	var level: int = story_beat_due(moment)
+	if level > 0:
+		_save.mark_story_beat_seen(level)
+	return level
 
 
 # ---------------------------------------------------------------- continue offer (IR-37)

@@ -1,4 +1,4 @@
-# The GDD's meta numbers in one place: starting coins, lives, prices, booster unlock levels, story beat levels.
+# The GDD's meta numbers in one place: starting coins, lives, prices, booster unlock levels, story beat levels and moments.
 # SaveService reads them from here (spec section K: "tune in playtests", so they live in one file).
 # Check: tests/save_service/ (the tests hold the same numbers and fail if one drifts).
 class_name MetaRules
@@ -30,3 +30,19 @@ const CHEST_SPECIALS: Array[String] = ["rocket", "crane"]   # the streak chest's
 
 # Levels with a story beat (IR-87).
 const STORY_BEAT_LEVELS: Array[int] = [1, 15, 17, 20, 25, 30, 35, 40, 45, 50]
+
+# When each beat plays (IR-87, OQ-145 B, OQ-148 A): before the board, right after Play on the board, or after the win.
+const STORY_BEFORE_BOARD: Array[int] = [1, 15]
+const STORY_AFTER_PLAY: Array[int] = [17, 20, 30, 35, 40, 45]
+const STORY_AFTER_WIN: Array[int] = [25, 50]
+
+
+## "before_board", "after_play", "after_win", or "" for a level with no story beat.
+static func story_moment(level: int) -> String:
+	if STORY_BEFORE_BOARD.has(level):
+		return "before_board"
+	if STORY_AFTER_PLAY.has(level):
+		return "after_play"
+	if STORY_AFTER_WIN.has(level):
+		return "after_win"
+	return ""

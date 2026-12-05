@@ -46,6 +46,8 @@ Status: `OPEN` / `ANSWERED`. "Blocks" names the rules whose tests can't be writt
 
 **Update (5 Dec 2026, Tail Slam, finale beats, story text):** OQ-147 (Tail Slam used like Hoof Tap, the tapped playable cell is the centre, the block cut off by the board's edge and holes), OQ-148 (the finale posters of 25 and 50 play after the win, before the result screen) and OQ-149 (grey-box story cards show the GDD beat text from `data/story/beat_NNN.json`, with Skip) ANSWERED, Option A each, cited as "Owner decision, chat 5 Dec 2026 › OQ-xx". Now in IR-97 (new), IR-98 (new), IR-87, and pointers in IR-90, IR-63, IR-95. Rules-keeper defaults are flagged under each. GDD lines to update: under each of OQ-147 to OQ-149 (and OQ-134's block, item 2, updated). OPEN: OQ-150 (level 1 comic: GDD line 133 says after a first swap; IR-87 says before the board).
 
+**Update (5 Dec 2026, later):** OQ-150 ANSWERED (OWNER DECISION, chat 5 Dec 2026, Option A): level 1's intro comic plays before the board, as IR-63 and IR-87 say. IR-87's "Blocked by OQ-150" line removed; no rule text changed. GDD line to update: under OQ-150 (delete "the player makes a first swap before it plays", line 133). No question is open.
+
 ---
 
 ### OQ-01 · Bamboo Rocket: row or column? — ANSWERED
@@ -1594,13 +1596,17 @@ GDD text to update (owner only), for OQ-149:
 1. Technical design, line 553: "`StoryPlayer` | Dialogues and story cards from `data/story/*.json`" becomes "`StoryPlayer` | Dialogues and story cards from `data/story/*.json`, one file per beat (`beat_NNN.json`); in the grey box each shows its Story beats text as a placeholder, with Skip and tap-to-continue".
 2. Optional, Rules clarifications row 149 "Story-card text in the grey box | Placeholder = the GDD beat text (level 1: the 4 intro-comic lines), one file per beat in `data/story/`, Skip or tap-to-continue; art and final words replace it later".
 
-### OQ-150 · Level 1's intro comic: before the board, or after the player's first swap? — OPEN
+### OQ-150 · Level 1's intro comic: before the board, or after the player's first swap? — ANSWERED (OWNER DECISION, chat 5 Dec 2026, Option A)
+Decision: Option A. Level 1's intro comic plays before the board, as IR-63 and IR-87 already say (28 Nov 2026 decision, OQ-145 B); the player makes no swap before it. The GDD's "the player makes a first swap before it plays" (line 133) is dropped. IR-87's "Blocked by OQ-150" line removed; its three level 1 placement tests stand unchanged. No rule text changed.
 Found while writing IR-98 (5 Dec 2026). Two parts disagree.
 GDD says: Story › "Level 1 intro comic (4 panels, skippable; the player makes a first swap before it plays)" (line 133). Against: IR-63 / IR-87 from Owner decision, chat 28 Nov 2026 › story_beat "intro" ("the opening comic, plays once before the board") and OQ-145 Option B (level 1's beat plays before Play, as the one pop-up; IR-87 test "the board shows only after the comic ends or is skipped").
 Example: a new player presses Play on level 1 for the first time.
-- Option A: Before the board, as IR-87 says now; the owner removes "the player makes a first swap before it plays" from line 133.
+- Option A (chosen): Before the board, as IR-87 says now; the owner removes "the player makes a first swap before it plays" from line 133.
 - Option B: The board shows first, the player makes one swap, then the comic plays on the board (moves as after any swap); IR-63 and IR-87 change for level 1, and level 1 has no pop-up before Play.
-Blocks: the level 1 placement tests of IR-87 (3 lines) once StoryPlayer is built. IR-98 (text and files) does not depend on it.
+Blocks: nothing (was: the level 1 placement tests of IR-87).
+
+GDD text to update (owner only), for OQ-150 (line numbers in `docs/gdd/zodiac-forest-gdd-final.md` as of 5 Dec 2026):
+1. Story › "Level 1 intro comic" heading (line 133): delete "the player makes a first swap before it plays", so it reads "Level 1 intro comic (4 panels, skippable)". Optional: add "plays before the board".
 
 ---
 

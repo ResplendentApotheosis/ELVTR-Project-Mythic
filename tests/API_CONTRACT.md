@@ -736,3 +736,22 @@ Tests: `tests/obstacles/test_ob08_paper_screen_lantern_ir74.gd`, `test_IR91_pape
 - **GoalTracker:** `lantern_lit` = +1 to every non-fragment `"OB08"` goal; `obstacle_cleared` must NOT also be emitted for OB08 (no double count). `goal_done` follows at index `i + 1` (10.9).
 - **Hits:** a match with a piece orthogonally next to a closed lantern = one screen hit (any colour; lights it too if it took the last hit and is the lantern's colour). A special / combo / booster covering a closed lantern = one screen hit, never lights in that same special (Firecracker's two blasts = one special). On an open lantern: a match of its colour touching it, any special, combo, Orb + Orb or booster hit lights it; other-colour matches and the Feather Fan do nothing.
 - **Crane:** landing on a closed lantern = one screen hit; on an open one = lit. Hits left of an OB08 goal = sum of screen hp + 1 per unlit lantern; an open lantern (hp 0) is still an unfinished goal target; a removed lantern is never a target.
+
+## 20. Tail Slam in a level (IR-97, OQ-147 A) - NEW API
+
+Tests: `tests/greybox/test_level_session_tail_slam_ir97.gd`. No new method names: `LevelSession.arm_hero_booster`, `cancel_hero_booster`, `armed_hero_booster`, `use_hero_booster(cell)`, `hero_booster_state` must accept `"tail_slam"` as they accept `"hoof_tap"` (IR-90, section 17).
+- `arm_hero_booster("tail_slam")` true when unlocked, PLAYING and not busy. Arming one hero booster disarms the other (default (a)); nothing spent.
+- `use_hero_booster(cell)` runs the ARMED booster: `BoosterService.tail_slam(board, cell)` (already correct) for `"tail_slam"`. Same refusal reasons as Hoof Tap (`not_playing`, `busy`, `not_armed`, `non_playable_cell` disarms, `not_enough_coins` stays armed). The first event is `booster` with `data.name == "tail_slam"` and `cells` = the covered playable cells.
+- `hero_booster_state("tail_slam")`: `price` 200 (`MetaRules.HERO_BOOSTERS`), `free` true only in level 23 until spent (`SaveService.hero_free_available` / `use_hero_booster` already do this); same 5 keys.
+- Use the booster's own price in `HERO_PRICE` (today `LevelSession.HERO_PRICE` is 100 and the state's `price` is hard-coded): read it from `MetaRules.HERO_BOOSTERS[booster].price`.
+
+## 21. Story beats (IR-98, IR-87 changed 5 Dec 2026) - NEW API
+
+Tests: `tests/story/test_story_player_ir98.gd`, `tests/greybox/test_level_session_story_beats_ir87.gd`.
+- **Data file** `res://data/story/beat_NNN.json` (NNN 3 digits), files for 1, 15, 17, 20, 25 now:
+  `{"level": 15, "delivered_as": "comic"|"card"|"dialogue"|"poster", "panels": [{"text": "..."}, ...]}`. Beat 1: comic, 4 panels (GDD lines; panel 1 contains "Our forest is fading!", panel 4 contains "The Jade Temple is upriver. We go now!"). 25: poster, 1 panel starting "Jade Temple. Proboscis Monkey". 15 and 20: card. 17: dialogue. No `beat_016.json`.
+- **`src/story/story_player.gd`**, `class_name StoryPlayer extends RefCounted`:
+  `func _init(level: int, save: SaveService)` (loads the file), `is_loaded() -> bool` (false for a level with no file), `level() -> int`, `delivered_as() -> String`, `panel_count() -> int`, `current_index() -> int`, `current_text() -> String`, `is_open() -> bool` (true after a successful load until closed), `tap()` (next panel; after the last one closes and calls `save.mark_story_beat_seen(level)`), `skip()` (closes at once and marks seen). A missing file: `is_loaded()` false, `is_open()` false, nothing marked.
+- **`MetaRules.story_moment(level: int) -> String`**: `"before_board"` for 1 and 15; `"after_play"` for 17, 20, 30, 35, 40, 45; `"after_win"` for 25 and 50; `""` otherwise.
+- **`LevelSession.story_beat_due(moment: String) -> int`**: the beat level to play now, else 0. Pure query, marks nothing. Uses the level id from the file (works before `start`), `MetaRules.story_moment`, and `save.should_play_story_beat`. `"before_board"`: due before the board is built (any state but it must be asked before start; after start it returns 0). `"after_play"`: only while the board exists and state is PLAYING. `"after_win"`: only when state is WON (finale fired, saved; i.e. before the result screen); never after a fail, quit, kill or failed build.
+- **`LevelSession.play_story_beat(moment: String) -> int`**: if `story_beat_due(moment)` is non-zero, marks it seen (`save.mark_story_beat_seen`) and returns the level, else returns 0 and changes nothing. Adds no coins, uses no move.
