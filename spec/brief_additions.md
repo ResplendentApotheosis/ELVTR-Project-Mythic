@@ -22,6 +22,13 @@ Level 1 has `"story_beat": "intro"`. A level with no hint writes `"tutorial": nu
 
 - [ ] `story_beat` is `"intro"` on level 1 only, `"mini"` on hard levels and level 17, `"chapter"` on finales, else `null`; if `tutorial` is present, `teach` is one of rocket / firecracker / crane / orb and `hint_cells` is two different, adjacent, playable cells inside the board, each holding a piece (no `.`, no content obstacle), and the swap makes the taught special.
 
+## 5. §5 `fixed_tiles` and §6 checklist: specials have no colour (owner decision OQ-131, 5 Dec 2026; IR-50, IR-76)
+
+The `"color"` part depends on OQ-151, still open (rules-keeper default A shown here).
+
+- §5 `fixed_tiles` line: replace "A Rocket, Firecracker or Crane takes an optional `"color"` (seeded random if absent); an `orb` tile has no `"color"`." with "No special tile (`line_h`, `line_v`, `firecracker`, `crane`, `orb`) has a `"color"`: specials have no colour and are never part of a match."
+- §6 checklist: "OB05 `needs`, OB08 `color` and fixed-tile colours are among the level's colours" becomes "… and plain fixed-tile colours …"; "no `"color"` on an `orb` tile" becomes "no `"color"` on any special tile".
+
 ## 4. Note for §3 or §4 (levels 2 and 3)
 
 2-layer brambles (OB02 `hp` 2) are fine on levels 2 and 3 (OB02 debuts at level 1 and allows 1–3 layers). Level 5 may list the brambles as a second goal (OB04 ×70 and OB02 ×4): easy levels have 1 or 2 goals.
