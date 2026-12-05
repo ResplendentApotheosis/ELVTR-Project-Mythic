@@ -8,9 +8,9 @@ extends RefCounted
 const BACKGROUND: Color = Color(0.13, 0.33, 0.19)   # plain forest green
 
 ## Final art goes here: key -> "res://..." image path. Empty = every placeholder stays. Key names:
-##   Pieces: "R", "Y", "B", "G" = a plain piece of that colour. Specials are drawn as the colour piece with a
-##   badge image on top: "rocket_row", "rocket_col" (optional: without it the row badge is turned sideways),
-##   "firecracker", "crane". "orb" = Jade Orb. "drop" = any drop item; "drop_<item>" (e.g. "drop_fragment") wins.
+##   Pieces: "R", "Y", "B", "G" = a plain piece of that colour. Specials have no colour (OQ-131): one image each,
+##   "rocket_row", "rocket_col" (optional: without it the row image is turned sideways), "firecracker", "crane",
+##   "orb" = Jade Orb. "drop" = any drop item; "drop_<item>" (e.g. "drop_fragment") wins.
 ##   Obstacles: the OB id ("OB02"). Add "_<hp>" for one hit-point level ("OB02_3" = bramble with 3 layers left);
 ##   the plain id is used when that level has no image. Pillar (OB06) is built from blocks: "OB06_cap" (top),
 ##   "OB06_mid" (middle), "OB06_base" (bottom); a sideways pillar shows them turned on their side.
@@ -66,8 +66,8 @@ static func piece_plan(look: Dictionary) -> Array[Dictionary]:
 			if kind == "rocket_col" and not has_art("rocket_col"):
 				badge = "rocket_row"
 				turn = true
-			if has_art(color) and has_art(badge):
-				plan.append({"key": color, "rotate": false})
+			# Specials have no colour (OQ-131): one image per special; any colour in `look` is ignored.
+			if has_art(badge):
 				plan.append({"key": badge, "rotate": turn})
 		"orb":
 			if has_art("orb"):

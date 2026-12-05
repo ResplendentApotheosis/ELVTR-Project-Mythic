@@ -1,14 +1,14 @@
 # Finds matches: 3+ same-colour pieces in a row or column, and 2x2 squares (IR-03, IR-04),
-# joined into one MatchGroup when they share cells. Coloured specials match too; the Orb never (IR-50).
+# joined into one MatchGroup when they share cells. Specials have no colour, so they never match and a
+# special breaks a line or a 2x2 (IR-50, owner decision OQ-131).
 # Check: test_matches_and_specials_creation.gd.
 class_name MatchFinder
 extends RefCounted
 
 
-## Colour a cell offers for matching, or "" (empty, Orb, drop item, blocked).
+## Colour a cell offers for matching: only a plain piece has one. "" for empty, any special, a drop item, blocked.
 static func match_color(board: BoardModel, x: int, y: int) -> String:
-	var kind: String = board.get_kind(x, y)
-	if kind == "" or kind == "orb" or kind == "drop":
+	if board.get_kind(x, y) != "plain":
 		return ""
 	return board.get_color(x, y)
 
@@ -68,8 +68,7 @@ static func match_colors(board: BoardModel) -> PackedStringArray:
 	var kinds: PackedStringArray = board.kind_grid()
 	var colors: PackedStringArray = board.color_grid()
 	for i in range(kinds.size()):
-		var kind: String = kinds[i]
-		if kind == "" or kind == "orb" or kind == "drop":
+		if kinds[i] != "plain":
 			colors[i] = ""
 	return colors
 

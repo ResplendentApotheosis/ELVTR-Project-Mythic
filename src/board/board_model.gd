@@ -72,12 +72,13 @@ func set_playable(x: int, y: int, playable: bool) -> void:
 		_dew_target[i] = false
 
 
+## Specials have no colour (IR-50, OQ-131): a colour passed in for a special is ignored.
 func set_piece(x: int, y: int, kind: String, color: String = "") -> void:
 	if not in_bounds(x, y):
 		return
 	var i: int = _i(x, y)
 	_kind[i] = kind
-	_color[i] = color if kind != "" else ""
+	_color[i] = "" if kind == "" or SPECIAL_KINDS.has(kind) else color
 	_drop[i] = ""
 
 

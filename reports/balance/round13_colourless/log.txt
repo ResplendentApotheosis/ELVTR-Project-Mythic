@@ -1,0 +1,102 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+
+level 1 (intro): 170/500 wins (34.0%), avg moves left on win 18.50, avg goal progress on fail 0.84 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_000.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 2 (easy): 466/500 wins (93.2%), avg moves left on win 8.68, avg goal progress on fail 0.92 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_001.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 3 (easy): 494/500 wins (98.8%), avg moves left on win 11.96, avg goal progress on fail 0.92 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_002.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 4 (intro): 500/500 wins (100.0%), avg moves left on win 23.47, avg goal progress on fail 0.00 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_003.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 6 (easy): 500/500 wins (100.0%), avg moves left on win 15.31, avg goal progress on fail 0.00 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_005.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 5 (easy): 500/500 wins (100.0%), avg moves left on win 10.89, avg goal progress on fail 0.00 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_004.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 7 (intro): 500/500 wins (100.0%), avg moves left on win 25.84, avg goal progress on fail 0.00 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_006.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 9 (easy): 500/500 wins (100.0%), avg moves left on win 15.56, avg goal progress on fail 0.00 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_008.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 8 (easy): 471/500 wins (94.2%), avg moves left on win 11.46, avg goal progress on fail 0.89 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_007.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 10 (intro): 500/500 wins (100.0%), avg moves left on win 28.52, avg goal progress on fail 0.00 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_009.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 12 (medium): 499/500 wins (99.8%), avg moves left on win 10.33, avg goal progress on fail 0.98 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_011.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 11 (easy): 310/500 wins (62.0%), avg moves left on win 3.18, avg goal progress on fail 0.94 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_010.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 13 (intro): 500/500 wins (100.0%), avg moves left on win 28.06, avg goal progress on fail 0.00 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_012.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 14 (easy): 468/500 wins (93.6%), avg moves left on win 8.31, avg goal progress on fail 0.81 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_013.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 16 (easy): 500/500 wins (100.0%), avg moves left on win 20.74, avg goal progress on fail 0.00 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_015.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 17 (intro): 500/500 wins (100.0%), avg moves left on win 22.11, avg goal progress on fail 0.00 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_016.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 15 (hard): 472/500 wins (94.4%), avg moves left on win 7.57, avg goal progress on fail 0.89 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_014.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 18 (easy): 500/500 wins (100.0%), avg moves left on win 17.83, avg goal progress on fail 0.00 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_017.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 19 (medium): 405/500 wins (81.0%), avg moves left on win 4.72, avg goal progress on fail 0.88 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_018.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 20 (hard): 499/500 wins (99.8%), avg moves left on win 12.24, avg goal progress on fail 0.97 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_019.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 21 (easy): 500/500 wins (100.0%), avg moves left on win 19.86, avg goal progress on fail 0.00 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_020.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 22 (intro): 500/500 wins (100.0%), avg moves left on win 22.80, avg goal progress on fail 0.00 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_021.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 24 (medium): 210/500 wins (42.0%), avg moves left on win 3.42, avg goal progress on fail 0.90 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_023.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 23 (easy): 500/500 wins (100.0%), avg moves left on win 10.57, avg goal progress on fail 0.00 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_022.json
+level 25 (finale): 498/500 wins (99.6%), avg moves left on win 11.78, avg goal progress on fail 0.97 -> /root/.local/share/godot/app_userdata/Zodiac Forest/level_bot_jobs_3896_352754/job_024.json
+level 1 (intro): 170/500 wins (34.0%), avg moves left on win 18.50, avg goal progress on fail 0.84 -> res://reports/balance/round13_colourless/level_001_bot.json
+level 2 (easy): 466/500 wins (93.2%), avg moves left on win 8.68, avg goal progress on fail 0.92 -> res://reports/balance/round13_colourless/level_002_bot.json
+level 3 (easy): 494/500 wins (98.8%), avg moves left on win 11.96, avg goal progress on fail 0.92 -> res://reports/balance/round13_colourless/level_003_bot.json
+level 4 (intro): 500/500 wins (100.0%), avg moves left on win 23.47, avg goal progress on fail 0.00 -> res://reports/balance/round13_colourless/level_004_bot.json
+level 5 (easy): 500/500 wins (100.0%), avg moves left on win 10.89, avg goal progress on fail 0.00 -> res://reports/balance/round13_colourless/level_005_bot.json
+level 6 (easy): 500/500 wins (100.0%), avg moves left on win 15.31, avg goal progress on fail 0.00 -> res://reports/balance/round13_colourless/level_006_bot.json
+level 7 (intro): 500/500 wins (100.0%), avg moves left on win 25.84, avg goal progress on fail 0.00 -> res://reports/balance/round13_colourless/level_007_bot.json
+level 8 (easy): 471/500 wins (94.2%), avg moves left on win 11.46, avg goal progress on fail 0.89 -> res://reports/balance/round13_colourless/level_008_bot.json
+level 9 (easy): 500/500 wins (100.0%), avg moves left on win 15.56, avg goal progress on fail 0.00 -> res://reports/balance/round13_colourless/level_009_bot.json
+level 10 (intro): 500/500 wins (100.0%), avg moves left on win 28.52, avg goal progress on fail 0.00 -> res://reports/balance/round13_colourless/level_010_bot.json
+level 11 (easy): 310/500 wins (62.0%), avg moves left on win 3.18, avg goal progress on fail 0.94 -> res://reports/balance/round13_colourless/level_011_bot.json
+level 12 (medium): 499/500 wins (99.8%), avg moves left on win 10.33, avg goal progress on fail 0.98 -> res://reports/balance/round13_colourless/level_012_bot.json
+level 13 (intro): 500/500 wins (100.0%), avg moves left on win 28.06, avg goal progress on fail 0.00 -> res://reports/balance/round13_colourless/level_013_bot.json
+level 14 (easy): 468/500 wins (93.6%), avg moves left on win 8.31, avg goal progress on fail 0.81 -> res://reports/balance/round13_colourless/level_014_bot.json
+level 15 (hard): 472/500 wins (94.4%), avg moves left on win 7.57, avg goal progress on fail 0.89 -> res://reports/balance/round13_colourless/level_015_bot.json
+level 16 (easy): 500/500 wins (100.0%), avg moves left on win 20.74, avg goal progress on fail 0.00 -> res://reports/balance/round13_colourless/level_016_bot.json
+level 17 (intro): 500/500 wins (100.0%), avg moves left on win 22.11, avg goal progress on fail 0.00 -> res://reports/balance/round13_colourless/level_017_bot.json
+level 18 (easy): 500/500 wins (100.0%), avg moves left on win 17.83, avg goal progress on fail 0.00 -> res://reports/balance/round13_colourless/level_018_bot.json
+level 19 (medium): 405/500 wins (81.0%), avg moves left on win 4.72, avg goal progress on fail 0.88 -> res://reports/balance/round13_colourless/level_019_bot.json
+level 20 (hard): 499/500 wins (99.8%), avg moves left on win 12.24, avg goal progress on fail 0.97 -> res://reports/balance/round13_colourless/level_020_bot.json
+level 21 (easy): 500/500 wins (100.0%), avg moves left on win 19.86, avg goal progress on fail 0.00 -> res://reports/balance/round13_colourless/level_021_bot.json
+level 22 (intro): 500/500 wins (100.0%), avg moves left on win 22.80, avg goal progress on fail 0.00 -> res://reports/balance/round13_colourless/level_022_bot.json
+level 23 (easy): 500/500 wins (100.0%), avg moves left on win 10.57, avg goal progress on fail 0.00 -> res://reports/balance/round13_colourless/level_023_bot.json
+level 24 (medium): 210/500 wins (42.0%), avg moves left on win 3.42, avg goal progress on fail 0.90 -> res://reports/balance/round13_colourless/level_024_bot.json
+level 25 (finale): 498/500 wins (99.6%), avg moves left on win 11.78, avg goal progress on fail 0.97 -> res://reports/balance/round13_colourless/level_025_bot.json

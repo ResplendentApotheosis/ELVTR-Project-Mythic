@@ -60,7 +60,7 @@ static func pre_special_errors(options: Dictionary) -> Array:
 	return errors
 
 
-## IR-77: each special replaces a seeded plain piece (not under moss, not a fixed tile) and keeps its colour.
+## IR-77: each special replaces a seeded plain piece (not under moss, not a fixed tile); it has no colour (OQ-131).
 static func place_pre_specials(board: BoardModel, level: Dictionary, fixed: Dictionary, options: Dictionary) -> void:
 	var specials: Array = options.get("pre_specials", []) as Array
 	var stub_cells: Array = options.get("stub_special_cells", []) as Array
@@ -74,11 +74,10 @@ static func place_pre_specials(board: BoardModel, level: Dictionary, fixed: Dict
 			if options_list.is_empty():
 				continue
 			cell = options_list[board.rng.randi_range(0, options_list.size() - 1)]
-		var color: String = board.get_color(cell.x, cell.y)
 		var kind: String = name
 		if name == "rocket":
 			kind = _rocket_kind(board, level, cell, String(options.get("stub_tie_pick", "")))
-		board.set_piece(cell.x, cell.y, kind, color)
+		board.set_piece(cell.x, cell.y, kind, "")   # specials have no colour (OQ-131)
 
 
 ## Top playable row of a column, or -1 if the column has none.

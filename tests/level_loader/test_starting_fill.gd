@@ -91,7 +91,7 @@ func test_IR69_fixed_rocket_in_its_cell_and_rest_of_board_follows_the_rule() -> 
 		return
 	var b: BoardModel = a.board
 	assert_eq(b.get_kind(4, 8), "rocket_row")
-	assert_true(LF.FOUR.has(b.get_color(4, 8)), "a colour of the level")
+	assert_eq(b.get_color(4, 8), "", "no colour (IR-76, IR-50; changed 5 Dec 2026, OQ-131: was a colour of the level)")
 	assert_eq(LF.count_kind(b, "plain"), 80)
 	no_match_and_three_swaps(b, "with a fixed Rocket")
 
@@ -111,56 +111,48 @@ func test_IR69_drop_item_level_200_seeds_no_match_and_three_swaps() -> void:
 
 # ---------------------------------------------------------------- IR-76
 
-func test_IR76_tile_names_blue_column_rocket_orb_and_plain_yellow() -> void:
+func test_IR76_tile_names_column_rocket_orb_and_plain_yellow() -> void:
 	var a: Variant = load_attempt(LF.level(12, {"fixed_tiles": [
-		{"x": 4, "y": 8, "tile": "line_v", "color": "blue"},
+		{"x": 4, "y": 8, "tile": "line_v"},
 		{"x": 2, "y": 2, "tile": "orb"},
 		{"x": 0, "y": 0, "tile": "yellow"}]}), {"seed": 3})
 	if a == null:
 		return
 	var b: BoardModel = a.board
 	assert_eq(b.get_kind(4, 8), "rocket_col")
-	assert_eq(b.get_color(4, 8), "B")
+	assert_eq(b.get_color(4, 8), "", "the Rocket has no colour (OQ-131)")
 	assert_eq(b.get_kind(2, 2), "orb")
 	assert_eq(b.get_color(2, 2), "", "the Orb has no colour")
 	assert_eq(b.get_kind(0, 0), "plain")
 	assert_eq(b.get_color(0, 0), "Y")
 
 
-func test_IR76_uncoloured_crane_takes_a_seeded_level_colour() -> void:
+func test_IR76_fixed_crane_has_no_colour_with_any_seed() -> void:
+	# Replaces (5 Dec 2026, OQ-131) "uncoloured crane takes a seeded level colour" and "... follows the level colours".
 	var level: Dictionary = LF.level(12, {"fixed_tiles": [{"x": 4, "y": 8, "tile": "crane"}]})
-	var a1: Variant = load_attempt(level, {"seed": 1234})
-	var a2: Variant = load_attempt(level, {"seed": 1234})
-	if a1 == null or a2 == null:
-		return
-	assert_eq(a1.board.get_kind(4, 8), "crane")
-	assert_true(LF.FOUR.has(a1.board.get_color(4, 8)))
-	assert_eq(a1.board.get_color(4, 8), a2.board.get_color(4, 8), "same seed, same colour")
-
-
-func test_IR76_uncoloured_special_colour_follows_the_level_colours() -> void:
-	# three-colour level: the seeded colour is one of the three, whatever the seed
-	var level: Dictionary = LF.level(28, {"tier": "intro", "colors": 3, "color_set": ["red", "blue", "green"],
-		"fixed_tiles": [{"x": 4, "y": 8, "tile": "firecracker"}]})
-	for s in range(1, 41):
-		var a: Variant = load_attempt(level, {"seed": s})
+	for seed_value in [1234, 99]:
+		var a: Variant = load_attempt(level, {"seed": seed_value})
 		if a == null:
 			return
-		if not ["R", "B", "G"].has(a.board.get_color(4, 8)):
-			fail_test("seed %d gave colour %s" % [s, a.board.get_color(4, 8)])
-			return
-	pass_test("colours stay in the level's set")
+		assert_eq(a.board.get_kind(4, 8), "crane", "a Crane at (4,8), seed %d" % seed_value)
+		assert_eq(a.board.get_color(4, 8), "", "no colour, seed %d (no seeded colour draw)" % seed_value)
+	var three: Dictionary = LF.level(28, {"tier": "intro", "colors": 3, "color_set": ["red", "blue", "green"],
+		"fixed_tiles": [{"x": 4, "y": 8, "tile": "firecracker"}]})
+	var t: Variant = load_attempt(three, {"seed": 5})
+	if t != null:
+		assert_eq(t.board.get_kind(4, 8), "firecracker")
+		assert_eq(t.board.get_color(4, 8), "", "a pinned Firecracker on a 3-colour level has no colour either")
 
 
 func test_IR76_firecracker_under_moss_is_locked_swap_refused_tap_does_nothing() -> void:
 	var a: Variant = load_attempt(LF.level(12, {
 		"objects": [{"type": "OB03", "x": 3, "y": 4, "hp": 1}],
-		"fixed_tiles": [{"x": 3, "y": 4, "tile": "firecracker", "color": "red"}]}), {"seed": 3})
+		"fixed_tiles": [{"x": 3, "y": 4, "tile": "firecracker"}]}), {"seed": 3})
 	if a == null:
 		return
 	var b: BoardModel = a.board
 	assert_eq(b.get_kind(3, 4), "firecracker")
-	assert_eq(b.get_color(3, 4), "R")
+	assert_eq(b.get_color(3, 4), "", "no colour (OQ-131)")
 	assert_eq(b.overlay_hp(3, 4), 1)
 	var moves: int = b.moves
 	var swap_events: Array[BoardEvent] = MatchResolver.swap(b, Vector2i(3, 4), Vector2i(3, 5))
