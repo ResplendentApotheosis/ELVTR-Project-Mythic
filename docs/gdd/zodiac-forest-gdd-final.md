@@ -540,13 +540,13 @@ Using a booster uses no move. Prices are starting values for the economy sheet. 
 
 ## Art & audio direction
 
-The art is 2D chibi characters with bright primary colours, set against a forest that visibly shifts from grey, creep-covered decay to lush colour as the player wins. That contrast is the core visual story.
+The art is 2D storybook chibi with a sense of wonder and innocence, in deep, rich colours, set against a forest that visibly shifts from grey, creep-covered decay to lush, lantern-lit colour as the player wins. That contrast is the core visual story.
 
 | Area | Direction |
 | --- | --- |
-| Characters | Chibi, about 2.5 heads tall, thick clean outlines, each hero owning one piece colour: Kancil yellow, Binturong blue, Red Panda red, Peafowl green |
+| Characters | Chibi, about 2.5 heads tall, big glossy eyes, soft painterly shading and rim light, no heavy black outlines (a soft darker edge keeps the silhouette crisp); each hero owns one piece colour: Kancil yellow, Binturong blue, Red Panda red, Peafowl green |
 | Guardians | Stone statue version + restored version for each of the 12; a glowing cracked-statue stage for the reveal |
-| Board pieces | 4 icons in primary colours (red peach, yellow bell, blue fan, green leaf), distinct shapes as well as colours, readable at 48 px |
+| Board pieces | 4 icons in deep, rich colours (red peach, yellow bell, blue fan, green leaf), distinct shapes as well as colours, readable at 48 px. Specials have no colour: each sits on a cream-pearl disc with a gold rim |
 | Obstacles | Creep: purple-grey goo with eyes; wraps: grubby bandage over a peeking creature; stone: carved jade-grey |
 | Backgrounds | One every 10 levels inside the 25-level chapters (5 in the MVP); decayed and restored versions |
 | UI | Rounded, chunky buttons; rose red and gold accents for the festival feel |

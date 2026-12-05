@@ -18,6 +18,7 @@ Who decided what, and who made what: the owner (human) or AI. Newest first. Use 
 
 | Date | What | Decided by | Made by | Where |
 |---|---|---|---|---|
+| 2026-12-05 | GDD "Art & audio direction" updated to the owner's look and feel: storybook chibi with wonder and innocence, deep rich colours, glossy eyes, soft painterly shading, no heavy black outlines; board pieces in deep colours; specials colourless on a cream-pearl disc | AI → Human (owner approved the wording) | AI (edit) | `docs/gdd/zodiac-forest-gdd-final.md` |
 | 2026-12-05 | Look and feel: 2D storybook art with a sense of wonder and innocence and deeper colours (dusk light, warm glows, glossy eyes, soft shading, no heavy outlines); mood board images are direction only, never uploaded or committed | Human | AI (plan wording) | `art/ART_PLAN.md` (PR #29) |
 | 2026-12-05 | Scenario Starter bought (US$15, 1,500 credits). Plan corrected: Starter has no model training, so consistency comes from one model + prefix + our own reference images; one Pro month only if that fails (about US$60 total, owner decides) | Human (purchase) ← AI (correction) | AI (plan) | `art/ART_PLAN.md` (PR #29) |
 | 2026-12-05 | Placeholder Jade Orb redrawn as a colourless pearl gem (white body, six-sided cut, rainbow glints) so it no longer reads as green; follows the owner's option A; rules unchanged | Human (option A) | AI (test-engineer: tests; godot-engineer: code) | `src/theme/piece_art.gd`, `tests/greybox/test_placeholder_orb.gd` (PR #27) |
