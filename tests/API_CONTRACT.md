@@ -457,15 +457,24 @@ func life_log() -> Array      # in order; Strings "lives_ran_out" (a fail or qui
 
 Entries are added only when an attempt ends (or at the launch recovery). A continue adds none. Both logs are saved.
 
-### 12.6 Hero boosters (IR-82)
+### 12.6 Hero boosters (IR-82; REVISED 5 Dec 2026, OQ-146: ONE free use per booster, in its tutorial level only)
 
 ```gdscript
 func hero_unlocked(booster: String) -> bool          # "hoof_tap", "tail_slam", "bamboo_dash", "feather_fan"
-func hero_free_uses(booster: String) -> int          # free uses left (0 when locked)
-func use_hero_booster(booster: String) -> bool       # spends a free use, else pays the price; false (nothing changes) when locked or unaffordable
+func hero_free_available(booster: String) -> bool    # NEW: true while the booster's one free use is available in the attempt in progress
+func use_hero_booster(booster: String) -> bool       # free use if available, else pays the price; false (nothing changes) when locked or unaffordable
 ```
 
-Unlock level / free uses / price: Hoof Tap 11 / 3 / 100, Tail Slam 23 / 2 / 200, Bamboo Dash 29 / 2 / 150, Feather Fan 36 / 2 / 100. `start_attempt(level, ...)` unlocks every booster whose level is <= `level` and not unlocked yet, giving its free uses once. The effect is BoosterService's job; this call only does the accounting and may be made with no attempt open.
+Unlock level (= tutorial level) / price: Hoof Tap 11 / 100, Tail Slam 23 / 200, Bamboo Dash 29 / 150, Feather Fan 36 / 100. `start_attempt(level, ...)` unlocks every booster whose level is <= `level` and not unlocked yet.
+
+The free use (session-only state held by the SaveService object, NEVER written to the file, never a count):
+- `hero_free_available(b)` is true only when ALL hold: `b` is unlocked, an attempt is open, the open attempt's level equals `b`'s tutorial level (11, 23, 29, 36), and the free use has not been spent. With no attempt open, or on any other level: false. Unknown name: false.
+- `use_hero_booster(b)`: if `hero_free_available(b)` -> mark it spent, take no coins, return true (even with 0 coins). Otherwise the paid path: locked -> false; coins < price -> false (nothing changes, free use untouched); else take the price (from `tracker.coins` first, then set it back, as 12.2) and return true.
+- It stays spent across `end_attempt("fail")` / `end_attempt("quit")` and the retry that follows (same SaveService object). A retry with it unspent still has it. A new SaveService object (game closed and opened) has it again, whatever the file says.
+- `end_attempt("win", ...)` of the tutorial level discards it (unused or not): nothing carries to a later level, and a later level is never its tutorial level anyway.
+- `cancel_attempt()` (IR-88) restores the flag to what it was before that start: a use spent by the cancelled attempt is available again; a use spent in an earlier real attempt stays spent.
+- Nothing about it is in the file: no key containing "free", and no hero count (an old `"boosters"` dictionary of numbers loads without error, the numbers are dropped, the unlocks kept, and the next write holds no count). `hero_free_uses` and the `hero_free` debug key stay REMOVED.
+- The effect is BoosterService's job; this call only does the accounting.
 
 ### 12.7 Pre-level boosters (IR-83; REWRITTEN for OQ-135, 4 Dec 2026: three separate items, 150 coins each unless owned, none free)
 
@@ -496,7 +505,7 @@ Starting an attempt never marks a beat seen by itself (the UI marks it).
 func debug_set(values: Dictionary) -> void   # sets the listed fields and writes the save; an unknown key is an error (push_error)
 ```
 
-Keys: `next_level` int, `coins` int, `lives` int (when `lives < 5` and `refill_started_at` is not given, the countdown starts at `clock()`), `refill_started_at` int (unix seconds), `unlimited_until` int (unix seconds), `streak` int, `chest_waiting` bool, `fragments_rat` int (does not add to `restored`; give `restored` too), `restored` Array, `hero_unlocked` Array of booster names, `hero_free` Dictionary name -> int, `pre_unlocked` bool, `pre_owned` Dictionary `"rocket"` / `"crane"` / `"firecracker"` -> int (owned counts; replaces `pre_free`, which is removed), `seen_beats` Array of ints. Setting `next_level` unlocks nothing and marks no level as tried (so the first start of that level has `first_try` true).
+Keys: `next_level` int, `coins` int, `lives` int (when `lives < 5` and `refill_started_at` is not given, the countdown starts at `clock()`), `refill_started_at` int (unix seconds), `unlimited_until` int (unix seconds), `streak` int, `chest_waiting` bool, `fragments_rat` int (does not add to `restored`; give `restored` too), `restored` Array, `hero_unlocked` Array of booster names (`hero_free` is REMOVED, OQ-146), `pre_unlocked` bool, `pre_owned` Dictionary `"rocket"` / `"crane"` / `"firecracker"` -> int (owned counts; replaces `pre_free`, which is removed), `seen_beats` Array of ints. Setting `next_level` unlocks nothing and marks no level as tried (so the first start of that level has `first_try` true).
 
 ### 12.10 Not tested (spec "Not yet specified")
 
@@ -648,7 +657,7 @@ Tests: `tests/greybox/test_level_session_hoof_tap_ir90.gd`. Everything is on `Le
 
 ```gdscript
 # LevelSession
-func hero_booster_state(booster: String) -> Dictionary   # {"unlocked": bool, "free_uses": int, "price": int, "armed": bool, "usable": bool}
+func hero_booster_state(booster: String) -> Dictionary   # {"unlocked": bool, "price": int, "armed": bool, "usable": bool, "free": bool}   # exactly these 5 keys; NO count (OQ-146 revised)
 func arm_hero_booster(booster: String) -> bool           # the button tap; true = now armed
 func cancel_hero_booster() -> void                       # second tap on the button, or a tap on a non-cell area; always safe
 func armed_hero_booster() -> String                      # "" when nothing is armed, else "hoof_tap"
@@ -656,19 +665,20 @@ func use_hero_booster(cell: Vector2i) -> Dictionary      # {"ok": bool, "reason"
 func set_busy(value: bool) -> void                       # the scene sets true while a move's events play, false when settled
 ```
 
-- `hero_booster_state("hoof_tap")` works with or without an attempt (reads the SaveService). `unlocked` / `free_uses` come from `SaveService.hero_unlocked / hero_free_uses`; `price` is 100 always; `armed` is true while armed; `usable` = unlocked AND state PLAYING AND not busy (it does NOT depend on coins or free uses: arming with 90 coins works).
+- `hero_booster_state("hoof_tap")` works with or without an attempt (reads the SaveService). `unlocked` comes from `SaveService.hero_unlocked`; `price` is 100 always (what a paid use costs; it stays 100 while `free` is true); `free` = `SaveService.hero_free_available(booster)` (the button shows "free" while true, otherwise the price; with no attempt open it is false); `armed` is true while armed; `usable` = unlocked AND state PLAYING AND not busy (it does NOT depend on coins: arming with 90 coins works).
 - `arm_hero_booster`: free, no events. False (nothing armed) when locked, state is not PLAYING (not_started, offer, won, retry) or busy. Only "hoof_tap" is specified.
 - `cancel_hero_booster`: disarms; nothing spent; no-op when not armed.
 - `use_hero_booster(cell)` (the cell tap):
   - Not armed -> `{"ok": false, "reason": "not_armed", "events": []}`; nothing changes (a locked booster can never be armed, so this is also the locked refusal).
   - State not PLAYING -> reason `"not_playing"`; busy -> reason `"busy"`; nothing changes. (Arming is already refused in those states, so these only arise when the state changed after arming; any armed button is disarmed.)
   - Cell not a playable cell of the board (a hole, or outside the grid) -> reason `"non_playable_cell"`, nothing spent, board unchanged, and the button is DISARMED (OQ-104 A).
-  - Then `SaveService.use_hero_booster("hoof_tap")` (free use first, else 100 coins taken from `tracker.coins`; sets `tracker.coins` back, 12.2 / 12.6). Refused -> reason `"not_enough_coins"`, events `[]`, board and moves untouched, button stays ARMED (OQ-103 A).
-  - Accepted -> disarm, `BoosterService.hoof_tap(board, cell)`, return `{"ok": true, "reason": "", "events": <its events>}`. Then, like `swap`/`tap`: if the last event is `win`, append `MatchResolver.fire_finale`, set `finale_rockets`, `win_coins`, call `end_attempt("win", ...)`, state WON (coins afterwards: 500 + 20 + 5 x moves). A booster never produces a `fail` (IR-62), so no OFFER/RETRY transition.
+  - Then `SaveService.use_hero_booster("hoof_tap")` (the one free use in level 11 while available: no coins and not refused at 0 coins, else 100 coins; taken from `tracker.coins`; sets `tracker.coins` back, 12.2 / 12.6). Refused -> reason `"not_enough_coins"`, events `[]`, board and moves untouched, button stays ARMED (OQ-103 A).
+  - Accepted -> disarm, `BoosterService.hoof_tap(board, cell)`, return `{"ok": true, "reason": "", "events": <its events>}`. Then, like `swap`/`tap`: if the last event is `win`, append `MatchResolver.fire_finale`, set `finale_rockets`, `win_coins`, call `end_attempt("win", ...)`, state WON (coins afterwards: coins before the use - cost + 20 + 5 x moves, cost 0 for the free use, else 100). A booster never produces a `fail` (IR-62), so no OFFER/RETRY transition.
   - `ok` false always comes with `events == []`.
 - `set_busy(true)` disarms an armed button (OQ-105 A). While armed, `swap` and `tap` return `[]` and use no move (OQ-105 A, ignored input).
-- A cancelled start (IR-88) leaves Hoof Tap locked again, free uses 0 (SaveService already does this); the state reads it.
-- A Hoof Tap on a special (28 Nov 2026, IR-36, OQ-106 B, OQ-107 B, OQ-108..110 A, OQ-111 A, OQ-112 B, OQ-113 A provisional) is tested in `tests/boosters/test_hoof_tap_special_ir36.gd` and, through the session, in this file (T8/T13 "OQ106_B", "OQ108_A"): see 10.10. `use_hero_booster` returns those events unchanged; a Rocket on the cell is a normal use (free use or 100 coins, no move, can win).
+- A cancelled start (IR-88) leaves Hoof Tap locked again and a free use it had spent available again (12.6); the state reads it (`unlocked` false, `free` false while locked).
+- The free use is spent only when a tap on a playable cell goes through: arming, cancelling, a hole tap, a busy/not-playing refusal and a refused paid tap spend nothing (tests/greybox/test_level_session_hoof_tap_ir90.gd).
+- A Hoof Tap on a special (28 Nov 2026, IR-36, OQ-106 B, OQ-107 B, OQ-108..110 A, OQ-111 A, OQ-112 B, OQ-113 A provisional) is tested in `tests/boosters/test_hoof_tap_special_ir36.gd` and, through the session, in this file (T8/T13 "OQ106_B", "OQ108_A"): see 10.10. `use_hero_booster` returns those events unchanged; a Rocket on the cell is a normal use (100 coins, or free if it is level 11's free use; no move; can win).
 - NOT tested: Tail Slam / Bamboo Dash / Feather Fan flow in the level, Option B variants, the scene's button visuals.
 
 ### 10.10 Booster on a special (IR-36, OQ-106 B; OQ-107 B; OQ-108..111 A; OQ-112 B; OQ-113 A) - NEW behaviour of `BoosterService.hoof_tap / tail_slam / bamboo_dash`

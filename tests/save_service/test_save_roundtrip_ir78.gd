@@ -62,11 +62,68 @@ func test_ir78_OQ136_an_old_save_with_free_uses_drops_them_and_owned_starts_at_0
 	assert_eq(int(s2.coins()), 350, "the old free use does not make a Rocket free")
 
 
+func test_ir78_OQ146_an_old_save_with_hero_free_uses_drops_them_and_keeps_unlocks() -> void:
+	# Owner decision, 5 Dec 2026 (OQ-146). An old file holds the GDD example's "boosters": {"hoof_tap": 3, "tail_slam": 2, ...}.
+	var s: Variant = save_with({"next_level": 24, "coins": 640, "hero_unlocked": ["hoof_tap", "tail_slam"]})
+	if s == null:
+		return
+	var data: Variant = read_file_json()
+	if data == null:
+		return
+	data["boosters"] = {"hoof_tap": 3, "tail_slam": 2, "bamboo_dash": 0, "feather_fan": 0}
+	var f: FileAccess = FileAccess.open(_file, FileAccess.WRITE)
+	f.store_string(JSON.stringify(data))
+	f.close()
+	var s2: Variant = reopen()
+	if s2 == null:
+		return
+	assert_true(s2.hero_unlocked("hoof_tap"), "the unlock is kept")
+	assert_true(s2.hero_unlocked("tail_slam"), "the unlock is kept")
+	assert_false(s2.hero_unlocked("bamboo_dash"))
+	assert_eq(int(s2.coins()), 640, "coins and the rest unchanged")
+	assert_eq(int(s2.next_level()), 24)
+	assert_true(started(start(s2, 24)))
+	assert_false(free_avail(s2, "hoof_tap"), "the old 3 free uses are gone")
+	assert_true(s2.use_hero_booster("hoof_tap"), "a use is paid")
+	assert_eq(int(s2.coins()), 540, "the old 3 free uses are gone: Hoof Tap costs 100")
+	assert_true(s2.use_hero_booster("tail_slam"))
+	assert_eq(int(s2.coins()), 340, "the old 2 free Tail Slams are gone: it costs 200")
+	var s3: Variant = reopen()
+	if s3 == null:
+		return
+	var saved: Variant = read_file_json()
+	if saved is Dictionary and (saved as Dictionary).get("boosters") is Dictionary:
+		for k in (saved["boosters"] as Dictionary):
+			assert_eq(int(saved["boosters"][k]), 0, "no hero count is kept in the file (%s)" % k)
+	assert_eq(int(s3.coins()), 340)
+
+
+func test_ir78_OQ146_level_11_free_use_spent_nothing_about_it_is_saved() -> void:
+	var s: Variant = save_with({"next_level": 11, "coins": 500})
+	if s == null:
+		return
+	assert_true(started(start(s, 11)))
+	assert_true(s.use_hero_booster("hoof_tap"))
+	var raw: Variant = read_file_json()
+	if raw == null:
+		return
+	assert_false(JSON.stringify(raw).contains("free"), "no free-use mark in the file")
+	if (raw as Dictionary).get("boosters") is Dictionary:
+		for k in (raw["boosters"] as Dictionary):
+			assert_false(raw["boosters"][k] is float or raw["boosters"][k] is int, "no hero count (%s)" % k)
+	var s2: Variant = reopen()
+	if s2 == null:
+		return
+	assert_true(s2.hero_unlocked("hoof_tap"), "the unlock is saved")
+	for b in ["tail_slam", "bamboo_dash", "feather_fan"]:
+		assert_false(s2.hero_unlocked(b))
+	assert_eq(int(s2.coins()), 500)
+
+
 func test_ir78_round_trip_every_value_and_schema_version() -> void:
 	var s: Variant = save_with({
 		"next_level": 28, "coins": 840, "lives": 5, "fragments_rat": 1, "restored": [],
 		"hero_unlocked": ["hoof_tap", "tail_slam", "bamboo_dash"],
-		"hero_free": {"hoof_tap": 3, "tail_slam": 2, "bamboo_dash": 0, "feather_fan": 0},
 	})
 	if s == null:
 		return
@@ -78,10 +135,9 @@ func test_ir78_round_trip_every_value_and_schema_version() -> void:
 	assert_eq(int(s2.lives()), 5)
 	assert_eq(int(s2.fragments("rat")), 1)
 	assert_eq(s2.restored(), [])
-	assert_eq(int(s2.hero_free_uses("hoof_tap")), 3)
-	assert_eq(int(s2.hero_free_uses("tail_slam")), 2)
-	assert_eq(int(s2.hero_free_uses("bamboo_dash")), 0)
-	assert_true(s2.hero_unlocked("bamboo_dash"), "unlocked with 0 free uses left")
+	assert_true(s2.hero_unlocked("hoof_tap"))
+	assert_true(s2.hero_unlocked("tail_slam"))
+	assert_true(s2.hero_unlocked("bamboo_dash"))
 	assert_false(s2.hero_unlocked("feather_fan"))
 	var data: Variant = read_file_json()
 	if data == null:
@@ -146,7 +202,7 @@ func test_ir78_level_20_milestone_saves_nothing_extra() -> void:
 	var s: Variant = save_with({
 		"next_level": 20, "coins": 500, "streak": 2, "lives": 5, "pre_unlocked": true,
 		"pre_owned": {"rocket": 1, "crane": 2, "firecracker": 3},
-		"hero_unlocked": ["hoof_tap"], "hero_free": {"hoof_tap": 3},
+		"hero_unlocked": ["hoof_tap"],
 	})
 	if s == null:
 		return
@@ -154,7 +210,8 @@ func test_ir78_level_20_milestone_saves_nothing_extra() -> void:
 	assert_eq(int(s.coins()), 520, "no extra coins for the milestone")
 	assert_eq(int(s.streak()), 3)
 	assert_eq(int(s.next_level()), 21)
-	assert_eq(int(s.hero_free_uses("hoof_tap")), 3, "no booster uses added")
+	assert_true(s.hero_unlocked("hoof_tap"), "no booster change")
+	assert_eq(int(s.coins()), 520, "no free hero use added: coins stay as won")
 	assert_eq(owned(s, "rocket"), 1)
 	assert_eq(owned(s, "crane"), 2)
 	assert_eq(owned(s, "firecracker"), 3)

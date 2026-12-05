@@ -24,7 +24,7 @@ var finale_rockets: int = 0      # moves left at the win
 var debug_enabled: bool = DebugGate.enabled()   # debug shortcuts allowed? (never in a release build)
 var debug_moves: int = 0         # debug only: moves for the NEXT start or retry (0 = the file's moves)
 
-const HERO_PRICE: int = 100   # coins for a Hoof Tap use when no free uses are left
+const HERO_PRICE: int = 100   # coins for a Hoof Tap use for a paid use (owner decision, 5 Dec 2026)
 
 var _armed: String = ""          # the hero booster waiting for a cell tap ("" = none)
 var _busy: bool = false          # true while the scene plays a move's events
@@ -123,10 +123,6 @@ func debug_jump_to_level(level: int) -> bool:
 	if not debug_enabled or level < 1 or level > 50:
 		return false
 	var values: Dictionary = {"next_level": level}
-	if level == MetaRules.HERO_BOOSTERS["hoof_tap"].level:
-		# So starting level 11 hands out Hoof Tap and its 3 free uses again (the save only does it once).
-		values["hero_unlocked"] = []
-		values["hero_free"] = {"hoof_tap": 0}
 	_save.debug_set(values)
 	return true
 
@@ -169,15 +165,15 @@ func tap(cell: Vector2i) -> Array[BoardEvent]:
 
 # ---------------------------------------------------------------- hero boosters (IR-90)
 
-## What the button shows: {"unlocked", "free_uses", "price", "armed", "usable"}. Works with no attempt.
+## What the button shows: {"unlocked", "price", "armed", "usable", "free"} (owner decision, 5 Dec 2026, OQ-146: no count). Works with no attempt.
 func hero_booster_state(booster: String) -> Dictionary:
 	var unlocked: bool = _save.hero_unlocked(booster)
 	return {
 		"unlocked": unlocked,
-		"free_uses": _save.hero_free_uses(booster),
 		"price": HERO_PRICE,
 		"armed": _armed == booster and booster != "",
 		"usable": unlocked and state == PLAYING and not _busy,
+		"free": _save.hero_free_available(booster),
 	}
 
 

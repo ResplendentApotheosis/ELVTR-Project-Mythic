@@ -12,11 +12,12 @@ const MAX_LIVES: int = 5
 const BUY_LIVES_PRICE: int = 150
 const FRAGMENT_LEVELS: Array = [26, 30, 33, 35, 38, 40, 45, 50]
 const BEAT_LEVELS: Array = [1, 15, 17, 20, 25, 30, 35, 40, 45, 50]
+# Hero boosters (IR-82, OQ-146): unlock level (= the tutorial level, which holds the one free use) and price.
 const HERO: Dictionary = {
-	"hoof_tap": {"level": 11, "free": 3, "price": 100},
-	"tail_slam": {"level": 23, "free": 2, "price": 200},
-	"bamboo_dash": {"level": 29, "free": 2, "price": 150},
-	"feather_fan": {"level": 36, "free": 2, "price": 100},
+	"hoof_tap": {"level": 11, "price": 100},
+	"tail_slam": {"level": 23, "price": 200},
+	"bamboo_dash": {"level": 29, "price": 150},
+	"feather_fan": {"level": 36, "price": 100},
 }
 # Pre-level items (IR-83, owner decision OQ-135): three separate items, 150 coins each unless owned, none free.
 const PRE_PRICE: int = 150
@@ -24,7 +25,7 @@ const PRE_ITEMS: Array = ["rocket", "crane", "firecracker"]
 const REQUIRED_METHODS: Array = [
 	"next_level", "can_start", "start_attempt", "sync_attempt", "end_attempt", "coins", "lives",
 	"unlimited_lives_active", "buy_all_lives", "retry_choices", "streak", "chest_waiting", "fragments",
-	"restored", "hero_unlocked", "hero_free_uses", "use_hero_booster", "pre_boosters_unlocked",
+	"restored", "hero_unlocked", "use_hero_booster", "pre_boosters_unlocked",
 	"attempt_log", "life_log", "should_play_story_beat", "mark_story_beat_seen",
 	"seen_story_beats", "debug_set",
 ]
@@ -111,6 +112,15 @@ func owned(s: Variant, item: String) -> int:
 		fail_test("SaveService.pre_owned(item) is missing (API_CONTRACT.md 12.7)")
 		return -1
 	return int(s.call("pre_owned", item))
+
+
+## True while the booster's one free use is available in the attempt in progress (IR-82, OQ-146).
+## SaveService.hero_free_available(booster) is NEW API (API_CONTRACT.md 12.6); a missing method fails the test.
+func free_avail(s: Variant, booster: String) -> bool:
+	if not s.has_method("hero_free_available"):
+		fail_test("SaveService.hero_free_available(booster) is missing (API_CONTRACT.md 12.6)")
+		return false
+	return bool(s.call("hero_free_available", booster))
 
 
 func refusal_reason(d: Dictionary) -> String:
