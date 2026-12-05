@@ -18,11 +18,14 @@ const HERO: Dictionary = {
 	"bamboo_dash": {"level": 29, "free": 2, "price": 150},
 	"feather_fan": {"level": 36, "free": 2, "price": 100},
 }
+# Pre-level items (IR-83, owner decision OQ-135): three separate items, 150 coins each unless owned, none free.
+const PRE_PRICE: int = 150
+const PRE_ITEMS: Array = ["rocket", "crane", "firecracker"]
 const REQUIRED_METHODS: Array = [
 	"next_level", "can_start", "start_attempt", "sync_attempt", "end_attempt", "coins", "lives",
 	"unlimited_lives_active", "buy_all_lives", "retry_choices", "streak", "chest_waiting", "fragments",
 	"restored", "hero_unlocked", "hero_free_uses", "use_hero_booster", "pre_boosters_unlocked",
-	"pre_free_uses", "attempt_log", "life_log", "should_play_story_beat", "mark_story_beat_seen",
+	"attempt_log", "life_log", "should_play_story_beat", "mark_story_beat_seen",
 	"seen_story_beats", "debug_set",
 ]
 
@@ -92,6 +95,28 @@ func start(s: Variant, level: int, pre: Array = []) -> Dictionary:
 	var t: Variant = loose_tracker([obstacle_goal("OB02", 5)], level)
 	var r: Variant = s.start_attempt(level, t, pre)
 	return {"tracker": t, "result": r}
+
+
+## A save state with level 16+ boosters unlocked and an owned count per pre-level item (0 in the MVP).
+func pre_state(next_level: int, coins: int, owned_rocket: int = 0, owned_crane: int = 0, owned_firecracker: int = 0) -> Dictionary:
+	return {"next_level": next_level, "coins": coins, "pre_unlocked": true,
+		"pre_owned": {"rocket": owned_rocket, "crane": owned_crane, "firecracker": owned_firecracker}}
+
+
+## The save's owned count for one pre-level item. SaveService.pre_owned(item) is NEW API (API_CONTRACT.md 12.7);
+## a missing method fails the test with a clear message (kept out of REQUIRED_METHODS so one missing method
+## does not fail every save test).
+func owned(s: Variant, item: String) -> int:
+	if not s.has_method("pre_owned"):
+		fail_test("SaveService.pre_owned(item) is missing (API_CONTRACT.md 12.7)")
+		return -1
+	return int(s.call("pre_owned", item))
+
+
+func refusal_reason(d: Dictionary) -> String:
+	if d.result is Dictionary:
+		return String((d.result as Dictionary).get("reason", ""))
+	return ""
 
 
 func started(d: Dictionary) -> bool:

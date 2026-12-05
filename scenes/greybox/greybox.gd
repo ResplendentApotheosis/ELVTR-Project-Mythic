@@ -4,7 +4,7 @@
 # Debug builds only (DebugGate): "Play again", jump-to-level, a "moves next attempt" box (keys 1-9) and a
 # "Level" box: press L (or click it), type 1-50, press Enter or Load to play res://levels/level_NNN.json.
 # The "Kancil: Hoof Tap" button (IR-90): tap it, then tap a cell to clear it; tap it again or off the board to cancel.
-# From level 16 a "start with a booster?" panel shows before each attempt (IR-95; PROVISIONAL, OQ-133 A / OQ-134).
+# From level 16 the booster panel is the one pre-level pop-up, shown before Play (IR-95; owner decision, 5 Dec 2026, OQ-133 A / OQ-134). Story cards play after Play, on the board.
 # Check: press F5 in the editor (this is the main scene) and make a match; press L, type 11, press Enter, click Hoof Tap;
 # press L, type 16, Enter, pick a booster, see the special on the board.
 extends Control
@@ -36,9 +36,11 @@ const SAVE_PATH: String = "user://greybox_save.json"
 @onready var check_again_button: Button = $RetryPanel/Box/CheckAgainButton
 @onready var pre_panel: PanelContainer = $PrePanel
 @onready var pre_message: Label = $PrePanel/Box/Message
+@onready var pre_total: Label = $PrePanel/Box/Total
+@onready var pre_start_button: Button = $PrePanel/Box/StartButton
 @onready var pre_buttons: Dictionary = {
-	"none": $PrePanel/Box/NoneButton,
-	"rocket_crane": $PrePanel/Box/RocketCraneButton,
+	"rocket": $PrePanel/Box/RocketButton,
+	"crane": $PrePanel/Box/CraneButton,
 	"firecracker": $PrePanel/Box/FirecrackerButton,
 }
 @onready var hoof_button: Button = $Hud/HoofRow/HoofButton
@@ -64,6 +66,7 @@ var input: BoardInput = null
 var _note: String = ""
 var _choosing: bool = false            # the start-of-level booster panel is open (IR-95)
 var _choosing_retry: bool = false      # ... and the attempt it starts is a retry
+var _pre_selected: Array = []          # the items switched on in the panel (the view keeps it; PreLevelChoice does not)
 var _level_path: String = LEVEL_PATH   # the level file being played now
 var _done_now: Dictionary = {}         # goal index -> true, for goals announced by goal_done during this move's animation
 
@@ -92,7 +95,8 @@ func _ready() -> void:
 	debug_load_button.pressed.connect(_on_debug_load)
 	debug_level_box.get_line_edit().text_submitted.connect(_on_debug_level_submitted)
 	for pre_name in pre_buttons:
-		(pre_buttons[pre_name] as Button).pressed.connect(_on_pre_pick.bind(pre_name))
+		(pre_buttons[pre_name] as Button).pressed.connect(_on_pre_toggle.bind(pre_name))
+	pre_start_button.pressed.connect(_on_pre_start)
 	_show_debug_moves()
 	_start_fresh()
 
@@ -244,8 +248,9 @@ func _play(events: Array[BoardEvent], before: Dictionary) -> void:
 
 
 # ---------------------------------------------------------------- start-of-level booster choice (IR-95)
-# PROVISIONAL, waiting on OQ-133 (reading A: every option is tappable, a refused one shows a message, nothing is
-# preselected). The layout (OQ-134) is open, so this is a plain three-button panel. The logic is PreLevelChoice.
+# Owner decision, 5 Dec 2026, OQ-133 A (every item is tappable, a refused switch-on shows a message, nothing is
+# preselected) and OQ-134 (the booster choice is the one pop-up before Play): a plain panel with three toggles, a total line and a Start button.
+# The logic is PreLevelChoice.
 
 ## Starts (or retries) the attempt. From level 16 it first opens the booster panel and waits for a pick.
 func _begin_attempt(is_retry: bool) -> void:
@@ -254,6 +259,7 @@ func _begin_attempt(is_retry: bool) -> void:
 		_choosing = true
 		_choosing_retry = is_retry
 		pre_message.text = ""
+		_pre_selected = PreLevelChoice.preselected(save, level)
 		_show_pre_labels(level)
 		_show_board()
 		_refresh()
@@ -273,21 +279,27 @@ func _level_number() -> int:
 
 
 func _show_pre_labels(level: int) -> void:
-	var titles: Dictionary = {"none": "No booster", "rocket_crane": "Rocket + Crane", "firecracker": "Firecracker"}
-	for o in PreLevelChoice.options(save, level):
-		var label: String = String(titles[o.name])
-		if String(o.price_label) != "":
-			label += " (%s)" % o.price_label
-		(pre_buttons[o.name] as Button).text = label
+	var titles: Dictionary = {"rocket": "Rocket", "crane": "Crane", "firecracker": "Firecracker"}
+	var total: int = 0
+	for o in PreLevelChoice.options(save, level, _pre_selected):
+		var button: Button = pre_buttons[o.name]
+		var mark: String = "[x] " if bool(o.selected) else "[ ] "
+		button.text = "%s%s (%s)" % [mark, titles[o.name], o.price_label]
+		button.set_pressed_no_signal(bool(o.selected))
+		total = int(o.total)
+	pre_total.text = "Total: %d coins" % total
 
 
-func _on_pre_pick(pre_name: String) -> void:
-	var result: Dictionary = PreLevelChoice.pick(save, _level_number(), pre_name)
-	if not bool(result.ok):
-		pre_message.text = String(result.message)   # still open: pick another option or none
-		return
+func _on_pre_toggle(pre_name: String) -> void:
+	var result: Dictionary = PreLevelChoice.toggle(save, _level_number(), _pre_selected, pre_name)
+	_pre_selected = result.selected
+	pre_message.text = String(result.message)   # empty unless a switch-on was refused
+	_show_pre_labels(_level_number())
+
+
+func _on_pre_start() -> void:
 	_choosing = false
-	_start_with(result.pre_boosters, _choosing_retry)
+	_start_with(_pre_selected, _choosing_retry)
 
 
 func _start_with(pre_boosters: Array, is_retry: bool) -> void:

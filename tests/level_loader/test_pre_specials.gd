@@ -204,7 +204,7 @@ func test_IR83_IR84_names_are_placed_in_list_order_booster_first() -> void:
 	assert_eq(a.board.get_kind(5, 5), "crane", "then the chest's Crane")
 
 
-func test_IR83_IR84_booster_rocket_crane_plus_chest_four_specials_repeatable_with_seed_1234() -> void:
+func test_IR83_IR84_booster_rocket_and_crane_plus_chest_four_specials_repeatable_with_seed_1234() -> void:
 	var level: Dictionary = LF.level(22)
 	var names: Array = ["rocket", "crane", "rocket", "crane"]
 	var a1: Variant = load_attempt(level, {"seed": 1234, "pre_specials": names})
@@ -219,3 +219,106 @@ func test_IR83_IR84_booster_rocket_crane_plus_chest_four_specials_repeatable_wit
 	for c in cells:
 		assert_eq(a2.board.get_color(c.x, c.y), a1.board.get_color(c.x, c.y), "same colour at %s" % c)
 	assert_false(BB.has_match(a1.board), "the board has no match")
+
+
+# ---- OQ-135 (4 Dec 2026): three separate pre-level items, any mix, placement order rocket, crane, firecracker
+
+func test_IR77_all_three_items_same_seed_same_cells_and_colours_no_match() -> void:
+	var level: Dictionary = LF.level(18)
+	var names: Array = ["rocket", "crane", "firecracker"]
+	var a1: Variant = load_attempt(level, {"seed": 1234, "pre_specials": names})
+	var a2: Variant = load_attempt(level, {"seed": 1234, "pre_specials": names})
+	if a1 == null or a2 == null:
+		return
+	var cells: Array[Vector2i] = _special_cells(a1.board)
+	assert_eq(cells.size(), 3, "a Rocket, a Crane and a Firecracker in 3 different cells")
+	assert_eq(BB.find_kinds(a1.board, ROCKETS).size(), 1)
+	assert_eq(BB.find_kind(a1.board, "crane").size(), 1)
+	assert_eq(BB.find_kind(a1.board, "firecracker").size(), 1)
+	assert_eq(_special_cells(a2.board), cells, "loaded twice with seed 1234: the same cells")
+	for c in cells:
+		assert_eq(a2.board.get_color(c.x, c.y), a1.board.get_color(c.x, c.y), "same colour at %s" % c)
+	assert_false(BB.has_match(a1.board), "the board has no match")
+
+
+func test_IR77_all_three_items_200_seeds_never_share_a_cell_never_under_moss_never_a_match() -> void:
+	var objects: Array = []
+	for i in range(20):
+		objects.append({"type": "OB03", "x": 1 + (i % 7), "y": 2 + floori(i / 7.0), "hp": 1})   # 20 moss cells
+	var level: Dictionary = LF.level(38, {"objects": objects + [{"type": "OB02", "x": 0, "y": 8, "hp": 1}]})
+	var checked: int = 0
+	for s in range(1, 201):
+		var a: Variant = load_attempt(level, {"seed": s, "pre_specials": ["rocket", "crane", "firecracker"]})
+		if a == null:
+			return
+		var b: BoardModel = a.board
+		var cells: Array[Vector2i] = _special_cells(b)
+		if cells.size() != 3:
+			fail_test("seed %d: expected 3 specials in 3 cells, got %d" % [s, cells.size()])
+			return
+		for c in cells:
+			if b.overlay_hp(c.x, c.y) > 0:
+				fail_test("seed %d: a special under moss at %s" % [s, c])
+				return
+		if BB.has_match(b):
+			fail_test("seed %d: the board has a match" % s)
+			return
+		checked += 1
+	assert_eq(checked, 200, "all 200 seeds checked")
+
+
+func test_IR77_partial_sets_place_only_what_was_chosen() -> void:
+	var level: Dictionary = LF.level(18)
+	var a: Variant = load_attempt(level, {"seed": 1234, "pre_specials": ["firecracker"]})
+	if a == null:
+		return
+	assert_eq(BB.find_kind(a.board, "firecracker").size(), 1)
+	assert_eq(BB.find_kind(a.board, "crane").size(), 0)
+	assert_eq(BB.find_kinds(a.board, ROCKETS).size(), 0)
+	var b: Variant = load_attempt(level, {"seed": 1234, "pre_specials": ["crane", "firecracker"]})
+	if b == null:
+		return
+	assert_eq(BB.find_kind(b.board, "crane").size(), 1)
+	assert_eq(BB.find_kind(b.board, "firecracker").size(), 1)
+	assert_eq(BB.find_kinds(b.board, ROCKETS).size(), 0, "no Rocket")
+
+
+func test_IR77_placement_order_rocket_crane_firecracker_then_the_chests_rocket_and_crane() -> void:
+	var level: Dictionary = LF.level(22)
+	var cells: Array = [Vector2i(1, 1), Vector2i(3, 3), Vector2i(5, 5), Vector2i(7, 7), Vector2i(2, 6)]
+	var a: Variant = load_attempt(level, {"seed": 1234,
+		"pre_specials": ["rocket", "crane", "firecracker", "rocket", "crane"], "stub_special_cells": cells})
+	if a == null:
+		return
+	assert_true(ROCKETS.has(String(a.board.get_kind(1, 1))), "1st cell: the booster's Rocket")
+	assert_eq(a.board.get_kind(3, 3), "crane", "2nd: the booster's Crane")
+	assert_eq(a.board.get_kind(5, 5), "firecracker", "3rd: the Firecracker")
+	assert_true(ROCKETS.has(String(a.board.get_kind(7, 7))), "4th: the chest's Rocket")
+	assert_eq(a.board.get_kind(2, 6), "crane", "5th: the chest's Crane")
+
+
+func test_IR77_all_three_items_and_the_chest_five_specials_in_five_cells() -> void:
+	var level: Dictionary = LF.level(22)
+	var names: Array = ["rocket", "crane", "firecracker", "rocket", "crane"]
+	var a1: Variant = load_attempt(level, {"seed": 1234, "pre_specials": names})
+	var a2: Variant = load_attempt(level, {"seed": 1234, "pre_specials": names})
+	if a1 == null or a2 == null:
+		return
+	var cells: Array[Vector2i] = _special_cells(a1.board)
+	assert_eq(cells.size(), 5, "5 specials in 5 different cells")
+	assert_eq(_special_cells(a2.board), cells, "same seed, same cells")
+	assert_false(BB.has_match(a1.board))
+
+
+func test_IR77_the_old_bundle_name_rocket_crane_is_an_unknown_name_and_is_named_in_the_error() -> void:
+	var script: Variant = _loader()
+	if script == null:
+		return
+	var a: Variant = script.load_level(LF.level(16), {"seed": 1, "pre_specials": ["rocket_crane"]})
+	assert_null(a, "'rocket_crane' no longer exists (OQ-135 g): no board is returned")
+	var errs: Array = script.get("last_errors")
+	var named: bool = false
+	for e in errs:
+		if String(e).begins_with("IR-77") and String(e).contains("rocket_crane"):
+			named = true
+	assert_true(named, "an error starting IR-77 names rocket_crane, got %s" % [errs])

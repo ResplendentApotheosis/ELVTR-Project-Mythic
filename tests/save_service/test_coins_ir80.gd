@@ -66,10 +66,10 @@ func test_ir80_paid_hero_booster_refused_with_90_coins() -> void:
 	assert_eq(int(s.coins()), 90)
 
 
-func test_ir80_pre_level_booster_refused_with_140_coins_attempt_can_start_without() -> void:
+func test_ir80_pre_level_item_refused_with_140_coins_attempt_can_start_without() -> void:
 	var s: Variant = save_with({
 		"next_level": 18, "coins": 140, "pre_unlocked": true,
-		"pre_free": {"rocket_crane": 0, "firecracker": 0},
+		"pre_owned": {"rocket": 0, "crane": 0, "firecracker": 0},
 	})
 	if s == null:
 		return
@@ -79,6 +79,32 @@ func test_ir80_pre_level_booster_refused_with_140_coins_attempt_can_start_withou
 	assert_true(started(d), "the attempt can still start without it")
 	assert_eq(pre_specials_of(d), [])
 	assert_eq(int(s.coins()), 140)
+
+
+func test_ir80_150_coins_pay_one_item_when_the_attempt_starts() -> void:
+	var s: Variant = save_with({
+		"next_level": 18, "coins": 150, "pre_unlocked": true,
+		"pre_owned": {"rocket": 0, "crane": 0, "firecracker": 0},
+	})
+	if s == null:
+		return
+	var d: Dictionary = start(s, 18, ["firecracker"])
+	assert_true(started(d))
+	assert_eq(int(s.coins()), 0, "pre-level items have no free use (OQ-135)")
+	assert_eq(pre_specials_of(d), ["firecracker"])
+
+
+func test_ir80_three_items_cost_450_a_retry_with_three_is_refused_for_lack_of_coins() -> void:
+	var s: Variant = save_with(pre_state(18, 500))
+	if s == null:
+		return
+	assert_true(started(start(s, 18, ["rocket", "crane", "firecracker"])))
+	assert_eq(int(s.coins()), 50, "3 x 150 paid")
+	s.end_attempt("fail")
+	var d: Dictionary = start(s, 18, ["rocket", "crane", "firecracker"])
+	assert_false(started(d), "refused: 50 coins")
+	assert_eq(int(s.coins()), 50, "coins unchanged")
+	assert_true(started(start(s, 18)), "the retry can start with nothing")
 
 
 func test_ir80_continue_spend_is_kept_by_the_save_after_sync() -> void:

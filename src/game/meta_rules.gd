@@ -21,13 +21,10 @@ const HERO_BOOSTERS: Dictionary = {
 	"feather_fan": {"level": 36, "free": 2, "price": 100},
 }
 
-# Pre-level boosters (IR-83): name -> the specials LevelLoader places (IR-77).
-const PRE_BOOSTERS: Dictionary = {
-	"rocket_crane": ["rocket", "crane"],
-	"firecracker": ["firecracker"],
-}
+# Pre-level boosters (IR-83, OQ-135): three separate items, 150 coins each unless one is owned. None is free.
+# Each item is also the special LevelLoader places (IR-77). The fixed order is the order of this list.
+const PRE_ITEMS: Array[String] = ["rocket", "crane", "firecracker"]
 const PRE_BOOSTER_LEVEL: int = 16
-const PRE_BOOSTER_FREE: int = 1
 const PRE_BOOSTER_PRICE: int = 150
 const CHEST_SPECIALS: Array[String] = ["rocket", "crane"]   # the streak chest's gift (IR-84)
 

@@ -224,7 +224,7 @@ layout_mode = 0
 offset_left = 120.0
 offset_top = 200.0
 offset_right = 520.0
-offset_bottom = 420.0
+offset_bottom = 480.0
 
 [node name="Box" type="VBoxContainer" parent="PrePanel"]
 layout_mode = 2
@@ -236,18 +236,30 @@ theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 text = "Start with a booster?"
 
-[node name="NoneButton" type="Button" parent="PrePanel/Box"]
+[node name="RocketButton" type="Button" parent="PrePanel/Box"]
 layout_mode = 2
-text = "No booster"
+toggle_mode = true
+text = "Rocket"
 
-[node name="RocketCraneButton" type="Button" parent="PrePanel/Box"]
+[node name="CraneButton" type="Button" parent="PrePanel/Box"]
 layout_mode = 2
-text = "Rocket + Crane"
+toggle_mode = true
+text = "Crane"
 
 [node name="FirecrackerButton" type="Button" parent="PrePanel/Box"]
 layout_mode = 2
+toggle_mode = true
 text = "Firecracker"
+
+[node name="Total" type="Label" parent="PrePanel/Box"]
+layout_mode = 2
+horizontal_alignment = 1
+text = "Total: 0 coins"
 
 [node name="Message" type="Label" parent="PrePanel/Box"]
 layout_mode = 2
 horizontal_alignment = 1
+
+[node name="StartButton" type="Button" parent="PrePanel/Box"]
+layout_mode = 2
+text = "Start"

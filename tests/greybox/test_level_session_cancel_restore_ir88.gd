@@ -126,29 +126,37 @@ func test_IR88_failed_retry_goes_back_to_the_retry_screen() -> void:
 	assert_eq(_notice(s), "")
 
 
-func test_IR88_free_pre_level_booster_comes_back_after_a_failed_start() -> void:
+## SaveService.pre_owned(item) is NEW API (API_CONTRACT.md 12.7); a missing method fails the test, not the whole file.
+func _owned(item: String) -> int:
+	if not _save.has_method("pre_owned"):
+		fail_test("SaveService.pre_owned(item) is missing (API_CONTRACT.md 12.7)")
+		return -1
+	return int(_save.call("pre_owned", item))
+
+
+func test_IR88_owned_pre_level_item_comes_back_after_a_failed_start() -> void:
 	_save.debug_set({"next_level": 18, "coins": 500, "pre_unlocked": true,
-		"pre_free": {"rocket_crane": 1, "firecracker": 1}})
+		"pre_owned": {"rocket": 0, "crane": 0, "firecracker": 1}})
 	_write_level(BAD, 18)
 	var s: LevelSession = LevelSession.new(_level_file, _save)
 	assert_false(s.start({"seed": 7, "pre_boosters": ["firecracker"]}))
 	assert_eq(s.state, LevelSession.NOT_STARTED)
-	assert_eq(_save.pre_free_uses("firecracker"), 1)
+	assert_eq(_owned("firecracker"), 1, "the owned count is back")
 	assert_eq(_save.coins(), 500)
 	assert_eq(_notice(s), MESSAGE)
 
 
-func test_IR88_paid_booster_coins_come_back_and_next_attempt_pays_again() -> void:
+func test_IR88_paid_items_coins_come_back_and_next_attempt_pays_again() -> void:
 	_save.debug_set({"next_level": 18, "coins": 500, "pre_unlocked": true,
-		"pre_free": {"rocket_crane": 0, "firecracker": 1}})
+		"pre_owned": {"rocket": 0, "crane": 0, "firecracker": 0}})
 	_write_level(BAD, 18)
 	var s: LevelSession = LevelSession.new(_level_file, _save)
-	assert_false(s.start({"seed": 7, "pre_boosters": ["rocket_crane"]}))
-	assert_eq(_save.coins(), 500)
-	assert_eq(_save.pre_free_uses("rocket_crane"), 0)
+	assert_false(s.start({"seed": 7, "pre_boosters": ["rocket", "crane"]}))
+	assert_eq(_save.coins(), 500, "the 300 coins are back")
+	assert_eq(_owned("rocket"), 0)
 	_write_level(GOOD, 18)
-	assert_true(s.start({"seed": 7, "pre_boosters": ["rocket_crane"]}), s.last_error)
-	assert_eq(_save.coins(), 350)
+	assert_true(s.start({"seed": 7, "pre_boosters": ["rocket", "crane"]}), s.last_error)
+	assert_eq(_save.coins(), 200, "300 paid again")
 
 
 func test_IR88_chest_waits_again_and_is_placed_on_the_next_board_that_builds() -> void:
