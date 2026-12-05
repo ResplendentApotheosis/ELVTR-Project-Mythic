@@ -1,6 +1,6 @@
 # Zodiac Forest: art plan (board and heroes)
 
-Last updated 4 Dec 2026 (evening). Repo copy of two claude.ai artifacts: the doc "Zodiac Forest — Art sourcing plan, levels 1–15" and the deck "Zodiac Forest — Hero art plan with Scenario". The GDD's "Art & audio direction" section still wins if anything here disagrees.
+Last updated 5 Dec 2026. Repo copy of two claude.ai artifacts: the doc "Zodiac Forest — Art sourcing plan, levels 1–15" and the deck "Zodiac Forest — Hero art plan with Scenario". The GDD's "Art & audio direction" section still wins if anything here disagrees.
 
 ## Decisions
 
@@ -8,11 +8,13 @@ Last updated 4 Dec 2026 (evening). Repo copy of two claude.ai artifacts: the doc
 - **Budget:** Scenario free plan for exploring and training samples; then Starter, US$15 a month, paid month by month for about three months (US$45, already in the GDD budget). Final art is generated only while subscribed (commercial use is on the paid plan).
 - **Animation:** no paid animation. Booster actions and pose changes are still images moved by Godot tweens in `src/presentation/`.
 - **Not chosen:** asset packs (none match the theme), a full commission (over budget), SpriteHatch (extra cost, a second style, trains on uploads).
+- **Jade Orb look (owner, 5 Dec 2026, option A):** totally different from the colour pieces, never green or any piece colour: a white, pearl or clear crystal gem with rainbow glints, its own gem-cut shape and a slow constant shimmer. Rules unchanged (the GDD already says the Orb has no colour). Chosen because players kept expecting a green Orb to match green pieces (levels 17 and 19).
+- **Waiting specials:** a special that is set off and waiting to fire is off the board (IR-41), so it must not look matchable. Done in code, no extra art: lift it above the board with a shadow under it and fade its colour slightly, as well as the glow.
 - **Fallback:** if the style model can't hold a consistent look after about a week, commission only the 8 core board images (4 pieces, 4 special badges) and keep AI for the rest.
 
 ## Scope (confirmed 4 Dec 2026)
 
-### Board, levels 1–15: 21 images, plus a background and the Hoof Tap icon
+### Board, levels 1–15: 22 images, plus a background and the Hoof Tap icon
 
 | First level | Asset | Key in `obstacle_theme.gd` | Images | Notes |
 |---|---|---|---|---|
@@ -25,8 +27,9 @@ Last updated 4 Dec 2026 (evening). Repo copy of two claude.ai artifacts: the doc
 | 2 | Bamboo Rocket badge | `rocket_row` / `rocket_col` | 1 | Column version = same image turned 90° |
 | 3 | Firecracker badge | `firecracker` | 1 | |
 | 4 | Healing dew | `OB04` | 1 | Underlay; tiles edge to edge |
-| 5 | Paper Crane badge | `crane` | 1 | Signature piece |
-| 6 | Jade Orb | `orb` | 1 | The only colourless special |
+| 5 | Paper Crane badge | `crane` | 1 | Signature piece (folded) |
+| 5 | Paper Crane, wings open | `crane_fly` | 1 | For the unfold and take-off (flights, Crane bump). Animation key, used by the presentation code later |
+| 6 | Jade Orb | `orb` | 1 | No colour: white, pearl or clear crystal with rainbow glints; must never read as a piece colour |
 | 7 | Creep moss | `OB03` | 2 | One per layer; piece must show through |
 | 10 | Lantern shrine | `OB05` | 2 | Unlit and lit |
 | 13 | Petrified pillar | `OB06` | 3 | Cap, middle block, base |
@@ -97,7 +100,8 @@ match-3 game icon, 2D chibi style, thick clean dark outline, bright primary colo
 | `rocket_row` | a small horizontal green bamboo rocket with a spark at one end, badge style |
 | `firecracker` | a small red paper firecracker with gold trim and a lit fuse, badge style |
 | `crane` | a white origami paper crane with a faint gold edge, wings spread, badge style |
-| `orb` | a glowing translucent jade orb with swirling light inside |
+| `orb` | a faceted white crystal gem with pearly rainbow glints, colourless, gem-cut silhouette, soft sparkle (no green) |
+| `crane_fly` | the same white origami paper crane, wings fully open mid take-off, faint gold edge |
 | floor | a flat square forest-floor tile, muted moss green, very low detail |
 
 ## Timeline and cost
@@ -121,6 +125,8 @@ If a week slips, cut from the list, don't move the date. Peafowl's booster arriv
 | Smoke puffs | Kenney Smoke Particles | CC0 |
 | Sound effects | Freesound, filtered to CC0 and CC BY (never NC) | CC0 / CC BY (credit the author) |
 | Retro effects | jsfxr | Made by us |
+
+Sounds the Crane bump needs (GDD › Combos, IR-96): a wooden tick or paper flutter per knock, rising in pitch along the line, then the usual take-off. Record or pick these with the other Crane sounds.
 
 ## Licence checklist (every asset)
 
