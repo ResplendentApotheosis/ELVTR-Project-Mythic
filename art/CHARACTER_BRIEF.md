@@ -4,7 +4,7 @@ Draft, 6 Dec 2026. Covers the four heroes and the Proboscis Monkey (34 images, s
 
 **Status:** nothing generated yet. Hero poses confirmed by the owner on 6 Dec 2026: the design master doubles as the idle pose, ready is a playful fight stance, cheer and celebrate are one pose, and the sixth pose is surprised / amazed.
 
-**Owner decision still needed before generating:** each character's design notes, especially the small accessory that ties each hero to their piece colour (Kancil's gold bell, for example). Change anything you like; the prompts follow your notes.
+Designs use the subject lines the owner was given on 6 Dec (a small scarf in each hero's piece colour); change any of them freely.
 
 ## Order of work (Starter month 1)
 
@@ -22,14 +22,14 @@ About 70 images (about 350 of the month's 1,500 credits). Binturong's poses and 
 Starter has no model training, so consistency comes from reference images:
 
 1. **Design master first.** One full-body image per character, in the standard view (below), standing relaxed with a friendly smile and the mouth slightly open as if talking. This image *is* the locked design, and it is also the idle / talking pose, so it ships as a game file too.
-2. **Every pose uses the master as its reference image**, and the prompt starts with "the same character". Only the pose and the expression change; never the colours, markings or accessory.
+2. **Every pose uses the master as its reference image**, and the prompt starts with "the same character". Only the pose and the expression change; never the colours, markings or scarf.
 3. **Also attach one approved board image** (the gold bell, `art/source/board/piece_y_1024.png`) as a style reference, so the painting matches the board.
-4. **Reject a try** if it changes markings, eye colour or the accessory, adds a black outline, text, a ground shadow or a background, or crops the tail, ears or train.
+4. **Reject a try** if it changes markings, eye colour or the scarf, adds a black outline, text, a ground shadow or a background, or crops the tail, ears or train.
 
 ## Format for every character image
 
 - Square, plain white background, full body, nothing cropped.
-- **Same view in every pose:** three-quarter view, facing the viewer's right. The game can mirror an image to face left, so no letters or one-sided symbols on accessories.
+- **Same view in every pose:** three-quarter view, facing the viewer's right. The game can mirror an image to face left, so no letters or one-sided symbols on scarves or robes.
 - **Same scale in every pose:** the head stays the same size and the feet stand on the same ground line, so swapping poses during an animation doesn't make the character jump or shrink.
 - No motion lines and few effects: movement, sparkles and dust come from Godot (tweens and particles), not the image.
 - Delivered as: originals and 1024 px masters in `art/source/heroes/<hero>/`; game files as 512 × 512 px transparent PNG in `assets/heroes/<hero>_<pose>.png`, feet on a shared baseline. Checked small (about 128 px) and in greyscale. (512 px is a proposal; it can change when the hero view is built.)
@@ -44,29 +44,23 @@ The board prefix with the object words swapped for character words. "Asian fores
 
 ## Design notes and master subject lines
 
-Each hero keeps their real animal's markings (GDD: real animals from around Yunnan and northern Myanmar) and wears one small item in their piece colour.
+These are the subject lines the owner was given on 6 Dec (claude.ai project handoff), with three changes so each master can also be the idle pose: "mouth slightly open as if talking", "standing relaxed" (Red Panda's playful ready stance moved to the Ready pose), and the Monkey's raised finger and lantern glow taken out (the finger is his lecturing pose; a glow behind him spoils the cut-out). Each hero wears a small scarf in their piece colour (Peafowl is already green, so small gold accents instead), so a hero's colour on the board points back to them (GDD).
 
-| Character | Design notes (proposal) | Piece link |
-|---|---|---|
-| **Kancil** | The smallest of the four. Warm russet-brown coat, cream belly, white stripes on the throat, small rounded ears, big dark eyes, slender legs with tiny hooves, no antlers. Cheeky half-smile. Stands on four legs | Small gold temple bell on a red cord (the yellow bell piece) |
-| **Binturong** | The biggest and roundest. Shaggy black fur with silver-grey tips, pale muzzle with long white whiskers, tufted ears with white rims, warm amber eyes, very long bushy tail curling at the tip. Sits or stands upright; gentle, slightly sleepy, a little hungry | Deep sapphire-blue scarf with gold trim (the blue fan piece) |
-| **Red Panda** | Rust-red fur, white face mask and ear rims, red-brown tear marks under the eyes, black legs and belly, bushy tail with darker rings. Stands on hind legs, bouncy and bold | Small peach charm on a cord around the wrist (the red peach piece) |
-| **Peafowl** | Green peafowl, not the blue Indian kind: iridescent emerald and bronze-green scaled feathers, tall narrow upright crest, turquoise-blue and yellow bare face skin, long train folded behind with gold-green eyespots. Chest out, proud | Small gold-rimmed emerald leaf pin on the chest (the green leaf piece) |
-| **Proboscis Monkey** (month 2) | Elder temple guide. Long drooping nose, orange-brown fur, pale cream-grey arms and legs, white tail, round belly, wise and fussy. No staff (Monkey's Staff is cut; a staff would hint at a booster that doesn't exist) | None: red-lacquer temple sash with gold trim |
-
-**Master subject lines** (paste after the prefix):
-
-| Character | Subject line |
+| Character | Subject line (paste after the prefix) |
 |---|---|
-| Kancil | Kancil, a tiny lesser mouse-deer, warm russet-brown coat, cream belly, white stripes on the throat, small rounded ears, slender legs with tiny hooves, no antlers, a small gold temple bell on a red cord around the neck, clever cheeky half-smile, mouth slightly open as if talking, standing relaxed on four legs |
-| Binturong | a big round binturong bearcat, shaggy black fur with silver-grey tips, pale muzzle with long white whiskers, tufted ears with white rims, warm amber eyes, very long bushy tail curling at the tip, a deep sapphire-blue scarf with gold trim, gentle sleepy smile, mouth slightly open as if talking, sitting upright |
-| Red Panda | a red panda, rust-red fur, white face mask and ear rims, red-brown tear marks under the eyes, black legs and belly, bushy ringed tail, a small peach charm on a cord around one wrist, bold bouncy grin, mouth slightly open as if talking, standing on hind legs |
-| Peafowl | a green peafowl, iridescent emerald and bronze-green scaled feathers, tall narrow upright crest, turquoise-blue and yellow face skin, long train folded behind with gold-green eyespots, a small gold-rimmed emerald leaf pin on the chest, proud chest out, eyes half-closed and pleased, beak slightly open as if talking |
-| Proboscis Monkey | an elderly proboscis monkey temple guide, long drooping nose, orange-brown fur, pale cream-grey arms and legs, white tail, round belly, a red-lacquer temple sash with gold trim, wise fussy expression, mouth slightly open as if talking, standing upright with hands behind his back |
+| Kancil (yellow) | full body character, Kancil a tiny clever lesser mouse-deer, about 2.5 heads tall, warm brown fur, big glossy amber eyes, slender legs and tiny hooves, small golden-yellow scarf, cheeky confident smile, mouth slightly open as if talking, standing relaxed, Asian forest festival feel |
+| Binturong (blue) | full body character, Binturong a big gentle bearcat, about 2.5 heads tall, slightly larger and rounder than the others, shaggy dark charcoal fur with soft silver tips, long bushy curling tail, small tufted ears, sleepy kind amber eyes, small deep sapphire-blue scarf, shy curious smile, mouth slightly open as if talking, standing relaxed, Asian forest festival feel |
+| Red Panda (red) | full body character, Red Panda a bold bouncy red panda, about 2.5 heads tall, rich russet-red fur, white face markings, big fluffy ringed tail, dark legs, bright eager eyes, small deep crimson scarf, cheeky grin, mouth slightly open as if talking, standing relaxed on hind legs, Asian forest festival feel |
+| Peafowl (green) | full body character, Peafowl a proud green peafowl, about 2.5 heads tall, iridescent deep emerald and teal feathers, tall crest, long eyespot tail train held up behind, warm kind eyes, small gold accents, confident showy smile, beak slightly open as if talking, standing relaxed, Asian forest festival feel |
+| Proboscis Monkey (month 2) | full body character, a wise old proboscis monkey, about 2.5 heads tall, big long nose, round belly, warm orange-tan fur with cream face and arms, bushy white eyebrows, small round spectacles, simple jade-green temple robe with a red sash, a string of jade beads, hands clasped behind his back, knowing smile, mouth slightly open as if talking, standing relaxed. No staff (Monkey's Staff is cut) |
+
+**Avoid box** (Scenario's negative prompt, every image): `black outline, thick lineart, flat colours, photorealistic, text, watermark, logo, frame, border, multiple objects, busy background, cropped, ground shadow`
+
+**If Kancil drifts** towards a tall fawn (a Gemini try did, and it also drifted towards a famous film fawn: avoid), add `tiny round mouse-deer, short body, no spots`.
 
 ## Poses (confirmed by the owner, 6 Dec 2026)
 
-Six poses per hero, as the GDD's asset list says. The idle pose is the design master itself. For the other five, each pose line goes after the prefix as: `the same character as the reference image, <pose line>, same colours, markings and accessory`.
+Six poses per hero, as the GDD's asset list says. The idle pose is the design master itself. For the other five, each pose line goes after the prefix as: `the same character as the reference image, <pose line>, same colours, markings and scarf`.
 
 | Pose | Where it shows | Pose line |
 |---|---|---|
@@ -86,7 +80,7 @@ Six poses per hero, as the GDD's asset list says. The idle pose is the design ma
 | Red Panda | up on hind legs, arms up and paws in little fists, play-fighting and bouncing, eager grin |
 | Peafowl | wings half-spread, crest up, chin high, striking a dramatic heroic pose |
 
-Per-hero changes to the shared lines: Kancil stands on four legs, so "jumping" becomes "hopping with front hooves up" and "one paw" becomes "one front hoof". Peafowl uses wings for paws and keeps the train folded except in Cheer / celebrate (half-fanned) and Feather Fan (fully fanned).
+Per-hero changes to the shared lines: Kancil stands on four legs, so "jumping" becomes "hopping with front hooves up" and "one paw" becomes "one front hoof". Peafowl uses wings for paws and holds the train up behind (not fanned) except in Cheer / celebrate (half-fanned) and Feather Fan (fully fanned).
 
 **Booster action poses** (one each; Godot moves them):
 
@@ -101,6 +95,6 @@ Per-hero changes to the shared lines: Kancil stands on four legs, so "jumping" b
 
 ## After generating
 
-Drop the chosen originals into `art/source/heroes/<hero>/` (or attach them in a chat). Claude removes the white background, scales every pose to the master's head size, sets the feet on one baseline, exports the 512 px game files and adds a row per file to `ASSET_LOG.md`.
+Drop the chosen originals into `art/source/heroes/<hero>/` (or attach them in a chat). Claude removes the white background (flood-fill from the edges only, as for the board, so light areas inside stay), scales every pose to the master's head size, sets the feet on one baseline, exports the 512 px game files and adds a row per file to `ASSET_LOG.md`.
 
 **Code still to build (presentation only, a crew task, after the first Kancil images):** the game has no hero view yet; heroes only appear as booster button captions. It needs a hero image lookup (like `ObstacleTheme.TEXTURES`) and a callout view in `src/presentation/` that shows the right pose with the hero's line at level start, big combos, few moves left, fail, win and booster use (GDD › The four heroes › How they talk).
