@@ -36,10 +36,10 @@ Starter has no model training, so consistency comes from reference images:
 
 ## Character style prefix
 
-The board prefix with the object words swapped for character words. "Asian forest at dusk with paper lanterns" is dropped because on a full-body character it tends to paint a scene behind it, which spoils the cut-out.
+The board prefix with the object words swapped for character words, and no sparkles or glow (owner, 6 Dec, same as the board): loose sparkles break the cut-out and change from pose to pose, so Godot adds them as particles instead. The shine in the eyes and the rim light stay. "Asian forest at dusk with paper lanterns" is dropped because on a full-body character it tends to paint a scene behind it, which spoils the cut-out.
 
 ```
-2D storybook game art, chibi style, sense of wonder and innocence, soft painterly shading, rich deep jewel colours, warm golden key light from top left, cool teal shadows, soft rim light, gentle glow and tiny sparkles, no black outline, crisp readable silhouette, single cute chibi animal character about 2.5 heads tall, big glossy eyes with bright highlights, full body, three-quarter view facing right, plain white background, no ground shadow, no text
+2D storybook game art, chibi style, sense of wonder and innocence, soft painterly shading, rich deep jewel colours, warm golden key light from top left, cool teal shadows, soft rim light, no black outline, crisp readable silhouette, single cute chibi animal character about 2.5 heads tall, big glossy eyes with bright highlights, full body, three-quarter view facing right, plain white background, no ground shadow, no text
 ```
 
 ## Design notes and master subject lines
@@ -56,7 +56,7 @@ These are the subject lines the owner was given on 6 Dec (claude.ai project hand
 
 No staff for the Monkey: Monkey's Staff is cut, and a staff would hint at a booster that doesn't exist.
 
-**Avoid box** (Scenario's negative prompt, every image): `black outline, thick lineart, flat colours, photorealistic, text, watermark, logo, frame, border, multiple objects, busy background, cropped, ground shadow`
+**Avoid box** (Scenario's negative prompt, every image): `black outline, thick lineart, flat colours, photorealistic, text, watermark, logo, frame, border, multiple objects, busy background, cropped, ground shadow, sparkles, glitter, floating particles, glow halo`
 
 **Peafowl's piece link waits on the leaf-or-feather decision.** If the green piece becomes a feather, Peafowl needs no extra item (the piece comes from its own train). If it stays a leaf, add `a single deep emerald leaf tucked behind the crest`.
 
@@ -72,7 +72,7 @@ Six poses per hero, as the GDD's asset list says. The idle pose is the design ma
 |---|---|---|
 | Idle / talking | Story cards, dialogue, the map | none: this is the design master |
 | Ready | Level start | see the per-hero lines below (a playful fight stance) |
-| Cheer / celebrate | Big combo callout, level won, fragment freed | jumping with joy, big open smile, eyes squeezed shut in delight, gold sparkles around |
+| Cheer / celebrate | Big combo callout, level won, fragment freed | jumping with joy, big open smile, eyes squeezed shut in delight |
 | Worried | Few moves left | nervous, ears back, a small sweat drop, looking up |
 | Try again | Level failed | a little sheepish but encouraging, small warm smile, one paw raised as if saying "let's try again" (nobody blames the player) |
 | Surprised / amazed | Story moments: the fragment starts to glow (30), the Monkey's reveal (25), the Rat waking (50) | eyes wide and sparkling, mouth open in an amazed "oh", leaning back a little, one paw near the cheek |
@@ -92,7 +92,7 @@ Per-hero changes to the shared lines: Kancil stands on four legs, so "jumping" b
 
 | Hero | Booster | Pose line |
 |---|---|---|
-| Kancil | Hoof Tap (level 11) | rearing up on hind legs, one front hoof stamping down, focused clever look, a small gold spark ring under the hoof |
+| Kancil | Hoof Tap (level 11) | rearing up on hind legs, one front hoof stamping down, focused clever look |
 | Binturong | Tail Slam (23) | long bushy tail swung high overhead in a big curl, about to slam down, determined happy face |
 | Red Panda | Bamboo Dash (29) | dashing forward low and fast, holding a short bamboo stick out in front, ears back, gleeful |
 | Peafowl | Feather Fan (36) | train fully fanned in a wide half-circle, eyespots glowing gold, wings spread, eyes closed proudly |
