@@ -1,13 +1,20 @@
 # The one place the screen asks "what does this look like?": pieces, floor, obstacles, the Hoof Tap icon and the
-# background colour. Today every answer is placeholder vector art (PieceArt, ObstacleArt). To use final art, add a
-# key -> image entry to TEXTURES (key names are listed above it); anything without art keeps its placeholder.
+# background colour. Pieces and specials use the owner's final art; everything else is placeholder vector art
+# (PieceArt, ObstacleArt). To add art, put a key -> image entry in TEXTURES; anything without art keeps its placeholder.
 # Check: F5 the greybox scene; tests/greybox/test_obstacle_theme.gd and test_theme_art_slots.gd check the lookups.
 class_name ObstacleTheme
 extends RefCounted
 
-const BACKGROUND: Color = Color(0.13, 0.33, 0.19)   # plain forest green
+const BACKGROUND: Color = Color(0.06, 0.16, 0.20)   # deep indigo-teal dusk forest, darker than the floor squares
 
-## Final art goes here: key -> "res://..." image path. Empty = every placeholder stays. Key names:
+## Breathing room: final piece art is drawn at 86% of its square, so neighbouring pieces don't touch.
+## Placeholder pieces and obstacle/floor art are not scaled.
+const ART_SCALE: float = 0.86
+
+## Final art goes here: key -> "res://..." image path. Anything not listed keeps its placeholder.
+## Today: board pieces and specials use the owner's art (made in Scenario with GPT Image 2.5, "Sunburst" style;
+## source files in art/source/board/, logged in ASSET_LOG.md). Obstacles, floor and drop items still use placeholders.
+## Key names:
 ##   Pieces: "R", "Y", "B", "G" = a plain piece of that colour. Specials have no colour (OQ-131): one image each,
 ##   "rocket_row", "rocket_col" (optional: without it the row image is turned sideways), "firecracker", "crane",
 ##   "orb" = Jade Orb. "drop" = any drop item; "drop_<item>" (e.g. "drop_fragment") wins.
@@ -15,7 +22,17 @@ const BACKGROUND: Color = Color(0.13, 0.33, 0.19)   # plain forest green
 ##   the plain id is used when that level has no image. Pillar (OB06) is built from blocks: "OB06_cap" (top),
 ##   "OB06_mid" (middle), "OB06_base" (bottom); a sideways pillar shows them turned on their side.
 ##   Floor: "floor_light" and "floor_dark" make a checkerboard; "floor" is used for any square without its own.
-const TEXTURES: Dictionary = {}
+const TEXTURES: Dictionary = {
+	"R": "res://assets/board/piece_r.png",
+	"Y": "res://assets/board/piece_y.png",
+	"B": "res://assets/board/piece_b.png",
+	"G": "res://assets/board/piece_g.png",
+	"crane": "res://assets/board/special_crane.png",
+	"firecracker": "res://assets/board/special_firecracker.png",
+	"rocket_row": "res://assets/board/special_rocket_row.png",
+	"rocket_col": "res://assets/board/special_rocket_col.png",
+	"orb": "res://assets/board/special_orb.png",
+}
 
 const HOOF_SVG: String = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">' \
 	+ '<path d="M9 40 C6 27 11 12 22 7 C25 16 25 28 24 40 Z" fill="#f4e9d0" stroke="#3b2a1a" stroke-width="3" stroke-linejoin="round"/>' \
@@ -120,13 +137,20 @@ static func floor_key(x: int, y: int) -> String:
 
 # ---------------------------------------------------------------- drawing
 
+## The square that final piece art fills: side size * ART_SCALE, centred on the origin.
+static func art_rect(size: float) -> Rect2:
+	var side: float = size * ART_SCALE
+	return Rect2(-side / 2.0, -side / 2.0, side, side)
+
+
 ## Draws one piece around the canvas origin. `look` is a BoardSnapshot look: {"kind", "color", "item"}.
+## Final art is drawn a little smaller (art_rect); placeholder pieces keep their full size.
 static func draw_piece(canvas: CanvasItem, look: Dictionary, size: float) -> void:
 	var plan: Array[Dictionary] = piece_plan(look)
 	if plan.is_empty():
 		PieceArt.draw(canvas, look, size)
 		return
-	var square: Rect2 = Rect2(-size / 2.0, -size / 2.0, size, size)
+	var square: Rect2 = art_rect(size)
 	for layer in plan:
 		_draw_art(canvas, String(layer["key"]), square, bool(layer["rotate"]))
 
