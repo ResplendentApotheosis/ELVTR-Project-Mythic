@@ -47,7 +47,7 @@ Jade Orb option A (pearl, never a piece colour). Waiting specials: quick juice, 
 
 ## Next steps
 1. Owner: merge PR #35, `git pull`.
-2. **Characters:** generate locked design masters for Kancil, Binturong, Red Panda, Peafowl (the master is also the idle pose); review each at real size beside the board pieces; then Kancil's other 5 poses and Hoof Tap. Binturong poses and the Monkey in Starter month 2; Red Panda and Peafowl in month 3.
+2. **Characters:** Kancil's master is locked (bell; `assets/heroes/kancil_idle.png`). Heroes carry their piece: Binturong the fan, Red Panda the peach; Peafowl leaf or feather (owner deciding). Generate masters for Binturong, Red Panda, Peafowl (the master is also the idle pose); review each at real size beside the board pieces; then Kancil's other 5 poses and Hoof Tap. Binturong poses and the Monkey in Starter month 2; Red Panda and Peafowl in month 3.
 3. Later art: obstacles for levels 1–15, floor tiles, Chapter 1 background (decayed), Hoof Tap icon (subject lines in `art/ART_PLAN.md`); the game-screen UI design.
 4. Animation work (below).
 

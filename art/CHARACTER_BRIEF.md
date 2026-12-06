@@ -4,13 +4,13 @@ Draft, 6 Dec 2026. Covers the four heroes and the Proboscis Monkey (34 images, s
 
 **Status:** nothing generated yet. Hero poses confirmed by the owner on 6 Dec 2026: the design master doubles as the idle pose, ready is a playful fight stance, cheer and celebrate are one pose, and the sixth pose is surprised / amazed.
 
-Designs use the subject lines the owner was given on 6 Dec (a small scarf in each hero's piece colour); change any of them freely.
+**Each hero carries their board piece (owner, 6 Dec 2026):** Kancil wears the gold bell, Binturong holds the blue fan, Red Panda's favourite fruit is the peach, and Peafowl's piece link is open (the owner is considering changing the green leaf piece to a simple green peafowl feather). **Kancil's design master is locked:** `art/source/heroes/kancil/kancil_master_reference.png`.
 
 ## Order of work (Starter month 1)
 
 | Step | What | Images (about) |
 |---|---|---|
-| 1 | Kancil design master: 6–8 tries, you pick one | 8 |
+| 1 | Kancil design master: 6–8 tries, you pick one (**done 6 Dec**) | 8 |
 | 2 | Design masters for Binturong, Red Panda and Peafowl, then a side-by-side check that the four look like one cast | 24 |
 | 3 | Kancil's 5 other poses and Hoof Tap, 6 tries each (the master is already the idle pose) | 36 |
 | 4 | Claude cuts them out, lines them up and puts them in `assets/heroes/` | — |
@@ -22,14 +22,14 @@ About 70 images (about 350 of the month's 1,500 credits). Binturong's poses and 
 Starter has no model training, so consistency comes from reference images:
 
 1. **Design master first.** One full-body image per character, in the standard view (below), standing relaxed with a friendly smile and the mouth slightly open as if talking. This image *is* the locked design, and it is also the idle / talking pose, so it ships as a game file too.
-2. **Every pose uses the master as its reference image**, and the prompt starts with "the same character". Only the pose and the expression change; never the colours, markings or scarf.
+2. **Every pose uses the master as its reference image**, and the prompt starts with "the same character". Only the pose and the expression change; never the colours, markings or piece item.
 3. **Also attach one approved board image** (the gold bell, `art/source/board/piece_y_1024.png`) as a style reference, so the painting matches the board.
-4. **Reject a try** if it changes markings, eye colour or the scarf, adds a black outline, text, a ground shadow or a background, or crops the tail, ears or train.
+4. **Reject a try** if it changes markings, eye colour or the piece item, adds a black outline, text, a ground shadow or a background, or crops the tail, ears or train.
 
 ## Format for every character image
 
 - Square, plain white background, full body, nothing cropped.
-- **Same view in every pose:** three-quarter view, facing the viewer's right. The game can mirror an image to face left, so no letters or one-sided symbols on scarves or robes.
+- **Same view in every pose:** three-quarter view, facing the viewer's right. The game can mirror an image to face left, so no letters or one-sided symbols on items or robes.
 - **Same scale in every pose:** the head stays the same size and the feet stand on the same ground line, so swapping poses during an animation doesn't make the character jump or shrink.
 - No motion lines and few effects: movement, sparkles and dust come from Godot (tweens and particles), not the image.
 - Delivered as: originals and 1024 px masters in `art/source/heroes/<hero>/`; game files as 512 × 512 px transparent PNG in `assets/heroes/<hero>_<pose>.png`, feet on a shared baseline. Checked small (about 128 px) and in greyscale. (512 px is a proposal; it can change when the hero view is built.)
@@ -44,13 +44,13 @@ The board prefix with the object words swapped for character words. "Asian fores
 
 ## Design notes and master subject lines
 
-These are the subject lines the owner was given on 6 Dec (claude.ai project handoff), with three changes so each master can also be the idle pose: "mouth slightly open as if talking", "standing relaxed" (Red Panda's playful ready stance moved to the Ready pose), and the Monkey's raised finger and lantern glow taken out (the finger is his lecturing pose; a glow behind him spoils the cut-out). Each hero wears a small scarf in their piece colour (Peafowl is already green, so small gold accents instead), so a hero's colour on the board points back to them (GDD).
+These are the subject lines the owner was given on 6 Dec (claude.ai project handoff), with three changes so each master can also be the idle pose: "mouth slightly open as if talking", "standing relaxed" (Red Panda's playful ready stance moved to the Ready pose), and the Monkey's raised finger and lantern glow taken out (the finger is his lecturing pose; a glow behind him spoils the cut-out). Each hero carries their board piece, so a hero's piece on the board points back to them (GDD: each hero owns one piece colour). Kancil is locked; the other lines swap the 6 Dec scarves for the piece items.
 
 | Character | Subject line (paste after the prefix) |
 |---|---|
-| Kancil (yellow) | full body character, Kancil a tiny clever lesser mouse-deer, about 2.5 heads tall, warm brown fur, big glossy amber eyes, slender legs and tiny hooves, small golden-yellow scarf, cheeky confident smile, mouth slightly open as if talking, standing relaxed, Asian forest festival feel |
-| Binturong (blue) | full body character, Binturong a big gentle bearcat, about 2.5 heads tall, slightly larger and rounder than the others, shaggy dark charcoal fur with soft silver tips, long bushy curling tail, small tufted ears, sleepy kind amber eyes, small deep sapphire-blue scarf, shy curious smile, mouth slightly open as if talking, standing relaxed, Asian forest festival feel |
-| Red Panda (red) | full body character, Red Panda a bold bouncy red panda, about 2.5 heads tall, rich russet-red fur, white face markings, big fluffy ringed tail, dark legs, bright eager eyes, small deep crimson scarf, cheeky grin, mouth slightly open as if talking, standing relaxed on hind legs, Asian forest festival feel |
+| Kancil (yellow) | **Locked.** Attach `kancil_master_reference.png` (the owner's chosen image, mirrored to face right) to every pose; describe him as: Kancil a small clever mouse-deer, warm brown fur, cream muzzle, white stripe down the chest, big glossy amber-brown eyes, large pink-lined ears, small white-tipped tail, slender legs and dark hooves, a small gold temple bell with a red tassel on a red cord around the neck |
+| Binturong (blue) | full body character, Binturong a big gentle bearcat, about 2.5 heads tall, slightly larger and rounder than the others, shaggy dark charcoal fur with soft silver tips, long bushy curling tail, small tufted ears, sleepy kind amber eyes, holding a small open deep sapphire-blue paper folding fan with bamboo ribs in one paw, shy curious smile, mouth slightly open as if talking, standing relaxed, Asian forest festival feel |
+| Red Panda (red) | full body character, Red Panda a bold bouncy red panda, about 2.5 heads tall, rich russet-red fur, white face markings, big fluffy ringed tail, dark legs, bright eager eyes, holding a plump deep-red peach with one small leaf (its favourite fruit), cheeky grin, mouth slightly open as if talking, standing relaxed on hind legs, Asian forest festival feel |
 | Peafowl (green) | full body character, Peafowl a proud green peafowl, about 2.5 heads tall, iridescent deep emerald and teal feathers, tall crest, long eyespot tail train held up behind, warm kind eyes, small gold accents, confident showy smile, beak slightly open as if talking, standing relaxed, Asian forest festival feel |
 | Proboscis Monkey (month 2) | full body character, a wise old proboscis monkey, about 2.5 heads tall, big long nose, round belly, warm orange-tan fur with cream face and arms, bushy white eyebrows, small round spectacles, simple jade-green temple robe with a red sash, a string of jade beads, hands clasped behind his back, knowing smile, mouth slightly open as if talking, standing relaxed |
 
@@ -58,11 +58,15 @@ No staff for the Monkey: Monkey's Staff is cut, and a staff would hint at a boos
 
 **Avoid box** (Scenario's negative prompt, every image): `black outline, thick lineart, flat colours, photorealistic, text, watermark, logo, frame, border, multiple objects, busy background, cropped, ground shadow`
 
+**Peafowl's piece link waits on the leaf-or-feather decision.** If the green piece becomes a feather, Peafowl needs no extra item (the piece comes from its own train). If it stays a leaf, add `a single deep emerald leaf tucked behind the crest`.
+
+**Props in action poses:** when a booster pose needs the paws (Red Panda's bamboo stick, Binturong's tail swing), the piece item stays visible: the peach tucked under one arm, the fan held in the other paw.
+
 **If Kancil drifts** towards a tall fawn (a Gemini try did, and it also drifted towards a famous film fawn: avoid), add `tiny round mouse-deer, short body, no spots`.
 
 ## Poses (confirmed by the owner, 6 Dec 2026)
 
-Six poses per hero, as the GDD's asset list says. The idle pose is the design master itself. For the other five, each pose line goes after the prefix as: `the same character as the reference image, <pose line>, same colours, markings and scarf`.
+Six poses per hero, as the GDD's asset list says. The idle pose is the design master itself. For the other five, each pose line goes after the prefix as: `the same character as the reference image, <pose line>, same colours, markings and piece item`.
 
 | Pose | Where it shows | Pose line |
 |---|---|---|
