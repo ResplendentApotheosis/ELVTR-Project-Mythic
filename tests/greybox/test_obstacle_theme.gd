@@ -137,8 +137,22 @@ func test_draw_contents() -> void:
 
 # ---------------------------------------------------------------- (5) textures and icon
 
-func test_textures_empty_today() -> void:
-	assert_eq(ObstacleTheme.TEXTURES.size(), 0, "no final art yet; placeholders are used")
+func test_textures_hold_only_the_board_art() -> void:
+	# Final art so far: 4 plain pieces + 5 specials. Obstacles, floor and drop items are still placeholders.
+	var expected: Dictionary = {
+		"R": "res://assets/board/piece_r.png", "Y": "res://assets/board/piece_y.png",
+		"B": "res://assets/board/piece_b.png", "G": "res://assets/board/piece_g.png",
+		"crane": "res://assets/board/special_crane.png",
+		"firecracker": "res://assets/board/special_firecracker.png",
+		"rocket_row": "res://assets/board/special_rocket_row.png",
+		"rocket_col": "res://assets/board/special_rocket_col.png",
+		"orb": "res://assets/board/special_orb.png",
+	}
+	assert_eq(ObstacleTheme.TEXTURES.size(), expected.size(), "only the 9 board images for now")
+	for key in expected:
+		assert_eq(ObstacleTheme.TEXTURES.get(key, ""), expected[key], "key %s" % key)
+	for key in ObstacleTheme.TEXTURES:
+		assert_true(ResourceLoader.exists(String(ObstacleTheme.TEXTURES[key])), "%s lists a real file" % key)
 
 
 func test_hoof_icon_null_or_texture() -> void:
