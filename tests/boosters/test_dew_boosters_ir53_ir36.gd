@@ -1,6 +1,6 @@
 # GUT tests for dew and hero boosters (IR-36 + IR-53, GDD row 120, OQ-120 A, trial): a booster that clears a
 # piece on a dew cell spreads dew one step; Hoof Tap never adds dew; Feather Fan gives none; goo blocks it.
-# Tests for boosters that are not built yet are pending. Check: run the GUT suite.
+# Bamboo Dash uses the IR-99 form bamboo_dash(board, cell, line) (API_CONTRACT.md 24). Check: run the GUT suite.
 extends "res://tests/helpers/goal_test_base.gd"
 
 
@@ -39,14 +39,29 @@ func test_IR53_tail_slam_next_to_dew_not_on_it_gives_no_dew() -> void:
 func test_IR53_bamboo_dash_row_spreads_like_a_rocket() -> void:
 	var board: BoardModel = _board()
 	BB.set_dew(board, 5, 2)
-	if booster("bamboo_dash", [board, "row", 2]) == null:
+	if dash(board, Vector2i(5, 2), "row") == null:
 		return
 	_assert_dew_exactly(board, [Vector2i(4, 2), Vector2i(5, 2), Vector2i(6, 2)], "Bamboo Dash row 2")
 
 
 func test_IR53_bamboo_dash_diagonal_diagonal_neighbours_never_touch() -> void:
-	# The diagonal form is not built yet (BoosterService.bamboo_dash takes only "row" or "col").
-	pending("Bamboo Dash diagonal not built: BoosterService.bamboo_dash has only row/col (IR-36 says the diagonal; its API is for godot-engineer). Spec: dew (4,4)+(4,3) -> (3,3) gets dew, 3 cells total; dew (4,4) only -> no new dew.")
+	# IR-53 / IR-99: the diagonal (0,0)..(8,8) is the "\" choice (diag_down_right) from any cell (k,k).
+	var board: BoardModel = _board()
+	BB.set_dew(board, 4, 4)
+	BB.set_dew(board, 4, 3)
+	if dash(board, Vector2i(4, 4), "diag_down_right") == null:
+		return
+	_assert_dew_exactly(board, [Vector2i(4, 4), Vector2i(4, 3), Vector2i(3, 3)], "Bamboo Dash diagonal, dew under (4,4)+(4,3)")
+	assert_false(BB.has_dew(board, 5, 5), "(5,5) only touches (4,4) diagonally: no dew")
+	assert_eq(board.moves, 10, "moves unchanged (IR-62)")
+
+
+func test_IR53_bamboo_dash_diagonal_with_dew_on_one_cell_only_gives_no_new_dew() -> void:
+	var board: BoardModel = _board()
+	BB.set_dew(board, 4, 4)
+	if dash(board, Vector2i(2, 2), "diag_down_right") == null:
+		return
+	_assert_dew_exactly(board, [Vector2i(4, 4)], "Bamboo Dash diagonal, dew under (4,4) only")
 
 
 func test_IR53_hoof_tap_never_gives_new_dew() -> void:

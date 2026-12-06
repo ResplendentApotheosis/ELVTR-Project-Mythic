@@ -231,7 +231,7 @@ func test_ir34_bamboo_dash_over_a_fragment_item_collects_it_and_uses_no_move() -
 	var t: Variant = track(board, [obstacle_goal("OB11", 1, true), obstacle_goal("OB11", 2)], 38)
 	if t == null:
 		return
-	var events: Variant = booster("bamboo_dash", [board, "row", 3])
+	var events: Variant = dash(board, Vector2i(6, 3), "row")
 	if events == null:
 		return
 	assert_eq(units(t, 0), 1, "the fragment is collected")
@@ -259,7 +259,7 @@ func test_ir36_bamboo_dash_uses_no_move() -> void:
 	var board: BoardModel = pair[0]
 	if pair[1] == null:
 		return
-	var events: Variant = booster("bamboo_dash", [board, "row", 4])
+	var events: Variant = dash(board, Vector2i(4, 4), "row")
 	if events == null:
 		return
 	assert_eq(board.moves, 9)

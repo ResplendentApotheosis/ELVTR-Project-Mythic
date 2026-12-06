@@ -1,0 +1,44 @@
+{
+  "id": 27,
+  "chapter": 2,
+  "tier": "easy",
+  "moves": 24,
+  "colors": 4,
+  "width": 9,
+  "height": 9,
+  "cells": [
+    "####.####",
+    "####.####",
+    "####.####",
+    "####.####",
+    "####.####",
+    "#########",
+    "#########",
+    "#########",
+    "#########"
+  ],
+  "underlay": [
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    "........."
+  ],
+  "objects": [
+    {"type": "OB05", "x": 3, "y": 6, "w": 2, "h": 2, "hp": 2, "needs": {"red": 3, "blue": 3}},
+    {"type": "OB06", "x": 1, "y": 1, "w": 1, "h": 2, "hp": 4},
+    {"type": "OB06", "x": 7, "y": 1, "w": 1, "h": 2, "hp": 4}
+  ],
+  "fixed_tiles": [],
+  "spawn": {"drop_items": null, "generators": null},
+  "goals": [
+    {"obstacle": "OB05", "count": 1},
+    {"obstacle": "OB06", "count": 2}
+  ],
+  "story_beat": null,
+  "designer_notes": "Relief, two towers joined at the base: two 4-wide towers (cols 0-3 and 5-8, rows 0-4) split by an empty column 4, standing on a full-width 4-row base (rows 5-8); 76 playable cells, a different shape from level 26's diamond. One 1x2 petrified pillar (hp 4) in each tower at (1,1..2) and (7,1..2), with open cells all round so side matches in each tower grind it. The lantern shrine (hp 2, needs 3 red + 3 blue) sits in the base at (3..4, 6..7), under the join, fed from 8 neighbouring cells; it keeps off row 5 so column 4 still refills from its top cell (4,5). Blocked 8 of 76 cells (11%), so the base and the towers have plenty of room for specials. Goals OB05 x1 and OB06 x2 = plan (2 goals, easy). Moves 24 = plan."
+}

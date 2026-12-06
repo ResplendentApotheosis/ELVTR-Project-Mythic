@@ -1,0 +1,1 @@
+level 27 (easy): 500/500 wins (100.0%), avg moves left on win 16.57, avg goal progress on fail 0.00 -> res://reports/balance/level_027_bot.json
