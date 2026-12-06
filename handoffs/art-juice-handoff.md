@@ -15,6 +15,10 @@ Last updated 4 Dec 2026 (evening). Also in the claude.ai project "Mythic" as `cl
 - Game logic returns events; `src/presentation/` (AnimationQueue) plays them. Logic never animates or plays sound: all juice goes in the presentation layer.
 - Code gaps to fix before art goes in (art sourcing plan doc, "Code gaps"): specials drawn as a badge over the coloured piece; per-hp images for layered obstacles (`OB02_3`…); the pillar built from cap/middle/base; the shrine's needed colours drawn on top; a floor texture lookup. These are a presentation-only crew task.
 
+## Where the art is (6 Dec 2026)
+- **Board:** 4 pieces and 5 specials are final and in the game (`assets/board/`, PR #33/#34). Obstacles, floor, background and drop items are still placeholders.
+- **Characters:** brief and Scenario prompts in `art/CHARACTER_BRIEF.md`. Next: owner confirms poses and design notes, generates Kancil's design master, then the other three masters, then Kancil's 7 images. Claude cuts them out. The game has no hero view yet (crew task once Kancil exists).
+
 ## Owner requests for the animation work
 - **Skip button for the win finale** (GDD › Feel › Win finale, 4 Dec): while leftover moves play as finale Rockets, a Skip button jumps to the result with the same coins. Logic already resolves the finale at once, so Skip just stops the AnimationQueue and syncs the view. Levels 9–10 finales ran 15–20 s.
 - **Chained specials** (3 Dec): a special caught in a blast stays visible and glows until it fires. Current timings 0.25 / 0.3 / 0.4 s are first guesses; the owner wants more juice once art is in.
