@@ -72,10 +72,7 @@ func test_piece_color_returns_art_colours_and_grey_for_unknown() -> void:
 
 # ---------------------------------------------------------------- (3) background
 
-func test_background_is_green_dominant() -> void:
-	var bg: Color = ObstacleTheme.BACKGROUND
-	assert_gt(bg.g, bg.r)
-	assert_gt(bg.g, bg.b)
+# Retired: the old "green dominant" check; the deep teal background is tested in tests/greybox/test_board_look.gd.
 
 
 # ---------------------------------------------------------------- (4) draw smoke tests

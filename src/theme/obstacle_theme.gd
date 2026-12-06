@@ -5,7 +5,11 @@
 class_name ObstacleTheme
 extends RefCounted
 
-const BACKGROUND: Color = Color(0.13, 0.33, 0.19)   # plain forest green
+const BACKGROUND: Color = Color(0.06, 0.16, 0.20)   # deep indigo-teal dusk forest, darker than the floor squares
+
+## Breathing room: final piece art is drawn at 86% of its square, so neighbouring pieces don't touch.
+## Placeholder pieces and obstacle/floor art are not scaled.
+const ART_SCALE: float = 0.86
 
 ## Final art goes here: key -> "res://..." image path. Anything not listed keeps its placeholder.
 ## Today: board pieces and specials use the owner's art (made in Scenario with GPT Image 2.5, "Sunburst" style;
@@ -133,13 +137,20 @@ static func floor_key(x: int, y: int) -> String:
 
 # ---------------------------------------------------------------- drawing
 
+## The square that final piece art fills: side size * ART_SCALE, centred on the origin.
+static func art_rect(size: float) -> Rect2:
+	var side: float = size * ART_SCALE
+	return Rect2(-side / 2.0, -side / 2.0, side, side)
+
+
 ## Draws one piece around the canvas origin. `look` is a BoardSnapshot look: {"kind", "color", "item"}.
+## Final art is drawn a little smaller (art_rect); placeholder pieces keep their full size.
 static func draw_piece(canvas: CanvasItem, look: Dictionary, size: float) -> void:
 	var plan: Array[Dictionary] = piece_plan(look)
 	if plan.is_empty():
 		PieceArt.draw(canvas, look, size)
 		return
-	var square: Rect2 = Rect2(-size / 2.0, -size / 2.0, size, size)
+	var square: Rect2 = art_rect(size)
 	for layer in plan:
 		_draw_art(canvas, String(layer["key"]), square, bool(layer["rotate"]))
 
