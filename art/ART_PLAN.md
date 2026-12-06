@@ -72,7 +72,7 @@ The mummified creature debuts at level 17, so it comes in Starter month 2 with t
 
 **Design notes, prompts and the pose proposal for all five characters: `art/CHARACTER_BRIEF.md`.**
 
-**Proposed poses (still to confirm):** idle/talking, ready (level start), cheer (big combo), worried (few moves left), try again (level failed), celebrate (level won). Monkey: idle, lecturing, the level 25 reveal, pointing the way, surprised, approving.
+**Hero poses (owner, 6 Dec 2026):** idle/talking (the design master itself), ready (playful fight stance, level start), cheer/celebrate (big combo, level won), worried (few moves left), try again (level failed), surprised/amazed (story moments). **Monkey (still to confirm):** idle, lecturing, the level 25 reveal, pointing the way, surprised, approving.
 
 Out of scope here: the Nian, its two forces, the Rat statue and the story posters.
 

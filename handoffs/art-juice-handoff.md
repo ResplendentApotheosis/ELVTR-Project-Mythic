@@ -17,7 +17,7 @@ Last updated 4 Dec 2026 (evening). Also in the claude.ai project "Mythic" as `cl
 
 ## Where the art is (6 Dec 2026)
 - **Board:** 4 pieces and 5 specials are final and in the game (`assets/board/`, PR #33/#34). Obstacles, floor, background and drop items are still placeholders.
-- **Characters:** brief and Scenario prompts in `art/CHARACTER_BRIEF.md`. Next: owner confirms poses and design notes, generates Kancil's design master, then the other three masters, then Kancil's 7 images. Claude cuts them out. The game has no hero view yet (crew task once Kancil exists).
+- **Characters:** brief and Scenario prompts in `art/CHARACTER_BRIEF.md`. Hero poses confirmed (6 Dec). Next: owner confirms the design notes, generates Kancil's design master, then the other three masters, then Kancil's 7 images. Claude cuts them out. The game has no hero view yet (crew task once Kancil exists).
 
 ## Owner requests for the animation work
 - **Skip button for the win finale** (GDD › Feel › Win finale, 4 Dec): while leftover moves play as finale Rockets, a Skip button jumps to the result with the same coins. Logic already resolves the finale at once, so Skip just stops the AnimationQueue and syncs the view. Levels 9–10 finales ran 15–20 s.
