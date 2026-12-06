@@ -1,0 +1,1 @@
+level 30 (hard): 460/500 wins (92.0%), avg moves left on win 7.07, avg goal progress on fail 0.99 -> res://reports/balance/level_030_bot.json

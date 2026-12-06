@@ -3,12 +3,14 @@
 # win / continue-offer / retry panels. All rules come from LevelSession -> the real modules.
 # Debug builds only (DebugGate): "Play again", jump-to-level, a "moves next attempt" box (keys 1-9) and a
 # "Level" box: press L (or click it), type 1-50, press Enter or Load to play res://levels/level_NNN.json.
-# Hero booster buttons "Kancil: Hoof Tap" (IR-90) and "Binturong: Tail Slam" (IR-97): tap one, then tap a cell
-# (Tail Slam hits the 3x3 block around it); tap it again or off the board to cancel. Arming one disarms the other.
+# Hero booster buttons "Kancil: Hoof Tap" (IR-90), "Binturong: Tail Slam" (IR-97) and "Red Panda: Bamboo Dash"
+# (IR-99): tap one, then tap a cell (Tail Slam hits the 3x3 block around it; Bamboo Dash opens a small pop-up of
+# 4 lines through the cell, and picking one fires it); tap it again or off the board to cancel. One armed at a time.
 # From level 16 the booster panel is the one pre-level pop-up, shown before Play (IR-95; owner decision, 5 Dec 2026, OQ-133 A / OQ-134).
 # Story beats (IR-87, IR-98): 1 and 15 before the board, 17 and 20 right after Play, 25 after the win; tap = next panel, Skip = close.
 # Check: press F5 in the editor (this is the main scene) and make a match; press L, type 11, press Enter, click Hoof Tap;
-# press L, type 23, Enter, click Tail Slam ("free"), tap a cell; press L, type 15, Enter: the story card shows first.
+# press L, type 23, Enter, click Tail Slam ("free"), tap a cell; press L, type 29, Enter, click Bamboo Dash, tap a
+# cell, hover and pick a line; press L, type 15, Enter: the story card shows first.
 extends Control
 
 ## The level this scene starts with. The debug "Level" box (key L) switches to res://levels/level_NNN.json.
@@ -50,10 +52,12 @@ const SAVE_PATH: String = "user://greybox_save.json"
 @onready var hero_buttons: Dictionary = {
 	"hoof_tap": $Hud/HoofRow/HoofButton,
 	"tail_slam": $Hud/TailRow/TailButton,
+	"bamboo_dash": $Hud/DashRow/DashButton,
 }
 @onready var hero_status: Dictionary = {
 	"hoof_tap": $Hud/HoofRow/HoofStatus,
 	"tail_slam": $Hud/TailRow/TailStatus,
+	"bamboo_dash": $Hud/DashRow/DashStatus,
 }
 @onready var story_panel: PanelContainer = $StoryPanel
 @onready var story_title: Label = $StoryPanel/Box/Title
@@ -71,9 +75,18 @@ const SAVE_PATH: String = "user://greybox_save.json"
 const HERO_TITLES: Dictionary = {
 	"hoof_tap": "Kancil: Hoof Tap",
 	"tail_slam": "Binturong: Tail Slam",
+	"bamboo_dash": "Red Panda: Bamboo Dash",
 }
 ## Short booster names for messages.
-const HERO_NAMES: Dictionary = {"hoof_tap": "Hoof Tap", "tail_slam": "Tail Slam"}
+const HERO_NAMES: Dictionary = {"hoof_tap": "Hoof Tap", "tail_slam": "Tail Slam", "bamboo_dash": "Bamboo Dash"}
+## The Bamboo Dash pop-up's button captions, one per line value (IR-99). ASCII "\" and "/" because the
+## built-in font has no arrow characters.
+const LINE_TITLES: Dictionary = {
+	"row": "Row",
+	"col": "Column",
+	"diag_down_right": "Diagonal \\",
+	"diag_down_left": "Diagonal /",
+}
 
 var save: SaveService
 var session: LevelSession
@@ -86,6 +99,7 @@ var _level_path: String = LEVEL_PATH   # the level file being played now
 var _done_now: Dictionary = {}         # goal index -> true, for goals announced by goal_done during this move's animation
 var _story: StoryPlayer = null         # the story beat on screen (null = none)
 var _after_story: Callable = Callable()   # what to do when the story closes (e.g. build the board for level 1 / 15)
+var _line_popup: PanelContainer = null # Bamboo Dash's 4-line pop-up, built in code (_build_line_popup)
 
 
 func _ready() -> void:
@@ -118,6 +132,7 @@ func _ready() -> void:
 	for pre_name in pre_buttons:
 		(pre_buttons[pre_name] as Button).pressed.connect(_on_pre_toggle.bind(pre_name))
 	pre_start_button.pressed.connect(_on_pre_start)
+	_build_line_popup()
 	_show_debug_moves()
 	_start_fresh()
 
@@ -189,8 +204,11 @@ func _hero_click(event: InputEvent) -> bool:
 		if board != null:
 			cell = BoardInput.pixel_to_cell(board_view.to_local(click.position), board_view.cell_size, board.width, board.height)
 		if cell == BoardInput.NO_CELL:
+			if session.line_choice_cell() != LevelSession.NO_CELL:
+				_note = "Bamboo Dash cancelled"
+			else:
+				_note = ""
 			session.cancel_hero_booster()
-			_note = ""
 		else:
 			_use_hero_booster(cell)
 		_refresh()
@@ -203,8 +221,73 @@ func _use_hero_booster(cell: Vector2i) -> void:
 	var result: Dictionary = session.use_hero_booster(cell)
 	if bool(result.get("ok", false)):
 		_play(result.events, before)
+	elif String(result.get("reason", "")) == "line_choice":
+		_note = "Pick a line for Bamboo Dash (tap anywhere else to cancel)"
 	else:
 		_note = _refusal_text(booster, String(result.get("reason", "")))
+
+
+# ---------------------------------------------------------------- Bamboo Dash line pop-up (IR-99)
+# A small panel of 4 buttons next to the tapped cell. A button calls LevelSession.pick_line; a click anywhere
+# else reaches _hero_click, which sends it to the session as a cancel (default (b)). Hovering a button tints
+# the cells that line would hit (BoosterService.bamboo_line_cells, the same list the booster uses).
+
+func _build_line_popup() -> void:
+	_line_popup = PanelContainer.new()
+	_line_popup.name = "LinePopup"
+	_line_popup.visible = false
+	var box: VBoxContainer = VBoxContainer.new()
+	_line_popup.add_child(box)
+	for line in BoosterService.BAMBOO_LINES:
+		var b: Button = Button.new()
+		b.text = LINE_TITLES[line]
+		b.pressed.connect(_on_pick_line.bind(line))
+		b.mouse_entered.connect(_on_line_hover.bind(line))
+		b.mouse_exited.connect(_on_line_hover.bind(""))
+		box.add_child(b)
+	add_child(_line_popup)
+
+
+## Shows the pop-up next to the session's open cell (right of it, or left near the right edge); hides it otherwise.
+func _show_line_popup() -> void:
+	var cell: Vector2i = session.line_choice_cell()
+	var open: bool = cell != LevelSession.NO_CELL and _story == null and session.board() != null
+	if not open:
+		if _line_popup.visible:
+			board_view.set_highlight([] as Array[Vector2i])
+			board_view.set_selected(GreyboxBoardView.NO_CELL)
+		_line_popup.visible = false
+		return
+	var size_px: Vector2 = _line_popup.get_combined_minimum_size()
+	var cell_px: float = board_view.cell_size
+	var pos: Vector2 = board_view.position + Vector2(cell.x + 1, cell.y) * cell_px
+	if pos.x + size_px.x > board_view.position.x + board_view.board_pixel_size().x:
+		pos.x = board_view.position.x + cell.x * cell_px - size_px.x
+	pos.y = minf(pos.y, board_view.position.y + board_view.board_pixel_size().y - size_px.y)
+	_line_popup.position = pos
+	_line_popup.size = size_px
+	_line_popup.visible = true
+	board_view.set_selected(cell)
+
+
+func _on_line_hover(line: String) -> void:
+	var cell: Vector2i = session.line_choice_cell()
+	if line == "" or cell == LevelSession.NO_CELL:
+		board_view.set_highlight([] as Array[Vector2i])
+		return
+	board_view.set_highlight(BoosterService.bamboo_line_cells(session.board(), cell, line))
+
+
+func _on_pick_line(line: String) -> void:
+	var before: Dictionary = BoardSnapshot.piece_grid(session.board())
+	var result: Dictionary = session.pick_line(line)
+	board_view.set_highlight([] as Array[Vector2i])
+	board_view.set_selected(GreyboxBoardView.NO_CELL)
+	if bool(result.get("ok", false)):
+		_play(result.events, before)
+	else:
+		_note = _refusal_text("bamboo_dash", String(result.get("reason", "")))
+	_refresh()
 
 
 ## What the player reads when a hero booster is refused (IR-90, IR-97).
@@ -212,7 +295,10 @@ func _refusal_text(booster: String, reason: String) -> String:
 	var booster_name: String = HERO_NAMES.get(booster, "The booster")
 	match reason:
 		"not_enough_coins":
-			return "Not enough coins (%s costs %d). Tap a cell to try again, or the button to cancel." % [booster_name, LevelSession.hero_price(booster)]
+			var again: String = "Pick a line" if booster == "bamboo_dash" else "Tap a cell"
+			return "Not enough coins (%s costs %d). %s to try again, or the button to cancel." % [booster_name, LevelSession.hero_price(booster), again]
+		"line_choice_cancelled":
+			return "%s cancelled" % booster_name
 		"non_playable_cell":
 			return "That is not a cell: %s cancelled" % booster_name
 		"busy":
@@ -243,6 +329,8 @@ func _show_hero_buttons() -> void:
 		button.modulate = Color(1.0, 0.9, 0.3) if armed else Color.WHITE
 		if not bool(st.unlocked):
 			status.text = "Locked until level %d is started" % int(MetaRules.HERO_BOOSTERS[booster].level)
+		elif armed and session.line_choice_cell() != LevelSession.NO_CELL:
+			status.text = "pick a line"
 		elif armed:
 			status.text = "tap a cell"
 		elif bool(st.free):   # owner decision, 5 Dec 2026: one free use in the booster's own level, never a count
@@ -556,6 +644,7 @@ func _on_queue_finished() -> void:
 
 func _refresh() -> void:
 	_show_hero_buttons()
+	_show_line_popup()
 	level_label.text = "Level %d   (grey box)" % session.level_id()
 	moves_label.text = "Moves left: %d" % session.moves_left()
 	_show_goals()

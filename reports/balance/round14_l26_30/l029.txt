@@ -1,0 +1,1 @@
+level 29 (easy): 500/500 wins (100.0%), avg moves left on win 8.84, avg goal progress on fail 0.00 -> res://reports/balance/level_029_bot.json

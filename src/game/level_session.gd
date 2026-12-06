@@ -24,10 +24,13 @@ var finale_rockets: int = 0      # moves left at the win
 var debug_enabled: bool = DebugGate.enabled()   # debug shortcuts allowed? (never in a release build)
 var debug_moves: int = 0         # debug only: moves for the NEXT start or retry (0 = the file's moves)
 
-## The hero boosters this session can arm and use (IR-90 Hoof Tap, IR-97 Tail Slam). Prices: MetaRules.HERO_BOOSTERS.
-const HERO_BOOSTERS_IN_LEVEL: Array[String] = ["hoof_tap", "tail_slam"]
+## The hero boosters this session can arm and use (IR-90 Hoof Tap, IR-97 Tail Slam, IR-99 Bamboo Dash).
+## Prices: MetaRules.HERO_BOOSTERS.
+const HERO_BOOSTERS_IN_LEVEL: Array[String] = ["hoof_tap", "tail_slam", "bamboo_dash"]
+const NO_CELL: Vector2i = Vector2i(-1, -1)
 
 var _armed: String = ""          # the hero booster waiting for a cell tap ("" = none)
+var _line_cell: Vector2i = NO_CELL   # Bamboo Dash: the cell its line pop-up is open over (NO_CELL = closed)
 var _busy: bool = false          # true while the scene plays a move's events
 var _save: SaveService
 var _level_path: String
@@ -64,7 +67,7 @@ func retry(options: Dictionary = {}) -> bool:
 ## says yes is the board built, once, with the specials it handed back (IR-77); then the tracker is bound.
 func _begin(options: Dictionary, is_retry: bool) -> bool:
 	notice = ""
-	_armed = ""
+	_disarm()
 	_busy = false
 	_level_id = _read_level_id()
 	if _level_id <= 0:
@@ -164,9 +167,9 @@ func tap(cell: Vector2i) -> Array[BoardEvent]:
 	return events
 
 
-# ---------------------------------------------------------------- hero boosters (IR-90, IR-97)
+# ---------------------------------------------------------------- hero boosters (IR-90, IR-97, IR-99)
 
-## Coins for one paid use of `booster`, from MetaRules (Hoof Tap 100, Tail Slam 200). 0 for an unknown name.
+## Coins for one paid use of `booster`, from MetaRules (Hoof Tap 100, Tail Slam 200, Bamboo Dash 150). 0 for an unknown name.
 static func hero_price(booster: String) -> int:
 	if not MetaRules.HERO_BOOSTERS.has(booster):
 		return 0
@@ -186,20 +189,22 @@ func hero_booster_state(booster: String) -> Dictionary:
 
 
 ## The button tap. Free. True = now armed. False when locked, not playing, or a move is still playing.
-## Only one booster is armed at a time: arming one disarms the other (IR-97 default (a)).
+## Only one booster is armed at a time: arming one disarms the others and closes an open Bamboo Dash
+## pop-up (IR-97 / IR-99 default (a)).
 func arm_hero_booster(booster: String) -> bool:
 	if not HERO_BOOSTERS_IN_LEVEL.has(booster) or not bool(hero_booster_state(booster).usable):
 		return false
+	_disarm()
 	_armed = booster
 	return true
 
 
-## A second tap on the button, or a tap away from the cells. Spends nothing.
+## A second tap on the button, or a tap away from the cells. Closes the pop-up too. Spends nothing.
 func cancel_hero_booster() -> void:
-	_armed = ""
+	_disarm()
 
 
-## "" when nothing is armed, else "hoof_tap" or "tail_slam".
+## "" when nothing is armed, else "hoof_tap", "tail_slam" or "bamboo_dash".
 func armed_hero_booster() -> String:
 	return _armed
 
@@ -208,25 +213,39 @@ func armed_hero_booster() -> String:
 func set_busy(value: bool) -> void:
 	_busy = value
 	if value:
-		_armed = ""
+		_disarm()
+
+
+## Nothing armed and no pop-up open.
+func _disarm() -> void:
+	_armed = ""
+	_line_cell = NO_CELL
 
 
 ## The cell tap while armed: pays (free use first, else coins), then runs the armed booster on that cell
-## (Hoof Tap: that one cell; Tail Slam: the 3x3 block centred on it, IR-97).
+## (Hoof Tap: that one cell; Tail Slam: the 3x3 block centred on it, IR-97). Bamboo Dash instead opens
+## the line pop-up over the cell ("line_choice", nothing spent; the use is pick_line, IR-99); any tap while
+## that pop-up is open closes it and disarms ("line_choice_cancelled", default (b)).
 ## Returns {"ok", "reason", "events"}; events is empty whenever ok is false.
 func use_hero_booster(cell: Vector2i) -> Dictionary:
 	var none: Array[BoardEvent] = []
 	if state != PLAYING:
-		_armed = ""
+		_disarm()
 		return {"ok": false, "reason": "not_playing", "events": none}
 	if _busy:
-		_armed = ""
+		_disarm()
 		return {"ok": false, "reason": "busy", "events": none}
 	if _armed == "":
 		return {"ok": false, "reason": "not_armed", "events": none}
+	if _line_cell != NO_CELL:
+		_disarm()   # IR-99 default (b): the touch only closes the pop-up
+		return {"ok": false, "reason": "line_choice_cancelled", "events": none}
 	if not attempt.board.is_playable(cell.x, cell.y):
-		_armed = ""   # OQ-104 A: a hole counts as a non-cell area
+		_disarm()   # OQ-104 A: a hole counts as a non-cell area
 		return {"ok": false, "reason": "non_playable_cell", "events": none}
+	if _armed == "bamboo_dash":
+		_line_cell = cell   # IR-99: a cell tap is not a use; it opens the 4-line pop-up
+		return {"ok": false, "reason": "line_choice", "events": none}
 	if not _save.use_hero_booster(_armed):
 		return {"ok": false, "reason": "not_enough_coins", "events": none}   # stays armed (OQ-103 A)
 	var booster: String = _armed
@@ -236,6 +255,42 @@ func use_hero_booster(cell: Vector2i) -> Dictionary:
 		events = BoosterService.tail_slam(attempt.board, cell)
 	else:
 		events = BoosterService.hoof_tap(attempt.board, cell)
+	_after_move(events)
+	return {"ok": true, "reason": "", "events": events}
+
+
+## The cell Bamboo Dash's line pop-up is open over; Vector2i(-1, -1) when it is closed.
+func line_choice_cell() -> Vector2i:
+	return _line_cell
+
+
+## The 4 lines the open pop-up offers (row, column, "\" and "/" diagonals), or [] when it is closed.
+func line_choices() -> Array:
+	if _line_cell == NO_CELL:
+		return []
+	return BoosterService.BAMBOO_LINES.duplicate()
+
+
+## The pop-up pick: this is the Bamboo Dash use (IR-99). Pays (free use on level 29 first, else 150 coins)
+## and fires the line through the pop-up's cell. A pick refused for coins leaves the pop-up open and the
+## booster armed (default (c)). Returns {"ok", "reason", "events"} like use_hero_booster.
+func pick_line(line: String) -> Dictionary:
+	var none: Array[BoardEvent] = []
+	if _line_cell == NO_CELL:
+		return {"ok": false, "reason": "no_line_choice", "events": none}
+	if state != PLAYING:
+		_disarm()
+		return {"ok": false, "reason": "not_playing", "events": none}
+	if _busy:
+		_disarm()
+		return {"ok": false, "reason": "busy", "events": none}
+	if not BoosterService.BAMBOO_LINES.has(line):
+		return {"ok": false, "reason": "bad_line", "events": none}
+	if not _save.use_hero_booster("bamboo_dash"):
+		return {"ok": false, "reason": "not_enough_coins", "events": none}
+	var cell: Vector2i = _line_cell
+	_disarm()
+	var events: Array[BoardEvent] = BoosterService.bamboo_dash(attempt.board, cell, line)
 	_after_move(events)
 	return {"ok": true, "reason": "", "events": events}
 

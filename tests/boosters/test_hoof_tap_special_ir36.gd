@@ -527,7 +527,7 @@ func test_IR36_OQ110_A_tail_slam_sets_off_a_special_in_its_3x3() -> void:
 func test_IR36_OQ110_A_bamboo_dash_sets_off_a_special_in_its_row() -> void:
 	var board: BoardModel = _board()
 	BB.put(board, "Y|", [[6, 4]])
-	var events: Variant = booster("bamboo_dash", [board, "row", 4])
+	var events: Variant = dash(board, Vector2i(0, 4), "row")
 	if events == null:
 		return
 	var fires: Array = EV.of_type(events, "rocket_fire")

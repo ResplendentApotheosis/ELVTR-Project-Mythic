@@ -284,7 +284,7 @@ A goal never goes above its `count`.
 ```gdscript
 static func hoof_tap(board: BoardModel, cell: Vector2i) -> Array[BoardEvent]
 static func tail_slam(board: BoardModel, center: Vector2i) -> Array[BoardEvent]
-static func bamboo_dash(board: BoardModel, direction: String, index: int) -> Array[BoardEvent]   # "row" or "col" plus the row/column number (a diagonal form is not tested here)
+static func bamboo_dash(board: BoardModel, cell: Vector2i, line: String) -> Array[BoardEvent]   # CHANGED 6 Dec 2026 (IR-99): the tapped cell + "row" | "col" | "diag_down_right" | "diag_down_left"; section 24
 static func feather_fan(board: BoardModel) -> Array[BoardEvent]
 ```
 
@@ -679,7 +679,7 @@ func set_busy(value: bool) -> void                       # the scene sets true w
 - A cancelled start (IR-88) leaves Hoof Tap locked again and a free use it had spent available again (12.6); the state reads it (`unlocked` false, `free` false while locked).
 - The free use is spent only when a tap on a playable cell goes through: arming, cancelling, a hole tap, a busy/not-playing refusal and a refused paid tap spend nothing (tests/greybox/test_level_session_hoof_tap_ir90.gd).
 - A Hoof Tap on a special (28 Nov 2026, IR-36, OQ-106 B, OQ-107 B, OQ-108..110 A, OQ-111 A, OQ-112 B, OQ-113 A provisional) is tested in `tests/boosters/test_hoof_tap_special_ir36.gd` and, through the session, in this file (T8/T13 "OQ106_B", "OQ108_A"): see 10.10. `use_hero_booster` returns those events unchanged; a Rocket on the cell is a normal use (100 coins, or free if it is level 11's free use; no move; can win).
-- NOT tested: Tail Slam / Bamboo Dash / Feather Fan flow in the level, Option B variants, the scene's button visuals.
+- NOT tested here: Tail Slam (section 20) / Bamboo Dash (section 24) flow in the level; Feather Fan flow, Option B variants, the scene's button visuals are not tested.
 
 ### 10.10 Booster on a special (IR-36, OQ-106 B; OQ-107 B; OQ-108..111 A; OQ-112 B; OQ-113 A) - NEW behaviour of `BoosterService.hoof_tap / tail_slam / bamboo_dash`
 
@@ -774,4 +774,41 @@ Tests: `tests/match_resolver/test_crane_bump_ir96.gd`. Entry point stays `MatchR
 - **Order:** `swap`, the swap's `match`/`clear` events (if any), all `crane_bump` events, then fall/refill only if the swapped Crane was lifted by a match, then the swapped Crane's `crane_target`, `crane_takeoff`, `crane_landing`, `fall`, `refill`, then each bumped Crane in waiting-list order (lowest, then left-most; NOT bump order) with its own target / take-off / landing and a `fall`, `refill` between flights, `win` or `fail` last. For Crane + Jade Orb: `crane_bump` comes before `orb_fire`, the bumped Crane flies after the last converted Crane. For Crane + Firecracker / Rocket: the combo finishes (all blasts / fire) before the bumped Crane flies.
 - Only the two swapped cells are checked: a swapped Crane (read in the cell it sits in after the swap) bumps every uncovered Crane orthogonally next to it, repeating from each bumped Crane through the whole connected group; no wrap-around, no crossing holes, covered (moss) Cranes neither bumped nor carrying. Not a tap, fall, booster, or a Crane made by a match. In Crane + Crane the swapped pair never bump each other; only third Cranes do. A bumped Crane takes off from its own cell (`crane_takeoff.cell`), is lifted at the bump (no longer a Crane in the cell, so a piece that falls in is cleared at its take-off, IR-48), and a lifted Crane is never bumped twice.
 - The bot needs no code for the bump (the test checks its source has no word "bump").
+
+## 24. Bamboo Dash in a level (IR-99, OQ-153; IR-90 pointer; rules-keeper defaults (a) to (e)) - NEW / CHANGED API
+
+Tests: `tests/boosters/test_bamboo_dash_ir99.gd` (BoosterService), `tests/greybox/test_level_session_bamboo_dash_ir99.gd` (LevelSession), the IR-53 diagonal dew cases in `tests/boosters/test_dew_boosters_ir53_ir36.gd` (no longer pending). Test helper: `dash(board, cell, line)` in `tests/helpers/goal_test_base.gd` (checks the signature, then calls).
+
+### 24.1 BoosterService (CHANGED signature)
+
+```gdscript
+static func bamboo_dash(board: BoardModel, cell: Vector2i, line: String) -> Array[BoardEvent]
+```
+- `line` is one of 4 values: `"row"` (cells (x, cell.y)), `"col"` (cells (cell.x, y)), `"diag_down_right"` (the "\" diagonal: cells (cell.x+k, cell.y+k) for every k, negative too), `"diag_down_left"` (the "/" diagonal: cells (cell.x-k, cell.y+k)). Covered = every PLAYABLE cell of that line across the whole board (both ways to the edges); holes are skipped (not covered, no hit, no event) and cells beyond a hole are still covered. A corner's 1-cell diagonal is a normal use (default (d)).
+- Each covered cell is hit as `_hit_cells` already does (drop items / fragments collected, one hit per cell, a multi-cell obstacle at most one hit per use, specials set off and fired lowest then left-most, settle, no move, no `fail`, can `win`). Dew: like a Rocket, the diagonal too (IR-53).
+- First event `booster` (default (e)): `cell` = the TAPPED cell (not the line's first cell any more), `cells` = the covered cells, `data = {"name": "bamboo_dash", "line": <line>}`. Then `clear` (`source` `"booster"`) with the same cells, `fall`, `refill`, set-off specials, cascades.
+- Unknown `line` -> returns `[]`, board unchanged.
+- **Breaking change, old form removed:** `bamboo_dash(board, "row"/"col", index)` is gone. Callers updated in tests: `tests/boosters/test_hoof_tap_special_ir36.gd` (row 4 -> cell (0,4) "row"), `tests/goal_tracker/test_moves_counting.gd` (row 3 -> (6,3) "row"; row 4 -> (4,4) "row"), `tests/boosters/test_dew_boosters_ir53_ir36.gd` (row 2 -> (5,2) "row"). No game code or tool calls it (the level bot uses no boosters).
+
+### 24.2 LevelSession (pop-up)
+
+```gdscript
+const HERO_BOOSTERS_IN_LEVEL = ["hoof_tap", "tail_slam", "bamboo_dash"]
+func line_choice_cell() -> Vector2i        # the cell the pop-up is open over; Vector2i(-1, -1) when closed
+func line_choices() -> Array               # ["row", "col", "diag_down_right", "diag_down_left"] (this order) while open, [] when closed
+func pick_line(line: String) -> Dictionary # the use: {"ok": bool, "reason": String, "events": Array[BoardEvent]}
+```
+- `arm_hero_booster("bamboo_dash")`, `cancel_hero_booster`, `armed_hero_booster`, `hero_booster_state` as sections 17 / 20: price 150 (`MetaRules`), `free` only in level 29 until spent, same 5 keys. Arming any hero booster closes an open pop-up and disarms the others (default (a)); nothing spent.
+- `use_hero_booster(cell)` with `"bamboo_dash"` armed and NO pop-up open:
+  - same refusals as Hoof Tap first (`not_playing`, `busy`, `not_armed`; a hole or off-grid cell -> `non_playable_cell`, disarmed, no pop-up, OQ-104 A);
+  - a playable cell -> opens the pop-up over it and returns `{"ok": false, "reason": "line_choice", "events": []}`. Nothing is spent, the save is not called, the free use stays, the board and moves are untouched, the booster stays armed.
+- `use_hero_booster(any cell)` while the pop-up is OPEN (another cell, a hole, off the board) -> closes the pop-up, disarms, returns `{"ok": false, "reason": "line_choice_cancelled", "events": []}`; nothing else happens (no new pop-up; default (b)). `cancel_hero_booster()` (the button again) also closes it. While armed (pop-up open or not) `swap` / `tap` return `[]` and use no move (section 17).
+- `pick_line(line)`:
+  - no pop-up open -> `no_line_choice`, nothing changes;
+  - state not PLAYING -> `not_playing`; busy -> `busy`; both close the pop-up and disarm, nothing spent;
+  - `line` not one of the 4 values -> `bad_line`, nothing changes, pop-up stays open;
+  - then `SaveService.use_hero_booster("bamboo_dash")` (free use on level 29 while available, else 150 from `tracker.coins`); refused -> `not_enough_coins`, events `[]`, pop-up STAYS open over the same cell and the booster stays armed (default (c));
+  - accepted -> close the pop-up, disarm, `BoosterService.bamboo_dash(board, line_choice_cell, line)`, then the same win handling as `use_hero_booster` (`_after_move`: finale, `win_coins`, `end_attempt("win")`, state WON). `{"ok": true, "reason": "", "events": ...}`.
+- `set_busy(true)` closes the pop-up and disarms (OQ-105 A).
+- A cancelled start (IR-88) relocks Bamboo Dash and gives a spent free use back (SaveService already does this generically).
 
