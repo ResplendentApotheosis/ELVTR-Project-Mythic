@@ -49,14 +49,16 @@ These are the subject lines the owner was given on 6 Dec (claude.ai project hand
 | Character | Subject line (paste after the prefix) |
 |---|---|
 | Kancil (yellow) | **Locked.** Attach `kancil_master_reference.png` (the owner's chosen image, mirrored to face right) to every pose; describe him as: Kancil a small clever mouse-deer, warm brown fur, cream muzzle, white stripe down the chest, big glossy amber-brown eyes, large rounded pink-lined ears, round compact body, short slender legs and dark hooves, small white-tipped tail, a small gold temple bell with a red tassel on a red cord around the neck |
-| Binturong (blue) | full body character, Binturong a big gentle bearcat, about 2.5 heads tall, slightly larger and rounder than the others, shaggy dark charcoal fur with soft silver tips, long bushy curling tail, small tufted ears, sleepy kind amber eyes, holding a small open deep sapphire-blue paper folding fan with bamboo ribs in one paw, shy curious smile, mouth slightly open as if talking, standing relaxed, Asian forest festival feel |
-| Red Panda (red) | full body character, Red Panda a bold bouncy red panda, about 2.5 heads tall, rich russet-red fur, white face markings, big fluffy ringed tail, dark legs, bright eager eyes, holding a plump deep-red peach with one small leaf (its favourite fruit), cheeky grin, mouth slightly open as if talking, standing relaxed on hind legs, Asian forest festival feel |
-| Peafowl (green) | full body character, Peafowl a proud green peafowl, about 2.5 heads tall, iridescent deep emerald and teal feathers, tall crest, long eyespot tail train held up behind, warm kind eyes, small gold accents, confident showy smile, beak slightly open as if talking, standing relaxed, Asian forest festival feel |
-| Proboscis Monkey (month 2) | full body character, a wise old proboscis monkey, about 2.5 heads tall, big long nose, round belly, warm orange-tan fur with cream face and arms, bushy white eyebrows, small round spectacles, simple jade-green temple robe with a red sash, a string of jade beads, hands clasped behind his back, knowing smile, mouth slightly open as if talking, standing relaxed |
+| Binturong (blue) | Binturong a big gentle bearcat, about 2.5 heads tall, slightly larger and rounder than the others, shaggy dark charcoal fur with soft silver tips, long bushy curling tail, small tufted ears, sleepy kind amber eyes, holding a small open deep sapphire-blue paper folding fan with bamboo ribs in one paw, shy curious smile, mouth slightly open as if talking, standing relaxed, Asian forest festival feel |
+| Red Panda (red) | Red Panda a bold bouncy red panda, about 2.5 heads tall, rich russet-red fur, white face markings, big fluffy ringed tail, dark legs, bright eager eyes, holding a plump deep-red peach with one small green leaf in both paws (its favourite fruit), cheeky grin, mouth slightly open as if talking, standing relaxed on hind legs, Asian forest festival feel |
+| Peafowl (green) | Peafowl a proud green peafowl, about 2.5 heads tall, iridescent deep emerald and teal feathers, tall crest, long eyespot tail train held up behind, warm kind eyes, small gold accents, confident showy smile, beak slightly open as if talking, standing relaxed, Asian forest festival feel |
+| Proboscis Monkey (month 2) | a wise old proboscis monkey, about 2.5 heads tall, big long nose, round belly, warm orange-tan fur with cream face and arms, bushy white eyebrows, small round spectacles, simple jade-green temple robe with a red sash, a string of jade beads, hands clasped behind his back, knowing smile, mouth slightly open as if talking, standing relaxed |
 
 No staff for the Monkey: Monkey's Staff is cut, and a staff would hint at a booster that doesn't exist.
 
 **Avoid box** (Scenario's negative prompt, every image): `black outline, thick lineart, flat colours, photorealistic, text, watermark, logo, frame, border, multiple objects, busy background, cropped, ground shadow, sparkles, glitter, floating particles, glow halo`
+
+**Style reference for the other characters:** attach the Kancil master as well as the bell, so the whole cast shares one painting style and size.
 
 **Peafowl's piece link waits on the leaf-or-feather decision.** If the green piece becomes a feather, Peafowl needs no extra item (the piece comes from its own train). If it stays a leaf, add `a single deep emerald leaf tucked behind the crest`.
 
@@ -98,6 +100,53 @@ Per-hero changes to the shared lines: Kancil stands on four legs, so "jumping" b
 | Peafowl | Feather Fan (36) | train fully fanned in a wide half-circle, eyespots glowing gold, wings spread, eyes closed proudly |
 
 **Monkey's six** (month 2; not yet confirmed; his master is his idle pose too): idle (the master, hands behind back); lecturing (one finger raised, eyes closed); the level 25 reveal (arms spread wide, solemn wonder); pointing the way (arm out to the right); surprised (eyes wide, nose twitching); approving (slow nod, warm smile).
+
+## The 12 guardians (template)
+
+Same character prefix as the heroes. Every guardian wears the same small jade-and-gold guardian collar with a round jade medallion, so the twelve read as one set. Guardians are on the player's side, so warm colours (and red) are fine for them.
+
+**Order for each guardian** (one design, three images, all from the same reference):
+
+1. **Restored** (design master): `{animal}, a wise ancient zodiac guardian, about 2.5 heads tall, a little grander than the heroes, calm kind eyes, a small jade-and-gold guardian collar with a round jade medallion, standing proud and still`
+2. **Statue** (edit of 1): `the same character as the reference image, now a weathered statue of carved jade-grey stone on a small round stone plinth, eyes closed, patches of moss, a few fine cracks, only stone and moss colours`
+3. **Cracked and glowing** (edit of 2, the reveal stage): `the same statue as the reference image, warm gold and jade light shining out through many cracks, a few small stone chips lifting off`
+
+**MVP needs:** the Rat (all three), plus a statue for each of the other 11 for the level 25 poster (compose the 12 in Krita; AI miscounts). The other 11 restored images are post-MVP, but each statue still needs its restored image first as the reference.
+
+| Guardian | {animal} |
+|---|---|
+| Rat (first, MVP) | a small round rat with big round ears, bright clever eyes, twitchy whiskers and a long thin tail |
+| Ox | a sturdy young ox with short curved horns, broad shoulders and a calm patient face |
+| Tiger | a bold tiger cub with strong black stripes and big paws |
+| Rabbit | a gentle rabbit with long upright ears and a fluffy round tail |
+| Dragon | a small chibi Chinese dragon, long serpent body, little antlers, flowing whiskers, cloud-like mane, four short legs |
+| Snake | a smooth coiled snake with a calm wise face, head raised |
+| Horse | a small sturdy mountain pony with a flowing mane |
+| Goat | a goat with spiralled horns and a little beard |
+| Monkey | a golden snub-nosed monkey, golden-orange fur, pale blue face, tiny snub nose (not the Proboscis Monkey) |
+| Rooster | a proud rooster with a tall comb and long sweeping tail feathers |
+| Dog | a loyal dog with perked ears and a curled tail |
+| Pig | a round cheerful pig with a soft snout and curly tail |
+
+The Monkey is a golden snub-nosed monkey (handoff decision), so he doesn't look like the Proboscis Monkey guide. The other eleven are the classic zodiac animals; give any of them a regional species if you prefer.
+
+## The Nian and its forces
+
+Villains use a cold Curse prefix instead of the character prefix: indigo, violet, ash grey and ink-black smoke, never red, orange or fire (GDD: those belong to the player's side), storybook-spooky, not scary. They **face left**, towards the heroes, who face right. Smoke stays close to the body so the cut-out works.
+
+```
+2D storybook game art, storybook-spooky but not scary, soft painterly shading, cold curse palette of deep indigo, violet, ash grey and ink-black smoke, cool violet rim light, no red, no orange, no fire, no warm glow, no black outline, crisp readable silhouette, single character, full body, three-quarter view facing left, plain white background, no ground shadow, no text
+```
+
+**Villain avoid box:** `red, orange, fire, flames, warm glow, blood, gore, horror, realistic, black outline, thick lineart, text, watermark, logo, frame, busy background, cropped, floating particles, sparkles`
+
+| Villain | Where it shows | Subject line |
+|---|---|---|
+| The Nian | Main villain (posters, cliffhanger) | the Nian, a huge folklore beast, lion-like, a shaggy ink-black and indigo mane, one short curved horn on its forehead, a wide toothy grin with blunt rounded teeth, glowing violet eyes, ash-grey body with stone-like scales, thick heavy paws, wisps of ink-black smoke curling close to its mane, looming and mischievous rather than scary, bigger and less chibi than the heroes, about 3 heads tall |
+| Creep Wraith | Hard levels from 15 (story cards) | a Creep Wraith, a floating ghost of ink-black smoke and violet goo, loosely wrapped in tattered grey bandage strips like a mummy, two round glowing violet eyes, long wispy arms, no legs, its tail fading into smoke, sneaky and sulky rather than scary |
+| Stone Golem | Hard levels from 40 (story cards) | a Stone Golem, a hulking chunky creature built from cracked dark slate and ash-grey boulders, glowing indigo-violet cracks and cursed swirls carved on its chest, small glowing violet eyes, huge heavy fists, clumsy and grumpy rather than scary, about 3 heads tall |
+
+The Golem is dark slate with violet cracks and no moss, so it never looks like a guardian statue (jade-grey stone with moss, warm light when it cracks).
 
 ## After generating
 
