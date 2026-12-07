@@ -4,7 +4,7 @@ Draft, 6 Dec 2026. Covers the four heroes and the Proboscis Monkey (34 images, s
 
 **Status:** nothing generated yet. Hero poses confirmed by the owner on 6 Dec 2026: the design master doubles as the idle pose, ready is a playful fight stance, cheer and celebrate are one pose, and the sixth pose is surprised / amazed.
 
-**Each hero carries their board piece (owner, 6 Dec 2026):** Kancil wears the gold bell, Binturong holds the blue fan, Red Panda's favourite fruit is the peach, and Peafowl's piece link is open (the owner is considering changing the green leaf piece to a simple green peafowl feather). **Kancil's design master is locked** (revised 7 Dec after a 12-person survey: rounder ears and body, shorter legs, less like a film fawn): `art/source/heroes/kancil/kancil_master_reference.png`.
+**Each hero carries their board piece (owner, 6 Dec 2026):** Kancil wears the gold bell, Binturong holds the blue fan, Red Panda's favourite fruit is the peach, and Peafowl's piece link is open (the owner is considering changing the green leaf piece to a simple green peafowl feather). **Kancil's design master is locked** (revised 7 Dec after a 12-person survey, see `art/surveys/2026-12-07-kancil-master.md`: rounder ears and body, shorter legs, less like a film fawn; large ears and eyelashes kept): `art/source/heroes/kancil/kancil_master_reference.png`.
 
 ## Order of work (Starter month 1)
 
