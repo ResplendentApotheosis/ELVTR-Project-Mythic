@@ -4,7 +4,7 @@ Draft, 6 Dec 2026. Covers the four heroes and the Proboscis Monkey (34 images, s
 
 **Status:** nothing generated yet. Hero poses confirmed by the owner on 6 Dec 2026: the design master doubles as the idle pose, ready is a playful fight stance, cheer and celebrate are one pose, and the sixth pose is surprised / amazed.
 
-**Each hero carries their board piece (owner, 6 Dec 2026):** Kancil wears the gold bell, Binturong holds the blue fan, Red Panda's favourite fruit is the peach, and Peafowl's piece link is open (the owner is considering changing the green leaf piece to a simple green peafowl feather). **Kancil's design master is locked:** `art/source/heroes/kancil/kancil_master_reference.png`.
+**Each hero carries their board piece (owner, 6 Dec 2026):** Kancil wears the gold bell, Binturong holds the blue fan, Red Panda's favourite fruit is the peach, and Peafowl's piece link is open (the owner is considering changing the green leaf piece to a simple green peafowl feather). **Kancil's design master is locked** (revised 7 Dec after a 12-person survey: rounder ears and body, shorter legs, less like a film fawn): `art/source/heroes/kancil/kancil_master_reference.png`.
 
 ## Order of work (Starter month 1)
 
@@ -48,7 +48,7 @@ These are the subject lines the owner was given on 6 Dec (claude.ai project hand
 
 | Character | Subject line (paste after the prefix) |
 |---|---|
-| Kancil (yellow) | **Locked.** Attach `kancil_master_reference.png` (the owner's chosen image, mirrored to face right) to every pose; describe him as: Kancil a small clever mouse-deer, warm brown fur, cream muzzle, white stripe down the chest, big glossy amber-brown eyes, large pink-lined ears, small white-tipped tail, slender legs and dark hooves, a small gold temple bell with a red tassel on a red cord around the neck |
+| Kancil (yellow) | **Locked.** Attach `kancil_master_reference.png` (the owner's chosen image, mirrored to face right) to every pose; describe him as: Kancil a small clever mouse-deer, warm brown fur, cream muzzle, white stripe down the chest, big glossy amber-brown eyes, large rounded pink-lined ears, round compact body, short slender legs and dark hooves, small white-tipped tail, a small gold temple bell with a red tassel on a red cord around the neck |
 | Binturong (blue) | full body character, Binturong a big gentle bearcat, about 2.5 heads tall, slightly larger and rounder than the others, shaggy dark charcoal fur with soft silver tips, long bushy curling tail, small tufted ears, sleepy kind amber eyes, holding a small open deep sapphire-blue paper folding fan with bamboo ribs in one paw, shy curious smile, mouth slightly open as if talking, standing relaxed, Asian forest festival feel |
 | Red Panda (red) | full body character, Red Panda a bold bouncy red panda, about 2.5 heads tall, rich russet-red fur, white face markings, big fluffy ringed tail, dark legs, bright eager eyes, holding a plump deep-red peach with one small leaf (its favourite fruit), cheeky grin, mouth slightly open as if talking, standing relaxed on hind legs, Asian forest festival feel |
 | Peafowl (green) | full body character, Peafowl a proud green peafowl, about 2.5 heads tall, iridescent deep emerald and teal feathers, tall crest, long eyespot tail train held up behind, warm kind eyes, small gold accents, confident showy smile, beak slightly open as if talking, standing relaxed, Asian forest festival feel |
