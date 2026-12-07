@@ -1,0 +1,39 @@
+{
+  "id": 29,
+  "chapter": 2,
+  "tier": "easy",
+  "moves": 24,
+  "colors": 4,
+  "width": 9,
+  "height": 9,
+  "cells": [
+    "###......",
+    "####.....",
+    "#####....",
+    "######...",
+    "#######..",
+    "########.",
+    "#########",
+    "#########",
+    "#########"
+  ],
+  "underlay": [
+    "121......",
+    ".121.....",
+    "..121....",
+    "...121...",
+    "....121..",
+    ".....121.",
+    "......121",
+    ".......12",
+    "111111111"
+  ],
+  "objects": [],
+  "fixed_tiles": [],
+  "spawn": {"drop_items": null, "generators": null},
+  "goals": [
+    {"obstacle": "OB10", "count": 32}
+  ],
+  "story_beat": null,
+  "designer_notes": "Relief and Bamboo Dash tutorial level (Red Panda's Bamboo Dash unlocks when level 29 is first started, one free use here, then 150 coins: IR-82, IR-99; set by the level number in code, so the file has no booster field, as on levels 11 and 23). Staircase: row y has cells x=0..y+2 (rows 0-6 step down one cell per row, rows 6-8 full), 60 playable cells; differs from level 28's full square. Creep goo follows the stairs: a 3-wide diagonal band along the stair edge (cells with x-y = 0, 1 or 2; the middle diagonal x-y=1 from (1,0) to (8,7) is hp 2, the two outer ones hp 1) plus the whole bottom row 8 (hp 1). So the free Dash is clearly useful: a down-right diagonal from (1,0) hits all 8 hp-2 cells, the x-y=0 diagonal (0,0)..(8,8) hits 9 goo cells, and a row Dash on row 8 hits 9. Without boosters the band is still cleared by normal matches: every band cell has at least two playable neighbours, and the open lower-left triangle gives room for specials. DEVIATION: plan OB10 x33 -> 32 (-3%, the band plus row 8 is 32 cells). Load 24 hp-1 + 8 hp-2 = 40 goo hits. Moves 24 = plan."
+}

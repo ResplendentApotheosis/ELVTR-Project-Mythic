@@ -275,6 +275,17 @@ static func col_cells(board: BoardModel, x: int) -> Array[Vector2i]:
 	return out
 
 
+## Playable cells of the diagonal through `cell`, edge to edge: dx = 1 is the "\" diagonal (x+k, y+k),
+## dx = -1 the "/" diagonal (x-k, y+k). Holes are skipped (Bamboo Dash, IR-99).
+static func diag_cells(board: BoardModel, cell: Vector2i, dx: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in range(board.height):
+		var x: int = cell.x + dx * (y - cell.y)
+		if x >= 0 and x < board.width and board.is_playable(x, y):
+			out.append(Vector2i(x, y))
+	return out
+
+
 ## Playable cells of the square of half-size `r` around `centre` (r = 1 is 3x3, r = 2 is 5x5).
 static func rect_cells(board: BoardModel, centre: Vector2i, r: int) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []

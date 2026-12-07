@@ -8,11 +8,13 @@ extends Node2D
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 const SELECT_COLOR: Color = Color(1.0, 1.0, 0.3)
 const FLASH_COLOR: Color = Color(1.0, 1.0, 1.0, 0.7)
+const HIGHLIGHT_COLOR: Color = Color(1.0, 0.9, 0.3, 0.35)
 
 @export var cell_size: float = 64.0
 
 var board: BoardModel = null
 var selected: Vector2i = NO_CELL
+var highlighted: Array[Vector2i] = []   # cells tinted to preview a booster (Bamboo Dash's line under the pointer)
 var _tiles: Dictionary = {}        # cell -> GreyboxPieceTile
 var _obstacles: Dictionary = {}    # BoardSnapshot.obstacle_grid copy, updated by hit steps
 var _pieces_layer: Node2D
@@ -52,6 +54,12 @@ func setup(new_board: BoardModel) -> void:
 
 func set_selected(cell: Vector2i) -> void:
 	selected = cell
+	_overlay_layer.queue_redraw()
+
+
+## Tints `cells` (an empty list clears the tint). Used to preview a Bamboo Dash line before it is picked.
+func set_highlight(cells: Array[Vector2i]) -> void:
+	highlighted = cells
 	_overlay_layer.queue_redraw()
 
 
@@ -394,6 +402,8 @@ func _draw_overlays() -> void:
 	for cell in _obstacles.overlay:
 		var o: Dictionary = _obstacles.overlay[cell]
 		ObstacleTheme.draw_overlay(_overlay_layer, _cell_rect(cell).grow(-2.0), String(o.id), int(o.hp), font)
+	for cell in highlighted:
+		_overlay_layer.draw_rect(_cell_rect(cell), HIGHLIGHT_COLOR, true)
 	if selected != NO_CELL:
 		_overlay_layer.draw_rect(_cell_rect(selected), SELECT_COLOR, false, 3.0)
 

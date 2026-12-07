@@ -75,6 +75,27 @@ func booster(fn: String, args: Array) -> Variant:
 	return script.callv(fn, args)
 
 
+## Bamboo Dash through a tapped cell along one of 4 lines (IR-99, API_CONTRACT.md section 24):
+## BoosterService.bamboo_dash(board, cell: Vector2i, line: String), line in "row", "col",
+## "diag_down_right" ("\": cells (x+k, y+k)) or "diag_down_left" ("/": cells (x-k, y+k)).
+## Checks the signature first, so the old (board, "row"/"col", index) form fails with a clear message.
+func dash(board: BoardModel, cell: Vector2i, line: String) -> Variant:
+	if not ResourceLoader.exists(BOOSTER_PATH):
+		fail_test("BoosterService missing: " + BOOSTER_PATH)
+		return null
+	var script: GDScript = load(BOOSTER_PATH)
+	for m in script.get_script_method_list():
+		if String(m.name) != "bamboo_dash":
+			continue
+		var args: Array = m.args
+		if args.size() != 3 or int(args[1].type) != TYPE_VECTOR2I or int(args[2].type) != TYPE_STRING:
+			fail_test("BoosterService.bamboo_dash must be (board: BoardModel, cell: Vector2i, line: String) (IR-99, API_CONTRACT.md 24); today it is %s" % str(args.map(func(a): return "%s:%s" % [a.name, type_string(int(a.type))])))
+			return null
+		return script.callv("bamboo_dash", [board, cell, line])
+	fail_test("BoosterService.bamboo_dash() is missing")
+	return null
+
+
 func units(tracker: Variant, index: int) -> int:
 	return int(tracker.goal_units_done(index))
 

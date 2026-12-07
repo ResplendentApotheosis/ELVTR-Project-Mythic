@@ -42,7 +42,10 @@ static func _swap_and_resolve(board: BoardModel, from: Vector2i, to: Vector2i, e
 		var groups2: Array[MatchGroup] = MatchFinder.find_groups(board)
 		if ComboFiring.is_combo(board.get_kind(from.x, from.y), board.get_kind(to.x, to.y)) or groups2.is_empty():
 			# IR-92 (GDD row 124): a combo swap makes no match; the combo wins.
+			# IR-96: a swapped Crane bumps first; the bumped Cranes fly after the combo has finished.
+			var bumped: Array[FireOrder] = CraneBump.run(board, _crane_cells(board, from, to), events)
 			ComboFiring.fire(board, from, to, events)
+			_fire_waiting(board, bumped, events)
 		else:
 			_no_combo_with_match(board, from, to, groups2, events)
 	else:
@@ -175,6 +178,15 @@ static func _can_swap(board: BoardModel, from: Vector2i, to: Vector2i) -> bool:
 	return board.has_item(from.x, from.y) and board.has_item(to.x, to.y)
 
 
+## The swapped cells that hold a Paper Crane after the swap (IR-96).
+static func _crane_cells(board: BoardModel, from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for c in [from, to]:
+		if board.get_kind(c.x, c.y) == "crane":
+			out.append(c)
+	return out
+
+
 static func _accept(board: BoardModel, from: Vector2i, to: Vector2i, events: Array[BoardEvent]) -> void:
 	board.moves -= 1
 	var e: BoardEvent = BoardEvent.new("swap")
@@ -208,23 +220,25 @@ static func _special_with_piece(board: BoardModel, from: Vector2i, to: Vector2i,
 		SpecialFiring.fire_orb(board, order, color, waiting, events)
 		SpecialFiring.fire_set_offs(board, waiting, events)
 		return
+	var bump_cells: Array[Vector2i] = [special_cell] as Array[Vector2i] if kind == "crane" else ([] as Array[Vector2i])   # read before a match lifts it (IR-96)
 	var groups: Array[MatchGroup] = MatchFinder.find_groups(board)
 	if not groups.is_empty():   # a special is never in a match (IR-50), so any match here is the plain piece's
 		board.clear_piece(special_cell.x, special_cell.y)   # lifted (OQ-54): no fall, no hits
 		order.on_board = false
-	_resolve_matches(board, groups, from, to, [order] as Array[FireOrder], events)
+	_resolve_matches(board, groups, from, to, [order] as Array[FireOrder], events, null, bump_cells)
 
 
 ## IR-27 with a match (IR-92 contrast, GDD row 26): Crane + Crane is the only special pair that makes
 ## no combo, so the match the swap lined up resolves first. Both Cranes are lifted (OQ-54, IR-50) and
 ## then fly from their cells after the swap in IR-27 order: the dragged Crane first.
 static func _no_combo_with_match(board: BoardModel, from: Vector2i, to: Vector2i, groups: Array[MatchGroup], events: Array[BoardEvent]) -> void:
+	var bump_cells: Array[Vector2i] = _crane_cells(board, from, to)   # read before the match lifts them (IR-96)
 	var extra: Array[FireOrder] = []
 	for c in ComboFiring.crane_fire_order(board, from, to):
 		extra.append(FireOrder.new(board.get_kind(c.x, c.y), board.get_color(c.x, c.y), c, false))
 	for o in extra:
 		board.clear_piece(o.cell.x, o.cell.y)   # lifted: no fall, no hits; the match still counts its cell
-	_resolve_matches(board, groups, from, to, extra, events)
+	_resolve_matches(board, groups, from, to, extra, events, null, bump_cells)
 
 
 ## Clears each match, gives its hits, fills lantern shrines next to it, places its special, then
@@ -232,7 +246,7 @@ static func _no_combo_with_match(board: BoardModel, from: Vector2i, to: Vector2i
 ## `from`/`to` are the swap cells, or NO_CELL in cascades.
 ## IR-50 (owner decision OQ-131, 5 Dec 2026): specials have no colour, so a match holds only plain pieces.
 static func _resolve_matches(board: BoardModel, groups: Array[MatchGroup], from: Vector2i, to: Vector2i,
-		extra: Array[FireOrder], events: Array[BoardEvent], defer_to: Variant = null) -> void:
+		extra: Array[FireOrder], events: Array[BoardEvent], defer_to: Variant = null, bump_from: Array[Vector2i] = []) -> void:
 	var queue: Array[FireOrder] = extra.duplicate()
 	for g in groups:
 		var m: BoardEvent = BoardEvent.new("match")
@@ -261,6 +275,9 @@ static func _resolve_matches(board: BoardModel, groups: Array[MatchGroup], from:
 			made.kind = kind
 			made.color = ""
 			events.append(made)
+	if not bump_from.is_empty():
+		# IR-96: after the swap's match, a swapped Crane bumps its neighbours; they fly after the swapped ones.
+		queue.append_array(CraneBump.run(board, bump_from, events))
 	if defer_to == null:
 		_fire_waiting(board, queue, events)
 	else:

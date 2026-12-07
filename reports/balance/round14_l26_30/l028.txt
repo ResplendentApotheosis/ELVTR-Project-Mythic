@@ -1,0 +1,1 @@
+level 28 (intro): 500/500 wins (100.0%), avg moves left on win 20.74, avg goal progress on fail 0.00 -> res://reports/balance/level_028_bot.json
