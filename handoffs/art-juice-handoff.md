@@ -16,13 +16,13 @@ Last updated 13 Dec 2026. **The art direction changed on 13 Dec: light, bright a
 
 ## Board art (done, in the PR)
 - **Pieces (256 px, `assets/board/`):** pink peach (R), golden bell with red tassel (Y), light-blue folding fan (B), **green peafowl feather (G; replaces the leaf)**.
-- **Specials, without discs and with colour (owner's choice):** gold-tipped Rocket (row; the column image is the row turned 90°), red Firecracker bundle, white Paper Crane. This reverses the 5 Dec rule (OQ-131) that specials are colourless on a cream disc. Claude advised keeping the discs and flagged two risks: the red firecracker is close to the peach red, and the rocket is small at 48 px. Watch both in playtests.
+- **Specials, without discs and with colour (owner's choice):** bright-orange chunky Rocket (row, no fuse; the column image is the row turned 90°; enlarged 13 Dec), red Firecracker bundle, white Paper Crane. This reverses the 5 Dec rule (OQ-131) that specials are colourless on a cream disc. Claude advised keeping the discs and flagged two risks: the red firecracker is close to the peach red, and the rocket was small at 48 px (fixed 13 Dec with the chunkier orange rocket). Watch the firecracker in playtests.
 - **Floor:** light-green checker, `FLOOR_A` `Color(0.843, 0.902, 0.804)` and `FLOOR_B` `Color(0.886, 0.933, 0.847)` in `src/theme/obstacle_art.gd`. Dew placeholder alpha went from 0.50 to 0.60 so it still reads. The screen background (`ObstacleTheme.BACKGROUND`) stays dark teal until the Chapter 1 background exists; it is now the heaviest thing on screen.
 - **Sources:** every Gemini sheet, tries included, is in `art/source/board/gemini_2026-12-13/` (finals: `sheet_pieces_final.jpg` and `sheet_specials_colour_final.jpg`). The old Sunburst masters stay in `art/source/board/`.
 - **Still to do on the board:**
   1. **Jade Orb:** still the old glossy pearl, now the most realistic thing on the board. It must never be green or any piece colour (testers on levels 17 and 19).
   2. **Crane:** the disc-free Crane (`crane_nodisc`) and the open-wing Crane (`crane_fly`) for take-off.
-  3. **Possibly a chunkier Rocket and a Crane with a stronger outline,** if they read weakly in play.
+  3. **Possibly a Crane with a stronger outline,** if it reads weakly in play. (The Rocket was made chunkier on 13 Dec.)
   4. **Obstacles** (bramble ×3 hp, dew, moss ×2, shrine, pillar cap/mid/base, crate…), now the odd ones out.
   5. **The Chapter 1 background** (decayed and restored), light and airy.
   6. **The game-screen UI.**
