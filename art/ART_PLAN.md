@@ -2,6 +2,19 @@
 
 Last updated 5 Dec 2026 (evening: look and feel, Starter without training, colourless specials). Repo copy of two claude.ai artifacts: the doc "Zodiac Forest — Art sourcing plan, levels 1–15" and the deck "Zodiac Forest — Hero art plan with Scenario". The GDD's "Art & audio direction" section still wins if anything here disagrees.
 
+## Change of direction (owner, 13 Dec 2026): read this first
+
+This section replaces anything below that disagrees with it. The sections below are kept for history.
+
+- **Look:** light, bright and cheerful, with simpler, flatter shapes. Out: the deep dusk jewel tones, heavy gloss and realistic rendering (the owner found them "too dark, too thick and solid, too realistic"). The GDD's "Art & audio direction" still describes the old look; the owner updates it.
+- **Tool:** Google Gemini on the owner's Google plan (commercial use allowed, owner confirmed 13 Dec). Scenario is paused: GPT Image 2.5 Sunburst cost about 25 credits an image, so a Starter month (1,500 credits) buys about 60 images, not 300.
+- **Board (done 13 Dec):** pink peach, golden bell with red tassel, light-blue fan, **green peafowl feather** (replaces the leaf). Light-green checker floor. Specials **without discs** and **with colour**: gold-tipped Rocket, red Firecracker bundle, white Crane. This reverses the 5 Dec "specials are colourless on a disc" rule. Jade Orb: still the old pearl, to be remade.
+- **Make sheets, not single images:** ask Gemini for a 2x2 (or 1x3) sheet of separate items on plain white, and attach an approved image with "in the same style as the attached image". Items drawn together match each other. Claude cuts them apart.
+- **Board style prefix** (pieces and specials):
+  `2D casual mobile match-3 game icon, bright cheerful cartoon style, clean soft cel shading with two tones per colour and one small white highlight, soft rounded outline a little darker than the fill, simple chunky rounded shapes, bold readable silhouettes, no texture, no heavy gloss, no dark shadows, plain white background, no text, no sparkles`
+- **Characters:** the Kancil master (Scenario, 7 Dec) is in the old heavier style, so the cast needs restyling to match the new board; the poses, the design notes and the survey decisions in `art/CHARACTER_BRIEF.md` still stand (round body, rounded ears, no fawn spots, bell). Use the lighter character wording in the handoff.
+- **Every image:** check at 48 px on the light-green floor, in colour and in greyscale, before approving.
+
 ## Decisions
 
 - **Look and feel (owner, 5 Dec 2026):** 2D with a sense of wonder and innocence, and deeper colours. See "Look and feel" below.
