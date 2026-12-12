@@ -1,0 +1,55 @@
+{
+  "id": 31,
+  "chapter": 2,
+  "tier": "easy",
+  "moves": 24,
+  "colors": 4,
+  "width": 9,
+  "height": 9,
+  "cells": [
+    "..#####..",
+    "..#####..",
+    "..#####..",
+    "..#####..",
+    "..#####..",
+    "#########",
+    "#########",
+    "#########",
+    "#########"
+  ],
+  "underlay": [
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    "1111.1111",
+    ".1.2.2.1.",
+    "111111111",
+    "........."
+  ],
+  "objects": [
+    {"type": "OB07", "x": 2, "y": 1, "hp": 1},
+    {"type": "OB07", "x": 4, "y": 1, "hp": 2},
+    {"type": "OB07", "x": 6, "y": 1, "hp": 1},
+    {"type": "OB07", "x": 3, "y": 3, "hp": 1},
+    {"type": "OB07", "x": 5, "y": 3, "hp": 1},
+    {"type": "OB07", "x": 4, "y": 5, "hp": 2},
+    {"type": "OB07", "x": 0, "y": 6, "hp": 1},
+    {"type": "OB07", "x": 2, "y": 6, "hp": 1},
+    {"type": "OB07", "x": 4, "y": 6, "hp": 2},
+    {"type": "OB07", "x": 6, "y": 6, "hp": 1},
+    {"type": "OB07", "x": 8, "y": 6, "hp": 1},
+    {"type": "OB07", "x": 0, "y": 8, "hp": 2},
+    {"type": "OB07", "x": 4, "y": 8, "hp": 2},
+    {"type": "OB07", "x": 8, "y": 8, "hp": 2}
+  ],
+  "fixed_tiles": [],
+  "spawn": {"drop_items": null, "generators": null},
+  "goals": [
+    {"obstacle": "OB07", "count": 14},
+    {"obstacle": "OB10", "count": 21}
+  ],
+  "story_beat": null,
+  "designer_notes": "Relief after hard level 30: cocoons sit in the stem and on a broken row in the base, goo sits on the base's open lanes, so the player can pick either area. Upside-down T (a T rotated 180 degrees; level 11's T had the bar on top): a 5-wide stem (cols 2-6, rows 0-4) on a full-width 4-row base (rows 5-8), 61 playable cells; differs from level 30's full square. Creep cocoons (OB07): stem (2,1), (4,1), (6,1), (3,3), (5,3); base (4,5), row 6 at x=0,2,4,6,8, and row 8 at (0,8), (4,8), (8,8). Centre-column cocoons and the two bottom corners are hp 2 (6 cocoons), the rest hp 1. Creep goo (OB10, the newest obstacle, 3rd level after its intro at 28): row 5 except under the cocoon (8 cells), row 7 (9 cells) and the four open cells of row 6 (x=1,3,5,7; (3,6) and (5,6) hp 2), 21 cells, none under a cocoon. Checked by hand: every open cell can be part of a line of 3 (no dead cells); every cell under a cocoon can refill by a diagonal slide (no cocoon has blockers on both upper diagonals of the cell below it); no cocoon on a column's top playable cell. Blocked 14 of 61 cells (23%). Load: 14 cocoons = 20 hits; 21 goo = 23 hits. Rows 5 and 7 are open 8-9 wide lanes and the stem rows 0, 2, 4 are 5 wide, so specials are easy to make. DEVIATION: plan OB07 x19 -> 14 (-26%, a bit beyond the 20% rule): a 15th or 16th cocoon on this shape always left a dead cell, a cell that could not refill or a cocoon on a column's top cell. To keep the load the same, 6 cocoons are hp 2 (20 cocoon hits vs 19 in the plan). Owner has not approved the cut beyond 20%. OB10 x21 = plan. Moves 24 = plan."
+}

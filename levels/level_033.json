@@ -1,0 +1,56 @@
+{
+  "id": 33,
+  "chapter": 2,
+  "tier": "medium",
+  "moves": 24,
+  "colors": 4,
+  "width": 9,
+  "height": 9,
+  "cells": [
+    "##.....##",
+    "###...###",
+    "####.####",
+    "#########",
+    "#########",
+    "#########",
+    "####.####",
+    "###...###",
+    "##.....##"
+  ],
+  "underlay": [
+    "21.....12",
+    "111...111",
+    "11.....11",
+    "1...1...1",
+    ".........",
+    "1.......1",
+    "11.....11",
+    "111...111",
+    "2.......2"
+  ],
+  "objects": [
+    {"type": "OB07", "x": 4, "y": 4, "hp": 2, "fragment": true},
+    {"type": "OB07", "x": 2, "y": 2, "hp": 2},
+    {"type": "OB07", "x": 6, "y": 2, "hp": 2},
+    {"type": "OB07", "x": 1, "y": 4, "hp": 1},
+    {"type": "OB07", "x": 2, "y": 4, "hp": 2},
+    {"type": "OB07", "x": 6, "y": 4, "hp": 2},
+    {"type": "OB07", "x": 7, "y": 4, "hp": 1},
+    {"type": "OB07", "x": 2, "y": 6, "hp": 2},
+    {"type": "OB07", "x": 3, "y": 6, "hp": 1},
+    {"type": "OB07", "x": 5, "y": 6, "hp": 1},
+    {"type": "OB07", "x": 6, "y": 6, "hp": 2},
+    {"type": "OB07", "x": 1, "y": 8, "hp": 2},
+    {"type": "OB07", "x": 7, "y": 8, "hp": 2}
+  ],
+  "fixed_tiles": [],
+  "spawn": {"drop_items": null, "generators": null},
+  "goals": [
+    {"obstacle": "OB07", "count": 1, "fragment": true},
+    {"obstacle": "OB07", "count": 13},
+    {"obstacle": "OB10", "count": 31}
+  ],
+  "fragment": {"guardian": "rat", "scripted": true},
+  "story_beat": null,
+  "designer_notes": "Medium, third Rat fragment level: the fragment sits in the hourglass's waist and the goo sits in the four outer lobes, so the priority choice is to free the centre first or clean the lobes first. Hourglass on its side (a bowtie): full-height left and right bulbs (cols 0-1 and 7-8), narrowing to a 3-cell waist at column 4 (rows 3-5); rows 3-5 are full 9-wide lanes. 63 playable cells. Level 14's hourglass rotated 90 degrees; differs from level 32's split halves. Fragment cocoon (hp 2, \"fragment\": true) at the waist centre (4,4), with four open neighbours, so every row 3 or row 5 match through the middle hits it. Creep cocoons (OB07) ring it: (2,2), (6,2), (2,4), (6,4), (2,6), (6,6) hp 2; (1,4), (7,4), (3,6), (5,6) hp 1; (1,8), (7,8) hp 2. Creep goo (OB10) on 31 open cells, mainly the four lobes (rows 0-2 and 6-8 of the bulbs), plus (0,3), (8,3), (0,5), (8,5) and the waist's top cell (4,3); the four outer corners (0,0), (8,0), (0,8), (8,8) hp 2, the rest hp 1; no goo under a cocoon. Checked by hand: every open cell can be part of a line of 3 (no dead cells); every cell under a cocoon refills by a diagonal slide; no cocoon on a column's top playable cell. Blocked 13 of 63 cells (21%). Load: 13 cocoons = 22 hits; 31 goo = 35 hits. Rows 3 and 5 (9 wide) give room for specials. Goals (3, medium allows 2-3, IR-59; the fragment takes one slot, IR-31): fragment (1), OB07 13 (includes the fragment's cocoon), OB10 31. DEVIATIONS: (1) plan OB05 x1 dropped. The plan's three goals plus the fragment would be 4 goals, over medium's limit of 3, so the least important goal goes: the shrine (one unit; it is also on 32 and 35). The tier is unchanged. (2) plan OB07 x41 -> 13 (-68%): 41 cocoons would block 65% of this 63-cell board, and with goo and the fragment there would be no open lanes, so the count is cut and layers raised instead (8 of 13 cocoons at hp 2), the same approach as levels 15, 19, 22, 23, 25 and 30. Owner has not approved the cut beyond 20% or the dropped goal. OB10 x31 = plan. Moves 22 = plan. [balance 2026-12-12] moves 22->24 because bot 46.8% (UNCALIBRATED ceiling, medium band 60-70%) is below the band even for a perfect player."
+}
