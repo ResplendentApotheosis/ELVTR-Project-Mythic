@@ -70,7 +70,9 @@ The mummified creature debuts at level 17, so it comes in Starter month 2 with t
 | Peafowl | 6 | Feather Fan | Level 1; booster at 36 |
 | Proboscis Monkey | 6 | none | Level 25 |
 
-**Proposed poses (still to confirm):** idle/talking, ready (level start), cheer (big combo), worried (few moves left), try again (level failed), celebrate (level won). Monkey: idle, lecturing, the level 25 reveal, pointing the way, surprised, approving.
+**Design notes, prompts and poses for all five characters: `art/CHARACTER_BRIEF.md`.** Each hero carries their board piece (owner, 6 Dec): Kancil the bell (design locked), Binturong the fan, Red Panda the peach; Peafowl leaf or feather to be decided.
+
+**Hero poses (owner, 6 Dec 2026):** idle/talking (the design master itself), ready (playful fight stance, level start), cheer/celebrate (big combo, level won), worried (few moves left), try again (level failed), surprised/amazed (story moments). **Monkey (still to confirm):** idle, lecturing, the level 25 reveal, pointing the way, surprised, approving.
 
 Out of scope here: the Nian, its two forces, the Rat statue and the story posters.
 
