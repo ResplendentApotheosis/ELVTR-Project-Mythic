@@ -1,0 +1,58 @@
+{
+  "id": 32,
+  "chapter": 2,
+  "tier": "easy",
+  "moves": 24,
+  "colors": 4,
+  "width": 9,
+  "height": 9,
+  "cells": [
+    "#########",
+    "#########",
+    "#########",
+    "#########",
+    "....#....",
+    "#########",
+    "#########",
+    "#########",
+    "#########"
+  ],
+  "underlay": [
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    "........."
+  ],
+  "objects": [
+    {"type": "OB05", "x": 3, "y": 6, "w": 2, "h": 2, "hp": 2, "needs": {"yellow": 3, "green": 3}},
+    {"type": "OB07", "x": 1, "y": 1, "hp": 1},
+    {"type": "OB07", "x": 1, "y": 2, "hp": 2},
+    {"type": "OB07", "x": 4, "y": 1, "hp": 1},
+    {"type": "OB07", "x": 4, "y": 2, "hp": 2},
+    {"type": "OB07", "x": 7, "y": 1, "hp": 1},
+    {"type": "OB07", "x": 7, "y": 2, "hp": 2},
+    {"type": "OB07", "x": 0, "y": 6, "hp": 2},
+    {"type": "OB07", "x": 0, "y": 7, "hp": 1},
+    {"type": "OB07", "x": 0, "y": 8, "hp": 1},
+    {"type": "OB07", "x": 2, "y": 8, "hp": 1},
+    {"type": "OB07", "x": 6, "y": 6, "hp": 2},
+    {"type": "OB07", "x": 6, "y": 7, "hp": 1},
+    {"type": "OB07", "x": 6, "y": 8, "hp": 1},
+    {"type": "OB07", "x": 8, "y": 6, "hp": 2},
+    {"type": "OB07", "x": 8, "y": 7, "hp": 1},
+    {"type": "OB07", "x": 8, "y": 8, "hp": 1}
+  ],
+  "fixed_tiles": [],
+  "spawn": {"drop_items": null, "generators": null},
+  "goals": [
+    {"obstacle": "OB07", "count": 16},
+    {"obstacle": "OB05", "count": 1}
+  ],
+  "story_beat": null,
+  "designer_notes": "Relief, split halves with a 1-cell bridge: the only match that crosses the halves runs down the bridge column and lands next to the lantern shrine. Two full-width halves (rows 0-3 and rows 5-8) joined only by the bridge cell (4,4); row 4 is otherwise no cell, so pieces fall straight through it (IR-51) but matches can't cross it except through (4,3)-(4,4)-(4,5). 73 playable cells. This is level 12's split-halves shape rotated 90 degrees (12 was split left/right); it differs from level 31's upside-down T. Lantern shrine (OB05, hp 2, needs 3 yellow + 3 green) at (3..4, 6..7), just below the bridge, so a vertical match through the bridge touches it from (4,5); fed from 8 neighbouring cells. Creep cocoons (OB07), 16: top half three vertical pairs at (1,1..2), (4,1..2), (7,1..2) (upper hp 1, lower hp 2); bottom half three vertical stacks at (0,6..8), (6,6..8), (8,6..8) (top cocoon hp 2, the rest hp 1) plus (2,8) hp 1. Nothing sits on row 3, so every bottom-half column still refills through the gap. Checked by hand: every open cell can be part of a line of 3; every cell under a cocoon or the shrine refills by a diagonal slide; every cocoon touches an open cell; no cocoon on a column's top cell. Blocked 20 of 73 cells (27%). Load: 16 cocoons = 22 hits + 6 shrine colours. Rows 0, 3 and 5 are full 9-wide lanes, so specials are easy to make. DEVIATION: plan OB07 x20 -> 16 (-20%, inside the rule): more cocoons left cocoons with no open neighbour or dead cells in the bottom corners. OB05 x1 = plan. 2 goals = easy. Moves 24 = plan."
+}

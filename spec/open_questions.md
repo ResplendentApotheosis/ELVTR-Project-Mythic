@@ -1678,6 +1678,47 @@ Blocks: nothing.
 
 **GDD text: DONE (6 Dec 2026, applied by the producer at the owner's request).** Rules clarifications row 153 and the Bamboo Dash Effect cell (Meta & economy › Booster unlocks) are in the repo GDD and the live doc. Checked and left alone: Red Panda profile ("clears one full line in any direction (29)"), Interaction rules rows "Hero boosters on fragments and drop items" and "Hero boosters on everything else" (Bamboo Dash's diagonal), row 110: still true.
 
+## Drop item exit path check (IR-100, 12 Dec 2026)
+
+Context: the brief asks for a validator check the GDD doesn't spell out: §4 "Drop items (OB11) need a clear fall path to a bottom exit" and §6 "Drop items have an unblocked path to an exit column". IR-100 adds it. Settled, so not asked: what an exit cell is (GDD row 20 / IR-30: the bottom playable cell of the column, only listed columns if `exit_columns` is given); that `.` cells never stop a fall (OQ-45, IR-51); that diagonal slides are real moves (rows 19, 35); where items enter (row 79 / IR-75); that every obstacle of levels 1–50 can be fully cleared (Core gameplay › Goals per level "one obstacle fully gone"). The four points below are not settled. IR-100 is written to the rules-keeper's PROVISIONAL reading of each (the least restrictive sensible one), so test-engineer can write tests now; tests that depend on one name it.
+
+### OQ-154 · Drop item path: does a breakable obstacle in the way count as blocking? — OPEN
+GDD / brief say: brief §4 "a clear fall path"; §6 "an unblocked path". Nothing says whether "clear" means clear on the starting board, or clear once the player has broken what is in the way. Every obstacle in levels 1–50 can be fully cleared (GDD Core gameplay › Goals per level), so none blocks for ever.
+Example: `"exit_columns": [5]`, brambles hp 3 stacked at (5,0) to (5,7), (5,8) a plain piece; or a 1×4 pillar hp 4 at (6,5)–(6,8) with `"exit_columns": [6]`.
+- Option A: Not blocking. A breakable obstacle's cell counts as open, whatever its `hp`, the exit cell included; breaking it is part of the level. Both examples are valid.
+- Option B: Blocking. Every obstacle on the starting board (and every cell under moss) counts as a wall; the path must exist on the starting layout, using straight falls, diagonal slides around the walls and, if OQ-155 allows them, sideways moves. The bramble example is still valid (an item at (4,7) or (6,7) slides diagonally into (5,8)); the pillar example is rejected (the exit cell itself is a wall).
+- Option C: Blocking only if it isn't a goal. A goal obstacle will be cleared anyway, but a player may never break a non-goal one; non-goal obstacles count as walls as in B, goal obstacles as open as in A.
+Rules-keeper recommendation: **Option A** (PROVISIONAL reading P1 in IR-100). "Break the brambles to open the exit" is a normal design, and B would reject it. Choose C if you want the validator to catch exits buried under obstacles the player has no reason to clear.
+Blocks: nothing (IR-100 tests are written to A).
+
+### OQ-155 · Drop item path: do sideways moves by swapping count, or only falling? — OPEN
+GDD / brief say: brief §4 "a clear *fall* path"; GDD row 21 "Any two orthogonally adjacent pieces, including specials and drop items" can be swapped; row 30 "Drop item swaps | No match: snaps back with no move used" (so a swap that makes a match is kept and the item moves one cell). The brief's own example `"exit_columns":[2,6]` with starting items in seeded columns (IR-75) means an item can start in, say, column 4.
+Example: open 9×9 board, `"exit_columns": [2, 6]`, an item starts at (4,0). Falling alone, it ends at (4,8), not an exit, and stays there until moved.
+- Option A: Falling only: straight falls (through `.` cells) and diagonal slides. An item that can only reach a non-exit bottom cell by falling has no path. On an open board with `exit_columns`, most starting columns fail this, including the brief's own example.
+- Option B: Falling plus sideways swaps (left or right), never up. Any playable neighbour to the left or right counts as reachable. The example is valid.
+- Option C: Falling plus swaps in any direction, upward included (in practice: the playable cells only need to be connected).
+Rules-keeper recommendation: **Option B** (PROVISIONAL reading P2 in IR-100). It matches the GDD's swap rows and the brief's example. Upward moves are left out because an item swapped up normally falls straight back (the piece swapped under it is the one that matched and is cleared).
+Blocks: nothing (IR-100 tests are written to B).
+
+### OQ-156 · Drop item path: must every column an item can enter reach an exit, or at least one? — OPEN
+GDD / brief say: brief §6 "Drop items have an unblocked path to an exit column" (all items? one?). Row 79 / IR-75: starting items enter in seeded columns whose top playable cell holds an uncovered plain piece; later items enter "at the top of a random column (seeded)" among the columns that get a new piece in that refill. In levels 1–50 every obstacle can be cleared, so every column with a playable cell refills sooner or later.
+Example: every `cells` row is `"####.####"` (column 4 has no cell), `"exit_columns": [6]`. An item that enters in columns 0–3 can never reach (6,8), so with a seed that puts all 3 items on the left the level can't be won.
+- Option A: Every column that can ever receive an item (IR-75 starting columns and every column that can refill: in 1–50 every column with a playable cell), each checked from its top playable cell. The example is rejected.
+- Option B: Only IR-75's starting columns (as the board is at the start). Later items are not checked. The example is rejected, but the same board with brambles on (0,0)–(3,0) passes, though a refill item can still enter on the left once they are cleared.
+- Option C: At least one column reaches an exit. The example is valid.
+- Option D: As A, but from every playable cell of the column, not just the top one (a refill item can come to rest anywhere down its column). Stricter than A only on odd shapes, e.g. two halves joined only along row 0.
+Rules-keeper recommendation: **Option A** (PROVISIONAL reading P3 in IR-100). Under OQ-155 B it only rejects split boards with an exit-less part, where a seeded item can be stuck for ever; B and C let such a level through. D is the safest but rarely differs from A.
+Blocks: nothing (IR-100 tests are written to A).
+
+### OQ-157 · `exit_columns`: which entries are rejected? — OPEN
+GDD / brief say: brief §5 `"exit_columns":[2,6]`; GDD row 20 "If a level lists `exit_columns`, only those columns collect". Nothing says what the validator does with an entry that is off the board, a column with no playable cell, a repeat, or an empty list. Today the loader turns entries into numbers and `BoardModel` treats an empty list as "every column collects"; the validator checks none of this.
+Example: on a width-9 board, `[9]`, `[-1]`, `[2.5]`; `[0, 6]` where column 0 is all `.`; `[2, 2, 6]`; `[]`.
+- Option A: Strict: reject any entry that isn't a whole number 0 to `width` − 1, any column with no playable cell, any repeat, and an empty list.
+- Option B: Reject only entries that aren't a whole number 0 to `width` − 1. A column with no playable cell simply has no exit cell, a repeat counts once, and `[]` means no `exit_columns`; the path check (IR-100) still runs, so `[0]` alone on that board is rejected there.
+- Option C: Reject nothing here; leave it all to the path check (an off-board column just has no exit cell).
+Rules-keeper recommendation: **Option A** for clarity (a listed exit that can never collect is almost certainly a typo, and `[]` is easy to misread as "no exit anywhere"). IR-100 is written to **Option B** (PROVISIONAL reading P4) because it is the least restrictive choice that still catches broken files; moving to A only adds rejections (IR-100's tests for `[2, 2, 6]`, `[0, 6]` and `[]` would flip to rejected).
+Blocks: nothing (IR-100 tests are written to B).
+
 ---
 
 ## GDD text to update (owner only) — ALL DONE in a94a7e4
