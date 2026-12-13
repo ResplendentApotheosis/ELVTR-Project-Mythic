@@ -4,6 +4,7 @@
 |---|---|
 | `gdd/zodiac-forest-gdd-v1-original` | The GDD as first submitted for review (25 Nov 2026), before any changes |
 | `gdd/zodiac-forest-gdd-final` | The current GDD after both reviews and the owner's decisions (26 Nov 2026) |
+| `gdd/zodiac-forest-player-summary` | A short, player-friendly summary of the GDD (about 5 pages, 13 Dec 2026). The live copy is the claude.ai doc "Zodiac Forest — Player-friendly summary" |
 | `reviews/round-1/` | First review of the original GDD |
 | `reviews/round-2/` | Second review of the revised GDD |
 
