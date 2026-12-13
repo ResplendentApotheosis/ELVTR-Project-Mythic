@@ -5,11 +5,11 @@
 class_name ObstacleArt
 extends RefCounted
 
-# Checkerboard floor: two deep teal shades (dusk forest), a touch lighter than the background, and only a little
-# apart from each other so the checker is soft and the pieces stand out.
-const FLOOR_A: Color = Color(0.11, 0.27, 0.31)   # darker square
-const FLOOR_B: Color = Color(0.13, 0.30, 0.34)   # lighter square
-const DEW: Color = Color(0.55, 0.85, 1.0, 0.50)
+# Checkerboard floor: two soft light-green shades (owner choice, 13 Dec 2026), much lighter than the dark teal
+# background, and only a little apart from each other so the checker is soft and the pieces stand out.
+const FLOOR_A: Color = Color(0.843, 0.902, 0.804)   # darker square
+const FLOOR_B: Color = Color(0.886, 0.933, 0.847)   # lighter square
+const DEW: Color = Color(0.55, 0.85, 1.0, 0.60)   # alpha 0.60 so the pale blue wash still shows on the light floor
 const DEW_DROP: Color = Color(0.75, 0.93, 1.0)
 const GOO: Color = Color(0.55, 0.25, 0.65, 0.65)
 const MOSS: Color = Color(0.50, 0.55, 0.14)

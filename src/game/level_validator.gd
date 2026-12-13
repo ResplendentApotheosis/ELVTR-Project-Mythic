@@ -1,5 +1,5 @@
 # Checks a level dictionary against the level-file rules: identity, shape, moves, colours, debuts, fragment,
-# goals and starting drop columns (IR-63..IR-70, IR-75, IR-31, IR-59, IR-61); object and fixed-tile checks live in LevelObjectChecks.
+# goals and starting drop columns (IR-63..IR-70, IR-75, IR-31, IR-59, IR-61); object and fixed-tile checks live in LevelObjectChecks, drop paths (IR-100) in LevelDropPaths.
 # Each error starts with its IR id; GoalTracker's goal errors start with "goals: ". Public entry: LevelLoader.validate.
 # Check: tests/level_loader/test_validator_layout.gd and test_validator_rules.gd.
 class_name LevelValidator
@@ -46,6 +46,7 @@ static func validate(level: Dictionary, file_id: int = -1) -> Array:
 		var spawn: Dictionary = {"drop_items": LevelLoader.dict_of(LevelLoader.dict_of(level.get("spawn")).get("drop_items"))}
 		for e in GoalTracker.goal_count_errors(goals, layers, spawn):
 			errors.append("goals: " + String(e))
+		LevelDropPaths.check(level, errors)   # IR-100
 	if layout_ok and tiles_ok:
 		_check_drop_columns(level, errors)
 		_check_start_board(level, errors)

@@ -1,0 +1,3 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 35 (hard): 500/500 wins (100.0%), avg moves left on win 14.36, avg goal progress on fail 0.00 -> res://reports/balance/level_035_bot.json

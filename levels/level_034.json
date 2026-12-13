@@ -1,0 +1,58 @@
+{
+  "id": 34,
+  "chapter": 2,
+  "tier": "intro",
+  "moves": 26,
+  "colors": 4,
+  "width": 9,
+  "height": 9,
+  "cells": [
+    "#########",
+    "#########",
+    "#########",
+    "#########",
+    "#########",
+    "#########",
+    "#########",
+    ".#######.",
+    "..#####.."
+  ],
+  "underlay": [
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    "........."
+  ],
+  "objects": [],
+  "fixed_tiles": [
+    {"x": 0, "y": 0, "tile": "red"},
+    {"x": 1, "y": 0, "tile": "yellow"},
+    {"x": 2, "y": 0, "tile": "blue"},
+    {"x": 3, "y": 0, "tile": "green"},
+    {"x": 5, "y": 0, "tile": "red"},
+    {"x": 6, "y": 0, "tile": "yellow"},
+    {"x": 7, "y": 0, "tile": "blue"},
+    {"x": 8, "y": 0, "tile": "green"},
+    {"x": 4, "y": 1, "tile": "green"},
+    {"x": 4, "y": 2, "tile": "green"},
+    {"x": 4, "y": 3, "tile": "yellow"},
+    {"x": 5, "y": 3, "tile": "green"},
+    {"x": 4, "y": 4, "tile": "blue"},
+    {"x": 4, "y": 5, "tile": "yellow"},
+    {"x": 4, "y": 6, "tile": "red"},
+    {"x": 4, "y": 7, "tile": "red"},
+    {"x": 4, "y": 8, "tile": "blue"},
+    {"x": 3, "y": 8, "tile": "red"}
+  ],
+  "spawn": {"drop_items": {"type": "OB11", "total": 1, "max_on_board": 1}, "generators": null},
+  "goals": [
+    {"obstacle": "OB11", "count": 1}
+  ],
+  "story_beat": null,
+  "designer_notes": "Intro for OB11 lost hatchlings: one hatchling always starts at the top of the centre column, and the first two obvious swaps are vertical matches in that same column, so it visibly drops towards the bottom. Board: 9x9 with the two bottom corners trimmed (rows 7 and 8 are 7 and 5 wide), 75 playable cells; differs from level 33's bowtie and level 35's full square. No obstacles at all (0% blocked): an intro has only the new obstacle. Start column: row 0 is pinned in every column except column 4 (fixed tiles R Y B G _ R Y B G), and a column whose top cell holds a fixed tile can't take a starting item (IR-75), so the hatchling always starts at (4,0). Column 4 is pinned G G Y B Y R R B (rows 1-8), with helpers G at (5,3) and R at (3,8): swap (4,3)<->(5,3) makes a green column at (4,1..3), right under the hatchling; swap (3,8)<->(4,8) makes a red column at (4,6..8). Each drops the hatchling 3 rows; a third match in column 4 brings it to the bottom cell (4,8), where it is collected (no exit_columns: every column's bottom playable cell is an exit, IR-30). No pre-made match among the pinned tiles. IR-100: the board is one connected piece with no exit_columns, so every column reaches an exit. spawn.drop_items total 1 = max_on_board 1 (later arrivals after a collection are not built yet). Goal OB11 x1 = plan, the only goal. DEVIATION: the plan's 'blocker band below' is left out; as on level 28 an intro teaches only the new obstacle, and a band of other blockers would stop the hatchling's fall and add a second lesson. Moves 26 = plan. Rows 1-6 are full 9-wide rows for specials."
+}

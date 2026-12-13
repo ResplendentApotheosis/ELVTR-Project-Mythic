@@ -1,5 +1,5 @@
-# Tests the board's look: breathing room round final piece art (ART_SCALE, art_rect) and the deep teal dusk-forest
-# colours (background, checker floor, placeholder obstacles that must still read). Presentation only; no IR rule.
+# Tests the board's look: breathing room round final piece art (ART_SCALE, art_rect), a soft light-green checker floor
+# on a dark teal background, and placeholder obstacles that must still read on the light floor. No IR rule.
 # Check: run the GUT suite; this file is tests/greybox/test_board_look.gd.
 extends GutTest
 
@@ -32,6 +32,12 @@ func _art_rect(size: float) -> Rect2:
 
 func _dist(a: Color, b: Color) -> float:
 	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()
+
+
+func _check_light_green(name: String, c: Color) -> void:
+	assert_between(c.h, 0.20, 0.36, "%s hue is green" % name)
+	assert_gte(c.v, 0.80, "%s is light" % name)
+	assert_between(c.s, 0.05, 0.25, "%s is soft green, not white and not strong" % name)
 
 
 func _check_teal(name: String, c: Color) -> void:
@@ -90,18 +96,18 @@ func test_placeholder_pieces_still_draw_with_empty_table() -> void:
 	assert_eq(_draw_done, _draw_calls, "every draw finished")
 
 
-# ---------------------------------------------------------------- deep teal board
+# ---------------------------------------------------------------- light-green floor on a dark teal background
 
 func test_background_is_deep_teal() -> void:
 	_check_teal("BACKGROUND", ObstacleTheme.BACKGROUND)
 
 
-func test_floor_a_is_deep_teal() -> void:
-	_check_teal("FLOOR_A", ObstacleArt.FLOOR_A)
+func test_floor_a_is_light_green() -> void:
+	_check_light_green("FLOOR_A", ObstacleArt.FLOOR_A)
 
 
-func test_floor_b_is_deep_teal() -> void:
-	_check_teal("FLOOR_B", ObstacleArt.FLOOR_B)
+func test_floor_b_is_light_green() -> void:
+	_check_light_green("FLOOR_B", ObstacleArt.FLOOR_B)
 
 
 func test_background_darker_than_both_floors() -> void:
@@ -115,12 +121,18 @@ func test_checker_is_soft_but_visible() -> void:
 	assert_lte(d, 0.06, "checker soft")
 
 
-# ---------------------------------------------------------------- placeholders still read on the new floor
+# ---------------------------------------------------------------- placeholders still read on the light floor
 
 func test_dew_reads_on_floor_a() -> void:
 	var dew: Color = ObstacleArt.DEW
 	var blended: Color = ObstacleArt.FLOOR_A.lerp(Color(dew.r, dew.g, dew.b), dew.a)
 	assert_gte(_dist(blended, ObstacleArt.FLOOR_A), 0.20)
+
+
+func test_dew_reads_on_floor_b() -> void:
+	var dew: Color = ObstacleArt.DEW
+	var blended: Color = ObstacleArt.FLOOR_B.lerp(Color(dew.r, dew.g, dew.b), dew.a)
+	assert_gte(_dist(blended, ObstacleArt.FLOOR_B), 0.20)
 
 
 func test_moss_reads_on_both_floors() -> void:
