@@ -1,9 +1,9 @@
 # Zodiac Forest: handoff for the art, animation and juice chat
 
-Last updated 13 Dec 2026. **The art direction changed on 13 Dec: light, bright and cheerful, made in Google Gemini.** The new board art and a light-green floor are in PR "Art: brighter Gemini board" (branch `art/gemini-board`). To start a new chat, paste this note's path, or say "read claude/art-juice-handoff.md in the Mythic project". The repo copy is `handoffs/art-juice-handoff.md`; the Project copy can be newer, so read that first.
+Last updated 13 Dec 2026. **The art direction changed on 13 Dec: two styles, still on trial.** The game board is light, bright and cheerful; story art (intro comic, story cards, posters) keeps rich painterly shading in deep, rich colours. Art is made in Google Gemini. The owner will try more styles before changing the whole game's look, so **Kancil's new master is on hold, and the backgrounds and UI stay as they are** until then. The new board art and a light-green floor are in PR "Art: brighter Gemini board" (branch `art/gemini-board`). To start a new chat, paste this note's path, or say "read claude/art-juice-handoff.md in the Mythic project". The repo copy is `handoffs/art-juice-handoff.md`; the Project copy can be newer, so read that first.
 
 ## Sources of truth
-- **GDD:** `docs/gdd/zodiac-forest-gdd-final.md` (repo) and the live claude.ai doc "Zodiac Forest — Match-3 GDD (MVP)". Its "Art & audio direction" still describes the old dusk look and a green **leaf** piece; **the owner updates it** (agents never edit `docs/`).
+- **GDD:** `docs/gdd/zodiac-forest-gdd-final.md` (repo) and the live claude.ai doc "Zodiac Forest — Match-3 GDD (MVP)". Its "Art & audio direction" was updated on 13 Dec at the owner's request (two styles, the feather piece, disc-free coloured specials, items on hold) and ends with an **Art change log** giving each change and its reason. Agents still never edit `docs/` unless the owner asks.
 - **Art plan:** `art/ART_PLAN.md`. Its top section, "Change of direction (13 Dec 2026)", overrides anything older below it.
 - **Character brief:** `art/CHARACTER_BRIEF.md`: poses, design notes, guardian and villain prompts. The poses and design decisions still stand; the style prefix inside it is the old Scenario one (see "Characters" below).
 - **Kancil survey:** `art/surveys/2026-12-07-kancil-master.md`.
@@ -24,8 +24,8 @@ Last updated 13 Dec 2026. **The art direction changed on 13 Dec: light, bright a
   2. **Crane:** the disc-free Crane (`crane_nodisc`) and the open-wing Crane (`crane_fly`) for take-off.
   3. **Possibly a Crane with a stronger outline,** if it reads weakly in play. (The Rocket was made chunkier on 13 Dec.)
   4. **Obstacles** (bramble ×3 hp, dew, moss ×2, shrine, pillar cap/mid/base, crate…), now the odd ones out.
-  5. **The Chapter 1 background** (decayed and restored), light and airy.
-  6. **The game-screen UI.**
+  5. **The Chapter 1 background** (decayed and restored): **on hold**, unchanged until more style tests.
+  6. **The game-screen UI:** **on hold**, unchanged until more style tests.
 
 ## How to make art in Gemini
 - **Make sheets, not single images.** Ask for a 2x2 or 1x3 sheet of separate items, evenly spaced, not touching, on plain white. Items drawn together match each other. Claude cuts them apart (flood-fill from each tile's edges) and can lift an object off a disc in code.
@@ -36,12 +36,12 @@ Last updated 13 Dec 2026. **The art direction changed on 13 Dec: light, bright a
 - **Review:** check at 48 px on the light-green floor, in colour and greyscale, then in the real grey box. Screenshots: `xvfb-run -a` + `--rendering-driver opengl3` + a small SceneTree script that instantiates `res://scenes/greybox/greybox.tscn`, waits 90 frames and saves the viewport. Godot 4.7.2 Linux is downloadable from GitHub releases.
 
 ## Characters
-- **Kancil is locked (7 Dec), but in the old Scenario style.** His design is set: round compact body, large rounded ears, eyelashes, temple bell with a red tassel, no fawn spots (survey of 12, see the survey file). The image now looks heavier than the new board, so **remake the master in Gemini in the new style**, keeping that design. Attach the current master as a reference.
+- **Kancil's design is locked (7 Dec); his master is on hold.** The design is set: round compact body, large rounded ears, eyelashes, temple bell with a red tassel, no fawn spots (survey of 12, see the survey file). Don't remake the master until the owner has tried more styles. Story art keeps rich painterly shading in deep, rich colours, so the current master may still fit it.
 - **Heroes carry their board piece:** Kancil the bell, Binturong the blue fan, Red Panda the peach (his favourite fruit), Peafowl (now naturally linked to the feather piece).
 - **Poses (owner, 6 Dec):** the idle pose is the design master itself; ready is a playful fight stance, never fierce; cheer and celebrate are one pose; then worried, try again, and surprised/amazed. Plus one booster-action pose per hero. The Monkey's six poses are still to confirm.
-- **Lighter character wording** to put in front of the subject lines in `art/CHARACTER_BRIEF.md`: `2D storybook game art, chibi style, sense of wonder and innocence, bright cheerful colours, clean soft cel shading with two tones per colour, soft rounded outline a little darker than the fill, simple rounded shapes, big glossy eyes, single cute chibi animal character about 2.5 heads tall, full body, three-quarter view facing right, plain white background, no ground shadow, no text, no sparkles`
+- **Lighter character wording (on hold; story art currently keeps the painterly style)**, for use only if the owner picks it after more style tests, in front of the subject lines in `art/CHARACTER_BRIEF.md`: `2D storybook game art, chibi style, sense of wonder and innocence, bright cheerful colours, clean soft cel shading with two tones per colour, soft rounded outline a little darker than the fill, simple rounded shapes, big glossy eyes, single cute chibi animal character about 2.5 heads tall, full body, three-quarter view facing right, plain white background, no ground shadow, no text, no sparkles`
 - Characters face right, with the same scale and ground line in every pose. Game files are 512 px in `assets/heroes/` and masters 1024 px in `art/source/heroes/<hero>/`. The game has no hero view yet (crew task once heroes exist).
-- **Guardians and villains:** prompts in `art/CHARACTER_BRIEF.md` (12-guardian template; the Monkey guardian is a golden snub-nosed monkey; the Nian, Creep Wraith and Stone Golem in cold Curse colours, never red or fire). Restyle them with the new wording. For the MVP, generate the 11 other guardian statues directly; the restored versions come later.
+- **Guardians and villains:** prompts in `art/CHARACTER_BRIEF.md` (12-guardian template; the Monkey guardian is a golden snub-nosed monkey; the Nian, Creep Wraith and Stone Golem in cold Curse colours, never red or fire). Keep the story-art style (rich painterly) for now; don't restyle until more style tests are done. For the MVP, generate the 11 other guardian statues directly; the restored versions come later.
 
 ## Story art needed, in play order
 | Level | Needs |
@@ -64,7 +64,8 @@ The story code already plays beats as text panels (`src/story/story_player.gd`).
 ## Open follow-ups
 1. Re-test that the Jade Orb doesn't read as a colour piece once it's remade (levels 17, 19).
 2. A match that would not form near an Orb (level not recorded): check on the same board.
-3. GDD art section: the owner updates it for the light look, the feather piece and disc-free coloured specials.
+3. Try more styles, then decide the whole game's look: Kancil's master, the backgrounds, the UI and the other heroes. Record the result in the GDD's Art change log.
+4. GDD art section: done 13 Dec (two styles, change log). The `.docx` copy in `docs/gdd/` was not regenerated.
 
 ## Constraints
 - Budget about US$210 for the whole project; US$15 already spent on Scenario. Art lock: week 14.

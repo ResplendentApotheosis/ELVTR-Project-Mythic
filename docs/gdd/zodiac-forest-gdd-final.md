@@ -153,7 +153,7 @@ Standard swap-to-match on a board up to 9×9 with 4 colours, four special pieces
 - **Fail flow:** an optional "+5 moves" when moves run out, offered up to 5 times per attempt (300 coins, then 500 each) whatever the board state; declining goes to the retry screen. No "you'll lose event progress" warning.
 - **Retries:** each attempt gets a new random seed, so a retry shows a new starting board and new refills; every "seeded" draw uses the attempt's seed. Tests and the bot pass a seed in to repeat a run exactly.
 
-**Pieces (4 colours):** red peach, yellow bell, blue fan, green leaf. Shapes differ as well as colours, for colour-blind players.
+**Pieces (4 colours):** pink peach, golden bell, light-blue fan, green peafowl feather. Shapes differ as well as colours, for colour-blind players.
 
 **Special pieces**
 
@@ -543,20 +543,34 @@ Using a booster uses no move. Prices are starting values for the economy sheet. 
 
 The art is 2D storybook chibi with a sense of wonder and innocence, in deep, rich colours, set against a forest that visibly shifts from grey, creep-covered decay to lush, lantern-lit colour as the player wins. That contrast is the core visual story.
 
+**Two art styles (changed 13 Dec 2026 after user feedback).** Story art keeps rich painterly shading in deep, rich colours. The game board is light, bright and cheerful, so it reads clearly in play. This split is still on trial: more styles will be tried before the whole game's look is settled. Kancil's master, the backgrounds and the UI stay as they are until then. The art change log at the end of this section lists each change and the reason for it.
+
 | Area | Direction |
 | --- | --- |
-| Characters | Chibi, about 2.5 heads tall, big glossy eyes, soft painterly shading and rim light, no heavy black outlines (a soft darker edge keeps the silhouette crisp); each hero owns one piece colour: Kancil yellow, Binturong blue, Red Panda red, Peafowl green |
+| Characters | Chibi, about 2.5 heads tall, big glossy eyes, soft painterly shading and rim light in deep, rich colours, no heavy black outlines (a soft darker edge keeps the silhouette crisp). This is the story-art style for the intro comic, story cards and posters; each hero owns one piece colour: Kancil yellow, Binturong blue, Red Panda red, Peafowl green |
 | Guardians | Stone statue version + restored version for each of the 12; a glowing cracked-statue stage for the reveal |
-| Board pieces | 4 icons in deep, rich colours (red peach, yellow bell, blue fan, green leaf), distinct shapes as well as colours, readable at 48 px. Specials have no colour: each sits on a cream-pearl disc with a gold rim |
+| Board pieces | Light board style. 4 icons in bright, cheerful colours, with clean soft two-tone shading and a soft rounded outline: pink peach, golden bell with a red tassel, light-blue folding fan and green peafowl feather (replaces the leaf). They have distinct shapes as well as colours, are readable at 48 px, and sit on a light-green checker floor. Specials are now coloured and have no disc: a bright-orange chunky Rocket (enlarged 13 Dec so it reads at 48 px), a red Firecracker bundle and a white Paper Crane. Watch one risk in playtests: the red Firecracker is close to the peach's red |
 | Obstacles | Creep: purple-grey goo with eyes; wraps: grubby bandage over a peeking creature; stone: carved jade-grey |
-| Backgrounds | One every 10 levels inside the 25-level chapters (5 in the MVP); decayed and restored versions |
-| UI | Rounded, chunky buttons; rose red and gold accents for the festival feel |
+| Backgrounds | One every 10 levels inside the 25-level chapters (5 in the MVP); decayed and restored versions. Unchanged for now; decided after more style tests |
+| UI | Rounded, chunky buttons; rose red and gold accents for the festival feel. Unchanged for now; decided after more style tests |
 | Music | Pentatonic, upbeat loops: map, play, boss, win |
 | SFX | Physical, layered sounds by element family (see Feel, juice & sound) |
 
-**AI art pipeline:** generate 20–30 approved samples → train one Scenario style model → generate every asset through it → clean up in Krita. Log which tool made each asset (for store disclosure). The four hero designs are locked by week 6, before the style model is trained.
+**AI art pipeline:** make assets in Google Gemini, which allows commercial use. Make them as sheets of 2–4 separate items on plain white, with a shared style prefix and an approved image attached as the style reference. Cut the sheets apart in code, then clean up in Krita. Scenario is paused after its credits ran out at about 60 images, and its older masters stay in the repo. Log which tool made each asset (for store disclosure). Story art and board art each use their own style prefix. Locked hero designs and their painterly masters stand for story art. Kancil (design locked on 7 Dec) is on hold: no new master until more styles are tried.
 
 **Asset count for the MVP:** 4 heroes (6 poses each, plus one booster action each), Monkey (6 poses), Rat statue + restored, the Nian and 2 of its forces (story cards), 4 pieces, 4 specials, 10 obstacles, 5 backgrounds × 2 states, 2 story posters (25, 50); level 20 uses a story card.
+
+**Art change log**
+
+| Date | Change | Reason |
+| --- | --- | --- |
+| 13 Dec 2026 | The style is still on trial. Kancil's new master is on hold, and the backgrounds and UI stay unchanged | The owner wants to try more styles before changing the whole game's look |
+| 13 Dec 2026 | Story art keeps rich painterly shading and deep, rich colours; only the game board goes light | Owner decision after the board change. The story moments keep their storybook depth, and the board gets the light look where clear reading matters most |
+| 13 Dec 2026 | Board art (pieces, specials, floor) moved to a light, bright, cheerful style with clean two-tone shading | User feedback: the Scenario board art looked too dark, too thick and solid, and too realistic. Mock-ups showed the dark floor caused part of it and the heavy rendering the rest |
+| 13 Dec 2026 | Light-green checker floor replaces the dark floor | The dark floor was part of why the board felt heavy |
+| 13 Dec 2026 | Green leaf piece replaced by a green peafowl feather | Ties the green piece to Peafowl, so each hero now carries their own piece: Kancil the bell, Binturong the fan, Red Panda the peach |
+| 13 Dec 2026 | Specials are coloured and have no cream disc (reverses the 5 Dec rule, OQ-131) | Owner's choice after seeing the new sheets. Claude advised keeping the discs; playtests watch the red Firecracker against the peach. The Rocket was made bigger and bright orange the same day, because it was the weakest piece at 48 px |
+| 13 Dec 2026 | Art tool moved from Scenario to Google Gemini | Scenario's credits ran out after about 60 images (about 25 credits each), far fewer than planned for US$15 a month. Gemini is on the owner's Google plan and allows commercial use |
 
 ## Technical design
 
@@ -619,7 +633,7 @@ The MVP keeps the 20-week plan and Option A budget (about US$210) until live pla
 | 18 | Levels 31–50; Rat restoration live | Rat restored at 50 in a full playthrough; apply for Google Play production access |
 | 20 | Public on web; Android public once Google approves | Retention test running (below) |
 
-**Budget (Option A):** Claude Pro US$20/mo × 6, Scenario Starter US$15/mo × 3, music \~US$20, Google Play US$25 ≈ **US$210**. Revisit after live feedback.
+**Budget (Option A):** Claude Pro US$20/mo × 6, Scenario Starter US$15/mo × 3 (paused 13 Dec 2026; art is now made in Gemini on the owner's Google plan, so later months may not be needed), music \~US$20, Google Play US$25 ≈ **US$210**. Revisit after live feedback.
 
 **Cut list, in this order, if a milestone slips**
 
