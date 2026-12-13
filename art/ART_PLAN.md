@@ -43,7 +43,7 @@ How it fits Zodiac Forest:
 | 1 | Red peach | `R` | 1 | Round silhouette |
 | 1 | Yellow bell | `Y` | 1 | Bell silhouette with a clapper |
 | 1 | Blue fan | `B` | 1 | Open folding fan |
-| 1 | Green leaf | `G` | 1 | Pointed leaf, one curl |
+| 1 | Green peafowl feather | `G` | 1 | One feather with an eyespot, long tapered silhouette (replaces leaf C, owner 13 Dec) |
 | 1 | Withered bramble | `OB02` | 3 | One per layer left (3, 2, 1) |
 | 1 | Floor tile | floor | 2 | Light and dark, low contrast |
 | 2 | Bamboo Rocket | `rocket_row` / `rocket_col` | 1 | Column version = same image turned 90°. Colourless special: cream-pearl disc, gold rim |
@@ -70,7 +70,7 @@ The mummified creature debuts at level 17, so it comes in Starter month 2 with t
 | Peafowl | 6 | Feather Fan | Level 1; booster at 36 |
 | Proboscis Monkey | 6 | none | Level 25 |
 
-**Design notes, prompts and poses for all five characters: `art/CHARACTER_BRIEF.md`.** Each hero carries their board piece (owner, 6 Dec): Kancil the bell (design locked), Binturong the fan, Red Panda the peach; Peafowl leaf or feather to be decided.
+**Design notes, prompts and poses for all five characters: `art/CHARACTER_BRIEF.md`.** Each hero carries their board piece (owner, 6 Dec): Kancil the bell (design locked), Binturong the fan, Red Panda the peach, Peafowl the feather (the green piece is a peafowl feather, owner 13 Dec).
 
 **Hero poses (owner, 6 Dec 2026):** idle/talking (the design master itself), ready (playful fight stance, level start), cheer/celebrate (big combo, level won), worried (few moves left), try again (level failed), surprised/amazed (story moments). **Monkey (still to confirm):** idle, lecturing, the level 25 reveal, pointing the way, surprised, approving.
 
@@ -115,7 +115,7 @@ Also: the rocket column = row image turned 90° in code, and `draw_floor` needs 
 | `R` | a plump deep-red peach with one small leaf, round silhouette, soft blush highlight |
 | `Y` | a warm golden temple bell with a small tassel, bell silhouette |
 | `B` | an open deep sapphire-blue paper folding fan with bamboo ribs, wide fan silhouette |
-| `G` | a single deep emerald leaf with a curled tip, pointed silhouette, dewy highlight |
+| `G` | a single green peafowl feather, deep emerald and teal barbs, one round eyespot near the tip in gold and sapphire, long tapered silhouette, soft sheen |
 | `OB02` | a tangle of withered grey-brown thorny bramble filling a square tile (then 2 thinner versions) |
 | `OB03` | a blob of purple-grey creeping moss with small sleepy eyes, translucent centre |
 | `OB04` | a soft sheen of glowing dew droplets on a square tile, mostly transparent, seamless edges |

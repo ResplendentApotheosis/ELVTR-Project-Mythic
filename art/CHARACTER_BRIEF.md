@@ -4,7 +4,7 @@ Draft, 6 Dec 2026. Covers the four heroes and the Proboscis Monkey (34 images, s
 
 **Status:** nothing generated yet. Hero poses confirmed by the owner on 6 Dec 2026: the design master doubles as the idle pose, ready is a playful fight stance, cheer and celebrate are one pose, and the sixth pose is surprised / amazed.
 
-**Each hero carries their board piece (owner, 6 Dec 2026):** Kancil wears the gold bell, Binturong holds the blue fan, Red Panda's favourite fruit is the peach, and Peafowl's piece link is open (the owner is considering changing the green leaf piece to a simple green peafowl feather). **Kancil's design master is locked** (revised 7 Dec after a 12-person survey, see `art/surveys/2026-12-07-kancil-master.md`: rounder ears and body, shorter legs, less like a film fawn; large ears and eyelashes kept): `art/source/heroes/kancil/kancil_master_reference.png`.
+**Each hero carries their board piece (owner, 6 Dec 2026):** Kancil wears the gold bell, Binturong holds the blue fan, Red Panda's favourite fruit is the peach, and the green piece becomes a single peafowl feather, so Peafowl's piece comes from its own train (owner, 13 Dec 2026). **Kancil's design master is locked** (revised 7 Dec after a 12-person survey, see `art/surveys/2026-12-07-kancil-master.md`: rounder ears and body, shorter legs, less like a film fawn; large ears and eyelashes kept): `art/source/heroes/kancil/kancil_master_reference.png`.
 
 ## Order of work (Starter month 1)
 
@@ -60,7 +60,7 @@ No staff for the Monkey: Monkey's Staff is cut, and a staff would hint at a boos
 
 **Style reference for the other characters:** attach the Kancil master as well as the bell, so the whole cast shares one painting style and size.
 
-**Peafowl's piece link waits on the leaf-or-feather decision.** If the green piece becomes a feather, Peafowl needs no extra item (the piece comes from its own train). If it stays a leaf, add `a single deep emerald leaf tucked behind the crest`.
+**Peafowl's piece is the feather (owner, 13 Dec 2026).** The green board piece is a single peafowl feather, so Peafowl needs no extra item: the piece comes from its own train. Make the train's eyespots match the new `G` piece once it exists.
 
 **Props in action poses:** when a booster pose needs the paws (Red Panda's bamboo stick, Binturong's tail swing), the piece item stays visible: the peach tucked under one arm, the fan held in the other paw.
 
