@@ -1,0 +1,46 @@
+# Crew task: show the new bramble and moss art (13 Dec 2026)
+
+Images are already in `assets/board/` (logged in `ASSET_LOG.md`). They do nothing until the theme knows their keys. Work in the usual crew order: test-engineer first, then godot-engineer, then the test-engineer runs the full suite.
+
+## 1. Add six keys to `TEXTURES` in `src/theme/obstacle_theme.gd`
+
+```
+"OB02_3": "res://assets/board/obstacle_ob02_3.png",
+"OB02_2": "res://assets/board/obstacle_ob02_2.png",
+"OB02_1": "res://assets/board/obstacle_ob02_1.png",
+"OB03_3": "res://assets/board/overlay_ob03_3.png",
+"OB03_2": "res://assets/board/overlay_ob03_2.png",
+"OB03_1": "res://assets/board/overlay_ob03_1.png",
+```
+
+Bramble (OB02) is a content obstacle: `draw_content` already looks up `OB02_<hp>`, so it needs nothing else. Bramble tiles are drawn at the full cell size (not scaled by `ART_SCALE`).
+
+## 2. Moss needs a see-through wash drawn in code (OB03)
+
+Moss is an overlay: the piece under it must stay visible but look locked. The frame image alone looks like a picture frame, so `draw_overlay` must draw a wash first when `OB03` has art, then the frame image on top.
+
+- Wash colour: `Color(0.69, 0.67, 0.80)`, a rounded rectangle inset about 12% from the cell edges (the empty middle of the frame).
+- Alpha by layers left: 3 layers 0.62, 2 layers 0.42, 1 layer 0.22.
+- Keep the existing placeholder behaviour when there is no image for the key.
+
+Check: 48 px, colour and greyscale, a cluster of moss cells over different pieces. The piece colour must still be readable at 3 layers.
+
+## 3. Tests
+
+Update the tests that assume `OB02` and `OB03` use placeholders (`tests/greybox/test_obstacle_theme.gd`, `test_theme_art_slots.gd`, `test_board_art.gd`). Add a test for the moss wash alpha by hp.
+
+## 4. Pillar and shrine keys (added 13 Dec, same branch of work)
+
+Add to `TEXTURES`:
+
+```
+"OB06_cap": "res://assets/board/obstacle_ob06_cap.png",
+"OB06_mid": "res://assets/board/obstacle_ob06_mid.png",
+"OB06_base": "res://assets/board/obstacle_ob06_base.png",
+"OB05": "res://assets/board/obstacle_ob05.png",
+```
+
+- Pillar: `pillar_plan` already stacks cap, mids and base and turns them for a wide pillar, so no drawing change is needed. The three images are flat, equal-width squares made to stack; they were checked at 4, 3, 2 and 1 blocks and sideways. They fill the whole block edge to edge, with no floor showing.
+- Shrine: the image is the unlit lantern shrine on a square canvas, with the lantern centred. `draw_shrine_needs` already draws the needs row (colours with counts, or one flame per hp) over the bottom third; check that it stays readable over the lantern's base.
+- The lit shrine is saved in `art/source/board/gemini_2026-12-13/` (`shrine_lit_256.png`) and is not wired in. It needs a decision on when a shrine counts as lit; do not add a key for it yet.
+- Tests: update the tests that assume `OB05` and `OB06` use placeholders, and add a test that a 3-block pillar picks cap, mid and base.
