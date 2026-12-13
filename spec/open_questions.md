@@ -1915,3 +1915,23 @@ Open note (not a GDD edit): brief and `levels_1_100_plan.csv`: nothing to change
 ---
 
 Owner decision with no IR (chat 28 Nov 2026): **Nian's Eye (OB09) is not in levels 1–50.** This matches GDD › Board layers & obstacles ("Nian's Eye moves to level 61"; "Hazards | None in the MVP") and CLAUDE.md's out-of-scope list. Note for level-designer: never place OB09 in levels 1–50, even though `levels_1_100_plan.csv` still lists it at levels 46–50 until the owner makes round 5 edit 14.
+
+---
+
+## Owner's specials review (13 Dec 2026): OQ-158 to OQ-167, all ANSWERED
+
+Context: the owner playtested levels 35–40 and found specials weaker than expected (Firecracker blasts not seeming to hit, the Crane doing more). Goal, in the owner's words: make the specials and their explosions fun, so players learn to make combos, and later get rewarded for them. Claude (claude.ai chat) walked the owner through every specials rule; the owner decided each one. Written into GDD › Rules clarifications rows 158–167.
+
+- **OQ-158 · Single Firecracker:** one 3×3 blast, once (was twice). → GDD row 158.
+- **OQ-159 · Firecracker + Firecracker:** one 5×5 blast, once (was twice). Firecrackers set off near each other without being swapped together stay separate specials, each with its own hits. → row 159.
+- **OQ-160 · Crane + Crane:** a combo (was none): 3 Cranes fly, each its own special, each a different target (1st, 2nd, 3rd by row 17; shared when targets run out), one after another. → row 160.
+  - **Still OPEN for the rules keeper (ask the owner with options):** where the 3rd Crane starts (the swap's target cell? the start cell?), and which cells take take-off hits.
+- **OQ-161 · Specials on a lantern shrine:** each special hit lowers hp by 1 and also fills 1 needed colour (the colour it needs most, ties as for a Crane landing). → row 161.
+- **OQ-162 · Dew from a special (trial):** if a special, combo or booster clears a piece on a cell that had dew before it started, every playable cell it covers gets dew (was one step). The owner first picked "C" (Firecracker and Crane only), then chose B (all specials) once it was clear her example, a Rocket leaving a whole row of dew, is B. → row 162.
+- **OQ-163 · Combos and the one-hit rule (IR-45), option B:** a two-special combo still counts as one special (overlap: one hit per cell; a multi-cell obstacle: one hit), but each special made by Jade Orb + Rocket / Firecracker is its own special (12 Rockets = 12 hits), like Crane + Jade Orb. → row 163.
+- **OQ-164 · Special on an open paper-screen lantern:** lights it. Already the rule (IR-74, GDD row 84); confirmed.
+- **OQ-165 · Kept:** IR-09 (top layer only, every covered cell), IR-10 / IR-11 (a multi-cell obstacle takes one hit per special), IR-44 (pieces cleared by a special don't hit neighbours).
+- **OQ-166 · Crane bump (IR-96):** on hold; revisit with the animation work.
+- **OQ-167 · Combo rewards:** no coin bonus; a future PvP side competition, outside the MVP.
+
+**Rules to rewrite (rules keeper, next build session), then tests, then code:** IR-12 (retire), IR-17 (one blast), IR-24 (one 5×5 blast), IR-27 (Crane + Crane combo), IR-45 (Orb + Rocket / Firecracker converted specials are separate), IR-53 (dew from specials), IR-55 (shrine colour from a special), IR-91 (Crane + Firecracker: one blast at the landing), plus every rule or test case that mentions a Firecracker's "second blast" or "double blast" (IR-17, IR-32-style cascade timing in IR-41, IR-53's "before", IR-72-style win timing). Level balance: re-run the bot on levels with Firecrackers, shrines and dew after the code changes.

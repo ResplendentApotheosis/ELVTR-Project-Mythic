@@ -35,6 +35,8 @@ Changed 5 Dec 2026 by owner decision OQ-131 (chat 5 Dec 2026, closed early witho
 
 Added 6 Dec 2026 by owner decision OQ-153 (chat 5 Dec 2026; already in the GDD: Rules clarifications row 153 and the Bamboo Dash row of Meta & economy › Booster unlocks): IR-99 (new, section I: Bamboo Dash used as Hoof Tap; a tap on a playable cell opens a pop-up of its row, column and two diagonals, and picking one is the use), and the pointer in IR-90.
 
+**PENDING REWRITE (owner decisions 13 Dec 2026, OQ-158 to OQ-167, GDD rows 158–167):** IR-12, IR-17, IR-24, IR-27, IR-45, IR-53, IR-55 and IR-91 below still describe the old rules (Firecracker blasting twice, no Crane + Crane combo, one hit for all Orb-converted specials, dew one step from a special, no shrine colour from a special). The GDD rows win until these are rewritten. See `spec/open_questions.md` › Owner's specials review.
+
 Added 12 Dec 2026 (producer request before levels 31–35): IR-100 (new, section J, after IR-75): the validator checks that every drop item has a path to an exit (brief §4 and §6). Four parts the GDD and brief don't settle are written to PROVISIONAL rules-keeper readings, marked P1 to P4 in the rule, waiting on OQ-154 to OQ-157 (OPEN).
 
 GDD sync (5 Dec 2026): the GDD edits listed under OQ-133 to OQ-150 in `spec/open_questions.md` were applied by the producer at the owner's request (optional OQ-137 items 7, 8 and OQ-146 items 8, 9 skipped). Every "overrides the GDD until the owner edits it" / "not yet in the GDD" note below for those decisions is replaced by the GDD row; the older notes in this header paragraph are kept as history.
