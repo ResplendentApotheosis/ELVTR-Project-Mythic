@@ -1,4 +1,5 @@
-# GUT tests for IR-53 (healing dew spreads) and IR-54 (pieces under an overlay are locked).
+# GUT tests for IR-53 (healing dew: matches, Crane landing, goo) and IR-54 (pieces under an overlay are locked).
+# The special / combo / booster dew tests (whole covered area, 13 Dec 2026, OQ-162) are in test_dew_whole_area_ir53.gd.
 # API: tests/API_CONTRACT.md section 2b (dew targets). Dew is an underlay with id "OB04".
 extends GutTest
 
@@ -19,23 +20,6 @@ func test_ir53_match_on_dew_spreads_it_to_every_cell_of_the_match() -> void:
 		assert_true(BB.has_dew(board, c.x, c.y), "dew at %s" % c)
 
 
-func test_ir53_special_spreads_dew_one_ring_not_to_every_cleared_cell() -> void:
-	# CHANGED 4 Dec 2026 (GDD row 46): dew under (5,2) only; row Rocket at (0,2) clears all of row 2.
-	var board: BoardModel = BB.blank()
-	board.palette = BB.spread_palette()
-	BB.set_dew(board, 5, 2)
-	BB.put(board, "R-", [[0, 2]])
-	MatchResolver.tap(board, Vector2i(0, 2))
-	var dew: Array[Vector2i] = BB.dew_cells(board)
-	assert_eq(dew.size(), 3, "exactly 3 cells have dew")
-	for c in [Vector2i(4, 2), Vector2i(5, 2), Vector2i(6, 2)]:
-		assert_true(BB.has_dew(board, c.x, c.y), "dew at %s" % c)
-	for x in [0, 1, 2, 3, 7, 8]:
-		assert_false(BB.has_dew(board, x, 2), "no dew at (%d,2); (3,2) touches (4,2) but that dew is given by this same fire" % x)
-	assert_false(BB.has_dew(board, 5, 1), "(5,1) is not covered")
-	assert_false(BB.has_dew(board, 5, 3), "(5,3) is not covered")
-
-
 func test_ir53_match_next_to_dew_does_not_spread_it() -> void:
 	var board: BoardModel = BB.blank()
 	BB.set_dew(board, 3, 6)
@@ -54,98 +38,6 @@ func test_ir53_crane_landing_on_the_last_dew_target_gives_it_dew() -> void:
 	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(6, 2)], "the Crane lands on (6,2)")
 	assert_true(BB.has_dew(board, 6, 2), "(6,2) has dew")
 	assert_eq(BB.dew_targets_left(board), 0, "no target cell is left without dew")
-
-
-func test_ir53_obstacle_drop_item_and_fragment_cells_in_the_ring_get_dew() -> void:
-	# Dew under (5,2) only; lost hatchling (OB11) at (4,2); bramble 2 layers at (6,2); row Rocket at (0,2).
-	var board: BoardModel = BB.blank()
-	board.palette = BB.spread_palette()
-	BB.set_dew(board, 5, 2)
-	BB.put(board, "R-", [[0, 2]])
-	BB.put(board, "H", [[4, 2]])
-	board.add_content("OB02", 6, 2, 2)
-	MatchResolver.tap(board, Vector2i(0, 2))
-	assert_eq(board.content_hp(6, 2), 1, "the bramble takes one hit")
-	for x in [4, 5, 6]:
-		assert_true(BB.has_dew(board, x, 2), "dew at (%d,2)" % x)
-	assert_eq(BB.find_drop(board, "OB11"), [Vector2i(4, 2)] as Array[Vector2i], "hatchling still at (4,2), not collected (IR-28)")
-	assert_false(BB.has_dew(board, 7, 2), "(7,2) is not in the ring")
-
-
-func test_ir53_fragment_drop_item_in_the_ring_is_not_destroyed_and_gets_dew() -> void:
-	var board: BoardModel = BB.blank()
-	board.palette = BB.spread_palette()
-	BB.set_dew(board, 5, 2)
-	BB.put(board, "R-", [[0, 2]])
-	BB.put(board, "Q", [[6, 2]])
-	MatchResolver.tap(board, Vector2i(0, 2))
-	assert_true(BB.has_dew(board, 6, 2), "dew under the fragment's cell, which touches (5,2)")
-	assert_eq(BB.find_drop(board, "fragment").size(), 1, "fragment not destroyed")
-
-
-func test_ir53_dew_outside_the_area_still_counts_as_touching() -> void:
-	# Dew under (5,2) and (2,1); (2,2) touches (2,1), above the row.
-	var board: BoardModel = BB.blank()
-	board.palette = BB.spread_palette()
-	BB.set_dew(board, 5, 2)
-	BB.set_dew(board, 2, 1)
-	BB.put(board, "R-", [[0, 2]])
-	MatchResolver.tap(board, Vector2i(0, 2))
-	for c in [Vector2i(2, 2), Vector2i(4, 2), Vector2i(5, 2), Vector2i(6, 2), Vector2i(2, 1)]:
-		assert_true(BB.has_dew(board, c.x, c.y), "dew at %s" % c)
-	assert_eq(BB.dew_cells(board).size(), 5, "5 cells with dew in total")
-
-
-func test_ir53_special_that_clears_no_piece_on_dew_gives_no_dew() -> void:
-	# Dew under (5,1) only; (5,2) touches it but the Rocket cleared no piece on a dew cell.
-	var board: BoardModel = BB.blank()
-	board.palette = BB.spread_palette()
-	BB.set_dew(board, 5, 1)
-	BB.put(board, "R-", [[0, 2]])
-	MatchResolver.tap(board, Vector2i(0, 2))
-	assert_eq(BB.dew_cells(board), [Vector2i(5, 1)] as Array[Vector2i], "no new dew")
-
-
-func test_ir53_dew_under_a_bramble_only_gives_no_dew() -> void:
-	# The bramble cell is covered but holds no piece, so nothing spreads although (4,2), (6,2) touch it.
-	var board: BoardModel = BB.blank()
-	board.palette = BB.spread_palette()
-	board.add_content("OB02", 5, 2, 2)
-	BB.set_dew(board, 5, 2)
-	BB.put(board, "R-", [[0, 2]])
-	MatchResolver.tap(board, Vector2i(0, 2))
-	assert_eq(board.content_hp(5, 2), 1, "bramble 1 layer")
-	assert_eq(BB.dew_cells(board), [Vector2i(5, 2)] as Array[Vector2i], "no new dew")
-
-
-func test_ir53_orb_tap_spreads_one_ring_over_the_cells_it_clears() -> void:
-	# Dew under (4,4), which holds R; R is most common; other R at (4,5) and (7,7); Y at (4,3) and (5,4); Orb at (0,0).
-	var board: BoardModel = BB.blank()
-	board.palette = BB.spread_palette()
-	board.moves = 10
-	BB.put(board, "O", [[0, 0]])
-	BB.put(board, "R", [[4, 4], [4, 5], [7, 7]])
-	BB.put(board, "Y", [[4, 3], [5, 4]])
-	BB.set_dew(board, 4, 4)
-	MatchResolver.tap(board, Vector2i(0, 0))
-	assert_true(BB.has_dew(board, 4, 4), "dew at (4,4)")
-	assert_true(BB.has_dew(board, 4, 5), "dew at (4,5), which touches (4,4)")
-	assert_false(BB.has_dew(board, 7, 7), "no dew at (7,7): it touches no dew")
-	assert_false(BB.has_dew(board, 4, 3), "(4,3) not covered: the Orb clears only R")
-	assert_false(BB.has_dew(board, 5, 4), "(5,4) not covered")
-
-
-func test_ir53_orb_orb_spreads_one_ring_over_the_whole_board() -> void:
-	var board: BoardModel = BB.blank()
-	board.palette = BB.spread_palette()
-	board.moves = 10
-	BB.put(board, "O", [[0, 8], [1, 8]])
-	BB.set_dew(board, 4, 4)
-	MatchResolver.swap(board, Vector2i(1, 8), Vector2i(0, 8))
-	var want: Array[Vector2i] = [Vector2i(4, 4), Vector2i(3, 4), Vector2i(5, 4), Vector2i(4, 3), Vector2i(4, 5)]
-	assert_eq(BB.dew_cells(board).size(), 5, "exactly 5 cells have dew")
-	for c in want:
-		assert_true(BB.has_dew(board, c.x, c.y), "dew at %s" % c)
 
 
 func test_ir53_crane_landing_on_an_uncovered_dew_target_clears_the_piece_and_gives_dew() -> void:
@@ -190,37 +82,6 @@ func test_ir53_goo_removed_by_the_hit_lets_the_dew_in() -> void:
 	assert_true(BB.has_dew(board, 2, 5), "dew at (2,5)")
 	assert_true(BB.has_dew(board, 3, 5), "dew at (3,5)")
 	assert_true(BB.has_dew(board, 4, 5), "goo at (4,5) removed, so (4,5) has dew")
-
-
-func test_ir53_rocket_over_goo_moss_and_dew_cells() -> void:
-	# CHANGED 4 Dec 2026: ring cells only. Dew under (5,2), (2,1) and (7,3); row Rocket at (0,2).
-	var board: BoardModel = BB.blank()
-	board.palette = BB.spread_palette()
-	for c in [[5, 2], [2, 1], [7, 3]]:
-		BB.set_dew(board, c[0], c[1])
-	BB.put(board, "R-", [[0, 2]])
-	board.set_underlay(1, 2, "OB10", 1)
-	board.set_overlay(2, 2, "OB03", 1)
-	board.set_underlay(2, 2, "OB10", 1)
-	board.set_underlay(4, 2, "OB10", 1)
-	board.set_underlay(6, 2, "OB10", 2)
-	board.set_overlay(7, 2, "OB03", 1)
-	MatchResolver.tap(board, Vector2i(0, 2))
-	assert_eq(board.underlay_id(1, 2), "", "(1,2): goo removed")
-	assert_false(BB.has_dew(board, 1, 2), "(1,2): no dew (touches none)")
-	assert_eq(board.overlay_hp(2, 2), 0, "(2,2): moss removed")
-	assert_eq(board.underlay_id(2, 2), "OB10", "(2,2): the goo under the moss is untouched (IR-09)")
-	assert_eq(board.underlay_hp(2, 2), 1, "(2,2): goo still hp 1")
-	assert_false(BB.has_dew(board, 2, 2), "(2,2): no dew (goo blocks it, although (2,1) touches)")
-	assert_false(BB.has_dew(board, 3, 2), "(3,2): no dew")
-	assert_true(BB.has_dew(board, 4, 2), "(4,2): goo removed, dew")
-	assert_true(BB.has_dew(board, 5, 2), "(5,2): dew as before")
-	assert_eq(board.underlay_id(6, 2), "OB10", "(6,2): goo survives")
-	assert_eq(board.underlay_hp(6, 2), 1, "(6,2): goo hp 2 -> 1")
-	assert_false(BB.has_dew(board, 6, 2), "(6,2): no dew")
-	assert_eq(board.overlay_hp(7, 2), 0, "(7,2): moss removed")
-	assert_true(BB.has_dew(board, 7, 2), "(7,2): dew, it touches (7,3)")
-	assert_false(BB.has_dew(board, 8, 2), "(8,2): no dew")
 
 
 # ---------------------------------------------------------------- IR-54

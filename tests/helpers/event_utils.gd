@@ -113,11 +113,14 @@ static func cells_of(events: Array, type: String) -> Array:
 	return out
 
 
-## The `cell` of every blast event with this data.index (1 or 2), in order.
-static func blast_centres(events: Array, index: int) -> Array:
+## The `cell` of every blast event, in order. Since 13 Dec 2026 (IR-17, OQ-158) a Firecracker blasts once, so
+## `data.index` is not tested: index 1 (the default) returns every blast; index 2 returns [] (no second blast).
+static func blast_centres(events: Array, index: int = 1) -> Array:
 	var out: Array = []
+	if index >= 2:
+		return out
 	for e in events:
-		if e.type == "blast" and int(e.data.get("index", 0)) == index:
+		if e.type == "blast":
 			out.append(e.cell)
 	return out
 

@@ -4,6 +4,8 @@ Questions the GDD (`docs/gdd/zodiac-forest-gdd-final.md`) doesn't answer, or whe
 
 Status: `OPEN` / `ANSWERED`. "Blocks" names the rules whose tests can't be written until it is answered.
 
+**Update (13 Dec 2026, specials review rewrite):** the rules IR-12 (RETIRED), IR-17, IR-24, IR-27, IR-45, IR-53, IR-55 and IR-91 were rewritten to the owner's decisions OQ-158 to OQ-167 (see "Owner's specials review" at the end). The old history below is kept; the entries it changed carry a "Superseded 13 Dec 2026" line (OQ-11, OQ-12, OQ-32, OQ-46, OQ-50, OQ-115, OQ-116, OQ-118, OQ-120). New OPEN questions with a provisional default already written into the rules: OQ-174 to OQ-178 (numbered from 174 so they don't clash with the Feather Fan questions a parallel branch renumbers to OQ-170 to OQ-173).
+
 **Summary (27 Nov 2026, after GDD commit a94a7e4):** OQ-01 to OQ-38 ANSWERED, all now in GDD › Rules clarifications (OQ-23 to OQ-38 were first given in chat; the owner has since written them into the GDD, so quotes below marked "Owner decision (chat …)" now read "GDD › Rules clarifications › OQ-xx" with the same meaning).
 
 **Update (27 Nov 2026, later):** OQ-39 to OQ-50 ANSWERED by the owner in chat (not yet in the GDD; cited as "Owner decision, chat 27 Nov 2026 › OQ-xx"). OQ-46, OQ-47, OQ-48 and OQ-50 are trial decisions: revisit after playtest. OPEN: OQ-51 (continue offer after a quit) and OQ-52 to OQ-55 (parts the new answers don't settle). GDD lines to add for OQ-39 to OQ-50: see "GDD text to update (round 2)" at the end.
@@ -130,6 +132,7 @@ Decision: GDD › Rules clarifications › OQ-10: no; only matches hit neighbour
 Blocks: IR-14 with specials.
 
 ### OQ-11 · Firecracker: when and where is the second blast? — ANSWERED
+Superseded 13 Dec 2026 (owner decision, OQ-158, GDD row 158): there is no second blast any more; the Firecracker blasts once. The text below is history. Now in IR-17; IR-12 is RETIRED.
 Decision: GDD › Rules clarifications › OQ-11: same centre cell, after pieces have fallen; an obstacle hit by the first blast takes no hit from the second. Now in IR-17, IR-12. (What happens between the blasts: OQ-32.)
 
 - Option A: Both blasts straight away, before pieces fall.
@@ -137,6 +140,7 @@ Decision: GDD › Rules clarifications › OQ-11: same centre cell, after pieces
 Blocks: IR-17, IR-24.
 
 ### OQ-12 · Is a combo one "special" for the one-hit rules? — ANSWERED
+Superseded in part 13 Dec 2026 (owner decision, OQ-163, GDD row 163): a combo of two swapped specials is still one special, but every special a combo converts or flies (Jade Orb + Rocket / Firecracker, Crane + Crane, Crane + Jade Orb) is its own special. Now in IR-45.
 Decision: GDD › Rules clarifications › OQ-12: a combo counts as one special. Now in IR-45, IR-10, IR-22 to IR-25.
 
 - Option A: A combo counts as one special.
@@ -291,6 +295,7 @@ GDD says: Obstacle set › OB04 "Matches made on dew spread it; cover the target
 Blocks: IR-09, IR-15, IR-48 (dew cases), and the OB04 obstacle module.
 
 ### OQ-32 · What happens between the Firecracker's two blasts? — ANSWERED
+Superseded 13 Dec 2026 (owner decision, OQ-158, GDD row 158: "Rows 11 and 32 no longer apply"): there are no two blasts, so nothing happens between them. History below. Now IR-17, IR-24.
 Decision: GDD › Rules clarifications › OQ-32 (Option B; first given in chat 27 Nov 2026): after the first blast, pieces fall, new pieces refill and all cascade matches resolve fully; then the second blast; Firecracker + Firecracker uses the same timing. Now in IR-17, IR-24. (Amended 3 Dec 2026 by OQ-115, GDD rows 04, 32, 44, 115 and 116, 4 Dec 2026: cascade matches still resolve between the blasts, but specials in them wait in the shared list instead of firing there.)
 
 GDD says: Rules clarifications › OQ-11 "Hits the same centre cell after pieces have fallen"; Combos › "Firecracker + Firecracker | 5×5 double blast". Not covered: do new pieces drop in from the top before the second blast, do matches formed by that fall resolve before the second blast, and does the 5×5 combo follow the same timing?
@@ -423,6 +428,7 @@ GDD says: Rules clarifications › OQ-19 "Pieces fall straight down; where a cel
 Blocks: IR-51 (gap tests). Note: godot-engineer's provisional code lets pieces fall through holes (Option A).
 
 ### OQ-46 · Dew spreading onto cells that held no piece — CHANGED by owner decision 4 Dec 2026 (trial, revisit after playtest)
+Superseded 13 Dec 2026 (owner decision, OQ-162, GDD row 162, trial): a special, combo or booster that clears a piece on a cell that had dew before it started gives dew to every playable cell it covers (was: one step from existing dew). Now IR-53.
 Decision (changed 4 Dec 2026): GDD › Rules clarifications › rows 31 and 46 (owner decision, chat 4 Dec 2026, trial). In plain words: a special that clears a piece on a dew cell now spreads dew one step only: a playable cell it covers (cells where it only hit an obstacle or held a fragment or drop item included) gets dew only if it touches (up, down, left or right) a cell that had dew before the special fired. Reason given: one special flooded a whole dew goal, so dew levels were won with many moves to spare. Matches (row 31: every cell the match clears), goo (row 56) and Crane landings (row 49) are unchanged. Now in IR-53. Left open: which "before" applies to a Firecracker's second blast and to combos that fire in parts (OQ-118); hero boosters on dew (OQ-120).
 Earlier decision (27 Nov 2026, replaced; kept for history): Owner decision, chat 27 Nov 2026 › OQ-46: "lets try B first". In plain words: when dew spreads from a special, every playable cell the special covers gets dew, including cells where it only hit an obstacle (e.g. a bramble) or held a fragment or drop item.
 
@@ -464,6 +470,7 @@ GDD says: Rules clarifications › OQ-16 "Gives one hit to its target cell, or c
 Blocks: IR-48, IR-53, IR-49 (the piece in the landing cell on dew-goal and no-goal dew landings).
 
 ### OQ-50 · Lantern shrine (OB05): what do specials and matches do to it? — ANSWERED in part (trial decision, revisit after playtest)
+Superseded in part 13 Dec 2026 (owner decision, OQ-161, GDD row 161): a special on the shrine now lowers its hp by 1 AND fills 1 needed colour (the colour it needs most, ties as for a Crane landing). Now IR-55; the Crane landing is unchanged (one piece, no hp loss).
 Decision: Owner decision, chat 27 Nov 2026 › OQ-50: "A first". In plain words: (a) a special covering a shrine lowers its `hp` by 1 (once per special) and doesn't change the colours it still needs. Option A left (b), how matches fill a shrine, undecided; that part (and what lights the shrine) was then answered in OQ-55. Now in IR-55.
 
 GDD says: Obstacle set › OB05 "Lantern shrine … Collect the colours it shows to light it"; Interaction rules › Crane "Lantern shrine: counts as one piece of a colour it still needs"; "What a special hits | Each cell it covers takes one hit"; "Which obstacles are multi-cell | … any obstacle drawn across 2 or more cells". The brief gives shrines an `hp` field. Nothing says (a) what a special's hit does to a shrine, or (b) how pieces are "collected" into it. OB05 debuts at level 10, so this blocks levels 10–12, 16, 20, 24, 25 and later.
@@ -1147,6 +1154,7 @@ GDD says: Rules clarifications › row 04 "A set-off Jade Orb fires when its tur
 Blocks: a set-off Orb edge-case test in IR-41 (none written; IR-41 notes it as unsettled). Note: a set-off Orb under moss needed no question: IR-54 and row 04 already say another special can set it off, and the Orb's own cell is left out of the clear.
 
 ### OQ-115 · Specials matched in a Firecracker's between-blast cascades wait instead of firing — ANSWERED
+Superseded 13 Dec 2026 (OQ-158): no between-blast cascade exists any more, so there is nothing to defer. The shared waiting list itself (IR-41) is unchanged. History below.
 Decision: Owner decision, chat 3 Dec 2026 (the owner picked this option out of three): "Cascade matches between a Firecracker's two blasts don't fire their specials until the chain finishes." Reason: with a set-off Jade Orb firing (IR-41), chains on a 3-colour board never end and the game crashes with a stack overflow (found by godot-engineer: double_blast -> cascade -> _fire_waiting -> fire -> firecracker -> double_blast, depth 308 after about 1,600 fires). Now in IR-17, IR-41 (also pointers in IR-24, IR-25, IR-39).
 Plain words: the cascade between the blasts still clears, hits neighbours and makes specials. But a special that is part of such a match is lifted and put on the shared waiting list (lowest, then left-most). It fires from the top level after the current Firecracker has finished both blasts.
 GDD row 115, 4 Dec 2026: "They wait on the shared list and fire after both blasts, so a chain always finishes (no crash)". Rows 04, 32 and 44 were amended to match (a special matched between the blasts joins the waiting list and fires after both blasts).
@@ -1155,6 +1163,7 @@ Minimal reading used in the spec (not a new decision): (a) any special that is p
 Blocks: nothing; IR-17 and IR-41 tests can be written.
 
 ### OQ-116 · Does the deferral (OQ-115) also apply to Firecracker + Firecracker and a converted Firecracker? — ANSWERED
+Superseded 13 Dec 2026 (OQ-158, OQ-159): every Firecracker blast is a single blast, so no deferral applies. History below.
 Decision: Owner decision, chat 4 Dec 2026: Option A (every double blast, 3×3, 5×5 and converted, defers specials matched in its between-blast cascades). Now in IR-17, IR-24, IR-25, IR-41. GDD row 116, 4 Dec 2026: "Yes: Firecracker + Firecracker (5×5) and Firecrackers made by Jade Orb + Firecracker defer in the same way. Every special still fires" (also row 32).
 Owner said: "Cascade matches between a Firecracker's two blasts don't fire their specials until the chain finishes." GDD says: Combos › "Firecracker + Firecracker | 5×5 double blast"; OQ-32 "Firecracker + Firecracker uses the same timing"; IR-25 converted Firecrackers keep the two-blast timing. The decision names "a Firecracker's two blasts" only. Not settled whether the 5×5 combo and the Jade Orb + Firecracker converted pieces are covered.
 - Option A: yes, every double blast (3×3, 5×5, converted) defers specials matched in its between-blast cascades.
@@ -1175,6 +1184,7 @@ Blocks: a "chain must end" test; a count-based test needs the owner's number if 
 ## New questions from the dew one-step and combo tutorial decisions (4 Dec 2026)
 
 ### OQ-118 · Dew one step: which "before" for a Firecracker's second blast and for combos that fire in parts? — ANSWERED
+Superseded 13 Dec 2026 (OQ-162, OQ-163): there is no second blast and no "one step". A swapped combo of two specials uses one "before" (the dew just before the combo); each converted special and each Crane of Crane + Crane / Crane + Jade Orb uses its own "before" at its turn. Now IR-53. History below.
 Decision: Owner decision, chat 4 Dec 2026: Option A (*trial*). GDD › Rules clarifications › row 118 "The dew from just before the special or combo starts, once for the whole thing: a Firecracker's second blast, Firecracker + Firecracker and the specials made by Jade Orb + Rocket/Firecracker all spread one step from that same dew". Now in IR-53 (rule, Applies to, 5 tests: Firecracker on dew, cascade between blasts, 5×5, Orb + Rocket, combo setting off a Rocket).
 GDD says: Rules clarifications › row 31 "When a special clears a piece on a dew cell, dew spreads one step: a cell the special covers (obstacle cells included) gets dew only if it touches, up, down, left or right, a cell that had dew before the special fired (row 46)"; row 46 (same, "before the special fired"); row 32 "Between the Firecracker's blasts | Pieces fall, refill and cascades clear, then the second blast … Firecracker + Firecracker and Firecrackers made by Jade Orb + Firecracker use the same timing"; row 12 "Combos and the one-hit rule | A combo counts as one special"; row 48 (converted pieces fire one at a time, each finishing before the next).
 For a special that fires in one go (Rocket, Jade Orb, Rocket + Rocket, Rocket + Firecracker, Orb + Orb) "before the special fired" is clear (IR-53). For specials that fire in parts, with falls (and for the Firecracker, cascades) in between, it is not:
@@ -1196,6 +1206,7 @@ Minimal reading (not a decision): Option A (matches OQ-98 A and the brief's "the
 Blocks: one IR-89 validator test (a combo `teach` whose hint cells hold plain pieces). Nothing else.
 
 ### OQ-120 · Hero boosters on dew: do they spread it? — ANSWERED
+Superseded 13 Dec 2026 (OQ-162, GDD row 162, which replaces row 120): a booster that clears a piece on a cell that had dew before it was used gives dew to every playable cell it covers (Tail Slam its 3×3, Bamboo Dash its line). Now IR-53. History below.
 Decision: Owner decision, chat 4 Dec 2026: YES, Option A (*trial*). GDD › Rules clarifications › row 120 "A booster spreads dew like a special: one step, from cells that had dew before it was used". Now in IR-36 and IR-53 (Tail Slam, Bamboo Dash row and diagonal, Hoof Tap, Hoof Tap on a Rocket, goo, Feather Fan and dew-goal tests). Hoof Tap never gives new dew (one cell); the Feather Fan clears nothing, so it gives none.
 GDD says: Rules clarifications › rows 31 and 46 name "a match" and "a special" only; Interaction rules › "Hero boosters on everything else | Like a special: one hit per cell, top layer only"; row 36 "Every booster clears the piece and gives the top obstacle layer one hit". Dew is not removed by hits, so "like a special" for hits doesn't say whether a booster spreads dew. (This gap was already there before 4 Dec; the one-step rule makes the answer matter more.) Hoof Tap gives the same result either way: it covers one cell, and that cell either already has dew or isn't a dew cell (no spread). Only Tail Slam (3×3, level 23) and Bamboo Dash (line, level 29) differ.
 - Option A: Like a special: a booster that clears a piece on a dew cell spreads dew one step to the cells it covers (IR-53, goo blocks).
@@ -1925,7 +1936,7 @@ Context: the owner playtested levels 35–40 and found specials weaker than expe
 - **OQ-158 · Single Firecracker:** one 3×3 blast, once (was twice). → GDD row 158.
 - **OQ-159 · Firecracker + Firecracker:** one 5×5 blast, once (was twice). Firecrackers set off near each other without being swapped together stay separate specials, each with its own hits. → row 159.
 - **OQ-160 · Crane + Crane:** a combo (was none): 3 Cranes fly, each its own special, each a different target (1st, 2nd, 3rd by row 17; shared when targets run out), one after another. → row 160.
-  - **Still OPEN for the rules keeper (ask the owner with options):** where the 3rd Crane starts (the swap's target cell? the start cell?), and which cells take take-off hits.
+  - **ANSWERED by the owner, 13 Dec 2026 (the two sub-questions):** (a) ALL 3 Cranes launch from the same spot: the dragged Crane's cell after the swap (the swap's target cell); targets are measured from that cell. (b) Every take-off hits: each Crane's take-off is a special covering that cell, so that one cell takes up to 3 take-off hits (each Crane its own special, IR-48). Now in IR-27 and IR-48. Not decided by the owner and opened as questions with a provisional default: what happens to the other swapped cell (OQ-174), set-off specials during the flights (OQ-175), how "the next target" is read (OQ-176), shrines under Crane + Firecracker / Rocket (OQ-177, from row 161) and the Crane bump with the 3-Crane flight (OQ-178).
 - **OQ-161 · Specials on a lantern shrine:** each special hit lowers hp by 1 and also fills 1 needed colour (the colour it needs most, ties as for a Crane landing). → row 161.
 - **OQ-162 · Dew from a special (trial):** if a special, combo or booster clears a piece on a cell that had dew before it started, every playable cell it covers gets dew (was one step). The owner first picked "C" (Firecracker and Crane only), then chose B (all specials) once it was clear her example, a Rocket leaving a whole row of dew, is B. → row 162.
 - **OQ-163 · Combos and the one-hit rule (IR-45), option B:** a two-special combo still counts as one special (overlap: one hit per cell; a multi-cell obstacle: one hit), but each special made by Jade Orb + Rocket / Firecracker is its own special (12 Rockets = 12 hits), like Crane + Jade Orb. → row 163.
@@ -1934,4 +1945,40 @@ Context: the owner playtested levels 35–40 and found specials weaker than expe
 - **OQ-166 · Crane bump (IR-96):** on hold; revisit with the animation work.
 - **OQ-167 · Combo rewards:** no coin bonus; a future PvP side competition, outside the MVP.
 
-**Rules to rewrite (rules keeper, next build session), then tests, then code:** IR-12 (retire), IR-17 (one blast), IR-24 (one 5×5 blast), IR-27 (Crane + Crane combo), IR-45 (Orb + Rocket / Firecracker converted specials are separate), IR-53 (dew from specials), IR-55 (shrine colour from a special), IR-91 (Crane + Firecracker: one blast at the landing), plus every rule or test case that mentions a Firecracker's "second blast" or "double blast" (IR-17, IR-32-style cascade timing in IR-41, IR-53's "before", IR-72-style win timing). Level balance: re-run the bot on levels with Firecrackers, shrines and dew after the code changes.
+**Rules rewritten 13 Dec 2026 (rules keeper):** IR-12 (RETIRED), IR-17 (one blast), IR-24 (one 5×5 blast), IR-27 (Crane + Crane combo), IR-45 (Orb + Rocket / Firecracker converted specials are separate), IR-53 (dew from specials, whole covered area), IR-55 (shrine colour from a special), IR-91 (Crane + Firecracker: one blast at the landing); every other rule and test case that mentioned a Firecracker's "second blast" or "double blast" fixed (IR-10, IR-16, IR-21, IR-25, IR-32, IR-36, IR-39, IR-41, IR-48, IR-56, IR-57, IR-74, IR-92, IR-93, IR-96 references only, IR-97, IR-99). Next: test-engineer rewrites the tests, then godot-engineer changes the code. Level balance: re-run the bot on levels with Firecrackers, shrines and dew after the code changes.
+
+### OQ-174 · Crane + Crane: what happens to the other swapped cell? — OPEN (provisional default written into IR-27)
+GDD says: Rules clarifications › row 160 "3 Paper Cranes fly instead of 2 … They fly one after another"; owner answer 13 Dec 2026 › OQ-160 (a), (b): all 3 Cranes launch from the dragged Crane's cell after the swap, and each take-off hits that cell. Row 122 (Crane + Firecracker): the cell the Firecracker sat in after the swap is "Not hit: the Crane picks the Firecracker up and that cell just refills". Not covered: the cell where the non-dragged Crane sits after the swap (the swap's start cell). The owner did not decide it.
+Example: Cranes at (4,4) and (4,5), swap (4,5)→(4,4): the launch cell is (4,4); what happens to (4,5), where the other Crane now sits, if goo hp 1 lies under it?
+- Option A (rules-keeper default, written into IR-27 as PROVISIONAL): the Crane in (4,5) is simply removed (it becomes one of the 3 flying Cranes at (4,4)); the cell is emptied with no hit, no take-off and no dew, and refills in the first fall, exactly like the Firecracker's pick-up cell in IR-91.
+- Option B: the cell also takes one take-off hit (as if that Crane had taken off from there before joining the others), so the swap's two cells both get hit, and (4,4) gets its 3.
+Blocks: IR-27 test 6 (written to A); IR-45 and IR-53 are not affected.
+
+### OQ-175 · Crane + Crane: when does a special set off by one of the 3 flights fire? — OPEN (provisional default written into IR-27)
+GDD says: Rules clarifications › row 04 (set-off specials share one waiting list, the lowest then left-most fires next, after the first special has completely finished); row 130 (*trial*), for Crane + Jade Orb: "a special set off by one of the new Cranes waits until the last new Crane has landed, then fires". Row 160 says only "They fly one after another". Not covered: Crane + Crane.
+Example: a row Rocket falls into the launch cell between flights and is covered by Crane 2's take-off.
+- Option A (default, PROVISIONAL in IR-27): as row 130: it waits until the 3rd Crane has landed, then fires from the shared waiting list.
+- Option B: as row 04 for a normal special: it fires as soon as the flight that set it off has finished (before the next Crane picks its target), so it can change what the later Cranes target.
+Blocks: IR-27 test 9.
+
+### OQ-176 · Crane + Crane: how is "a different target" read? — OPEN (provisional default written into IR-27)
+GDD says: row 160 "Each picks a different target: the 1st takes the top target by row 17, the 2nd the next, the 3rd the next; when fewer targets are left than Cranes, they share"; row 17 (one cell of the goal with the fewest hits left, ties closest, top-most, left-most). Not covered: what "the next target" is (the next cell, or the next goal), whether it is fixed at the swap or at each Crane's turn, and what "fewer targets than Cranes" counts.
+Example: only goal: bramble count 2, cells (6,2) with 3 layers and (0,0) with 1 layer; 3 Cranes.
+- Option A (default, PROVISIONAL in IR-27): each Crane picks at its own turn by IR-49 on the board as it then stands, first leaving out every cell an earlier Crane of this combo targeted; if no candidate is left in that stage (goal cells, else any obstacle, else any piece), it picks by IR-49 over all of them (they share). Example result: Crane 1 (6,2), Crane 2 (0,0), Crane 3 (6,2) again.
+- Option B: the 3 targets are chosen at the swap from the IR-49 ranking on the board as it is then (distances from the launch cell), 1st, 2nd, 3rd distinct cells, shared when fewer than 3 exist; a Crane keeps its target even if it has become obsolete.
+- Option C: "the next" means the next goal, not the next cell: Cranes 1, 2, 3 go to the best, second-best and third-best goal by hits left (then cell by IR-49 inside it); with one goal they all share its cells.
+Blocks: IR-27 tests 1 to 4, 7, 8; IR-53 test 27.
+
+### OQ-177 · Crane + Firecracker and Crane + Rocket landing on a lantern shrine: one colour fill or two? — OPEN (provisional default written into IR-55, IR-91, IR-93)
+GDD says: Rules clarifications › row 161 "Each special hit lowers its hp by 1 (at most once per special, as before) and also fills 1 needed colour … the one it needs most, ties as for a Crane landing"; row 55 and OB05 "a Crane landing counts as one needed piece and doesn't lower hp"; row 123 (and row 125 for the Rocket) "The Crane does its normal landing first (… fills a shrine …), then the … goes off there"; row 163 a swapped combo is one special. Not covered: the combo's landing already fills 1 colour; the carried special then also covers the shrine and is a special hit (hp −1, fill 1). Does the combo fill 1 colour or 2? (The Crane landing on its own is unchanged: one piece, no hp loss; hp −1 once for the combo is not in doubt.)
+Example: shrine 2×2, hp 3, needs 3 R; Crane + Firecracker lands on it and the blast covers it.
+- Option A (default, PROVISIONAL): two fills: the landing's piece and the blast's (or line's) colour, so it needs 1 R afterwards, hp 2.
+- Option B: one fill for the combo (the landing's); the blast or line only lowers hp, so it needs 2 R, hp 2.
+Blocks: IR-91 test 12, IR-93 shrine test (hp part is unblocked).
+
+### OQ-178 · Crane bump with the 3-Crane flight of Crane + Crane — OPEN (on hold with the bump, GDD row 166; IR-96 unchanged)
+GDD says: row 166 "Crane bump: On hold: rows 137–144 stay as they are; revisit with the animation work"; rows 137–144 (a swap that leaves a Crane touching another Crane bumps it, the bump carries on, bumped Cranes fly after the swapped Crane from the shared waiting list); row 160 (Crane + Crane is a combo of 3 flights from the dragged Crane's cell). Not covered: how they fit together. IR-96 still says "the two swapped Cranes keep IR-27's order; the bump only adds third Cranes" in spirit, but IR-27 now has 3 Cranes from one launch cell and the other swapped cell is emptied.
+Example: Cranes P (4,4) and Q (4,5) swapped, third Crane E at (4,3).
+- Option A (default, nothing changed in IR-96): contact is read from the dragged Crane's cell L = (4,4) after the swap (it touches E); E is bumped and flies after the 3 combo Cranes, from the shared waiting list; the bump is read on the board as the swap leaves it, before the other swapped cell is emptied.
+- Option B: a Crane + Crane swap does not bump (only swaps with a plain piece, Rocket, Firecracker or Jade Orb do).
+Blocks: IR-96 test "Crane + Crane next to a third Crane", marked ON HOLD (nothing else).

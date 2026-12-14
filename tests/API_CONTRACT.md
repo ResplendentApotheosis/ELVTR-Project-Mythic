@@ -812,3 +812,14 @@ func pick_line(line: String) -> Dictionary # the use: {"ok": bool, "reason": Str
 - `set_busy(true)` closes the pop-up and disarms (OQ-105 A).
 - A cancelled start (IR-88) relocks Bamboo Dash and gives a spent free use back (SaveService already does this generically).
 
+
+## 30. Specials review, 13 Dec 2026 (OQ-158..OQ-163; IR-12 retired, IR-17, IR-24, IR-27, IR-45, IR-53, IR-55, IR-91)
+
+No new classes or functions. Behaviour the tests now expect:
+
+- **One blast.** A Firecracker (tapped, swapped, set off, converted by Jade Orb, carried by a Crane) and Firecracker + Firecracker emit exactly ONE `blast` event, then `fall`, `refill`. `blast.data.index` is not tested (`EV.blast_centres(events)` returns every blast; index 2 returns nothing). Nothing resolves between the blast and the fall.
+- **Crane + Crane is a combo** (`tests/match_resolver/test_crane_crane_ir27.gd`): one move, never refused, 3 Cranes fly one after another from L = the swap's target cell (`crane_takeoff.cell` is L three times, never the other Crane's cell). Event order per flight: `crane_target`, `crane_takeoff`, `crane_landing` (`goal_done` right after the landing that finishes a goal), `fall`, `refill`; the next Crane picks its target on the settled board and leaves out cells earlier Cranes of this combo targeted (OQ-176). Whether a `combo` event is emitted is not tested. Provisional (tests carry the OQ number): OQ-174 (the other cell is emptied, no hit), OQ-175 (set-off specials wait for the 3rd Crane), OQ-176.
+- **Each converted special is its own special** (IR-45): every Rocket/Firecracker converted by Jade Orb + Rocket/Firecracker and every Crane of Crane + Crane / Crane + Jade Orb has its own hit list. A swapped combo of two specials is still one special.
+- **Dew (IR-53, trial):** a special, combo or booster that clears a piece on a cell that had dew before it started gives dew to EVERY playable cell it covers (Rocket line, 3x3, 5x5, Orb-cleared cells, booster cells, Crane take-off cell and landing cell; for Crane + Firecracker / + Rocket also the blast area / line). Goo takes its hit first and blocks dew while it survives. "Before" is per special (set-off, converted and each Crane of Crane + Crane have their own; a swapped combo has one). Matches are unchanged.
+- **Shrine (IR-55):** a special covering a shrine lowers `content_hp` by 1 AND fills 1 needed colour (the colour needed most, ties by `board.rng`), once per special; a Crane landing is unchanged (fills 1, no hp loss). PROVISIONAL OQ-177: Crane + Firecracker / Crane + Rocket fill 2 in total (landing 1 + the blast or line 1); tests carry OQ177 in the name.
+- Helper change: `EV.blast_centres(events, index = 1)`.

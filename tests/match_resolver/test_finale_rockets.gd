@@ -245,8 +245,8 @@ func test_ir16_fallback_rocket_sets_off_a_firecracker_instead_of_replacing_it() 
 		assert_true(EV.same_set(EV.to_set(fires[0].cells), EV.to_set(EV.row_cells(1))), "along row 1")
 	for e in EV.of_type(events, "special_created"):
 		assert_false(e.data.get("finale", false), "the fallback Rocket replaces nothing, so no placement event")
-	assert_eq(EV.blast_centres(events, 1), [Vector2i(1, 1)], "the Firecracker was set off: blast 1 at (1,1)")
-	assert_eq(EV.blast_centres(events, 2), [Vector2i(1, 1)], "and blast 2 at (1,1) after the fall")
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(1, 1)], "the Firecracker was set off: one blast at (1,1)")
+	assert_eq(EV.count(events, "blast"), 1, "and no second blast (IR-17)")
 
 
 func test_ir16_fallback_rocket_leaves_a_fragment_drop_item_on_the_board() -> void:
@@ -294,12 +294,11 @@ func test_ir16_finale_rockets_settle_completely_one_at_a_time() -> void:
 	var i_f1: int = EV.index_of(events, "rocket_fire", 0)
 	var i_f2: int = EV.index_of(events, "rocket_fire", 1)
 	var i_b1: int = EV.index_of(events, "blast", 0)
-	var i_b2: int = EV.index_of(events, "blast", 1)
-	assert_true(i_f1 < i_b1 and i_b1 < i_b2 and i_b2 < i_f2, "Rocket 1, blast 1, blast 2, then Rocket 2 (got %s)" % [EV.sequence(events, ["rocket_fire", "blast"])])
+	assert_true(i_f1 < i_b1 and i_b1 < i_f2, "Rocket 1, the blast, then Rocket 2 (got %s)" % [EV.sequence(events, ["rocket_fire", "blast"])])
 	var fall_after_f1: int = EV.index_after(events, "fall", i_f1)
-	assert_true(fall_after_f1 > i_f1 and fall_after_f1 < i_b1, "fall before blast 1")
-	var refill_after_b2: int = EV.index_after(events, "refill", i_b2)
-	assert_true(refill_after_b2 > i_b2 and refill_after_b2 < i_f2, "blast 2's fall and refill come before Rocket 2")
+	assert_true(fall_after_f1 > i_f1 and fall_after_f1 < i_b1, "fall before the blast")
+	var refill_after_b2: int = EV.index_after(events, "refill", i_b1)
+	assert_true(refill_after_b2 > i_b1 and refill_after_b2 < i_f2, "the blast's fall and refill come before Rocket 2")
 
 
 func test_ir16_second_finale_rocket_uses_the_settled_board() -> void:

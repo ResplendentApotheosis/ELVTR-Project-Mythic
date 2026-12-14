@@ -1,4 +1,4 @@
-# GUT tests for IR-22..IR-27 and IR-46 (swapping two specials).
+# GUT tests for IR-22..IR-26 and IR-46 (swapping two specials). IR-27 (Crane + Crane): test_crane_crane_ir27.gd.
 # API: tests/API_CONTRACT.md. Pending placeholders name the open question (OQ) that blocks a case.
 extends GutTest
 
@@ -60,61 +60,99 @@ func test_ir23_obstacle_inside_both_bands_is_hit_once() -> void:
 
 
 # ---------------------------------------------------------------- IR-24
+# Changed 13 Dec 2026 (OQ-159): one 5x5 blast, once. The whole combo is one special (IR-45).
 
-func test_ir24_firecracker_firecracker_first_blast_is_five_by_five() -> void:
+func _ff_board() -> BoardModel:
 	var board: BoardModel = BB.blank()
+	board.moves = 10
+	board.palette = BB.spread_palette()
 	BB.put(board, "RF", [[4, 4], [4, 5]])
+	return board
+
+
+func test_IR24_firecracker_firecracker_is_one_five_by_five_blast() -> void:
+	var board: BoardModel = _ff_board()
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
 	var blasts: Array = EV.of_type(events, "blast")
-	assert_eq(blasts.size(), 2, "double blast")
+	assert_eq(blasts.size(), 1, "exactly one blast event")
 	if blasts.size() >= 1:
-		assert_true(EV.same_set(EV.to_set(blasts[0].cells), EV.to_set(EV.rect_cells(2, 2, 6, 6))))
+		assert_true(EV.same_set(EV.to_set(blasts[0].cells), EV.to_set(EV.rect_cells(2, 2, 6, 6))), "covers (2-6, 2-6)")
+		assert_eq(blasts[0].cell, Vector2i(4, 4), "centred on the swap's target cell (IR-46)")
+	assert_eq(board.moves, 9, "moves -1")
 
 
-func test_ir24_frozen_idol_in_the_area_is_hit_once() -> void:
-	var board: BoardModel = BB.blank()
-	BB.put(board, "RF", [[4, 4], [4, 5]])
+func test_IR24_frozen_idol_in_the_area_is_hit_once() -> void:
+	var board: BoardModel = _ff_board()
 	board.add_content("OB12", 2, 2, 2)
 	MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
 	assert_eq(board.content_hp(2, 2), 1)
 
 
-func test_ir24_piece_counts_and_events_between_the_two_5x5_blasts() -> void:
-	var board: BoardModel = BB.blank()
-	BB.put(board, "RF", [[4, 4], [4, 5]])
+func test_IR24_piece_counts_and_events_of_the_one_5x5_blast() -> void:
+	var board: BoardModel = _ff_board()
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
-	var i_b1: int = EV.index_of(events, "blast", 0)
-	var i_b2: int = EV.index_of(events, "blast", 1)
-	assert_true(i_b1 >= 0 and i_b2 > i_b1, "two blasts")
-	assert_eq(EV.cleared_total(events), 50, "25 pieces per blast, 50 in total")
-	var i_fall: int = EV.index_after(events, "fall", i_b1)
-	var i_refill: int = EV.index_after(events, "refill", i_b1)
-	assert_true(i_fall > i_b1 and i_refill > i_fall and i_refill < i_b2, "order: blast 1, fall, refill, blast 2")
+	var i_b: int = EV.index_of(events, "blast", 0)
+	assert_eq(EV.count(events, "blast"), 1, "one blast")
+	assert_eq(EV.cleared_total(events), 25, "25 pieces cleared in total (the pieces that fell in are not cleared)")
+	var i_fall: int = EV.index_after(events, "fall", i_b)
+	var i_refill: int = EV.index_after(events, "refill", i_b)
+	assert_true(i_fall > i_b and i_refill > i_fall, "order: blast, fall, refill")
+	var seen: Array[String] = []
+	for e in events:
+		if ["blast", "fall", "refill"].has(e.type):
+			seen.append(e.type)
+	assert_eq(seen, ["blast", "fall", "refill"], "events in order: blast, fall, refill")
 	if i_refill < 0 or i_fall < 0:
 		return
 	assert_true(EV.same_set(EV.to_set(events[i_refill].cells), EV.to_set(EV.rect_cells(2, 0, 6, 4))), "25 new pieces enter at (2-6, 0-4)")
-	var targets: Dictionary = {}
-	for m in events[i_fall].data.get("moves", []):
-		targets[m["to"]] = true
-	assert_eq(targets.size(), 10, "10 pieces fell")
+	var targets: Dictionary = EV.fall_map(events[i_fall])
 	for x in range(2, 7):
 		assert_true(targets.has(Vector2i(x, 5)) and targets.has(Vector2i(x, 6)), "the pieces from (%d,0-1) landed on (%d,5-6)" % [x, x])
 
 
-func test_ir24_cascade_match_resolves_between_the_two_5x5_blasts() -> void:
-	var board: BoardModel = BB.blank()
-	BB.put(board, "RF", [[4, 4], [4, 5]])
-	BB.put(board, "R", [[0, 6], [1, 6], [2, 1]])
+func test_IR24_combo_is_one_special_so_a_bramble_and_a_pillar_each_take_one_hit() -> void:
+	var board: BoardModel = _ff_board()
+	board.add_content("OB02", 3, 3, 3)
+	board.add_content("OB06", 5, 5, 3, 2, 2)
+	MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
+	assert_eq(board.content_hp(3, 3), 2, "bramble 3 -> 2 layers")
+	assert_eq(board.content_hp(5, 5), 2, "pillar hp 3 -> 2")
+
+
+func test_IR24_a_third_firecracker_is_a_separate_special_and_fires_after_the_fall_and_refill() -> void:
+	var board: BoardModel = _ff_board()
+	BB.put(board, "YF", [[6, 6]])
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
-	var i_b1: int = EV.index_of(events, "blast", 0)
-	var i_b2: int = EV.index_of(events, "blast", 1)
-	var i_match: int = EV.index_after(events, "match", i_b1)
-	assert_true(i_b1 >= 0 and i_b2 > i_b1, "two blasts")
-	assert_true(i_match > i_b1 and i_match < i_b2, "the cascade match R (0,6),(1,6),(2,6) happens between the blasts")
-	if i_match >= 0:
-		var m: Dictionary = EV.to_set(events[i_match].cells)
-		for c in [Vector2i(0, 6), Vector2i(1, 6), Vector2i(2, 6)]:
-			assert_true(m.has(c), "cascade match includes %s" % c)
+	assert_eq(EV.cells_of(events, "blast"), [Vector2i(4, 4), Vector2i(6, 6)], "the 5x5, then C from (6,6)")
+	var blasts: Array = EV.of_type(events, "blast")
+	if blasts.size() == 2:
+		assert_true(EV.same_set(EV.to_set(blasts[1].cells), EV.to_set(EV.rect_cells(5, 5, 7, 7))), "C covers x 5-7, y 5-7")
+	var seen: Array[String] = []
+	for e in events:
+		if ["blast", "fall", "refill"].has(e.type):
+			seen.append(e.type)
+	assert_eq(seen, ["blast", "fall", "refill", "blast", "fall", "refill"], "blast (5x5), fall, refill, blast C, fall, refill")
+
+
+func test_IR24_not_swapped_together_two_specials_two_sets_of_hits() -> void:
+	# Tap Firecracker A at (4,4); B at (5,5) inside A's 3x3; bramble 3 layers at (5,4) covered by both 3x3s.
+	var board: BoardModel = BB.blank()
+	board.moves = 10
+	board.palette = BB.spread_palette()
+	BB.put(board, "RF", [[4, 4], [5, 5]])
+	board.add_content("OB02", 5, 4, 3)
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
+	assert_eq(board.content_hp(5, 4), 1, "A hits it (2 layers), B hits it again (1 layer)")
+	var seen: Array[String] = []
+	for e in events:
+		if ["blast", "refill"].has(e.type):
+			seen.append(e.type)
+	assert_eq(seen, ["blast", "refill", "blast", "refill"], "blast A, refill, blast B, refill (a diagonal slide round the bramble may give 2 fall events, OQ-35, so falls are not counted)")
+	# Contrast: swapped together, the bramble inside the 5x5 takes one hit only.
+	var board2: BoardModel = _ff_board()
+	board2.add_content("OB02", 4, 3, 3)
+	MatchResolver.swap(board2, Vector2i(4, 5), Vector2i(4, 4))
+	assert_eq(board2.content_hp(4, 3), 2, "swapped together: one hit")
 
 
 # ---------------------------------------------------------------- IR-25
@@ -139,16 +177,43 @@ func test_ir25_orb_plus_firecracker_turns_every_common_piece_into_a_firecracker(
 	assert_true(cleared.has(Vector2i(4, 4)) and cleared.has(Vector2i(4, 5)), "the Orb and the swapped Firecracker are used up")
 
 
-func test_ir25_pillar_inside_several_converted_blasts_takes_one_hit() -> void:
+## 9x9 board for the "each converted special is its own special" tests (IR-25, IR-45; GDD row 163). Every playable cell
+## not listed in `keep` holds a piece under creep moss hp 2 (covered pieces are neither counted nor converted).
+func _covered_board(keep: Array, reds: Array) -> BoardModel:
 	var board: BoardModel = BB.blank()
 	board.moves = 10
 	board.palette = BB.spread_palette()
-	BB.put(board, "O", [[0, 8]])
-	BB.put(board, "zF", [[1, 8]])
-	BB.put(board, "R", [[2, 3], [5, 4], [3, 6]])
+	BB.put(board, "R", reds)
+	BB.put(board, "Y", [[0, 0], [8, 8]])
+	BB.put(board, "B", [[0, 8]])
+	BB.put(board, "G", [[8, 0]])
+	var kept: Dictionary = EV.to_set(keep)
+	for r in reds:
+		kept[Vector2i(r[0], r[1])] = true
+	for c in [Vector2i(0, 0), Vector2i(8, 8), Vector2i(0, 8), Vector2i(8, 0)]:
+		kept[c] = true
+	for y in range(9):
+		for x in range(9):
+			if not kept.has(Vector2i(x, y)):
+				board.set_overlay(x, y, "OB03", 2)
+	return board
+
+
+func test_IR25_IR45_each_converted_firecracker_is_its_own_special_the_pillar_takes_two_hits() -> void:
+	# Jade Orb (4,7), Firecracker (4,8); R only at (2,2), (5,5), (7,7); pillar hp 3 at (3,3)-(4,4).
+	var board: BoardModel = _covered_board([Vector2i(4, 7), Vector2i(4, 8), Vector2i(3, 3), Vector2i(4, 3), Vector2i(3, 4), Vector2i(4, 4)],
+		[[2, 2], [5, 5], [7, 7]])
+	BB.put(board, "O", [[4, 7]])
+	BB.put(board, "zF", [[4, 8]])
 	board.add_content("OB06", 3, 3, 3, 2, 2)
-	MatchResolver.swap(board, Vector2i(1, 8), Vector2i(0, 8))
-	assert_eq(board.content_hp(3, 3), 2, "one combo = one hit, though two converted blasts cover the pillar")
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 8), Vector2i(4, 7))
+	assert_eq(EV.cells_of(events, "blast"), [Vector2i(7, 7), Vector2i(5, 5), Vector2i(2, 2)], "fire order (7,7), (5,5), (2,2); one blast each")
+	assert_eq(board.content_hp(3, 3), 1, "(5,5) covers (4,4): hp 2; (2,2) covers (3,3): hp 1; (7,7) misses; old rule gave hp 2")
+	var seen: Array[String] = []
+	for e in events:
+		if ["blast", "fall", "refill"].has(e.type):
+			seen.append(e.type)
+	assert_eq(seen.count("blast"), 3, "each of the 3 blasts is one event")
 
 
 func test_ir25_converted_firecrackers_fire_lowest_then_leftmost() -> void:
@@ -377,18 +442,8 @@ func test_ir26_orb_orb_clears_other_specials_without_firing_them() -> void:
 # the Orb clears the most common colour, then the Crane flies". Both are combos now: IR-93 (tests/match_resolver/
 # test_crane_rocket_ir93.gd) and IR-94 (tests/match_resolver/test_crane_orb_ir94.gd).
 
-func test_ir27_crane_plus_crane_the_dragged_crane_flies_first() -> void:
-	var board: BoardModel = BB.blank()
-	board.moves = 12
-	BB.put(board, "GC", [[4, 4], [4, 5]])
-	board.add_content("OB07", 4, 0, 1)
-	board.add_content("OB07", 4, 8, 1)
-	board.goals = ["OB07"]
-	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
-	assert_eq(board.moves, 11)
-	assert_eq(EV.count(events, "combo"), 0, "no combo")
-	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(4, 4), Vector2i(4, 5)], "the dragged Crane (now at (4,4)) takes off first")
-	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(4, 0), Vector2i(4, 8)], "first lands on (4,0) (top-most of the tie), then (4,8)")
+# CHANGED 13 Dec 2026 (OQ-160): Crane + Crane is a combo now, so the old test "the dragged Crane flies first, no combo" is RETIRED.
+# The IR-27 tests are in tests/match_resolver/test_crane_crane_ir27.gd.
 
 
 # ---------------------------------------------------------------- IR-46

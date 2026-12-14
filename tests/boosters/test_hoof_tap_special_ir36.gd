@@ -75,7 +75,7 @@ func test_IR36_hoof_tap_on_a_rocket_chains_into_another_rocket() -> void:
 
 # ---------------------------------------------------------------- Firecracker
 
-func test_IR36_hoof_tap_on_a_firecracker_blasts_twice_and_the_bramble_takes_one_hit() -> void:
+func test_IR36_hoof_tap_on_a_firecracker_blasts_once_and_the_bramble_takes_one_hit() -> void:
 	var board: BoardModel = _board()
 	BB.put(board, "RF", [[4, 4]])
 	board.add_content("OB02", 5, 4, 2)
@@ -83,11 +83,11 @@ func test_IR36_hoof_tap_on_a_firecracker_blasts_twice_and_the_bramble_takes_one_
 	if events == null:
 		return
 	assert_eq(board.moves, 10)
-	assert_eq(EV.blast_centres(events, 1), [Vector2i(4, 4)], "blast 1 on the Firecracker's cell")
-	assert_eq(EV.blast_centres(events, 2), [Vector2i(4, 4)], "blast 2 on the same cell (IR-17)")
-	assert_eq(board.content_hp(5, 4), 1, "two blasts are one hit (IR-12): 2 layers -> 1")
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(4, 4)], "the one blast on the Firecracker's cell")
+	assert_eq(EV.count(events, "blast"), 1, "no second blast (IR-17)")
+	assert_eq(board.content_hp(5, 4), 1, "one blast, one hit (IR-17): 2 layers -> 1")
 	var seq: Array = EV.sequence(events, ["clear", "fall", "refill", "blast"])
-	assert_eq(seq.slice(0, 4), ["clear", "fall", "refill", "blast"], "lifted, fall, refill, then blast 1")
+	assert_eq(seq.slice(0, 4), ["clear", "fall", "refill", "blast"], "lifted, fall, refill, then the blast")
 	_no_fail(events)
 
 

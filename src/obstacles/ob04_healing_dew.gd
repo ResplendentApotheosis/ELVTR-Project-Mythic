@@ -1,6 +1,6 @@
-# OB04 healing dew (underlay): never damaged. A match that clears a piece on dew gives dew to every
-# cell it clears; a special, combo or booster that clears a piece on dew spreads it ONE step (IR-53).
-# Check: tests/match_resolver/test_dew_one_step.gd and test_dew_and_locked_pieces.gd (IR-53).
+# OB04 healing dew (underlay): never damaged. A match that clears a piece on dew gives dew to every cell it
+# clears; a special, combo or booster that clears a piece on dew gives dew to every cell it covers (IR-53, OQ-162).
+# Check: tests/match_resolver/test_dew_and_locked_pieces.gd and tests/boosters/test_dew_boosters_ir53_ir36.gd.
 extends ObstacleBehaviour
 
 
@@ -37,10 +37,9 @@ static func spread_by_match(board: BoardModel, match_cells: Array[Vector2i]) -> 
 		_give_unless_goo(board, c)
 
 
-## Special / combo / booster clause (IR-53, GDD rows 31, 46, 118, 120; trial): only if one of `cleared`
-## (cells whose piece it cleared) had dew in `dew_before`, each `covered` cell that touches (up, down,
-## left, right) a cell of `dew_before` gets dew. Dew given since `dew_before` never extends the ring.
-static func spread_one_step(board: BoardModel, cleared: Array[Vector2i], covered: Array[Vector2i], dew_before: Dictionary) -> void:
+## Special / combo / booster clause (IR-53, GDD row 162, trial): if one of `cleared` (cells whose piece it
+## cleared) had dew in `dew_before`, EVERY covered cell gets dew (goo that survived still blocks it).
+static func spread_to_covered(board: BoardModel, cleared: Array[Vector2i], covered: Array[Vector2i], dew_before: Dictionary) -> void:
 	var any_dew: bool = false
 	for c in cleared:
 		if dew_before.has(c):
@@ -49,15 +48,7 @@ static func spread_one_step(board: BoardModel, cleared: Array[Vector2i], covered
 	if not any_dew:
 		return
 	for c in covered:
-		if dew_before.has(c) or _touches(c, dew_before):
-			_give_unless_goo(board, c)
-
-
-static func _touches(c: Vector2i, cells: Dictionary) -> bool:
-	for n in [c + Vector2i.UP, c + Vector2i.DOWN, c + Vector2i.LEFT, c + Vector2i.RIGHT]:
-		if cells.has(n):
-			return true
-	return false
+		_give_unless_goo(board, c)
 
 
 ## Owner decision OQ-56 (chat 27 Nov 2026): goo blocks dew. A cell whose goo (or any other hittable

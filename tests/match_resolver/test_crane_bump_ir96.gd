@@ -114,6 +114,8 @@ func test_IR96_match_first_then_bump() -> void:
 
 
 func test_IR96_crane_plus_crane_next_to_a_third_crane() -> void:
+	pending("ON HOLD: Crane bump with the 3-Crane flight is undecided (GDD row 166, OQ-166 / OQ-178). Not rewritten.")
+	return
 	var board: BoardModel = _board(10, [Vector2i(0, 0), Vector2i(8, 0), Vector2i(8, 8)])
 	BB.put(board, "RC", [[4, 4], [4, 5], [4, 3]])   # P (4,4), Q (4,5), E (4,3)
 	var events: Array[BoardEvent] = _swap(board, Vector2i(4, 5), Vector2i(4, 4))
@@ -191,8 +193,8 @@ func test_IR96_combo_swap_still_bumps() -> void:
 	assert_eq(_bump_pairs(events), [[Vector2i(2, 7), Vector2i(1, 7), 1]], "E bumped from the Crane's cell after the swap")
 	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(7, 8), Vector2i(6, 2)], "combo Crane first, then E")
 	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(2, 7), Vector2i(1, 7)])
-	assert_eq(EV.count(events, "blast"), 2, "the combo's two blasts")
-	var last_blast: int = EV.index_of(events, "blast", 1)
+	assert_eq(EV.count(events, "blast"), 1, "the combo's one blast (IR-17)")
+	var last_blast: int = EV.index_of(events, "blast", 0)
 	assert_gt(EV.index_of(events, "crane_target", 1), last_blast, "E flies after the combo has finished")
 	assert_eq(EV.count(events, "win"), 1)
 

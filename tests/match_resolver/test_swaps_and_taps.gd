@@ -72,7 +72,7 @@ func test_ir02_tapping_a_firecracker_fires_it_and_costs_a_move() -> void:
 	board.moves = 10
 	BB.put(board, "RF", [[4, 4]])
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
-	assert_eq(EV.count(events, "blast"), 2, "Firecracker blasts twice (IR-17)")
+	assert_eq(EV.count(events, "blast"), 1, "Firecracker blasts once (IR-17)")
 	assert_eq(board.moves, 9)
 
 
@@ -122,8 +122,8 @@ func test_ir39_firecracker_swapped_with_plain_is_never_snapped_back() -> void:
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(5, 4), Vector2i(4, 4))
 	assert_eq(EV.count(events, "invalid_swap"), 0, "no snap-back")
 	assert_eq(board.moves, 9)
-	assert_eq(EV.count(events, "blast"), 2, "exactly one Firecracker fire = two blast events")
-	assert_eq(EV.cells_of(events, "blast"), [Vector2i(5, 4), Vector2i(5, 4)], "centred on its new cell (5,4)")
+	assert_eq(EV.count(events, "blast"), 1, "exactly one Firecracker fire = one blast event (IR-17)")
+	assert_eq(EV.cells_of(events, "blast"), [Vector2i(5, 4)], "centred on its new cell (5,4)")
 
 
 func test_ir39_match_resolves_first_then_the_firecracker_fires_from_its_new_cell() -> void:
@@ -143,7 +143,7 @@ func test_ir39_match_resolves_first_then_the_firecracker_fires_from_its_new_cell
 			assert_true(first.has(c), "R match cleared cell %s" % c)
 		assert_false(first.has(Vector2i(4, 5)), "IR-50: the lifted Firecracker (now at (4,5)) is not in the match's clear event")
 	var blasts: Array = EV.of_type(events, "blast")
-	assert_eq(blasts.size(), 2)
+	assert_eq(blasts.size(), 1, "one blast (IR-17)")
 	for b in blasts:
 		assert_eq(b.cell, Vector2i(4, 5), "centred on (4,5), where the Firecracker now sits")
 		assert_true(EV.same_set(EV.to_set(b.cells), EV.to_set(EV.rect_cells(3, 4, 5, 6))), "area x 3-5, y 4-6")
@@ -169,7 +169,7 @@ func test_ir39_firecracker_swapped_with_hatchling_fires_and_spares_the_hatchling
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
 	assert_eq(EV.count(events, "invalid_swap"), 0, "accepted")
 	assert_eq(board.moves, 9)
-	assert_eq(EV.cells_of(events, "blast"), [Vector2i(4, 5), Vector2i(4, 5)], "centred on (4,5)")
+	assert_eq(EV.cells_of(events, "blast"), [Vector2i(4, 5)], "centred on (4,5)")
 	assert_eq(BB.find_drop(board, "OB11").size(), 1, "hatchling not destroyed")
 	assert_eq(board.collected_count("OB11"), 0, "and not collected")
 
@@ -198,7 +198,7 @@ func test_ir39_swapped_firecracker_is_lifted_cells_refill_then_it_fires_from_its
 	var i_fall: int = EV.index_after(events, "fall", i_clear)
 	var i_refill: int = EV.index_after(events, "refill", i_fall)
 	var i_blast: int = EV.index_of(events, "blast", 0)
-	assert_true(i_clear >= 0 and i_fall > i_clear and i_refill > i_fall and i_blast > i_refill, "events in order: match clear, fall, refill, blast 1")
+	assert_true(i_clear >= 0 and i_fall > i_clear and i_refill > i_fall and i_blast > i_refill, "events in order: match clear, fall, refill, blast")
 	if i_fall < 0 or i_refill < 0 or i_blast < 0:
 		return
 	var moved: Dictionary = EV.fall_map(events[i_fall])
@@ -207,13 +207,13 @@ func test_ir39_swapped_firecracker_is_lifted_cells_refill_then_it_fires_from_its
 	for y in range(2, 6):
 		assert_eq(moved.get(Vector2i(4, y)), Vector2i(4, y - 2), "column 4 drops by two: (4,%d) <- (4,%d)" % [y, y - 2])
 	assert_true(EV.same_set(EV.to_set(events[i_refill].cells), EV.to_set([Vector2i(2, 0), Vector2i(3, 0), Vector2i(4, 0), Vector2i(4, 1)])), "new pieces at (2,0),(3,0),(4,0),(4,1): the lifted Firecracker's cell refilled too")
-	assert_eq(events[i_blast].cell, Vector2i(4, 5), "blast 1 is centred on (4,5)")
+	assert_eq(events[i_blast].cell, Vector2i(4, 5), "the blast is centred on (4,5)")
 	var i_blast_clear: int = EV.index_after(events, "clear", i_blast)
-	assert_true(i_blast_clear > i_blast, "blast 1 clears something")
+	assert_true(i_blast_clear > i_blast, "the blast clears something")
 	if i_blast_clear > i_blast:
 		var cleared: Dictionary = EV.to_set(events[i_blast_clear].cells)
 		for c in [Vector2i(3, 4), Vector2i(4, 4), Vector2i(4, 5)]:
-			assert_true(cleared.has(c), "blast 1 clears the piece that fell into %s" % c)
+			assert_true(cleared.has(c), "the blast clears the piece that fell into %s" % c)
 		assert_false(cleared.has(Vector2i(2, 4)), "(2,4) is outside the blast (x 3-5)")
 
 

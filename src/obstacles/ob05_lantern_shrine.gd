@@ -1,5 +1,5 @@
 # OB05 lantern shrine (multi-cell content). Owner decisions OQ-50, OQ-55, OQ-59, OQ-61 (chat 27 Nov 2026):
-# matches touching it fill its needed colours, a special lowers its hp by 1 (once per special), a Crane
+# matches touching it fill its needed colours, a special lowers its hp by 1 AND fills 1 colour (once per special), a Crane
 # landing counts as one piece and takes no hp; at no needs or hp 0 it is lit (`shrine_lit`) and removed.
 # Check: test_damage_and_obstacles.gd test_ir55_* / test_ir14_* and test_special_effects.gd test_ir49_*shrine* tests.
 extends ObstacleBehaviour
@@ -15,8 +15,14 @@ func can_be_hit(content: BoardContent) -> bool:
 	return not content.lit
 
 
-## A special's hit (OQ-50): hp goes down; at hp 0 the shrine is lit and removed (OQ-59 (c)).
-func after_content_hit(board: BoardModel, content: BoardContent, events: Array[BoardEvent]) -> void:
+## A special's hit (IR-55, OQ-161): hp goes down by 1 AND one needed colour is filled (the one needed most;
+## nothing to fill if it needs none). Lit by either; a lit shrine is removed (OQ-59 (c)).
+func on_special_hit(board: BoardModel, content: BoardContent, events: Array[BoardEvent]) -> void:
+	content.hp -= 1
+	events.append(BoardDamage.make_hit_event(content.rect.position, "content", content.id, content.hp))
+	var color: String = most_needed_color(board, content)
+	if color != "":
+		content.needs[color] = int(content.needs[color]) - 1
 	check_lit(board, content, events)
 
 

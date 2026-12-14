@@ -60,57 +60,57 @@ func test_ir16_orb_plus_row_rocket_makes_only_row_rockets() -> void:
 
 
 # ---------------------------------------------------------------- IR-17
+# Changed 13 Dec 2026 (OQ-158): one 3x3 blast, once. No second blast, nothing resolves between blast and fall.
 
-func test_ir17_firecracker_blasts_twice_with_the_board_settling_between() -> void:
+func test_IR17_firecracker_blasts_its_3x3_once_then_fall_and_refill() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "RF", [[4, 4]])
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
-	assert_eq(EV.count(events, "blast"), 2)
-	assert_eq(EV.cleared_total(events), 18, "9 pieces per blast, 18 in total")
-	var i_b1: int = EV.index_of(events, "blast", 0)
-	var i_b2: int = EV.index_of(events, "blast", 1)
-	var i_fall: int = EV.index_after(events, "fall", i_b1)
-	var i_refill: int = EV.index_after(events, "refill", i_b1)
-	assert_true(i_b1 >= 0 and i_b2 > i_b1, "two blasts")
-	assert_true(i_fall > i_b1 and i_fall < i_refill and i_refill < i_b2, "order: blast 1, fall, refill, blast 2")
-	var area: Dictionary = EV.to_set(EV.rect_cells(3, 3, 5, 5))
-	if i_b2 < 0 or i_refill < 0:
+	assert_eq(EV.count(events, "blast"), 1, "exactly one blast event")
+	assert_eq(EV.cleared_total(events), 9, "9 pieces cleared in total (the pieces that fell in are not cleared)")
+	var i_b: int = EV.index_of(events, "blast", 0)
+	var i_fall: int = EV.index_after(events, "fall", i_b)
+	var i_refill: int = EV.index_after(events, "refill", i_b)
+	assert_true(i_b >= 0 and i_fall > i_b and i_refill > i_fall, "order: blast, fall, refill")
+	assert_true(EV.same_set(EV.to_set(events[i_b].cells), EV.to_set(EV.rect_cells(3, 3, 5, 5))), "the blast covers (3-5, 3-5)")
+	var seen: Array[String] = []
+	for e in events:
+		if ["blast", "fall", "refill"].has(e.type):
+			seen.append(e.type)
+	assert_eq(seen, ["blast", "fall", "refill"], "events in order: blast, fall, refill")
+	if i_fall < 0 or i_refill < 0:
 		return
-	assert_true(EV.same_set(EV.to_set(events[i_b1].cells), area))
-	assert_true(EV.same_set(EV.to_set(events[i_b2].cells), area), "same centre cell both times")
 	assert_true(EV.same_set(EV.to_set(events[i_refill].cells), EV.to_set(EV.rect_cells(3, 0, 5, 2))), "9 new pieces enter at (3-5, 0-2)")
-	var moved: Dictionary = {}
-	for m in events[i_fall].data.get("moves", []):
-		moved[m["to"]] = m["from"]
+	var moved: Dictionary = EV.fall_map(events[i_fall])
 	for x in [3, 4, 5]:
 		for y in [3, 4, 5]:
 			assert_true(moved.has(Vector2i(x, y)), "a piece fell into (%d,%d)" % [x, y])
 
 
-func test_ir17_firecracker_in_the_corner_is_clipped_to_the_board() -> void:
+func test_IR17_firecracker_in_the_corner_is_clipped_to_the_board() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "RF", [[0, 0]])
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 0))
 	var blasts: Array = EV.of_type(events, "blast")
-	assert_eq(blasts.size(), 2)
+	assert_eq(blasts.size(), 1, "one blast")
 	for b in blasts:
-		assert_true(EV.same_set(EV.to_set(b.cells), EV.to_set(EV.rect_cells(0, 0, 1, 1))))
+		assert_true(EV.same_set(EV.to_set(b.cells), EV.to_set(EV.rect_cells(0, 0, 1, 1))), "4 cells only")
 
 
-func test_ir17_cascade_match_resolves_between_the_two_blasts() -> void:
+func test_IR17_cascade_match_resolves_after_the_fall_and_refill_of_the_one_blast() -> void:
+	# R at (1,5),(2,5); Y at (3,5); R at (3,2). The blast clears (3-5,3-5); R from (3,2) falls to (3,5).
 	var board: BoardModel = BB.blank()
 	BB.put(board, "R", [[1, 5], [2, 5], [3, 2]])
 	BB.put(board, "Y", [[3, 5]])
 	BB.put(board, "RF", [[4, 4]])
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
-	var i_b1: int = EV.index_of(events, "blast", 0)
-	var i_b2: int = EV.index_of(events, "blast", 1)
-	var i_fall1: int = EV.index_after(events, "fall", i_b1)
-	var i_refill1: int = EV.index_after(events, "refill", i_b1)
-	var i_match: int = EV.index_after(events, "match", i_b1)
-	assert_true(i_b1 >= 0 and i_b2 > i_b1, "two blasts")
-	assert_true(i_fall1 > i_b1 and i_refill1 > i_fall1, "blast 1, fall, refill")
-	assert_true(i_match > i_refill1 and i_match < i_b2, "the cascade match comes after the refill and BEFORE blast 2")
+	assert_eq(EV.count(events, "blast"), 1, "exactly one blast")
+	var i_b: int = EV.index_of(events, "blast", 0)
+	var i_fall1: int = EV.index_after(events, "fall", i_b)
+	var i_refill1: int = EV.index_after(events, "refill", i_b)
+	var i_match: int = EV.index_after(events, "match", i_b)
+	assert_true(i_fall1 > i_b and i_refill1 > i_fall1, "blast, fall, refill")
+	assert_true(i_match > i_refill1, "the cascade match comes after the refill")
 	if i_match >= 0:
 		var m: Dictionary = EV.to_set(events[i_match].cells)
 		for c in [Vector2i(1, 5), Vector2i(2, 5), Vector2i(3, 5)]:
@@ -118,66 +118,65 @@ func test_ir17_cascade_match_resolves_between_the_two_blasts() -> void:
 	var i_clear: int = EV.index_after(events, "clear", i_match)
 	var i_fall2: int = EV.index_after(events, "fall", i_match)
 	var i_refill2: int = EV.index_after(events, "refill", i_match)
-	assert_true(i_clear > i_match and i_fall2 > i_clear and i_refill2 > i_fall2 and i_refill2 < i_b2, "match clear, fall, refill, then blast 2")
+	assert_true(i_clear > i_match and i_fall2 > i_clear and i_refill2 > i_fall2, "match clear, fall, refill")
 
 
-func test_ir17_oq115_special_hit_between_the_blasts_fires_after_both_blasts_worked_example_1() -> void:
-	# Rewritten 5 Dec 2026 for OQ-131 (specials are never matched). R at (1,5),(2,5); Y at (3,5); Firecracker B
-	# at (3,2); tap Firecracker A at (4,4). B falls into A's 3x3 and is set off by A's blast 2, not matched.
+func test_IR17_a_special_that_falls_into_the_3x3_afterwards_is_not_set_off() -> void:
+	# R at (1,5),(2,5); Firecracker B at (3,2). A at (4,4) blasts; B falls from (3,2) to (3,5) AFTER the blast.
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	BB.put(board, "R", [[1, 5], [2, 5]])
-	BB.put(board, "Y", [[3, 5]])
 	BB.put(board, "RF", [[3, 2], [4, 4]])
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
-	assert_eq(EV.count(events, "match"), 0, "IR-50: B and the two R make no match, no match clear event")
-	assert_eq(EV.cells_of(events, "blast"), [Vector2i(4, 4), Vector2i(4, 4), Vector2i(3, 5), Vector2i(3, 5)],
-		"A blast 1, A blast 2, then B blast 1 and 2 from (3,5)")
+	assert_eq(EV.count(events, "blast"), 1, "only A blasts: B was not hit, not lifted and does not fire")
+	assert_eq(EV.count(events, "match"), 0, "no match (IR-50)")
 	var seen: Array[String] = []
 	for e in events:
 		if ["blast", "fall", "refill"].has(e.type):
 			seen.append(e.type)
-	assert_eq(seen, ["blast", "fall", "refill", "blast", "fall", "refill", "blast", "fall", "refill", "blast", "fall", "refill"],
-		"blast 1 (A), fall, refill, blast 2 (A), fall, refill, blast 1 (B), fall, refill, blast 2 (B), fall, refill")
-	assert_eq(BB.find_kind(board, "firecracker").size(), 0, "both Firecrackers are used up")
+	assert_eq(seen, ["blast", "fall", "refill"], "events in order: blast, fall, refill")
+	assert_eq(BB.find_kind(board, "firecracker"), [Vector2i(3, 5)], "B is still on the board at (3,5)")
 
 
-func test_ir17_oq115_three_firecrackers_in_a_chain_fire_a_then_b_then_c_from_the_top_level_worked_example_2() -> void:
-	# Rewritten 5 Dec 2026 for OQ-131. A is tapped. B falls to (3,5) inside A's 3x3 and is set off by A's blast 2
-	# (not matched). B's blast 1 clears (2-4,4-6); column 2 loses (2,4),(2,5),(2,6), so the piece at (2,3) drops to (2,6) and C, from (2,2), lands on (2,5), inside B's 3x3 (x 2-4, y 4-6); B's blast 2 sets it off.
+func test_IR17_a_special_inside_the_3x3_is_set_off_and_fires_after_the_fall_and_refill() -> void:
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
-	BB.put(board, "R", [[1, 5], [2, 5]])
-	BB.put(board, "Y", [[3, 5], [0, 6], [1, 6]])
-	BB.put(board, "RF", [[3, 2], [4, 4]])
-	BB.put(board, "YF", [[2, 2]])
+	BB.put(board, "RF", [[4, 4], [5, 5]])
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
-	assert_eq(EV.count(events, "match"), 0, "IR-50: a special falling next to same-colour pieces matches nothing")
-	assert_eq(EV.cells_of(events, "blast"),
-		[Vector2i(4, 4), Vector2i(4, 4), Vector2i(3, 5), Vector2i(3, 5), Vector2i(2, 5), Vector2i(2, 5)],
-		"A (both blasts), then B (both), then C (both)")
-	assert_eq(EV.blast_centres(events, 1), [Vector2i(4, 4), Vector2i(3, 5), Vector2i(2, 5)], "blast 1 of A, B, C in order")
-	assert_eq(EV.blast_centres(events, 2), [Vector2i(4, 4), Vector2i(3, 5), Vector2i(2, 5)], "blast 2 of A, B, C in order")
-	# Nothing nests: each Firecracker's blast 2 comes before the next Firecracker's blast 1.
-	var i_a2: int = EV.index_of(events, "blast", 1)
-	var i_b1: int = EV.index_of(events, "blast", 2)
-	var i_b2: int = EV.index_of(events, "blast", 3)
-	var i_c1: int = EV.index_of(events, "blast", 4)
-	assert_true(i_a2 < i_b1 and i_b2 < i_c1, "B starts after A's blast 2, C after B's blast 2")
+	assert_eq(EV.cells_of(events, "blast"), [Vector2i(4, 4), Vector2i(5, 5)], "A, then B from (5,5), one blast each")
+	var seen: Array[String] = []
+	for e in events:
+		if ["blast", "fall", "refill"].has(e.type):
+			seen.append(e.type)
+	assert_eq(seen, ["blast", "fall", "refill", "blast", "fall", "refill"], "blast A, fall, refill, blast B, fall, refill")
+	var b2: BoardEvent = EV.of_type(events, "blast")[1]
+	assert_true(EV.same_set(EV.to_set(b2.cells), EV.to_set(EV.rect_cells(4, 4, 6, 6))), "B's blast covers x 4-6, y 4-6")
+
+
+func test_IR17_three_firecrackers_in_a_chain_fire_a_then_b_then_c_from_the_top_level() -> void:
+	# A (4,4), B (5,5) inside A's 3x3, C (6,6) inside B's 3x3 but outside A's.
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	BB.put(board, "RF", [[4, 4], [5, 5], [6, 6]])
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
+	assert_eq(EV.cells_of(events, "blast"), [Vector2i(4, 4), Vector2i(5, 5), Vector2i(6, 6)], "order A, B, C, one blast each")
+	for i in range(2):
+		var i_b: int = EV.index_of(events, "blast", i)
+		var i_next: int = EV.index_of(events, "blast", i + 1)
+		assert_gt(EV.count_between(events, "fall", i_b, i_next), 0, "a fall between blast %d and the next" % i)
+		assert_gt(EV.count_between(events, "refill", i_b, i_next), 0, "a refill between blast %d and the next" % i)
 
 
 ## Stack-depth regression (3 Dec 2026): every fire starts from the top-level loop, so a long chain of
-## Firecrackers settles without a stack overflow. GDScript cannot read the call depth from here, so the
-## test runs a row of 9 touching Firecrackers (alternating colours, so no match) tapped at one end: each
-## one sets off the next. The also-required deep check is the 3-colour intro board in
-## tests/level_loader/test_starting_fill.gd (50 refills), which overflowed the stack before the fix.
-func test_ir17_oq115_row_of_nine_firecrackers_chains_without_overflow() -> void:
+## Firecrackers settles without a stack overflow. A row of 9 touching Firecrackers (alternating colours,
+## so no match) tapped at one end: each one sets off the next. One blast each since 13 Dec 2026.
+func test_IR17_row_of_nine_firecrackers_chains_without_overflow() -> void:
 	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
 	for x in range(9):
 		BB.put(board, "RF" if x % 2 == 0 else "YF", [[x, 4]])
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 4))
-	var blasts: int = EV.count(events, "blast")
-	assert_true(blasts >= 18 and blasts % 2 == 0, "every Firecracker blasted twice (%d blasts)" % blasts)
+	assert_eq(EV.count(events, "blast"), 9, "every Firecracker blasted exactly once")
 	assert_eq(BB.find_kind(board, "firecracker").size(), 0, "none left")
 
 
@@ -401,14 +400,14 @@ func test_ir21_swapped_special_sets_off_a_special_the_swaps_match_made() -> void
 		assert_eq(events[i_made].kind, "rocket_row")
 		assert_eq(events[i_made].cell, Vector2i(3, 4), "on the target cell (IR-40)")
 		assert_eq(events[i_made].color, "", "no colour (IR-50)")
-	assert_eq(EV.cells_of(events, "blast"), [Vector2i(3, 5), Vector2i(3, 5)], "the swapped Firecracker fires centred on its cell after the swap")
+	assert_eq(EV.cells_of(events, "blast"), [Vector2i(3, 5)], "the swapped Firecracker blasts once, centred on its cell after the swap (IR-17)")
 	assert_eq(EV.cells_of(events, "rocket_fire"), [Vector2i(3, 5)], "the Rocket fell into (3,5) and is set off there")
 	var seen: Array[String] = []
 	for e in events:
 		if ["special_created", "fall", "refill", "blast", "rocket_fire"].has(e.type):
 			seen.append(e.type)
-	assert_eq(seen, ["special_created", "fall", "refill", "blast", "fall", "refill", "blast", "fall", "refill", "rocket_fire", "fall", "refill"],
-		"match clear, Rocket created, fall, refill, blast 1, fall, refill, blast 2, fall, refill, Rocket fire, fall, refill")
+	assert_eq(seen, ["special_created", "fall", "refill", "blast", "fall", "refill", "rocket_fire", "fall", "refill"],
+		"match clear, Rocket created, fall, refill, blast, fall, refill, Rocket fire, fall, refill")
 	var rocket: Array = EV.of_type(events, "rocket_fire")
 	if rocket.size() == 1:
 		assert_true(EV.same_set(EV.to_set(rocket[0].cells), EV.to_set(EV.row_cells(5))), "along row 5")
@@ -466,34 +465,31 @@ func test_ir41_two_firecrackers_in_a_column_fire_lowest_first() -> void:
 	BB.put(board, "R|", [[4, 0]])
 	BB.put(board, "RF", [[4, 2], [4, 6]])
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 0))
-	assert_eq(EV.cells_of(events, "blast"), [Vector2i(4, 6), Vector2i(4, 6), Vector2i(4, 2), Vector2i(4, 2)],
-		"(4,6) fires both blasts, then (4,2)")
+	assert_eq(EV.cells_of(events, "blast"), [Vector2i(4, 6), Vector2i(4, 2)],
+		"(4,6) blasts once, then (4,2) once (IR-17)")
 
 
-func test_ir41_oq115_deferred_firecracker_is_ordered_by_position_not_arrival_time() -> void:
-	# Rewritten 5 Dec 2026 for OQ-131. Firecracker A at (4,4). Its blast 1 lifts the column Rocket R1 at (5,3) (on
-	# the list first). Firecracker B falls to (3,5) and is set off by A's blast 2 (arrives second; never matched).
-	# B is lower (row 5) than R1 (row 3), so B fires first. Both fire after A's blast 2, each from the top level.
+func test_ir41_waiting_list_orders_a_rocket_and_a_firecracker_by_position_not_arrival_time() -> void:
+	# Rewritten 13 Dec 2026 (OQ-158: one blast). Firecracker A at (4,4); column Rocket R1 at (5,3) and
+	# Firecracker B at (3,5), both inside A's 3x3, both set off by A's single blast. B is lower (row 5) than R1
+	# (row 3), so B fires first although R1 is nearer in reading order. A finishes first; no fire inside a fire.
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
-	BB.put(board, "R", [[1, 5], [2, 5]])
-	BB.put(board, "Y", [[3, 5]])
-	BB.put(board, "RF", [[3, 2], [4, 4]])
+	BB.put(board, "RF", [[3, 5], [4, 4]])
 	BB.put(board, "R|", [[5, 3]])
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
-	assert_eq(EV.cells_of(events, "blast"), [Vector2i(4, 4), Vector2i(4, 4), Vector2i(3, 5), Vector2i(3, 5)],
-		"A's two blasts, then B's two blasts")
-	var i_a2: int = EV.index_of(events, "blast", 1)
-	var i_b1: int = EV.index_of(events, "blast", 2)
-	var i_b2: int = EV.index_of(events, "blast", 3)
+	assert_eq(EV.cells_of(events, "blast"), [Vector2i(4, 4), Vector2i(3, 5)], "A's one blast, then B's one blast")
+	var i_a: int = EV.index_of(events, "blast", 0)
+	var i_b: int = EV.index_of(events, "blast", 1)
 	var i_r1: int = EV.index_of(events, "rocket_fire", 0)
 	assert_eq(EV.count(events, "rocket_fire"), 1, "R1 fires once")
 	assert_eq(EV.cells_of(events, "rocket_fire"), [Vector2i(5, 3)], "R1 fires from the cell where it was hit")
-	assert_eq(EV.count(events, "match"), 0, "IR-50: B is set off, never matched")
-	assert_true(i_b1 > i_a2, "B fires only after A's blast 2")
-	assert_true(i_r1 > i_b2, "R1 (higher on the board) fires after both of B's blasts, though it was queued first")
-	assert_gt(EV.count_between(events, "fall", i_b2, i_r1), 0, "a fall before R1 fires")
-	assert_gt(EV.count_between(events, "refill", i_b2, i_r1), 0, "a refill before R1 fires")
+	assert_eq(EV.count(events, "match"), 0, "IR-50: set off, never matched")
+	assert_gt(EV.count_between(events, "fall", i_a, i_b), 0, "A: fall before B fires")
+	assert_gt(EV.count_between(events, "refill", i_a, i_b), 0, "A: refill before B fires")
+	assert_true(i_r1 > i_b, "R1 (higher on the board) fires after B, though both were queued by the same blast")
+	assert_gt(EV.count_between(events, "fall", i_b, i_r1), 0, "a fall before R1 fires")
+	assert_gt(EV.count_between(events, "refill", i_b, i_r1), 0, "a refill before R1 fires")
 
 
 func test_ir41_two_rockets_in_a_row_fire_leftmost_first() -> void:
@@ -666,7 +662,7 @@ func test_IR41_set_off_orb_under_moss_fires_and_the_moss_takes_only_the_rockets_
 	assert_eq(BB.find_kind(board, "orb").size(), 0, "the Orb is gone")
 
 
-func test_ir41_firecracker_lifts_a_rocket_which_fires_once_after_blast_two() -> void:
+func test_ir41_firecracker_lifts_a_rocket_which_fires_once_after_the_blast() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "RF", [[4, 4]])
 	BB.put(board, "R-", [[5, 5]])
@@ -677,7 +673,7 @@ func test_ir41_firecracker_lifts_a_rocket_which_fires_once_after_blast_two() -> 
 		return
 	assert_eq(fires[0].cell, Vector2i(5, 5))
 	assert_true(EV.same_set(EV.to_set(fires[0].cells), EV.to_set(EV.row_cells(5))), "along row 5")
-	assert_true(EV.index_of(events, "rocket_fire") > EV.index_of(events, "blast", 1), "after blast 2")
+	assert_true(EV.index_of(events, "rocket_fire") > EV.index_of(events, "blast", 0), "after the blast")
 
 
 func test_ir41_fall_and_refill_before_each_set_off_special_but_cascades_only_after_the_last() -> void:
