@@ -1,0 +1,42 @@
+{
+  "id": 38,
+  "chapter": 2,
+  "tier": "medium",
+  "moves": 22,
+  "colors": 4,
+  "width": 9,
+  "height": 9,
+  "cells": [
+    "#########",
+    "#########",
+    "##.###.##",
+    "##.###.##",
+    "#########",
+    "##.###.##",
+    "##.###.##",
+    "#########",
+    "#########"
+  ],
+  "underlay": [
+    ".........",
+    ".........",
+    ".........",
+    ".s.....s.",
+    "...s1s...",
+    "11..2..11",
+    "11..2..11",
+    "111111111",
+    "212121212"
+  ],
+  "objects": [],
+  "fixed_tiles": [],
+  "spawn": {"drop_items": {"type": "OB11", "total": 1, "max_on_board": 1, "fragment_item": 1}, "generators": null},
+  "goals": [
+    {"obstacle": "OB11", "count": 1, "fragment": true},
+    {"obstacle": "OB10", "count": 29},
+    {"obstacle": "OB04", "count": 60}
+  ],
+  "fragment": {"guardian": "rat", "scripted": true},
+  "story_beat": null,
+  "designer_notes": "Medium, fifth Rat fragment level and the first where the fragment rides a drop item (IR-70, IR-102): the Rat's lost hatchling-fragment starts on top and has to come down; the priority decision is to work down the board with the hatchling (matches below it) or spread dew first. Columns/pillars: two pairs of 1x2 pillar holes (no cell) in columns 2 and 6, at rows 2-3 and rows 5-6, so the board reads as four stone pillars standing in open rows 0-1, 4 and 7-8; 73 playable cells; differs from level 37's L and level 39's trimmed square. Pillars are board holes, not OB06, so no pillar goal. A piece or the hatchling in columns 2 or 6 falls straight through the holes (IR-51). Fragment: spawn.drop_items total 1, max_on_board 1, fragment_item 1: the one item is the fragment hatchling and starts in a seeded column on row 0 (all 9 top cells are plain uncovered pieces, IR-75); no exit_columns, so every column's bottom cell collects it (IR-30) and IR-100 holds (one connected board). Chosen total 1 rather than 2+ so the fragment never depends on a plain item entering first. Creep goo (OB10) 29 cells: the whole of rows 7 and 8 (hp 1; row 8 alternates hp 2 / 1 starting hp 2 at x=0), the four side blocks (0..1, 5..6) and (7..8, 5..6) hp 1, and the centre column (4,4) hp 1, (4,5), (4,6) hp 2; hits 36. Dew seeds (OB04) at (1,3), (7,3), (3,4), (5,4), on goo-free cells; dew spreads down into the goo, and the goo is where the hatchling lands, so goals pull the same way. Dew 60 of 73 cells (82%, cap 65). Checked by hand: every open cell can be part of a line of 3 (cells beside the holes use rows or columns that stay open); every cell can refill; no isolated cells. Goals (3, medium allows 2-3, IR-59; the fragment takes one slot, IR-31): fragment (1), OB10 29, OB04 60. DEVIATIONS: (1) plan OB05 x1 dropped: plan's three goals plus the fragment is 4, over medium's 3, so the least important goal goes (one unit, same as level 33). (2) plan OB10 x36 -> 29 (-19%), hits kept at 36 by 7 hp-2 cells. (3) plan OB04 x75 -> 60 (-20%): 75 is above the 90% cap (65 of 73 cells here, 72 of 81 on a full board), same cut as level 30. (4) The plan row has no OB11; it is added as the fragment (fragments ride drop items from 38). Owner has not approved the dropped goal. Moves 22 = plan. No fixed tiles."
+}

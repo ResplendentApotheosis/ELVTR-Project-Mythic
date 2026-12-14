@@ -90,6 +90,9 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				for c in e.cells:
 					looks[c] = {"kind": "plain"}
 				steps.append({"type": "spawn", "pieces": new_pieces.get(i, []), "duration": SPAWN})
+			"drop_enter":
+				# The item replaces the new piece the refill just placed there.
+				looks[e.cell] = {"kind": "drop", "color": "", "item": String(e.data.get("item", ""))}
 			"blast":
 				last_fire_cell = e.cell
 				_hold_for_ghost(steps, ghosts, e.cell)
@@ -214,6 +217,9 @@ static func new_piece_looks(events: Array[BoardEvent], before: Dictionary, after
 				looks[next_id] = {"kind": e.kind, "color": e.color, "item": ""}
 			"fall":
 				apply_fall(grid, e.data.get("moves", []) as Array)
+			"drop_enter":
+				if grid.has(e.cell):
+					looks[grid[e.cell]] = {"kind": "drop", "color": "", "item": String(e.data.get("item", ""))}
 			"refill", "shuffle":
 				var colors: Array = e.data.get("colors", []) as Array if e.type == "refill" else []
 				var has_colors: bool = colors.size() == e.cells.size()

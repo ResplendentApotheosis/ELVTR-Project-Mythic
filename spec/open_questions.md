@@ -1732,6 +1732,43 @@ Blocks: nothing (IR-100 tests are written to B).
 
 ---
 
+## Before levels 36–40 (12 Dec 2026)
+
+Context: producer request before levels 36–40: Feather Fan button in the grey box (IR-101), drop items entering after the start (IR-75), fragments riding such items (IR-102). Checked and settled, so not asked: the Fan's free use. GDD Booster unlocks row 36, Rules clarifications row 146, IR-82, IR-90, IR-97, IR-99 and the DECISION_LOG row of 5 Dec 2026 all say ONE free use in level 36, then 100 coins; the "no free uses" in the spec header was the owner's first OQ-146 answer, revised the same day, and the header now says so. Each rule below is written to a PROVISIONAL reading so tests can be written now.
+
+### OQ-170 · Feather Fan in a level: how is it used? — OPEN (renumbered 13 Dec 2026, was OQ-158; the number clashed with the owner's specials review)
+GDD says: Booster unlocks row 36 "Reshuffles the board (the free auto-shuffle still happens when no move exists) | 1 free use in the tutorial level only, then 100 coins"; paragraph "spent only when a cell is actually tapped or the booster fired". The arm-then-tap flow (rows 102 to 105) is written for Hoof Tap and extended to Tail Slam (row 147) and Bamboo Dash (row 153). Row 36 has no flow, and the Fan has no cell to choose.
+- Option A: One tap on the button is the use (no arming). Free use or 100 coins at that tap; refused for coins like the others.
+- Option B: Arm then confirm: the button arms it, a second tap on the button fires it, a tap anywhere else cancels with nothing spent (the same two steps as Hoof Tap, with no cell).
+- Option C: One tap opens a small confirm ("Shuffle the board for 100 coins? / free"), Yes is the use.
+Rules-keeper recommendation: **Option A**, the simplest for a booster with no target. B and C guard against a mis-tap costing 100 coins; choose C if you want that cheaply. IR-101 is written to A (PROVISIONAL (a)); B or C only add a step to its tests.
+Blocks: nothing (IR-101 tests written to A). The Fan button in the grey box.
+
+### OQ-171 · Feather Fan when no arrangement gives a possible move — OPEN (renumbered 13 Dec 2026, was OQ-159)
+GDD says: Rules clarifications row 22 "Free shuffle … must leave at least one valid move and no ready-made matches". Nothing says what happens when the board can't be arranged that way (for example fewer than 2 movable pieces, or only two plain pieces left among obstacles). Today `BoardShuffle.shuffle` tries 300 arrangements, then keeps the last one and still sends a shuffle event.
+- Option A: The use is refused, nothing spent (coins and free use kept), the player is told the board can't be shuffled.
+- Option B: The use goes through and is paid (or the free use is spent); the board is left as the last attempt (may have no move; the free auto-shuffle can't help either).
+- Option C: The use goes through and is paid, the board is left unchanged.
+Rules-keeper recommendation: **Option A**: no one should pay for a shuffle that can't do its job. IR-101 is written to A (PROVISIONAL (b)); the code today behaves like B.
+Blocks: nothing (one IR-101 test).
+
+### OQ-172 · Does the Feather Fan move specials? — OPEN (renumbered 13 Dec 2026, was OQ-160)
+GDD says: Interaction rules "Feather Fan moves pieces only, never fragments or drop items"; Rules clarifications row 22 (free shuffle) "Moves only plain pieces and specials". The Fan row says only "Reshuffles the board". Today the Fan calls the same shuffle as the free one, so it moves uncovered specials too.
+- Option A: The Fan moves what the free shuffle moves: plain pieces and uncovered specials (not pieces under an overlay).
+- Option B: The Fan moves plain pieces only; a Rocket, Firecracker, Crane or Orb on the board stays where it is.
+Rules-keeper recommendation: **Option A** (one shuffle, "reshuffles the board"). IR-101 is written to A (PROVISIONAL (c)).
+Blocks: nothing (one IR-101 test).
+
+### OQ-173 · Drop items entering after the start: three gaps in IR-75 — OPEN (renumbered 13 Dec 2026, was OQ-161)
+GDD says: Rules clarifications row 79 (trial) "each collected item is replaced at the next refill at the top of a random column (seeded), until `total` have appeared"; Owner decision OQ-85 (b) A "Picked (seeded) among the columns that get a new piece in that refill, so it always enters in that refill", (c) A "All are replaced in the same refill, each in a different column", (d) A numbering "Left to right" for the starting items. Not answered: (a) fewer columns get a new piece in that refill than items are owed; (b) the numbering of 2 items entering in the same refill (matters for `fragment_item`); (c) a column that gets a new piece only at a spawner cell.
+- (a) Option A: as many enter as there are eligible columns; the rest stay owed for the next refill that has an eligible column. Option B: the rest are lost (fewer than `total` ever enter; a level with goal OB11 = `total` becomes unwinnable, so the validator would have to reject such a level, which it can't know). Option C: the rest enter in a column already picked, stacked below it (against "each in a different column").
+- (b) Option A: left to right by column (as the starting items). Option B: in the order the seeded draws picked the columns.
+- (c) Option A: such a column is not eligible (the item enters only at a column's top playable cell). Option B: it is eligible and the item enters at the spawner cell.
+Rules-keeper recommendation: (a) **A**, (b) **A** (one rule for starting and entering items; the test needs no knowledge of the draw order), (c) **A** (the GDD says "at the top of"). IR-75 is written to these (PROVISIONAL (a), (b), (c)).
+Blocks: nothing for levels where `max_on_board` is 1 or columns are all open; IR-75 tests marked "provisional".
+
+---
+
 ## GDD text to update (owner only) — ALL DONE in a94a7e4
 
 Checked line by line against the GDD on 27 Nov 2026. All 12 contradictions are now fixed:

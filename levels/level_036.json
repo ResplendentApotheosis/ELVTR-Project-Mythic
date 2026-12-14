@@ -1,0 +1,39 @@
+{
+  "id": 36,
+  "chapter": 2,
+  "tier": "easy",
+  "moves": 24,
+  "colors": 4,
+  "width": 9,
+  "height": 9,
+  "cells": [
+    "#########",
+    "#########",
+    "#########",
+    "###...###",
+    "###...###",
+    "###...###",
+    "#########",
+    "#########",
+    "#########"
+  ],
+  "underlay": [
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    "........."
+  ],
+  "objects": [],
+  "fixed_tiles": [],
+  "spawn": {"drop_items": {"type": "OB11", "total": 3, "max_on_board": 2}, "generators": null},
+  "goals": [
+    {"obstacle": "OB11", "count": 3}
+  ],
+  "story_beat": null,
+  "designer_notes": "Relief after hard level 35; Feather Fan tutorial level (Peafowl's reshuffle button, one free use; the booster and its free use come from meta_rules, nothing is set in this file, IR-101). Ring board: a full 9x9 with a 3x3 hole cut out of the centre (cols 3-5, rows 3-5; 72 playable cells), so the playable cells form a ring of lanes around an empty centre; differs from level 35's full square and level 37's L. The hole is the centre target: column 4 has no cells in rows 3-5, so a hatchling that starts or lands in column 4 falls straight through the hole from (4,2) to (4,6) (IR-51), and every other column is a plain 9-row fall. Goal OB11 x3 = plan, the only goal (plan row lists no partner obstacle; an easy level may have 1-2). spawn.drop_items total 3, max_on_board 2 (my call): two hatchlings on the board at once means the player always has a second column to work on while a fall is stuck, so 3 items in 24 moves stays easy (85-90%); with max_on_board 1 the three falls would run one after another, about 8 rows each, and 24 moves would be too tight. Starting items go to two seeded columns (all 9 top cells are plain pieces, IR-75), the third enters at the refill after the first collection. IR-100: no exit_columns, so every column's bottom playable cell is an exit and the board is one connected piece. No obstacles (0% blocked), so the Feather Fan has nothing to mis-teach: it just reshuffles pieces and never moves hatchlings. Rows 0-2 and 6-8 are full 9-wide lanes, so specials are easy to make. No fixed tiles. Moves 24 = plan."
+}

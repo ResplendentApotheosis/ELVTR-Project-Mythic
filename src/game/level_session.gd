@@ -295,6 +295,28 @@ func pick_line(line: String) -> Dictionary:
 	return {"ok": true, "reason": "", "events": events}
 
 
+## The Feather Fan button: ONE tap is the use (IR-101, no arming). Disarms any armed booster and closes the
+## Bamboo Dash pop-up. Refusals (nothing spent, no events): not_playing, busy, locked, not_enough_coins,
+## no_arrangement. Pays (free use on level 36 first, else 100 coins), shuffles, uses no move.
+func use_feather_fan() -> Dictionary:
+	var none: Array[BoardEvent] = []
+	if state != PLAYING:
+		return {"ok": false, "reason": "not_playing", "events": none}
+	if _busy:
+		return {"ok": false, "reason": "busy", "events": none}
+	if not _save.hero_unlocked("feather_fan"):
+		return {"ok": false, "reason": "locked", "events": none}
+	if not _save.hero_free_available("feather_fan") and coins() < hero_price("feather_fan"):
+		return {"ok": false, "reason": "not_enough_coins", "events": none}
+	_disarm()
+	var events: Array[BoardEvent] = BoosterService.feather_fan(attempt.board)
+	if events.is_empty():
+		return {"ok": false, "reason": "no_arrangement", "events": none}
+	_save.use_hero_booster("feather_fan")   # affordable: checked above
+	_after_move(events)
+	return {"ok": true, "reason": "", "events": events}
+
+
 ## Reads the last event: `win` -> finale, coins, save (IR-16, IR-56); `fail` -> offer or retry (IR-37, IR-57).
 func _after_move(events: Array[BoardEvent]) -> void:
 	if events.is_empty():

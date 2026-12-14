@@ -33,6 +33,8 @@ static func _fill(board: BoardModel, events: Array[BoardEvent]) -> void:
 		_add_fall_event(events, moves)
 		if slid:
 			continue
+		if _collect_drops(board, events):
+			continue   # an item at the exit leaves BEFORE the refill, so its replacement can enter in this refill (IR-75)
 		if not _refill(board, events):
 			var real_colors: Dictionary = _color_new_pieces(board)
 			_put_colors_on_refills(events, first_new_event, real_colors)
@@ -147,6 +149,7 @@ static func _refill(board: BoardModel, events: Array[BoardEvent]) -> bool:
 	e.cells = filled
 	e.data = {"colors": stand_ins}
 	events.append(e)
+	BoardDropEntry.enter(board, filled, events)   # owed drop items replace the top new piece (IR-75)
 	return true
 
 

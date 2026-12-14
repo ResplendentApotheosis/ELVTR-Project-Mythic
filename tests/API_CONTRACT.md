@@ -813,6 +813,43 @@ func pick_line(line: String) -> Dictionary # the use: {"ok": bool, "reason": Str
 - A cancelled start (IR-88) relocks Bamboo Dash and gives a spent free use back (SaveService already does this generically).
 
 
+## 25. Drop items that enter during play (IR-75 second half, IR-102; 12 Dec 2026; provisional readings OQ-173) - NEW API
+
+Tests: `tests/match_resolver/test_drop_items_entering_ir75.gd`, `tests/match_resolver/test_fragment_drop_item_enters_ir102.gd`; shared helpers `tests/helpers/drop_entry_base.gd`. Pure logic (BoardModel, MatchResolver, BoosterService, LevelLoader), no scenes.
+
+```gdscript
+# BoardModel
+var stub_drop_columns: Array = []   # TEST SEAM. The column draws, consumed front to back. When a refill must bring in
+                                    # items, for each owed item take the first entry that names a column that is
+                                    # eligible in THIS refill (IR-75 "Where") and not already taken by an item of this
+                                    # refill; entries that are not eligible are skipped. When the list is empty, draw
+                                    # from board.rng among the eligible columns. BoardModel.copy() copies it.
+# BoardEvent (new type)
+"drop_enter"   # cell = the cell the item entered (the column's top playable cell), cells = [cell],
+               # data = {"item": "OB11" | "fragment", "number": n}   (n = drop_spawned after it entered, IR-75 numbering).
+               # Emitted right AFTER the `refill` event whose `cells` contain that cell. The cell holds
+               # board.get_drop_item(x, y) == data.item, get_kind == "drop"; it replaces the new plain piece.
+```
+- Rules the tests assume (all IR-75 / IR-102): `drop_spawned` goes up by 1 per entry (the starting items count), never down, never above `drop_total`. Owed at a refill = min(`drop_max_on_board` - items on the board, `drop_total` - `drop_spawned`). An item enters only at the top playable cell of a column that gets a new piece in that refill (not under a bramble/moss/other stopper). The item entering is number `drop_spawned` + 1; it is `"fragment"` when that equals `drop_fragment_item`, else `"OB11"`. Two items in one refill: numbered left to right by column (OQ-173 (b)); fewer eligible columns than owed: as many enter as there are columns, the rest stay owed (OQ-173 (a)). It happens inside `MatchResolver.swap / tap / settle` and `BoosterService.*` settling, in the same call's events as the collection (the first refill after the collection), never in a later move.
+- Event order for one settle step: `fall`, `collected`, `refill`, then `drop_enter` (after the refill that holds its cell). Checked by `_enter_follows_a_refill` in the helper.
+- Collection by any route (bottom exit cell, Crane landing, Orb + Orb, hero boosters) is the same call to the same code, so the replacement logic belongs next to `BoardGravity.collect_drop`/the refill, not to each route.
+- `LevelLoader.retry(attempt, options)` and `load_level` start with `drop_spawned` = the starting items placed (already so today); a continue accepted changes nothing.
+- Tests use `board.goals`/`GoalTracker` as in the other resolver tests (`goal_units_done`, `is_goal_done`, `win` event).
+
+## 26. Feather Fan in a level (IR-101; flow provisional OQ-170, OQ-171, OQ-172; 12 Dec 2026) - NEW API
+
+Tests: `tests/greybox/test_level_session_feather_fan_ir101.gd`.
+
+```gdscript
+# LevelSession
+func use_feather_fan() -> Dictionary   # the button tap IS the use: {"ok": bool, "reason": String, "events": Array[BoardEvent]}
+```
+- `hero_booster_state("feather_fan")`: the same 5 keys as the other boosters; `price` 100 (MetaRules), `free` true only in level 36 until the free use is spent, `unlocked` from level 36 started (IR-82; a cancelled start relocks it, IR-88 - SaveService already does it generically).
+- `arm_hero_booster("feather_fan")` returns false and arms nothing (OQ-170 A: no arming).
+- `use_feather_fan()` refusals, `events == []` and nothing changes: `"locked"` (not unlocked), `"not_playing"` (state not PLAYING), `"busy"` (set_busy(true)), `"not_enough_coins"` (no free use and tracker coins < 100), `"no_arrangement"` (OQ-171 A: no arrangement of the movable pieces gives a possible move, e.g. fewer than 2 movable pieces; the free use is NOT spent). Accepted: first disarm any armed hero booster / close the Bamboo Dash pop-up (default (a)), then `SaveService.use_hero_booster("feather_fan")` (free use first, else 100 from `tracker.coins`), then `BoosterService.feather_fan(board)`, then the same win handling as the other boosters (`_after_move`). `{"ok": true, "reason": "", "events": ...}`; the first event is `booster` with `data.name == "feather_fan"`, followed by one `shuffle` event (`cells` = the shuffled cells) and the settling events.
+- `BoosterService.feather_fan(board)` must not send a `shuffle` event or change the board when no arrangement works (OQ-171 A); today it keeps the last try. The session checks first (or the service returns `[]` and the session maps it to `"no_arrangement"`). The shuffle uses `board.rng` (the attempt's seeded generator, IR-72), moves nothing under an overlay and no obstacle, fragment or drop item (IR-33, IR-35), hits nothing and gives no dew (IR-36), uses no move (IR-62).
+- NOT tested here: the button visuals and the scene.
+
 ## 30. Specials review, 13 Dec 2026 (OQ-158..OQ-163; IR-12 retired, IR-17, IR-24, IR-27, IR-45, IR-53, IR-55, IR-91)
 
 No new classes or functions. Behaviour the tests now expect:
