@@ -2019,3 +2019,14 @@ Example: Cranes P (4,4) and Q (4,5) swapped, third Crane E at (4,3).
 - Option A (default, nothing changed in IR-96): contact is read from the dragged Crane's cell L = (4,4) after the swap (it touches E); E is bumped and flies after the 3 combo Cranes, from the shared waiting list; the bump is read on the board as the swap leaves it, before the other swapped cell is emptied.
 - Option B: a Crane + Crane swap does not bump (only swaps with a plain piece, Rocket, Firecracker or Jade Orb do).
 Blocks: IR-96 test "Crane + Crane next to a third Crane", marked ON HOLD (nothing else).
+
+
+---
+
+## Crane carrying a special: landing cell (14 Dec 2026): OQ-179, ANSWERED
+
+Owner playtest: when a Crane carries a Rocket or Firecracker it often lands on the left instead of where the blast would hit the most targets. Cause: IR-49 picks the goal with the fewest hits left, then the nearest cell, ties top-most then left-most, and never counts what the blast would hit.
+
+- **OQ-179 · Where should a Crane carrying a Rocket or Firecracker land?** → **Owner chose option B (14 Dec 2026).** Goal choice unchanged (fragment first, otherwise fewest hits left). Among that goal's cells, land where the carried special hits the most unfinished-goal targets (Rocket: its row or column; Firecracker: its 3×3); ties by the IR-49 rules (nearest, top-most, left-most). A plain Crane is unchanged. In GDD row 168. Not chosen: A (keep as is), C (free choice anywhere on the board).
+  - **Provisional detail, OPEN for the owner:** what counts as a target: obstacle layers, uncovered dew cells, shrine pieces and lanterns (things the carried special can hit). Fragments and drop items are collected only by a Crane landing, so those goals still land on the item.
+- **Rules to rewrite (rules-keeper, next build session), then tests, then code:** IR-49 (landing choice for a carried special), IR-91, IR-93, IR-20 (dotted path shows the new cell). Then re-run the bot on every level with Crane combos; they get stronger.
