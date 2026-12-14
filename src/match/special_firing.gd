@@ -114,11 +114,12 @@ static func fire_orb(board: BoardModel, order: FireOrder, color: String, waiting
 ## IR-91, IR-93, IR-94). `pick_up`: the cell of the special a Crane combo carries; it is emptied right
 ## after the take-off event with no hit and no dew (GDD rows 122, 125). `avoid`: cells earlier Cranes of a
 ## Crane + Crane combo targeted (IR-27, OQ-176). Returns the landing cell
-## (x < 0 if the Crane found no target).
+## (x < 0 if the Crane found no target). `carried`: the Rocket or Firecracker kind the Crane carries; the landing
+## cell is then picked by blast value, once, before take-off (IR-49, IR-20).
 static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent],
-		hitset: Dictionary = {}, pick_up: Vector2i = Vector2i(-1, -1), avoid: Array[Vector2i] = []) -> Vector2i:
+		hitset: Dictionary = {}, pick_up: Vector2i = Vector2i(-1, -1), avoid: Array[Vector2i] = [], carried: String = "") -> Vector2i:
 	BoardDamage.remember_dew_before(board, hitset)   # one "before" for take-off and landing (IR-53)
-	var target: Vector2i = CraneTargeting.choose(board, order.cell, [order.cell] as Array[Vector2i], avoid)
+	var target: Vector2i = CraneTargeting.choose(board, order.cell, [order.cell] as Array[Vector2i], avoid, carried)
 	var e_target: BoardEvent = BoardEvent.new("crane_target")
 	e_target.cell = target
 	e_target.color = order.color

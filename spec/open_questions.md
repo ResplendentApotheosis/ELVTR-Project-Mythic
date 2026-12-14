@@ -2023,10 +2023,43 @@ Blocks: IR-96 test "Crane + Crane next to a third Crane", marked ON HOLD (nothin
 
 ---
 
-## Crane carrying a special: landing cell (14 Dec 2026): OQ-179, ANSWERED
+## Crane carrying a special: landing cell (14 Dec 2026): OQ-179, ANSWERED; follow-ups OQ-180 to OQ-182 ANSWERED
 
 Owner playtest: when a Crane carries a Rocket or Firecracker it often lands on the left instead of where the blast would hit the most targets. Cause: IR-49 picks the goal with the fewest hits left, then the nearest cell, ties top-most then left-most, and never counts what the blast would hit.
 
 - **OQ-179 · Where should a Crane carrying a Rocket or Firecracker land?** → **Owner chose option B (14 Dec 2026).** Goal choice unchanged (fragment first, otherwise fewest hits left). Among that goal's cells, land where the carried special hits the most unfinished-goal targets (Rocket: its row or column; Firecracker: its 3×3); ties by the IR-49 rules (nearest, top-most, left-most). A plain Crane is unchanged. In GDD row 168. Not chosen: A (keep as is), C (free choice anywhere on the board).
   - **Provisional detail, OPEN for the owner:** what counts as a target: obstacle layers, uncovered dew cells, shrine pieces and lanterns (things the carried special can hit). Fragments and drop items are collected only by a Crane landing, so those goals still land on the item.
-- **Rules to rewrite (rules-keeper, next build session), then tests, then code:** IR-49 (landing choice for a carried special), IR-91, IR-93, IR-20 (dotted path shows the new cell). Then re-run the bot on every level with Crane combos; they get stronger.
+- **Rules rewritten 14 Dec 2026 (rules-keeper):** IR-49 (landing choice for a carried special), IR-91, IR-93, IR-20 (dotted path shows the new cell); IR-48, IR-27 and IR-96 only had references fixed. Next: tests, then code, then re-run the bot on every level with Crane combos; they get stronger. The "provisional detail" above is now spelled out in IR-49 and its follow-ups OQ-180 to OQ-182 below were answered by the owner the same day (option A in each part; the rules were already written that way).
+
+### OQ-180 · What exactly counts as a "target" for blast value, and how many (ANSWERED by the owner, 14 Dec 2026: option A, each obstacle counts once, whatever its layers, hp or cells covered)
+
+GDD row 168: "the Crane lands where the carried special hits the **most unfinished-goal targets** … a 'target' is a cell of an unfinished goal that the carried special can finish or hit: obstacle layers, uncovered dew cells, shrine pieces and lanterns". GDD › Interaction rules › "What a special hits": "Each cell it covers takes one hit, on the top layer only"; "Obstacles bigger than one cell | Take at most one hit per special, however many of their cells it covers". "Cell" in row 168 and "one hit per obstacle" do not say the same thing for a pillar, a shrine or a goal obstacle with several layers.
+- Option A (rules-keeper default, used in IR-49): count obstacles, not cells or layers. Each obstacle counts once (a 3-layer bramble, a 2×2 pillar and a 2×2 shrine are one target each, as one special gives them one hit); a goal obstacle under a non-goal overlay is not a target (the hit goes to the overlay); targets of every unfinished goal count, not only the chosen goal.
+- Option B: count cells. Every covered cell of an unfinished goal's obstacle counts, so a pillar or shrine across a row counts 2 or more; layers still count once.
+- Option C: count hits it could deliver: a 3-layer bramble counts 3, a shrine counts its remaining pieces. (Rocket and Firecracker give one hit per cell, so this overstates what they do.)
+- Recommendation: A, because it matches what the special actually does (one hit per obstacle, top layer only).
+Applied in: IR-49 (blast value), IR-91 test 19, IR-93, IR-49 tests CS-4 to CS-6. Nothing blocked.
+
+### OQ-181 · Do uncovered dew cells on the line or in the 3×3 count as targets even when the special will not give them dew? (ANSWERED by the owner, 14 Dec 2026: option A, every uncovered dew cell inside the line or 3×3 counts)
+
+GDD row 168 lists "uncovered dew cells" as targets. IR-53: a special or combo gives dew to every playable cell it covers only if it clears a piece on a cell that already had dew; otherwise (landing apart) it gives none. On a dew level every playable cell is a dew target (OQ-66), so a line or 3×3 can hold many "uncovered dew cells" it will not actually give dew to.
+- Option A (default, used in IR-49): count every uncovered dew target cell inside the covered area (the literal row 168 wording).
+- Option B: count them only if the combo will give dew (it clears a piece on a cell that already has dew, e.g. the Crane's take-off cell, or the landing cell alone).
+- Option C: dew cells never count; only obstacles do.
+- Recommendation: A for now (simplest, matches the row), and revisit with the dew trial (row 162).
+Applied in: IR-93 dew test; IR-49 (dew part of the definition). Nothing blocked.
+
+### OQ-183 · Blast value: a dew cell that also holds another goal's obstacle, and a fragment cocoon (OPEN, PROVISIONAL default = what the code does now)
+
+Found by the test-engineer after the build; IR-49 (OQ-180, OQ-181) is silent on both. GDD row 168: a "target" is "a cell of an unfinished goal that the carried special can finish or hit: obstacle layers, uncovered dew cells, shrine pieces and lanterns … Fragments and drop items are collected only by the Crane's own landing".
+- (1) A cell that is an uncovered dew target and also the top layer of another unfinished goal's obstacle. Option A (default, current code): two targets, the dew cell and the obstacle. Option B: one target (the cell counts once). Recommendation: A (a hit there can do both jobs, and OQ-181 counts dew cells one by one).
+- (2) A fragment cocoon whose only goal is the fragment goal, seen from another goal's blast value. Option A (default, current code): not a target (fragments and the things that hold them are never targets; only the Crane's landing frees it). Option B: the cocoon obstacle counts as a target (a special can hit its hp). Option C: counts only if the fragment is already freed (then it is a drop item, never a target). Recommendation: A.
+Applied in: IR-49 (sentence at the end of the "Carried special" definition). No test written from this yet.
+
+### OQ-182 · Goal ties and drop-item goals with several items (ANSWERED by the owner, 14 Dec 2026: (a) option A, old order picks the goal, blast value works inside it only; (b) option A, blast value chooses among the items. (b) goes beyond GDD row 168's "still lands on the item, as before"; the owner chose it knowingly and may update that wording in the GDD.)
+
+GDD row 168: "The goal is chosen as before … Then, among that goal's cells …" and "a fragment or drop-item goal still lands on the item, as before". Row 17: "Ties: closest to the Crane, then top-most, then left-most" (between goals or cells).
+- (a) Two goals tie on hits left. Option A (default): choose the goal by the old order (the goal holding the nearest, then top-most, then left-most cell), then apply blast value inside it. Option B: pool the cells of all tied goals and pick by blast value.
+- (b) A drop-item goal with 2 or more items still to collect (levels 34+). Option A (default): apply blast value among the items' cells (items are never targets, but other targets near them count). Option B: "as before": nearest, top-most, left-most among the items, ignoring blast value.
+- Recommendation: (a) A, (b) B if you want drop items to behave exactly as today, A if you want the blast to matter there too.
+Applied in: IR-49 (goal choice), IR-49 test CS-8. Nothing blocked.

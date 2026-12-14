@@ -1,0 +1,44 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 1 (intro): 170/500 wins (34.0%), avg moves left on win 18.50, avg goal progress on fail 0.84 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_001_bot.json
+level 2 (easy): 467/500 wins (93.4%), avg moves left on win 8.65, avg goal progress on fail 0.93 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_002_bot.json
+level 3 (easy): 494/500 wins (98.8%), avg moves left on win 11.36, avg goal progress on fail 0.93 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_003_bot.json
+level 4 (intro): 500/500 wins (100.0%), avg moves left on win 23.89, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_004_bot.json
+level 5 (easy): 500/500 wins (100.0%), avg moves left on win 12.20, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_005_bot.json
+level 6 (easy): 500/500 wins (100.0%), avg moves left on win 16.82, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_006_bot.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 8 (easy): 478/500 wins (95.6%), avg moves left on win 11.63, avg goal progress on fail 0.90 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_008_bot.json
+level 9 (easy): 500/500 wins (100.0%), avg moves left on win 15.34, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_009_bot.json
+level 10 (intro): 500/500 wins (100.0%), avg moves left on win 28.53, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_010_bot.json
+level 11 (easy): 314/500 wins (62.8%), avg moves left on win 3.16, avg goal progress on fail 0.94 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_011_bot.json
+level 12 (medium): 500/500 wins (100.0%), avg moves left on win 18.60, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_012_bot.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 15 (hard): 473/500 wins (94.6%), avg moves left on win 7.24, avg goal progress on fail 0.89 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_015_bot.json
+level 16 (easy): 500/500 wins (100.0%), avg moves left on win 20.85, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_016_bot.json
+level 17 (intro): 500/500 wins (100.0%), avg moves left on win 22.07, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_017_bot.json
+level 18 (easy): 500/500 wins (100.0%), avg moves left on win 17.65, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_018_bot.json
+level 19 (medium): 397/500 wins (79.4%), avg moves left on win 4.81, avg goal progress on fail 0.87 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_019_bot.json
+level 20 (hard): 500/500 wins (100.0%), avg moves left on win 12.11, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_020_bot.json
+level 21 (easy): 500/500 wins (100.0%), avg moves left on win 19.86, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_021_bot.json
+level 22 (intro): 500/500 wins (100.0%), avg moves left on win 22.68, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_022_bot.json
+level 23 (easy): 500/500 wins (100.0%), avg moves left on win 10.53, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_023_bot.json
+level 24 (medium): 217/500 wins (43.4%), avg moves left on win 3.02, avg goal progress on fail 0.90 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_024_bot.json
+level 25 (finale): 499/500 wins (99.8%), avg moves left on win 11.32, avg goal progress on fail 0.97 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_025_bot.json
+level 26 (easy): 500/500 wins (100.0%), avg moves left on win 14.73, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_026_bot.json
+level 27 (easy): 500/500 wins (100.0%), avg moves left on win 16.60, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_027_bot.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 30 (hard): 461/500 wins (92.2%), avg moves left on win 6.89, avg goal progress on fail 0.99 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_030_bot.json
+level 31 (easy): 499/500 wins (99.8%), avg moves left on win 14.60, avg goal progress on fail 0.97 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_031_bot.json
+level 32 (easy): 484/500 wins (96.8%), avg moves left on win 12.86, avg goal progress on fail 0.65 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_032_bot.json
+level 33 (medium): 307/500 wins (61.4%), avg moves left on win 3.64, avg goal progress on fail 0.96 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_033_bot.json
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 35 (hard): 500/500 wins (100.0%), avg moves left on win 14.02, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_035_bot.json
+level 36 (easy): 500/500 wins (100.0%), avg moves left on win 17.94, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_036_bot.json
+level 37 (easy): 500/500 wins (100.0%), avg moves left on win 16.13, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_037_bot.json
+level 38 (medium): 430/500 wins (86.0%), avg moves left on win 6.73, avg goal progress on fail 0.97 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_038_bot.json
+level 39 (medium): 297/500 wins (59.4%), avg moves left on win 3.59, avg goal progress on fail 0.82 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_039_bot.json
+level 40 (hard): 500/500 wins (100.0%), avg moves left on win 13.38, avg goal progress on fail 0.00 -> C:/Users/aquam/Documents/ELVTR-Project-Mythic-crane/reports/balance/crane_landing_14dec2026/before/level_040_bot.json

@@ -1,6 +1,8 @@
 # Chooses the Paper Crane's target cell (IR-49): an unfreed fragment first, else the goal with the
 # fewest hits left; ties go to the closest cell (straight-line), then top-most, then left-most. No goal
-# left: the nearest obstacle or uncovered dew target; none: a piece picked with board.rng. Check: test_special_effects.gd IR-20, IR-49.
+# left: the nearest obstacle or uncovered dew target; none: a piece picked with board.rng. A Crane carrying a Rocket or
+# Firecracker picks its goal the same way, then lands where the carried special hits most targets (CraneBlastValue).
+# Check: test_special_effects.gd IR-20, IR-49; test_crane_blast_value_ir49.gd.
 class_name CraneTargeting
 extends RefCounted
 
@@ -10,14 +12,17 @@ const LanternShrine: GDScript = preload("res://src/obstacles/ob05_lantern_shrine
 ## `start` is the Crane's cell (used for distance); `exclude` cells are never chosen. `avoid` (Crane + Crane,
 ## IR-27, PROVISIONAL OQ-176): cells earlier Cranes of the combo targeted; they are left out within each stage,
 ## and if that leaves the stage empty the Crane shares (picks over all of the stage's candidates).
-static func choose(board: BoardModel, start: Vector2i, exclude: Array[Vector2i], avoid: Array[Vector2i] = []) -> Vector2i:
+## `carried` ("rocket_row", "rocket_col", "firecracker" or "") is the special the Crane carries (IR-91, IR-93).
+static func choose(board: BoardModel, start: Vector2i, exclude: Array[Vector2i], avoid: Array[Vector2i] = [], carried: String = "") -> Vector2i:
 	var both: Array[Vector2i] = exclude.duplicate()
 	both.append_array(avoid)
 	for stage in [1, 2, 3]:
-		var cells: Array[Vector2i] = _stage_cells(board, stage, both)
+		var cells: Array[Vector2i] = _stage_cells(board, stage, both, start, carried != "")
 		if cells.is_empty():
-			cells = _stage_cells(board, stage, exclude)
+			cells = _stage_cells(board, stage, exclude, start, carried != "")
 		if not cells.is_empty():
+			if carried != "" and stage < 3:
+				return _best_blast_value(board, cells, start, carried)
 			return _closest(cells, start)
 	# 4. No obstacle left: a seeded random piece.
 	var pieces: Array[Vector2i] = _piece_cells(board, both)
@@ -30,7 +35,8 @@ static func choose(board: BoardModel, start: Vector2i, exclude: Array[Vector2i],
 
 ## The candidate cells of one stage: 1 = an unfreed fragment, 2 = the goal(s) with the fewest hits left,
 ## 3 = no goal left: any remaining obstacle or uncovered dew target (owner decisions OQ-38, OQ-59 (c)).
-static func _stage_cells(board: BoardModel, stage: int, exclude: Array[Vector2i]) -> Array[Vector2i]:
+## `one_goal`: a carried special keeps one goal when goals tie on hits left: the one holding the nearest cell (OQ-182).
+static func _stage_cells(board: BoardModel, stage: int, exclude: Array[Vector2i], start: Vector2i = Vector2i.ZERO, one_goal: bool = false) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	if stage == 1:
 		if board.goals.has("fragment"):
@@ -49,7 +55,10 @@ static func _stage_cells(board: BoardModel, stage: int, exclude: Array[Vector2i]
 				best_hits = hits
 				out = cells
 			elif hits == best_hits:
-				out.append_array(cells)
+				if not one_goal:
+					out.append_array(cells)
+				elif _closest_is_nearer(cells, out, start):
+					out = cells
 	else:
 		for y in range(board.height):
 			for x in range(board.width):
@@ -126,6 +135,26 @@ static func _hits_left(board: BoardModel, goal: String) -> int:
 			if board.get_drop_item(x, y) == goal:
 				total += 1
 	return total
+
+
+## True when the closest cell of `a` beats the closest cell of `b` (nearer, then top-most, then left-most).
+static func _closest_is_nearer(a: Array[Vector2i], b: Array[Vector2i], start: Vector2i) -> bool:
+	var pair: Array[Vector2i] = [_closest(a, start), _closest(b, start)]
+	return _closest(pair, start) == pair[0] and pair[0] != pair[1]
+
+
+## The cell with the highest blast value; ties go to the closest, then top-most, then left-most (IR-49).
+static func _best_blast_value(board: BoardModel, cells: Array[Vector2i], start: Vector2i, carried: String) -> Vector2i:
+	var best_value: int = -1
+	var best_cells: Array[Vector2i] = []
+	for c in cells:
+		var v: int = CraneBlastValue.value(board, c, carried)
+		if v > best_value:
+			best_value = v
+			best_cells = [c] as Array[Vector2i]
+		elif v == best_value:
+			best_cells.append(c)
+	return _closest(best_cells, start)
 
 
 ## Closest cell by straight-line distance (owner decision OQ-34), then top-most, then left-most.

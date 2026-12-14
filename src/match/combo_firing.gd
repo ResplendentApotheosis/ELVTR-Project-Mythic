@@ -73,7 +73,7 @@ static func _crane_carries(board: BoardModel, crane_cell: Vector2i, carried_cell
 	BoardDamage.remember_dew_before(board, hitset)   # one "before" for the combo, taken before anything leaves
 	var waiting: Array[FireOrder] = []   # specials the combo sets off (IR-41)
 	var crane: FireOrder = FireOrder.new("crane", board.get_color(crane_cell.x, crane_cell.y), crane_cell, true)
-	var landing: Vector2i = SpecialFiring.fire_crane(board, crane, waiting, events, hitset, carried_cell)
+	var landing: Vector2i = SpecialFiring.fire_crane(board, crane, waiting, events, hitset, carried_cell, [] as Array[Vector2i], carried_kind)
 	if landing.x >= 0:
 		match carried_kind:
 			"firecracker":

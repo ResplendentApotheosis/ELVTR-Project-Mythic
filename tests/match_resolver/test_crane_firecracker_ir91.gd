@@ -180,20 +180,21 @@ func test_IR91_landing_on_a_dew_target_finishes_the_dew_goal() -> void:
 	board.palette = BB.spread_palette()
 	board.moves = 5
 	BB.put(board, "Y", [[6, 2]])
-	var bare: Array = [Vector2i(6, 2)]
-	for y in range(9):
-		bare.append(Vector2i(0, y))
-	assert_eq(BB.dew_level(board, bare), 71, "precondition")
+	# Board redesigned 14 Dec 2026: 77 cells have dew; (6,2), (0,0), (0,4), (0,8) do not; every candidate has value 1.
+	var bare: Array = [Vector2i(6, 2), Vector2i(0, 0), Vector2i(0, 4), Vector2i(0, 8)]
+	assert_eq(BB.dew_level(board, bare), 77, "precondition")
 	BB.put(board, "RC", [[6, 6]])
 	BB.put(board, "YF", [[6, 5]])
 	board.goals = ["OB04"]
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 72)])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 78)])
 	if t == null:
 		return
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(6, 6), Vector2i(6, 5))
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 2)], "distance 3 from the Crane at (6,5)")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 2)], "distance 3 from the Crane at (6,5); (0,4) is 6.08")
 	assert_true(BB.has_dew(board, 6, 2), "(6,2) has dew")
-	assert_true(t.is_goal_done(0), "72/72")
+	for c in [Vector2i(0, 0), Vector2i(0, 4), Vector2i(0, 8)]:
+		assert_false(BB.has_dew(board, c.x, c.y), "%s stays without dew" % c)
+	assert_true(t.is_goal_done(0), "78/78")
 	assert_eq(EV.count(events, "goal_done"), 1)
 	assert_eq(EV.blast_centres(events, 1), [Vector2i(6, 2)])
 	assert_eq(EV.count(events, "win"), 1)
@@ -314,3 +315,82 @@ func test_IR91_firecracker_cell_is_not_hit_but_the_takeoff_cell_is() -> void:
 	assert_eq(board.get_kind(2, 6), "plain", "it holds a refilled piece")
 	assert_eq(board.underlay_hp(2, 7), 0, "the Crane's take-off cell takes a hit")
 	assert_eq(EV.count(events, "win"), 1)
+
+
+# ---------------------------------------------------------------- 14 Dec 2026, row 168 / OQ-179: tests 16 to 19
+# Test 16 and the first two tie variants fail until the landing cell is chosen by blast value; 18, 19 and the (5,6) tie keep
+# passing (the old and the new rule agree).
+
+## Crane (3,4), Firecracker (4,4); swap (4,4)->(3,4) puts the Crane on (4,4). Brambles with 1 layer on `cells`.
+func _tie_board(cells: Array) -> Array:
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	board.moves = 10
+	BB.put(board, "RC", [[3, 4]])
+	BB.put(board, "YF", [[4, 4]])
+	for c in cells:
+		board.add_content("OB02", int(c[0]), int(c[1]), 1)
+	board.goals = ["OB02"]
+	var t: Variant = track(board, [obstacle_goal("OB02", cells.size())])
+	return [board, t]
+
+
+func test_IR91_IR49_test16_landing_by_blast_value_not_distance() -> void:
+	var board: BoardModel = _board(10)
+	for c in [[3, 5], [7, 1], [7, 2], [8, 2]]:
+		board.add_content("OB02", int(c[0]), int(c[1]), 1)
+	var t: Variant = track(board, [obstacle_goal("OB02", 4)])
+	var events: Array[BoardEvent] = _swap(board)
+	assert_eq(board.moves, 9)
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(7, 2)], "value 3 and nearest of the three (7.07); old rule: (3,5)")
+	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(2, 7)])
+	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(7, 2)])
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(7, 2)])
+	assert_eq(EV.sequence(events, ["crane_target", "crane_takeoff", "crane_landing", "blast", "fall", "refill"]),
+			["crane_target", "crane_takeoff", "crane_landing", "blast", "fall", "refill"])
+	for c in [Vector2i(7, 1), Vector2i(7, 2), Vector2i(8, 2)]:
+		assert_eq(board.content_hp(c.x, c.y), 0, "bramble at %s removed" % c)
+	assert_eq(board.content_hp(3, 5), 1, "(3,5) untouched")
+	assert_eq(units(t, 0), 3, "goal 3/4")
+
+
+func test_IR91_IR49_test17_ties_fall_back_to_nearest_then_topmost_then_leftmost() -> void:
+	var a: Array = _tie_board([[4, 1], [4, 7]])
+	var ea: Array[BoardEvent] = MatchResolver.swap(a[0], Vector2i(4, 4), Vector2i(3, 4))
+	assert_eq(EV.cells_of(ea, "crane_takeoff"), [Vector2i(4, 4)])
+	assert_eq(EV.cells_of(ea, "crane_target"), [Vector2i(4, 1)], "value 1 each, 3.00 away: top-most")
+	var b: Array = _tie_board([[1, 4], [7, 4]])
+	var eb: Array[BoardEvent] = MatchResolver.swap(b[0], Vector2i(4, 4), Vector2i(3, 4))
+	assert_eq(EV.cells_of(eb, "crane_target"), [Vector2i(1, 4)], "value 1 each, 3.00 away, same row: left-most")
+	var c: Array = _tie_board([[4, 1], [5, 6]])
+	var ec: Array[BoardEvent] = MatchResolver.swap(c[0], Vector2i(4, 4), Vector2i(3, 4))
+	assert_eq(EV.cells_of(ec, "crane_target"), [Vector2i(5, 6)], "value 1 each; (5,6) is 2.24 away, (4,1) 3.00: nearest")
+
+
+func test_IR91_IR49_test18_fragment_first_still_lands_on_the_item() -> void:
+	var board: BoardModel = _board(10, "fragment")
+	board.goals = ["fragment", "OB02"]
+	BB.put(board, "Q", [[6, 2]])
+	for c in [[0, 6], [0, 7], [1, 7]]:
+		board.add_content("OB02", int(c[0]), int(c[1]), 1)
+	track(board, [obstacle_goal("OB11", 1, true), obstacle_goal("OB02", 3)])
+	var events: Array[BoardEvent] = _swap(board)
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 2)], "the fragment goal comes first; a 3x3 around (0,7) holds 3 brambles")
+	assert_eq(board.collected_count("fragment"), 1)
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(6, 2)])
+	for c in [Vector2i(0, 6), Vector2i(0, 7), Vector2i(1, 7)]:
+		assert_eq(board.content_hp(c.x, c.y), 1, "bramble at %s untouched" % c)
+
+
+func test_IR91_IR49_test19_multicell_obstacle_counts_once() -> void:
+	var board: BoardModel = _board(10)
+	board.goals = ["OB06", "OB02"]
+	board.add_content("OB06", 0, 0, 3, 2, 2)
+	for c in [[6, 2], [6, 3], [7, 2], [7, 3]]:
+		board.add_content("OB02", int(c[0]), int(c[1]), 1)
+	track(board, [obstacle_goal("OB06", 1), obstacle_goal("OB02", 4)])
+	var events: Array[BoardEvent] = _swap(board)
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(1, 1)], "pillar goal (3 < 4 hits); every cell has value 1; nearest cell (6.08)")
+	assert_eq(board.content_hp(0, 0), 2, "pillar hp 3 -> 2: one hit for the whole combo")
+	for c in [Vector2i(6, 2), Vector2i(6, 3), Vector2i(7, 2), Vector2i(7, 3)]:
+		assert_eq(board.content_hp(c.x, c.y), 1, "bramble at %s untouched" % c)
