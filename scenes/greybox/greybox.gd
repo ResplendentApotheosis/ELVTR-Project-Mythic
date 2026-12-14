@@ -53,11 +53,13 @@ const SAVE_PATH: String = "user://greybox_save.json"
 	"hoof_tap": $Hud/HoofRow/HoofButton,
 	"tail_slam": $Hud/TailRow/TailButton,
 	"bamboo_dash": $Hud/DashRow/DashButton,
+	"feather_fan": $Hud/FanRow/FanButton,
 }
 @onready var hero_status: Dictionary = {
 	"hoof_tap": $Hud/HoofRow/HoofStatus,
 	"tail_slam": $Hud/TailRow/TailStatus,
 	"bamboo_dash": $Hud/DashRow/DashStatus,
+	"feather_fan": $Hud/FanRow/FanStatus,
 }
 @onready var story_panel: PanelContainer = $StoryPanel
 @onready var story_title: Label = $StoryPanel/Box/Title
@@ -76,9 +78,10 @@ const HERO_TITLES: Dictionary = {
 	"hoof_tap": "Kancil: Hoof Tap",
 	"tail_slam": "Binturong: Tail Slam",
 	"bamboo_dash": "Red Panda: Bamboo Dash",
+	"feather_fan": "Peafowl: Feather Fan",
 }
 ## Short booster names for messages.
-const HERO_NAMES: Dictionary = {"hoof_tap": "Hoof Tap", "tail_slam": "Tail Slam", "bamboo_dash": "Bamboo Dash"}
+const HERO_NAMES: Dictionary = {"hoof_tap": "Hoof Tap", "tail_slam": "Tail Slam", "bamboo_dash": "Bamboo Dash", "feather_fan": "Feather Fan"}
 ## The Bamboo Dash pop-up's button captions, one per line value (IR-99). ASCII "\" and "/" because the
 ## built-in font has no arrow characters.
 const LINE_TITLES: Dictionary = {
@@ -308,9 +311,27 @@ func _refusal_text(booster: String, reason: String) -> String:
 	return "%s can't be used now" % booster_name
 
 
+## Feather Fan: one tap is the use (IR-101); no arming.
+func _use_feather_fan() -> void:
+	var before: Dictionary = BoardSnapshot.piece_grid(session.board())
+	var result: Dictionary = session.use_feather_fan()
+	if bool(result.get("ok", false)):
+		_play(result.events, before)
+	elif String(result.get("reason", "")) == "no_arrangement":
+		_note = "No shuffle can give a possible move"
+	elif String(result.get("reason", "")) == "not_enough_coins":
+		_note = "Not enough coins (Feather Fan costs %d)" % LevelSession.hero_price("feather_fan")
+	else:
+		_note = "Feather Fan can't be used now"
+	_refresh()
+
+
 ## A hero booster button: tap to arm (this disarms the other one), tap again to cancel.
 func _on_hero_button(booster: String) -> void:
 	_note = ""
+	if booster == "feather_fan":
+		_use_feather_fan()
+		return
 	if session.armed_hero_booster() == booster:
 		session.cancel_hero_booster()
 	elif not session.arm_hero_booster(booster):

@@ -81,9 +81,12 @@ static func bamboo_line_cells(board: BoardModel, cell: Vector2i, line: String) -
 ## Reshuffles the pieces; drop items and fragments stay where they are (IR-35).
 static func feather_fan(board: BoardModel) -> Array[BoardEvent]:
 	var events: Array[BoardEvent] = []
+	var shuffled: Array[BoardEvent] = []
+	if not BoardShuffle.shuffle(board, shuffled, true):
+		return events   # no arrangement gives a possible move: nothing changes, no events (OQ-171 A)
 	GoalHook.begin(board)
 	events.append(_booster_event("feather_fan", Vector2i(-1, -1), [] as Array[Vector2i]))
-	BoardShuffle.shuffle(board, events)
+	events.append_array(shuffled)
 	MatchResolver.stabilise(board, events)
 	GoalHook.finish(board, events, false)   # a booster never causes a fail (IR-62)
 	return events

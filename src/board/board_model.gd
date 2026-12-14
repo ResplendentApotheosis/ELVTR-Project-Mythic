@@ -21,6 +21,7 @@ var drop_total: int = 0            # items that appear in the whole attempt (0 =
 var drop_max_on_board: int = 0
 var drop_fragment_item: int = 0    # the n-th item spawned carries the fragment (0 = none, IR-31)
 var drop_spawned: int = 0          # items placed so far in this attempt (the starting ones count)
+var stub_drop_columns: Array = []  # TEST SEAM: column draws for entering drop items, used front to back
 
 # One entry per cell, index = y * width + x.
 var _playable: Array[bool] = []
@@ -403,6 +404,7 @@ func copy() -> BoardModel:
 	b.drop_max_on_board = drop_max_on_board
 	b.drop_fragment_item = drop_fragment_item
 	b.drop_spawned = drop_spawned
+	b.stub_drop_columns = stub_drop_columns.duplicate()
 	b._playable = _playable.duplicate()
 	b._kind = _kind.duplicate()
 	b._color = _color.duplicate()
