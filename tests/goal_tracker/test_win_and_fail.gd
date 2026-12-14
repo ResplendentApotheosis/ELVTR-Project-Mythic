@@ -1,7 +1,7 @@
 # GUT tests for IR-56 (win), IR-57 (fail) and the GoalTracker side of IR-16 (finale start, last-move win).
 # API: tests/API_CONTRACT.md section 10. Run: see CLAUDE.md "Run all tests".
 # Win timing (owner, 28 Nov 2026: OQ-64 changed, OQ-72): when the last goal is done the REST of that move
-# still happens in full (rest of the match or special, falls, refills, waiting specials, second blasts,
+# still happens in full (rest of the match or special, falls, refills, waiting specials, the blast,
 # cascades, free shuffle); `win` is the last event of the move, then the finale starts on the settled board.
 extends "res://tests/helpers/goal_test_base.gd"
 
@@ -110,7 +110,7 @@ func test_ir56_a_cascade_in_the_last_move_that_finishes_the_goal_wins() -> void:
 	assert_eq(tracker_static("win_coins", [0]), 20)
 
 
-func test_ir56_firecracker_tap_finishing_in_blast_1_still_plays_blast_2_and_the_settling() -> void:
+func test_ir56_firecracker_tap_finishing_in_the_blast_still_plays_the_settling() -> void:
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	board.moves = 3
@@ -122,7 +122,7 @@ func test_ir56_firecracker_tap_finishing_in_blast_1_still_plays_blast_2_and_the_
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
 	assert_eq(EV.count(events, "win"), 1)
 	assert_eq(EV.sequence(events, ["blast", "fall", "refill", "win"]),
-		["blast", "fall", "refill", "blast", "fall", "refill", "win"], "blast 1, fall, refill, blast 2, fall, refill, win")
+		["blast", "fall", "refill", "win"], "blast, fall, refill, win (one blast, IR-17)")
 	assert_eq(events.back().type, "win", "nothing after the win event")
 	assert_eq(board.moves, 2)
 	assert_eq(int(events.back().data.get("moves_left", -1)), 2, "2 finale Rockets")
@@ -130,7 +130,7 @@ func test_ir56_firecracker_tap_finishing_in_blast_1_still_plays_blast_2_and_the_
 	assert_eq(tracker_static("win_coins", [2]), 30)
 
 
-func test_ir56_swap_with_a_yellow_firecracker_finishing_in_the_match_still_blasts_twice_before_the_win() -> void:
+func test_ir56_swap_with_a_yellow_firecracker_finishing_in_the_match_still_blasts_once_before_the_win() -> void:
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	board.moves = 5
@@ -143,9 +143,9 @@ func test_ir56_swap_with_a_yellow_firecracker_finishing_in_the_match_still_blast
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
 	assert_eq(EV.count(events, "win"), 1)
 	assert_eq(EV.sequence(events, ["match", "fall", "refill", "blast", "win"]),
-		["match", "fall", "refill", "blast", "fall", "refill", "blast", "fall", "refill", "win"],
-		"match, fall, refill, blast 1, fall, refill, blast 2, fall, refill, win")
-	assert_eq(EV.blast_centres(events, 1), [Vector2i(4, 5)], "blast 1 is centred on (4,5)")
+		["match", "fall", "refill", "blast", "fall", "refill", "win"],
+		"match, fall, refill, blast, fall, refill, win")
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(4, 5)], "the blast is centred on (4,5)")
 	assert_eq(events.back().type, "win")
 	assert_eq(board.moves, 4)
 	assert_eq(int(events.back().data.get("moves_left", -1)), 4)
@@ -379,15 +379,15 @@ func test_ir57_fail_comes_after_the_whole_firecracker_resolve() -> void:
 		return
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
 	assert_eq(board.moves, 0)
-	assert_eq(EV.count(events, "blast"), 2, "both blasts happened")
+	assert_eq(EV.count(events, "blast"), 1, "the one blast happened")
 	assert_eq(EV.count(events, "fail"), 1, "exactly one fail event")
 	var i_fail: int = EV.index_of(events, "fail")
 	assert_true(i_fail > last_index_of_any(events, ["blast", "fall", "refill", "match", "clear"]), "the fail comes after the last fall/refill of that move")
 
 
-func test_ir57_fail_waits_for_the_cascade_between_the_two_blasts() -> void:
-	# Blast 1 clears x 3-5, y 3-5; columns 3-5 fall by 3, so R from (3,2),(4,2) land in (3,5),(4,5)
-	# next to the R at (2,5): a cascade match between blast 1 and blast 2.
+func test_ir57_fail_waits_for_the_cascade_after_the_blast() -> void:
+	# The blast clears x 3-5, y 3-5; columns 3-5 fall by 3, so R from (3,2),(4,2) land in (3,5),(4,5)
+	# next to the R at (2,5): a cascade match after the blast.
 	var board: BoardModel = BB.blank()
 	board.moves = 1
 	BB.put(board, "RF", [[4, 4]])

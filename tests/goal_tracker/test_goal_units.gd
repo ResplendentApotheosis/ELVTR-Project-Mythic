@@ -170,10 +170,10 @@ func test_ir61_dew_goal_counts_seed_cells_from_the_start() -> void:
 	assert_false(t.is_goal_done(0))
 
 
-func test_ir61_dew_goal_reaches_its_count_as_more_cells_get_dew() -> void:
-	# CHANGED 4 Dec 2026 (IR-53 one step). Seeds (1..3,1), goal count 7. A row Rocket along row 1 gives dew to
-	# (0,1) and (4,1): 5/7. A column Rocket along column 4 then clears (4,1), now on dew: (4,0) and (4,2) get
-	# dew, 7/7, the goal is done and the move wins.
+func test_ir61_dew_goal_reaches_its_count_when_a_rocket_goes_through_dew() -> void:
+	# CHANGED 13 Dec 2026 (IR-53 test 29, OQ-162). Seeds (1..3,1), goal count 7 (3/7 at the start). A row Rocket along
+	# row 1 clears pieces on dew cells, so all 9 cells of row 1 get dew: shown 7/7 (stops at the count, OQ-73);
+	# the goal is done and the move wins.
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	for x in [1, 2, 3]:
@@ -182,28 +182,25 @@ func test_ir61_dew_goal_reaches_its_count_as_more_cells_get_dew() -> void:
 	var t: Variant = track_dew(board, [obstacle_goal("OB04", 7)])
 	if t == null:
 		return
+	assert_eq(units(t, 0), 3, "3/7 at the start")
 	var e1: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 1))
-	assert_eq(units(t, 0), 5, "5 cells have dew: 5/7")
-	assert_eq(EV.count(e1, "win"), 0, "not yet")
-	board.set_piece(4, 0, "rocket_col", "R")
-	var e2: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 0))
-	assert_eq(units(t, 0), 7, "7/7")
+	assert_eq(BB.dew_cells(board).size(), 9, "all 9 cells of row 1 have dew")
+	assert_eq(units(t, 0), 7, "7/7: stops at the count")
 	assert_true(t.is_goal_done(0), "goal done")
-	assert_eq(EV.count(e2, "win"), 1, "the move wins")
+	assert_eq(EV.count(e1, "win"), 1, "the move wins")
 
 
-func test_ir53_dew_seed_level_row_rocket_from_the_start_adds_one_ring() -> void:
-	# Seeds (1,1), (2,1), (3,1); goal count 10. Row Rocket at (8,1) -> (0,1) and (4,1) get dew; 5/10.
+func test_ir53_dew_seed_level_row_rocket_from_the_start_gives_the_whole_row() -> void:
+	# Seeds (1,1), (2,1), (3,1); goal count 10. Row Rocket at (8,1) clears the piece on a seed cell -> all 9 cells of row 1; 9/10.
 	var board: BoardModel = _seed_board()
 	BB.put(board, "R-", [[8, 1]])
 	var t: Variant = track_dew(board, [obstacle_goal("OB04", 10)])
 	if t == null:
 		return
 	MatchResolver.tap(board, Vector2i(8, 1))
-	assert_true(BB.has_dew(board, 0, 1) and BB.has_dew(board, 4, 1), "(0,1) and (4,1) get dew")
-	for x in [5, 6, 7, 8]:
-		assert_false(BB.has_dew(board, x, 1), "(%d,1) has none" % x)
-	assert_eq(units(t, 0), 5, "5/10")
+	for x in range(9):
+		assert_true(BB.has_dew(board, x, 1), "(%d,1) has dew" % x)
+	assert_eq(units(t, 0), 9, "9/10")
 
 
 func test_ir61_dew_a_match_over_a_cell_that_already_has_dew_is_not_counted_twice() -> void:

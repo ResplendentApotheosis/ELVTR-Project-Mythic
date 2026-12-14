@@ -74,14 +74,14 @@ func test_IR74_any_colour_match_next_to_a_closed_lantern_hits_the_screen() -> vo
 
 # ---------------------------------------------------------------- IR-74 test 2: specials open, never light
 
-func test_IR74_firecracker_double_blast_is_one_screen_hit() -> void:
+func test_IR74_firecracker_single_blast_is_one_screen_hit() -> void:
 	var board: BoardModel = _board()
 	BB.add_lantern(board, 4, 4, 2, "R")
 	BB.put(board, "YF", [[4, 5]])
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 5))
-	assert_eq(EV.count(events, "blast"), 2, "precondition: both blasts fired")
+	assert_eq(EV.count(events, "blast"), 1, "precondition: the one blast fired")
 	assert_eq(board.content_id(4, 4), "OB08", "still a lantern")
-	assert_eq(board.content_hp(4, 4), 1, "both blasts cover (4,4) but give one hit")
+	assert_eq(board.content_hp(4, 4), 1, "the blast covers (4,4) and gives one hit")
 	assert_eq(EV.count(events, LIT), 0)
 
 
@@ -171,7 +171,7 @@ func test_IR74_row_rocket_lights_an_open_lantern() -> void:
 
 # ---------------------------------------------------------------- IR-74 test 7: Firecracker opens, never lights
 
-func test_IR74_firecracker_opens_a_screen_hp_1_lantern_and_the_second_blast_does_not_light_it() -> void:
+func test_IR74_firecracker_opens_a_screen_hp_1_lantern_and_does_not_light_it() -> void:
 	var pair: Array = _lantern_board(4, 4, 1)
 	var board: BoardModel = pair[0]
 	var t: Variant = pair[1]
@@ -179,9 +179,9 @@ func test_IR74_firecracker_opens_a_screen_hp_1_lantern_and_the_second_blast_does
 		return
 	BB.put(board, "RF", [[4, 5]])
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 5))
-	assert_eq(EV.count(events, "blast"), 2, "precondition: both blasts fired")
-	_assert_open(board, 4, 4, "after both blasts")
-	assert_eq(EV.count(events, LIT), 0, "the two blasts are one special (IR-12)")
+	assert_eq(EV.count(events, "blast"), 1, "precondition: the one blast fired")
+	_assert_open(board, 4, 4, "after the blast")
+	assert_eq(EV.count(events, LIT), 0, "opening and lighting in one special never happens (IR-45)")
 	assert_eq(units(t, 0), 0, "goal 0/1")
 
 

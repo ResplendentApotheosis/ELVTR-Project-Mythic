@@ -117,9 +117,11 @@ func test_ir11_two_by_two_shrine_is_multi_cell() -> void:
 	assert_eq(board.content_hp(3, 3), 2, "one hit, not two")
 
 
-# ---------------------------------------------------------------- IR-12
+# ---------------------------------------------------------------- IR-12 (RETIRED 13 Dec 2026, OQ-158)
+# The Firecracker no longer blasts twice, so there is no "double blast counted as one hit". Its old tests now live under
+# IR-17 test 6 (one hit per covered cell, top layer only, no second blast). The tests below keep the old boards.
 
-func test_ir12_firecracker_hits_bramble_once() -> void:
+func test_IR17_firecracker_hits_bramble_once() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "RF", [[4, 4]])
 	board.add_content("OB02", 5, 4, 2)
@@ -127,7 +129,7 @@ func test_ir12_firecracker_hits_bramble_once() -> void:
 	assert_eq(board.content_hp(5, 4), 1)
 
 
-func test_ir12_firecracker_hits_frozen_idol_once() -> void:
+func test_IR17_firecracker_hits_frozen_idol_once() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "RF", [[4, 4]])
 	board.add_content("OB12", 3, 3, 2)
@@ -135,24 +137,38 @@ func test_ir12_firecracker_hits_frozen_idol_once() -> void:
 	assert_eq(board.content_hp(3, 3), 1)
 
 
-func test_ir12_goo_under_a_piece_takes_one_hit_across_both_blasts() -> void:
+func test_IR17_goo_under_a_piece_takes_one_hit_and_the_piece_that_falls_in_stays() -> void:
+	# IR-17 test 6c: R on goo hp 2 at (4,5): R cleared, goo hp 1; the piece that falls into (4,5) stays (no second blast).
 	var board: BoardModel = BB.blank()
 	BB.put(board, "RF", [[4, 4]])
 	BB.put(board, "R", [[4, 5]])
 	board.set_underlay(4, 5, "OB10", 2)
-	MatchResolver.tap(board, Vector2i(4, 4))
-	assert_eq(board.underlay_hp(4, 5), 1)
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
+	assert_eq(board.underlay_hp(4, 5), 1, "goo hp 2 -> 1, and no second hit")
+	assert_eq(board.get_kind(4, 5), "plain", "a piece fell into (4,5) and stays")
+	assert_eq(EV.count(events, "blast"), 1)
 
 
-func test_ir12_moss_hit_by_blast_one_then_goo_hit_by_blast_two() -> void:
+func test_IR17_moss_removed_and_goo_under_it_untouched() -> void:
+	# IR-17 test 6d: Y under moss hp 1 at (3,3), on goo hp 1: Y cleared, moss removed, goo still hp 1 (top layer only).
 	var board: BoardModel = BB.blank()
 	BB.put(board, "RF", [[4, 4]])
 	BB.put(board, "Y", [[3, 3]])
 	board.set_overlay(3, 3, "OB03", 1)
 	board.set_underlay(3, 3, "OB10", 1)
 	MatchResolver.tap(board, Vector2i(4, 4))
-	assert_eq(board.overlay_hp(3, 3), 0, "moss removed by blast 1")
-	assert_eq(board.underlay_hp(3, 3), 0, "goo hit by blast 2 (not hit before)")
+	assert_eq(board.overlay_hp(3, 3), 0, "moss removed by the blast")
+	assert_eq(board.underlay_hp(3, 3), 1, "goo not hit: there is no second blast")
+	assert_eq(board.get_kind(3, 3), "plain", "(3,3) refilled with a piece that stays")
+
+
+func test_IR17_multicell_pillar_takes_one_hit_from_the_blast() -> void:
+	# IR-17 test 7 / IR-10: pillar 2x2 at (3,3)-(4,4), hp 3; Firecracker at (4,5) covers (3,4) and (4,4) -> hp 2.
+	var board: BoardModel = BB.blank()
+	BB.put(board, "RF", [[4, 5]])
+	board.add_content("OB06", 3, 3, 3, 2, 2)
+	MatchResolver.tap(board, Vector2i(4, 5))
+	assert_eq(board.content_hp(3, 3), 2)
 
 
 # ---------------------------------------------------------------- IR-13
@@ -356,43 +372,115 @@ func test_ir15_match_through_a_covered_piece_hits_the_moss_and_not_the_goo_below
 	assert_eq(board.underlay_hp(3, 4), 1, "the goo below is not hit while the overlay was there")
 
 
-# ---------------------------------------------------------------- IR-55 (OQ-50 A, trial)
+# ---------------------------------------------------------------- IR-55 (13 Dec 2026, OQ-161: a special lowers hp by 1 AND fills 1 colour)
 
 func _shrine_board() -> BoardModel:
 	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
 	BB.add_shrine(board, 3, 3, {"R": 2, "B": 1}, 2, 2)
 	return board
 
 
-func _assert_shrine_needs_unchanged(board: BoardModel) -> void:
-	assert_eq(BB.shrine_need(board, 3, 3, "R"), 2, "still needs 2 R")
+## A special fills ONE colour, the one still needed most (R: 2 -> 1); B is untouched.
+func _assert_one_red_filled(board: BoardModel) -> void:
+	assert_eq(BB.shrine_need(board, 3, 3, "R"), 1, "R was needed most: 2 -> 1")
 	assert_eq(BB.shrine_need(board, 3, 3, "B"), 1, "still needs 1 B")
 
 
-func test_ir55_row_rocket_lowers_the_shrine_hp_but_not_its_needs() -> void:
+func test_IR55_T1_row_rocket_lowers_hp_and_fills_the_colour_needed_most() -> void:
 	var board: BoardModel = _shrine_board()
 	assert_eq(board.content_hp(3, 3), 3, "precondition: hp 3")
 	BB.put(board, "R-", [[0, 3]])
-	MatchResolver.tap(board, Vector2i(0, 3))
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 3))
 	assert_eq(board.content_hp(3, 3), 2, "one hit although the Rocket covers (3,3) and (4,3)")
-	_assert_shrine_needs_unchanged(board)
+	_assert_one_red_filled(board)
+	assert_eq(EV.count(events, "shrine_lit"), 0, "not lit")
 
 
-func test_ir55_firecracker_double_blast_is_one_hit_on_the_shrine() -> void:
+func _tie_result(seed_value: int) -> String:
+	var board: BoardModel = BB.blank(9, 9, seed_value)
+	board.palette = BB.spread_palette()
+	BB.add_shrine(board, 3, 3, {"R": 1, "B": 1}, 2, 2, 3)
+	BB.put(board, "R-", [[0, 3]])
+	MatchResolver.tap(board, Vector2i(0, 3))
+	return "%d,%d,hp%d" % [BB.shrine_need(board, 3, 3, "R"), BB.shrine_need(board, 3, 3, "B"), board.content_hp(3, 3)]
+
+
+func test_IR55_T2_tie_is_broken_by_the_seeded_generator_one_of_the_two_colours() -> void:
+	var r: String = _tie_result(1)
+	assert_true(r == "0,1,hp2" or r == "1,0,hp2", "hp 2 and one of the two tied colours filled, got %s" % r)
+
+
+func test_IR55_T2_tie_same_seed_same_result() -> void:
+	assert_eq(_tie_result(42), _tie_result(42), "same seed, same result")
+
+
+func test_IR55_T2_tie_is_not_a_fixed_order() -> void:
+	var seen: Dictionary = {}
+	for s in range(1, 25):
+		seen[_tie_result(s)] = true
+	assert_true(seen.has("0,1,hp2") and seen.has("1,0,hp2"), "across 24 seeds both colours get picked, got %s" % [seen.keys()])
+
+
+func test_IR55_T3_firecracker_blast_is_one_hit_and_one_colour() -> void:
 	var board: BoardModel = _shrine_board()
 	BB.put(board, "RF", [[5, 4]])
 	MatchResolver.tap(board, Vector2i(5, 4))
-	assert_eq(board.content_hp(3, 3), 2, "both blasts cover (4,3),(4,4) but give one hit")
-	_assert_shrine_needs_unchanged(board)
+	assert_eq(board.content_hp(3, 3), 2, "the one blast covers (4,3),(4,4) and gives one hit")
+	_assert_one_red_filled(board)
 
 
-func test_ir55_rocket_rocket_combo_is_one_hit_on_the_shrine() -> void:
+func test_IR55_T4_rocket_rocket_combo_is_one_special_one_hit_one_colour() -> void:
 	var board: BoardModel = _shrine_board()
 	BB.put(board, "R-", [[4, 5]])
 	BB.put(board, "R|", [[4, 6]])
 	MatchResolver.swap(board, Vector2i(4, 6), Vector2i(4, 5))
 	assert_eq(board.content_hp(3, 3), 2, "column 4 covers (4,3),(4,4): one hit for the combo")
-	_assert_shrine_needs_unchanged(board)
+	_assert_one_red_filled(board)
+
+
+func test_IR55_T5_a_special_can_light_the_shrine_by_colour_although_hp_is_left() -> void:
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	BB.add_shrine(board, 3, 3, {"B": 1}, 2, 2, 3)
+	BB.put(board, "R-", [[0, 3]])
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 3))
+	assert_eq(EV.count(events, "shrine_lit"), 1, "a shrine-lit event although hp was 3")
+	_assert_shrine_removed_and_open(board, [[3, 3], [4, 3], [3, 4], [4, 4]])
+
+
+func test_IR55_T6_a_special_can_light_the_shrine_by_hp_and_still_fills_a_colour() -> void:
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	BB.add_shrine(board, 3, 3, {"R": 2, "B": 1}, 2, 2, 1)
+	BB.put(board, "R-", [[0, 3]])
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 3))
+	assert_eq(board.content_hp(3, 3), 0, "hp 1 -> 0")
+	assert_eq(EV.count(events, "shrine_lit"), 1, "lit by hp although colours were still needed")
+	_assert_shrine_removed_and_open(board, [[3, 3], [4, 3], [3, 4], [4, 4]])
+
+
+func test_IR55_T7_each_special_is_its_own_special_two_hits_two_fills() -> void:
+	# Shrine 2x2 (3,3)-(4,4), hp 3, needs 3 R. Tap the Rocket at (0,3); a Firecracker at (5,3) on row 3.
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	BB.add_shrine(board, 3, 3, {"R": 3}, 2, 2, 3)
+	BB.put(board, "R-", [[0, 3]])
+	BB.put(board, "YF", [[5, 3]])
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 3))
+	assert_eq(EV.count(events, "blast"), 1, "the Firecracker was set off and blasted once")
+	assert_eq(board.content_hp(3, 3), 1, "Rocket: hp 2; Firecracker: hp 1")
+	assert_eq(BB.shrine_need(board, 3, 3, "R"), 1, "Rocket: needs 2 R; Firecracker: needs 1 R")
+
+
+func test_IR55_T8_one_covered_cell_is_enough() -> void:
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	BB.add_shrine(board, 3, 3, {"R": 2}, 2, 2, 3)
+	BB.put(board, "RF", [[2, 2]])
+	MatchResolver.tap(board, Vector2i(2, 2))
+	assert_eq(board.content_hp(3, 3), 2, "the 3x3 (x 1-3, y 1-3) covers only (3,3): hp 2")
+	assert_eq(BB.shrine_need(board, 3, 3, "R"), 1, "needs 1 R")
 
 
 ## OQ-59 A (c): a lit shrine is removed; its cells are ordinary open cells that fill by falling.
@@ -461,17 +549,6 @@ func test_ir55_match_touching_only_diagonally_fills_nothing() -> void:
 	var events: Array[BoardEvent] = _three_r_below(board, 6)
 	assert_true(EV.matched(events).has(Vector2i(6, 4)), "precondition: the R match at (6,4)-(8,4) happened")
 	assert_eq(BB.shrine_need(board, 3, 3, "R"), 2, "(6,4) touches the shrine's (5,3) only diagonally")
-
-
-func test_ir55_shrine_with_hp_one_is_lit_by_a_special_although_colours_are_needed() -> void:
-	var board: BoardModel = BB.blank()
-	board.palette = BB.spread_palette()
-	BB.add_shrine(board, 3, 3, {"R": 2, "B": 1}, 2, 2, 1)
-	BB.put(board, "R-", [[0, 3]])
-	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 3))
-	assert_eq(board.content_hp(3, 3), 0, "hp 1 -> 0")
-	assert_eq(_lit_events(events).size(), 1, "a shrine-lit event")
-	_assert_shrine_removed_and_open(board, [[3, 3], [4, 3], [3, 4], [4, 4]])
 
 
 func _crane_shrine_board(needs: Dictionary, hp: int) -> BoardModel:

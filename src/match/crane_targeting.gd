@@ -7,59 +7,73 @@ extends RefCounted
 const LanternShrine: GDScript = preload("res://src/obstacles/ob05_lantern_shrine.gd")
 
 
-## `start` is the Crane's cell (used for distance); `exclude` cells are never chosen.
-static func choose(board: BoardModel, start: Vector2i, exclude: Array[Vector2i]) -> Vector2i:
-	# 1. An unfreed soul fragment always comes first.
-	if board.goals.has("fragment"):
-		var frag: Array[Vector2i] = _goal_cells(board, "fragment", exclude)
-		if not frag.is_empty():
-			return _closest(frag, start)
-	# 2. The unfinished goal(s) with the fewest hits left.
-	var best_hits: int = -1
-	var best_cells: Array[Vector2i] = []
-	for g in board.goals:
-		var goal: String = String(g)
-		if goal == "fragment":
-			continue
-		var cells: Array[Vector2i] = _goal_cells(board, goal, exclude)
+## `start` is the Crane's cell (used for distance); `exclude` cells are never chosen. `avoid` (Crane + Crane,
+## IR-27, PROVISIONAL OQ-176): cells earlier Cranes of the combo targeted; they are left out within each stage,
+## and if that leaves the stage empty the Crane shares (picks over all of the stage's candidates).
+static func choose(board: BoardModel, start: Vector2i, exclude: Array[Vector2i], avoid: Array[Vector2i] = []) -> Vector2i:
+	var both: Array[Vector2i] = exclude.duplicate()
+	both.append_array(avoid)
+	for stage in [1, 2, 3]:
+		var cells: Array[Vector2i] = _stage_cells(board, stage, both)
 		if cells.is_empty():
-			continue
-		var hits: int = _hits_left(board, goal)
-		if best_hits < 0 or hits < best_hits:
-			best_hits = hits
-			best_cells = cells
-		elif hits == best_hits:
-			best_cells.append_array(cells)
-	if not best_cells.is_empty():
-		return _closest(best_cells, start)
-	# 3. No goal left: the nearest remaining obstacle on any layer, or uncovered dew target
-	#    (owner decision OQ-38). Dew itself is not an obstacle to hit. Owner decision, chat
-	#    27 Nov 2026 › OQ-59 (c): a lit lantern shrine is removed, so it is never a target.
-	var obstacles: Array[Vector2i] = []
-	for y in range(board.height):
-		for x in range(board.width):
-			var c: Vector2i = Vector2i(x, y)
-			if exclude.has(c):
-				continue
-			var hittable_underlay: bool = board.underlay_hp(x, y) > 0 and not board.has_dew(x, y)
-			var content: BoardContent = board.get_content(x, y)
-			var live_content: bool = content != null and not content.lit
-			if board.overlay_hp(x, y) > 0 or live_content or hittable_underlay \
-					or board.is_uncovered_dew_target(x, y):
-				obstacles.append(c)
-	if not obstacles.is_empty():
-		return _closest(obstacles, start)
+			cells = _stage_cells(board, stage, exclude)
+		if not cells.is_empty():
+			return _closest(cells, start)
 	# 4. No obstacle left: a seeded random piece.
-	var pieces: Array[Vector2i] = []
-	for y in range(board.height):
-		for x in range(board.width):
-			var c2: Vector2i = Vector2i(x, y)
-			var kind: String = board.get_kind(x, y)
-			if kind != "" and kind != "drop" and not exclude.has(c2):
-				pieces.append(c2)
+	var pieces: Array[Vector2i] = _piece_cells(board, both)
+	if pieces.is_empty():
+		pieces = _piece_cells(board, exclude)
 	if pieces.is_empty():
 		return Vector2i(-1, -1)
 	return pieces[board.rng.randi_range(0, pieces.size() - 1)]
+
+
+## The candidate cells of one stage: 1 = an unfreed fragment, 2 = the goal(s) with the fewest hits left,
+## 3 = no goal left: any remaining obstacle or uncovered dew target (owner decisions OQ-38, OQ-59 (c)).
+static func _stage_cells(board: BoardModel, stage: int, exclude: Array[Vector2i]) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if stage == 1:
+		if board.goals.has("fragment"):
+			out = _goal_cells(board, "fragment", exclude)
+	elif stage == 2:
+		var best_hits: int = -1
+		for g in board.goals:
+			var goal: String = String(g)
+			if goal == "fragment":
+				continue
+			var cells: Array[Vector2i] = _goal_cells(board, goal, exclude)
+			if cells.is_empty():
+				continue
+			var hits: int = _hits_left(board, goal)
+			if best_hits < 0 or hits < best_hits:
+				best_hits = hits
+				out = cells
+			elif hits == best_hits:
+				out.append_array(cells)
+	else:
+		for y in range(board.height):
+			for x in range(board.width):
+				var c: Vector2i = Vector2i(x, y)
+				if exclude.has(c):
+					continue
+				var hittable_underlay: bool = board.underlay_hp(x, y) > 0 and not board.has_dew(x, y)
+				var content: BoardContent = board.get_content(x, y)
+				var live_content: bool = content != null and not content.lit
+				if board.overlay_hp(x, y) > 0 or live_content or hittable_underlay \
+						or board.is_uncovered_dew_target(x, y):
+					out.append(c)
+	return out
+
+
+static func _piece_cells(board: BoardModel, exclude: Array[Vector2i]) -> Array[Vector2i]:
+	var pieces: Array[Vector2i] = []
+	for y in range(board.height):
+		for x in range(board.width):
+			var c: Vector2i = Vector2i(x, y)
+			var kind: String = board.get_kind(x, y)
+			if kind != "" and kind != "drop" and not exclude.has(c):
+				pieces.append(c)
+	return pieces
 
 
 ## Cells still holding something of this goal: uncovered target cells for dew ("OB04"), a cocoon

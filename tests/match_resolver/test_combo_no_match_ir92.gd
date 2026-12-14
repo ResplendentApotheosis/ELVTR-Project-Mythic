@@ -1,5 +1,5 @@
-# GUT tests for IR-92 (4 Dec 2026): a combo swap makes no match; the combo wins. Also the contrast case (Crane + Crane
-# is not a combo, so its match resolves first, IR-27 / row 26). Coordinates are (x, y). Check: run the GUT suite.
+# GUT tests for IR-92 (4 Dec 2026): a combo swap makes no match; the combo wins, Crane + Crane included since 13 Dec 2026 (OQ-160).
+# Coordinates are (x, y). Check: run the GUT suite.
 extends "res://tests/helpers/goal_test_base.gd"
 
 
@@ -71,7 +71,7 @@ func test_IR92_crane_firecracker_swap_lining_up_a_match() -> void:
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(2, 5), Vector2i(2, 4))
 	assert_eq(EV.count(events, "match"), 0, "no match event")
 	assert_eq(EV.sequence(events, ["crane_target", "crane_takeoff", "crane_landing", "goal_done", "blast", "fall", "refill", "win"]),
-			["crane_target", "crane_takeoff", "crane_landing", "goal_done", "blast", "fall", "refill", "blast", "fall", "refill", "win"])
+			["crane_target", "crane_takeoff", "crane_landing", "goal_done", "blast", "fall", "refill", "win"])
 	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(7, 7)])
 	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(2, 4)])
 	assert_eq(EV.blast_centres(events, 1), [Vector2i(7, 7)])
@@ -156,19 +156,22 @@ func test_IR92_crane_orb_swap_lining_up_a_match() -> void:
 	assert_eq(board.moves, 9)
 
 
-func test_IR92_contrast_crane_crane_swap_makes_no_match() -> void:
-	# Rewritten 5 Dec 2026 for OQ-131 (Cranes have no colour, so Crane + Crane can never line up a match).
-	# Crane at (2,5); Crane at (2,4); R at (1,4) and (3,4). Swap (2,5)->(2,4).
+func test_IR92_IR27_crane_crane_swap_lining_up_a_match_is_the_three_crane_combo() -> void:
+	# Rewritten 13 Dec 2026 (OQ-160): Crane + Crane is a combo, so no special + special swap is left outside IR-92.
+	# Moves 10. Only goal OB02 count 3, brambles (1 layer) at (0,0), (8,0), (8,8). Cranes at (2,5), (2,4); R at (1,4), (3,4).
 	var board: BoardModel = _base()
 	BB.put(board, "RC", [[2, 5]])
 	BB.put(board, "YC", [[2, 4]])
 	BB.put(board, "R", [[1, 4], [3, 4]])
-	board.add_content("OB02", 8, 8, 3)
+	for c in [[0, 0], [8, 0], [8, 8]]:
+		board.add_content("OB02", c[0], c[1], 1)
 	board.goals = ["OB02"]
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(2, 5), Vector2i(2, 4))
-	assert_eq(EV.count(events, "match"), 0, "no match event: a Crane is never part of a match (IR-50)")
-	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(2, 4), Vector2i(2, 5)], "the dragged Crane first, then the other one")
+	_no_match_no_special(events)
+	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(2, 4), Vector2i(2, 4), Vector2i(2, 4)], "three flights, all from (2,4), none from (2,5)")
 	assert_eq(board.moves, 9)
+	var cleared: Dictionary = EV.cleared(events)
+	assert_false(cleared.has(Vector2i(1, 4)) or cleared.has(Vector2i(3, 4)), "the lined-up R are not covered, so not cleared")
 
 
 func test_IR92_cascade_after_the_combo_still_matches() -> void:

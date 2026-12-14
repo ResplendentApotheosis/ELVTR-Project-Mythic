@@ -1,7 +1,7 @@
 # Two specials swapped together (IR-22..IR-27, IR-46, IR-91, IR-93, IR-94). Rocket/Firecracker combos are
-# centred on the swap's target cell; a whole combo is one special for the one-hit rules (IR-45). A Crane
+# centred on the swap's target cell; a swapped two-special combo is one special for the one-hit rules (IR-45). A Crane
 # carries a Firecracker or Rocket to its target (IR-91, IR-93); Crane + Jade Orb turns the most common colour
-# into Cranes (IR-94); Crane + Crane is no combo (IR-27). Check: test_combos.gd and test_crane_*_ir9N.gd in tests/match_resolver/.
+# into Cranes (IR-94); Crane + Crane flies 3 Cranes (IR-27). Check: test_combos.gd and test_crane_*_ir9N.gd in tests/match_resolver/.
 class_name ComboFiring
 extends RefCounted
 
@@ -45,7 +45,7 @@ static func fire(board: BoardModel, start: Vector2i, target: Vector2i, events: A
 		"firecracker+firecracker":
 			var area: Array[Vector2i] = SpecialFiring.rect_cells(board, target, 2)
 			_combo_event(events, target, area, "firecracker_firecracker")
-			SpecialFiring.double_blast(board, area, target, hitset, "combo", waiting, events, own)
+			SpecialFiring.blast(board, area, target, hitset, "combo", waiting, events, own)
 		"orb+orb":
 			_orb_orb(board, target, own, events)
 		"orb+rocket", "firecracker+orb":
@@ -59,11 +59,6 @@ static func _family(kind: String) -> String:
 		return "rocket"
 	return kind
 
-
-## True if these two special kinds make a combo when swapped (IR-22..IR-26, IR-91, IR-93, IR-94).
-## Only Crane + Crane does not (IR-27), so a match that swap lines up resolves first (IR-92).
-static func is_combo(kind_a: String, kind_b: String) -> bool:
-	return not (kind_a == "crane" and kind_b == "crane")
 
 
 ## The Crane carries the other special (GDD rows 122, 125): that special's cell is emptied with no hit and
@@ -82,9 +77,9 @@ static func _crane_carries(board: BoardModel, crane_cell: Vector2i, carried_cell
 	if landing.x >= 0:
 		match carried_kind:
 			"firecracker":
-				# IR-91: the double blast on the 3x3 around the landing cell.
+				# IR-91: the one blast on the 3x3 around the landing cell.
 				var area: Array[Vector2i] = SpecialFiring.rect_cells(board, landing, 1)
-				SpecialFiring.double_blast(board, area, landing, hitset, "combo", waiting, events, [] as Array[Vector2i])
+				SpecialFiring.blast(board, area, landing, hitset, "combo", waiting, events, [] as Array[Vector2i])
 			"rocket_row", "rocket_col":
 				# IR-93: the Rocket fires its own line (row or column, as it was made) through the landing cell.
 				var rocket: FireOrder = FireOrder.new(carried_kind, carried_color, landing, false)
@@ -132,30 +127,31 @@ static func _orb_makes_cranes(board: BoardModel, own: Array[Vector2i], events: A
 	SpecialFiring.fire_set_offs(board, waiting, events)
 
 
-## IR-27: Crane + Crane is no combo: each Crane flies on its own, one after the other.
-## Owner decision OQ-34: the Crane the player dragged (now on `target`) flies first.
+## IR-27 (OQ-160): Crane + Crane. 3 Cranes fly one after another, all from L = the swap's target cell
+## (where the dragged Crane sits), each its own special: own take-off hit, own landing, own hit list.
+## PROVISIONAL OQ-174: the other swapped cell is just emptied (no take-off, no hit, no dew); it refills in the first fall.
+## PROVISIONAL OQ-175: specials set off by the flights wait until the 3rd Crane has landed.
+## PROVISIONAL OQ-176: Crane 2 and 3 leave out the cells earlier Cranes targeted (they share if nothing is left).
 static func _crane_crane(board: BoardModel, start: Vector2i, target: Vector2i, events: Array[BoardEvent]) -> void:
-	var cells: Array[Vector2i] = crane_fire_order(board, start, target)
-	var first_cell: Vector2i = cells[0]
-	var last_cell: Vector2i = cells[1]
-	var first: FireOrder = FireOrder.new("crane", board.get_color(first_cell.x, first_cell.y), first_cell, true)
-	var last: FireOrder = FireOrder.new("crane", board.get_color(last_cell.x, last_cell.y), last_cell, true)
-	# Lift the Crane that flies last so the first Crane's take-off can't set it off a second time.
-	SpecialFiring.take_off_board(board, last)
-	var lifted: BoardEvent = BoardEvent.new("clear")
-	lifted.cells = [last_cell] as Array[Vector2i]
-	lifted.source = "crane"
-	events.append(lifted)
-	SpecialFiring.run(board, [first] as Array[FireOrder], events)
-	SpecialFiring.run(board, [last] as Array[FireOrder], events)
+	var color: String = board.get_color(target.x, target.y)
+	board.clear_piece(start.x, start.y)
+	_clear_cells(events, [start] as Array[Vector2i])
+	var waiting: Array[FireOrder] = []
+	var targeted: Array[Vector2i] = []
+	for i in range(3):
+		var crane: FireOrder = FireOrder.new("crane", color, target, i == 0)   # only the 1st Crane is still on the board
+		var landing: Vector2i = SpecialFiring.fire_crane(board, crane, waiting, events, {}, Vector2i(-1, -1), targeted)
+		targeted.append(landing)
+		if i < 2:
+			BoardGravity.apply(board, events)   # the board settles before the next Crane picks its target
+	SpecialFiring.fire_set_offs(board, waiting, events)
 
 
-## IR-27 order for Crane + Crane: [cell that flies first, cell that flies last]. The dragged Crane
-## (now on `target`) flies first (OQ-34).
-static func crane_fire_order(_board: BoardModel, start: Vector2i, target: Vector2i) -> Array[Vector2i]:
-	return [target, start] as Array[Vector2i]
-
-
+static func _clear_cells(events: Array[BoardEvent], cells: Array[Vector2i]) -> void:
+	var e: BoardEvent = BoardEvent.new("clear")
+	e.cells = cells
+	e.source = "combo"
+	events.append(e)
 
 
 ## IR-26: clears every piece, collects every drop item, hits every obstacle once.
@@ -179,7 +175,8 @@ static func _orb_orb(board: BoardModel, target: Vector2i, own: Array[Vector2i], 
 
 
 ## IR-25: every plain piece of the most common colour becomes the swapped special; they fire one
-## after another, lowest first then left-most; the whole combo is one special. Owner decisions:
+## after another, lowest first then left-most. Each converted special is its own special with its own
+## hit list and its own dew "before" (IR-45, IR-53, OQ-163); the swap itself hits nothing. Owner decisions:
 ## converted Rockets copy the swapped Rocket's direction (OQ-24), firing order (OQ-27), only plain
 ## pieces are counted and converted (OQ-33), plain pieces under an overlay are ignored (OQ-42).
 ## Owner decision OQ-48 (chat 27 Nov 2026, trial, revisit after playtest): the converted pieces
@@ -191,26 +188,19 @@ static func _orb_special(board: BoardModel, target: Vector2i, kind: String, own:
 	var converted: Array[Vector2i] = SpecialFiring.plain_cells_of(board, color)
 	SpecialFiring.sort_lowest_first(converted)
 	_combo_event(events, target, converted, "orb_" + _family(kind))
-	# IR-53 (OQ-118 A): one "dew before" for the whole combo, taken before the conversion.
-	var hitset: Dictionary = {}
-	BoardDamage.remember_dew_before(board, hitset)
 	var lifted: Array[Vector2i] = own.duplicate()
 	for c in converted:
 		board.clear_piece(c.x, c.y)
 		lifted.append(c)
-	var clear: BoardEvent = BoardEvent.new("clear")
-	clear.cells = lifted
-	clear.source = "combo"
-	events.append(clear)
-	BoardDamage.note_cleared(board, lifted, lifted, hitset, events)
+	_clear_cells(events, lifted)   # used up or converted: no hit, no dew
 	for c in converted:
 		BoardGravity.apply(board, events)
 		var order: FireOrder = FireOrder.new(kind, color, c, false)
 		if kind == "firecracker":
-			SpecialFiring.double_blast(board, SpecialFiring.rect_cells(board, c, 1), c, hitset, "combo", waiting, events, [] as Array[Vector2i])
+			SpecialFiring.blast(board, SpecialFiring.rect_cells(board, c, 1), c, {}, "combo", waiting, events, [] as Array[Vector2i])
 		else:
 			var line: Array[Vector2i] = SpecialFiring.row_cells(board, c.y) if kind == "rocket_row" else SpecialFiring.col_cells(board, c.x)
-			SpecialFiring.fire_rocket_line(board, order, line, hitset, "combo", waiting, events)
+			SpecialFiring.fire_rocket_line(board, order, line, {}, "combo", waiting, events)
 
 
 static func _combo_event(events: Array[BoardEvent], target: Vector2i, cells: Array[Vector2i], name: String) -> void:

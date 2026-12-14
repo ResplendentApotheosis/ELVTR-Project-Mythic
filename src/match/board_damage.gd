@@ -26,9 +26,8 @@ static func remember_dew_before(board: BoardModel, hitset: Dictionary) -> void:
 
 
 ## Records the cells one special (or combo, or booster use) has cleared and covered so far in its
-## hitset. If any cleared cell had dew before the use started, each covered cell touching such a
-## cell gets dew: one step, measured from the same snapshot for the whole use (IR-53, GDD rows 46,
-## 118, 120, trial). Call it AFTER the hits, so goo has taken its hit first (OQ-56).
+## hitset. If any cleared cell had dew before the use started, every covered cell gets dew
+## (IR-53, GDD row 162, trial).
 static func note_cleared(board: BoardModel, cleared: Array[Vector2i], covered: Array[Vector2i], hitset: Dictionary, events: Array[BoardEvent]) -> void:
 	remember_dew_before(board, hitset)   # safety: normally already taken before the effect
 	if not hitset.has("cleared_cells"):
@@ -40,7 +39,7 @@ static func note_cleared(board: BoardModel, cleared: Array[Vector2i], covered: A
 	for c in covered:
 		if not all_covered.has(c):
 			all_covered.append(c)
-	HealingDew.spread_one_step(board, all_cleared, all_covered, hitset["dew_before"])
+	HealingDew.spread_to_covered(board, all_cleared, all_covered, hitset["dew_before"])
 	GoalHook.announce(board, events)
 
 

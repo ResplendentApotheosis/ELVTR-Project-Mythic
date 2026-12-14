@@ -1,4 +1,4 @@
-# Fires single specials: Rocket line (IR-16), Firecracker double 3x3 blast (IR-17), Jade Orb colour
+# Fires single specials: Rocket line (IR-16), Firecracker single 3x3 blast (IR-17), Jade Orb colour
 # clear (IR-18, IR-19), Paper Crane flight (IR-20, IR-48). Specials they cover are lifted and fire
 # afterwards (IR-41). Covered cells lose their piece and take one top-layer hit (IR-09). Check: test_special_effects.gd.
 class_name SpecialFiring
@@ -75,25 +75,19 @@ static func fire_rocket_line(board: BoardModel, order: FireOrder, cells: Array[V
 
 static func _fire_firecracker(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent]) -> void:
 	var own: Array[Vector2i] = take_off_board(board, order)
-	double_blast(board, rect_cells(board, order.cell, 1), order.cell, {}, "special", waiting, events, own)
+	blast(board, rect_cells(board, order.cell, 1), order.cell, {}, "special", waiting, events, own)
 
 
-## Two blasts on the same area and centre; one hit per obstacle in total (IR-12). Owner decision
-## OQ-32: between the blasts pieces fall, refill and every cascade resolves (also for the 5x5 combo).
-static func double_blast(board: BoardModel, area: Array[Vector2i], centre: Vector2i, hitset: Dictionary, source: String,
+## One blast on `area` around `centre`, once (IR-17, IR-24, OQ-158, OQ-159). Nothing resolves
+## between the blast and the fall: specials it covers join `waiting` and fire later (IR-41).
+static func blast(board: BoardModel, area: Array[Vector2i], centre: Vector2i, hitset: Dictionary, source: String,
 		waiting: Array[FireOrder], events: Array[BoardEvent], own: Array[Vector2i]) -> void:
-	for index in [1, 2]:
-		var e: BoardEvent = BoardEvent.new("blast")
-		e.cell = centre
-		e.cells = area
-		e.data = {"index": index}
-		events.append(e)
-		cover(board, area, hitset, source, waiting, events, own if index == 1 else ([] as Array[Vector2i]))
-		if index == 1:
-			# IR-17, IR-41 (OQ-115): specials matched here join `waiting` and fire later from the
-			# top-level loop. IR-41, OQ-116 A: the 5x5 combo and the Orb + Firecracker
-			# conversion go through here too. IR-41, OQ-117 A: no game-rule cap on fires.
-			MatchResolver.cascade(board, events, waiting)
+	var e: BoardEvent = BoardEvent.new("blast")
+	e.cell = centre
+	e.cells = area
+	e.data = {"index": 1}
+	events.append(e)
+	cover(board, area, hitset, source, waiting, events, own)
 
 
 ## Clears every plain piece of `color` (IR-18, IR-19). Owner decisions: only plain pieces are
@@ -118,12 +112,13 @@ static func fire_orb(board: BoardModel, order: FireOrder, color: String, waiting
 ## OQ-55 (chat 27 Nov 2026): a shrine landing counts as one piece of a needed colour and takes no hp.
 ## `hitset`: pass one in to share the one-hit rule and dew snapshot with more effects (Crane combos,
 ## IR-91, IR-93, IR-94). `pick_up`: the cell of the special a Crane combo carries; it is emptied right
-## after the take-off event with no hit and no dew (GDD rows 122, 125). Returns the landing cell
+## after the take-off event with no hit and no dew (GDD rows 122, 125). `avoid`: cells earlier Cranes of a
+## Crane + Crane combo targeted (IR-27, OQ-176). Returns the landing cell
 ## (x < 0 if the Crane found no target).
 static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent],
-		hitset: Dictionary = {}, pick_up: Vector2i = Vector2i(-1, -1)) -> Vector2i:
+		hitset: Dictionary = {}, pick_up: Vector2i = Vector2i(-1, -1), avoid: Array[Vector2i] = []) -> Vector2i:
 	BoardDamage.remember_dew_before(board, hitset)   # one "before" for take-off and landing (IR-53)
-	var target: Vector2i = CraneTargeting.choose(board, order.cell, [order.cell] as Array[Vector2i])
+	var target: Vector2i = CraneTargeting.choose(board, order.cell, [order.cell] as Array[Vector2i], avoid)
 	var e_target: BoardEvent = BoardEvent.new("crane_target")
 	e_target.cell = target
 	e_target.color = order.color
@@ -181,8 +176,7 @@ static func cover(board: BoardModel, cells: Array[Vector2i], hitset: Dictionary,
 	for c in cells:
 		BoardDamage.hit_top_layer(board, c, hitset, events)
 	GoalHook.release(board, events)
-	var covered: Array[Vector2i] = own.duplicate()
-	covered.append_array(cells)
+	var covered: Array[Vector2i] = cells.duplicate()   # only cells the special covers; the Orb's own cell is not one (IR-53)
 	BoardDamage.note_cleared(board, cleared, covered, hitset, events)   # after the hits: goo blocks dew (OQ-56)
 
 

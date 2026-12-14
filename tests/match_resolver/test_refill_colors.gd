@@ -67,20 +67,20 @@ func test_refill_colors_after_a_rocket_tap_match_the_board() -> void:
 	_assert_last_refill_matches_board(events, board)
 
 
-func test_IR17_firecracker_refill_colours_survive_blast_two() -> void:
+func test_IR17_firecracker_refill_colours_are_on_the_event_and_match_the_board() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "RF", [[4, 4]])
 	board.moves = 10
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
 	assert_gt(_assert_all_refills_have_colors(events), 0)
 	var i_b1: int = EV.index_of(events, "blast", 0)
-	var i_b2: int = EV.index_of(events, "blast", 1)
 	var i_refill: int = EV.index_after(events, "refill", i_b1)
-	assert_true(i_b1 >= 0 and i_refill > i_b1 and i_refill < i_b2, "blast 1, refill, blast 2")
-	if i_refill < 0 or i_b2 < 0:
+	assert_true(i_b1 >= 0 and i_refill > i_b1, "blast, then refill")
+	assert_eq(EV.count(events, "blast"), 1, "one blast (IR-17)")
+	if i_refill < 0:
 		return
 	var first: BoardEvent = events[i_refill]
-	assert_eq(first.cells.size(), 9, "9 new pieces between the blasts")
+	assert_eq(first.cells.size(), 9, "9 new pieces after the blast")
 	assert_eq((first.data.get("colors", []) as Array).size(), 9, "their colours are on the event")
 	_assert_last_refill_matches_board(events, board)
 
