@@ -6,10 +6,15 @@ class_name LevelBot
 extends RefCounted
 
 # When each special and combo is taught (GDD > Core gameplay > Special pieces / Combos). Before its level the
-# bot never taps it or swaps it on purpose. Combos not listed (Firecracker + Firecracker, Jade Orb + special,
-# Orb + Orb, and Crane + special, which is not a combo) are never taught, so the bot never swaps them on purpose.
+# bot never taps it or swaps it on purpose. Crane + Rocket, Crane + Firecracker and Crane + Crane are combos
+# (GDD rows 160 and 202). The GDD gives no tutorial for them ("found through play"), so they count as taught
+# from level 5, where the Crane itself is taught. Combos not listed (Firecracker + Firecracker, Jade Orb + special,
+# Orb + Orb, Crane + Jade Orb) are never taught, so the bot never swaps them on purpose.
 const SPECIAL_TAUGHT_AT: Dictionary = {"rocket_row": 2, "rocket_col": 2, "firecracker": 3, "crane": 5, "orb": 6}
-const COMBO_TAUGHT_AT: Dictionary = {"rocket+rocket": 8, "firecracker+rocket": 12}
+const COMBO_TAUGHT_AT: Dictionary = {
+	"rocket+rocket": 8, "firecracker+rocket": 12,
+	"crane+rocket": 5, "crane+firecracker": 5, "crane+crane": 5,
+}
 
 # How much each thing a move does is worth. Bigger tiers always win over smaller ones in practice.
 const SCORE_GOAL_FINISHED: float = 100000.0   # a goal done by this move
