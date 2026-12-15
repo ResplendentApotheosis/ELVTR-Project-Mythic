@@ -74,3 +74,20 @@ Add to `TEXTURES`:
 - Check: a moss cell over a goo cell on a real board. Both are purple and may blur together. If they do, change the moss wash colour in `draw_overlay`; do not redraw the goo.
 - Tests: update the tests that assume `OB04` and `OB10` use placeholders.
 
+## 7. Paper-screen lantern keys (added 15 Dec)
+
+Add to `TEXTURES`:
+
+```
+"OB08_closed": "res://assets/board/obstacle_ob08_closed.png",
+"OB08_torn": "res://assets/board/obstacle_ob08_torn.png",
+"OB08_open": "res://assets/board/obstacle_ob08_open.png",
+```
+
+- The lantern is a content obstacle (no piece in its cell) with a screen of `hp` 1 to 3 and a colour. The images are named by how they look, not by hp, because the open cage is the state after the screen is gone and before an adjacent match of its colour lights it.
+- Proposed mapping (the rules-keeper or crew may change it): screen hp 2 or 3 = `closed`; screen hp 1 = `torn`; screen gone, not yet lit = `open`. A lit lantern is removed from the board.
+- The art has no colour. Draw a clear coloured marker (a dot or ring in the lantern's colour, like the shrine needs row) on all three looks. The red trim on the closed and torn images could be mistaken for a red piece, so do not rely on it. Check at 48 px with all four colours.
+- The art is 174 by 240 px inside the 256 px canvas (taller than wide); keep the marker clear of the lantern's top and bottom bands.
+- Spares not wired in: a square Japanese lantern sheet and a wooden screen-door sheet, saved in `art/source/board/gemini_2026-12-15/` for later challenges.
+- Tests: update the tests that assume `OB08` uses a placeholder.
+
