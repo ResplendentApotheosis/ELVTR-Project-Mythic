@@ -2063,3 +2063,20 @@ GDD row 168: "The goal is chosen as before … Then, among that goal's cells …
 - (b) A drop-item goal with 2 or more items still to collect (levels 34+). Option A (default): apply blast value among the items' cells (items are never targets, but other targets near them count). Option B: "as before": nearest, top-most, left-most among the items, ignoring blast value.
 - Recommendation: (a) A, (b) B if you want drop items to behave exactly as today, A if you want the blast to matter there too.
 Applied in: IR-49 (goal choice), IR-49 test CS-8. Nothing blocked.
+
+
+---
+
+## Whole-board dew and the water gourd (15 Dec 2026): OQ-184 to OQ-190
+
+Context: the owner played a dew level and saw about five cells still dry after the win (the goal is a count, not every cell, and the finale Rockets spread dew after the win). The owner wants the whole board restored, and wants the water to have a cause: something the player opens with a special.
+
+- **OQ-184 · Does a dew goal cover every cell?** → **ANSWERED (owner, option B):** yes, every playable cell. GDD row 169; replaces rows 66 and 74.
+- **OQ-185 · Where does dew start?** → **ANSWERED (owner):** from a new obstacle, the water gourd (GDD rows 170–171). From level 4, no seed cells. Only a special opens it (Rocket, Firecracker, Crane), 1 hit. It spreads dew to every playable cell within 2 steps (up, down, left, right; the owner chose option C, the radius-2 diamond). It counts as a new obstacle (11 in the MVP). The Monkey doesn't introduce it; he hands over more supplies later (row 173).
+- **OQ-186 · Does a plain Jade Orb open a gourd?** *OPEN, PROVISIONAL default:* no. The owner listed Rocket, Firecracker and Crane. Specials that a combo makes (Jade Orb + Rocket, Jade Orb + Firecracker, Crane + Jade Orb) do open it, because they are Rockets, Firecrackers and Cranes. Orb + Orb: the rules keeper asks.
+- **OQ-187 · Do hero boosters open a gourd?** *OPEN, PROVISIONAL default:* a booster that hits cells counts like a special hit, as in GDD row 162. The rules keeper asks if any booster is unclear.
+- **OQ-188 · Name and ID.** *OPEN, PROVISIONAL:* "Water gourd", OB17. "Jar" is avoided because OB13 is already Nian's Jar. OB14 is the post-MVP Dew spring.
+- **OQ-189 · Guaranteeing a special.** *OPEN, PROVISIONAL:* every level with a gourd starts with a pinned Rocket, Firecracker or Crane, or can make one in its first moves (GDD row 172). How many gourds per level: level designer.
+- **OQ-190 · Which protagonist already carries the gourds at level 4?** *OPEN (owner, story):* Kancil, Binturong, Red Panda or Peafowl.
+
+**Rules to rewrite (rules-keeper, next build session), then tests, then code, then levels:** the dew goal rules (GDD rows 66 and 74, replaced), IR-53 (where dew starts), a new rule for the gourd (opening, radius-2 spread, specials only, interaction with goo, pre-level Rocket IR-86 counts), the dew goal progress rule, and every rule or test that mentions seed cells. Then the level validator (dew count equals the playable cells; every gourd level has a special; no seed cells), the level designer redesigns the dew levels, and the balance analyst re-runs the bot on them.
