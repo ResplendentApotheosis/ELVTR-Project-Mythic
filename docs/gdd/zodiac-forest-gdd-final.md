@@ -49,7 +49,7 @@ This GDD now follows your Match Villains research pack (118 levels of footage pl
 | --- | --- |
 | 4 tile colours through all 118 levels | 4 colours throughout (primary colours for the chibi style) |
 | Moves 16–39, mostly 20–26 after level 26 | Moves 30 early, 24–26 mid, 21–25 later; never below 16 |
-| New obstacle every 3–5 levels early, then every \~10, debuting on the level after a hard one | Same rhythm: 10 obstacles in the MVP (the last at 41), 16 by level 96; Nian's Eye moves to 61 |
+| New obstacle every 3–5 levels early, then every \~10, debuting on the level after a hard one | Same rhythm: 11 obstacles in the MVP (the last at 41; the Water gourd, added 15 Dec 2026, debuts at 4 with Healing dew), 17 by level 96; Nian's Eye moves to 61 |
 | Hard level every 5th from 15, 3–5 goals | Hard every 5th from 15 with 3–4 goals; finales at 25/50/75/100 |
 | Difficulty from goal load, not move starvation; hardest levels are open boards | Regular levels stay at 1–3 goals (MV's 4–5-goal regular levels caused its stalls at 59, 67, 87, 98) |
 | Boosters unlock one at a time with free uses (11, 16, 22, 29) | Unlocks at 11, 16, 23, 29 and 36, each a hero booster; none shares a level with an obstacle debut |
@@ -279,7 +279,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-153, and OQ-158 to OQ
 | 63 | Goals finished by the last move | Everything a move does counts for it; finishing on the last move is a win with 0 finale Rockets |
 | 64 | When win and fail are checked | Both only once the move has fully settled. Each goal shows as done the moment its count is reached, while the move still plays. The winning move plays out in full, then the finale starts on the settled board (changed by OQ-72) |
 | 65 | Fragment in `goals` | An obstacle goal with a flag, e.g. `{"obstacle": "OB07", "count": 1, "fragment": true}`; its cocoon or drop item also counts toward a plain OB07 / OB11 goal on the same level |
-| 66 | Dew goal targets (*trial*) | Every playable cell is a target; progress counts cells with dew, seed cells included from the start |
+| 66 | Dew goal targets (*trial*) | Every playable cell is a target; progress counts cells with dew, seed cells included from the start *Replaced 15 Dec 2026: row 169 (every playable cell, and no seed cells).* |
 | 67 | Boosters and moves | Using a hero booster uses no move |
 | 68 | Colour goals | None in levels 1–50; every goal is an obstacle goal |
 | 69 | Goals on easy and medium levels | Easy 1–2, medium 2–3 (the tier table) |
@@ -287,7 +287,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-153, and OQ-158 to OQ
 | 71 | Which cocoon or drop item holds the fragment | The OB07 entry in `objects` with `"fragment": true`, or `"fragment_item": n` in `spawn.drop_items` (the n-th item spawned) |
 | 72 | The winning move | The whole match or special that finishes the last goal applies, and the rest of the move continues (falls, refills, waiting specials, second blasts, cascades, free shuffle); the win comes once it has settled |
 | 73 | Progress past the count | Stops at the count (e.g. 72/72); extra dew is not counted |
-| 74 | Dew goal met by seed cells at the start | Not allowed: the count must be more than the number of seed cells |
+| 74 | Dew goal met by seed cells at the start | Not allowed: the count must be more than the number of seed cells *No longer applies since 15 Dec 2026: there are no seed cells (row 170).* |
 | 75 | Which obstacle debuts at 7 and which at 17 | Creep moss (OB03) at 7, mummified creature (OB07) at 17, as in the level plan |
 | 76 | Retries | Each attempt gets a new seed: a new starting board and new refills. Tests and the bot pass a seed to repeat a run |
 | 77 | How a level file lists a lantern shrine's colours | A count per colour, e.g. `"needs": {"red": 2, "blue": 1}`, colours among the level's colours |
@@ -378,6 +378,12 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-153, and OQ-158 to OQ
 | 166 | Crane bump (owner, 13 Dec 2026) | On hold: rows 137–144 stay as they are; revisit with the animation work |
 | 167 | Rewards for combos (owner, 13 Dec 2026) | No coin bonus. Later, outside the MVP: a separate PvP side competition between players that rewards combos |
 | 168 | A Crane carrying a Rocket or Firecracker picks the landing cell by blast value (owner decision, 14 Dec 2026, option B) | The goal is chosen as before (an unfreed fragment first, otherwise the goal with the fewest hits left, row 17). Then, among that goal's cells, the Crane lands where the carried special hits the **most unfinished-goal targets**: a Rocket counts the targets on its row or column (the direction it was made with), a Firecracker the targets in its 3×3 around the landing cell. Ties: closest to the Crane, then top-most, then left-most (row 17). A plain Crane, and a Crane + Crane or Crane + Jade Orb flight, are unchanged. *Provisional detail (owner picked B without naming the targets): a "target" is a cell of an unfinished goal that the carried special can finish or hit: obstacle layers, uncovered dew cells, shrine pieces and lanterns. Fragments and drop items are collected only by the Crane's own landing, so a fragment goal still lands on the fragment. With several drop items still to collect, blast value chooses among them (OQ-182, 14 Dec 2026: changed from "as before"). Also decided 14 Dec 2026 (OQ-180 to OQ-183): each obstacle counts once, whatever its layers or cells; every uncovered dew cell in the line or 3×3 counts; a cell that is both an uncovered dew cell and another goal's obstacle counts as two targets; a fragment cocoon is not a target for another goal's blast value.* |
+| 169 | Dew goal covers the whole board (owner decision, 15 Dec 2026) | A dew goal is met only when every playable cell has dew, so the whole board looks restored (was: a count of 51–75 of the cells; the dry cells that stayed after a win looked like missed cells). The level file's dew count equals the number of playable cells. Replaces rows 66 and 74. Levels with a dew goal (4, 5, 6, 12, 30, 38, 40, and later ones in the plan) get new layouts and move counts |
+| 170 | Water gourd: a new obstacle (owner decision, 15 Dec 2026) | Dew no longer starts from seed cells. It starts when the player opens a **water gourd** (working name and ID OB17), a one-cell obstacle on the board. Dew levels from level 4 have gourds and no seed cells. Matches never damage a gourd. Only a special opens it, with 1 hit: a Bamboo Rocket, a Firecracker or a Paper Crane (including a Crane's take-off and landing hits, and the specials a combo makes). Opening it is how Healing dew gets its water, so the dew of row 31 spreads from there. It is a new obstacle type, so the MVP has 11 obstacle types (art and asset count updated). It debuts at level 4, together with Healing dew |
+| 171 | Opening a water gourd (owner decision, 15 Dec 2026, option C) | When a gourd opens, dew spreads to every playable cell within 2 steps of it, counted up, down, left and right (a diamond of up to 13 cells, including the gourd's own cell, which becomes a normal playable cell with dew). Goo still blocks dew (row 56). Pieces fall and refill as usual |
+| 172 | Levels with gourds (provisional, 15 Dec 2026) | Every level with a gourd must give the player a way to open one: the level starts with at least one Rocket, Firecracker or Crane pinned on the board, or can make one in its first moves. A level can have several gourds; the level designer decides how many. Dew that is already on the board still spreads by matches (row 31) and by specials (rows 46, 162) |
+| 173 | Story: where the gourds come from (owner decision, 15 Dec 2026) | The Proboscis Monkey does not introduce the gourds. At level 4 one protagonist already carries some water gourds and realises the water heals the forest. At level 25–30 the Monkey, as guide, hands the heroes more supplies of them for the rest of the journey. Story text and which protagonist: to write; the owner names who |
+| 174 | Dew spring OB14 (post-MVP, level 66) | Unchanged for now. It also spreads dew, so it may overlap with the gourd; revisit when the post-MVP chapters are planned |
 
 ## Board layers & obstacles
 
@@ -399,7 +405,8 @@ Obstacles use the research pack's neutral behaviour IDs (OB02–OB17), each give
 | Debut | ID · behaviour | Mythic obstacle | Element | Rule |
 | --- | --- | --- | --- | --- |
 | 1 | OB02 · breakable, layered | Withered bramble | Earth | Match next to it; up to 3 layers |
-| 4 | OB04 · spread goal | Healing dew | Water | Matches made on dew spread it; cover the target cells (heals the forest). Every playable cell is a target; progress counts the playable cells that have dew, seed cells included from the start (trial). Progress stops at the count; extra dew is not counted. The count must be more than the number of seed cells |
+| 4 | OB04 · spread goal | Healing dew | Water | Matches made on dew spread it; cover the target cells (heals the forest). Every playable cell is a target; progress counts the playable cells that have dew, seed cells included from the start (trial). Progress stops at the count; extra dew is not counted. The count must be more than the number of seed cells *Changed 15 Dec 2026: the goal is every playable cell (row 169), and dew starts only when a water gourd opens (rows 170, 171).* |
+| 4 | OB17 · special-opened source *(provisional ID)* | Water gourd *(provisional name)* | Water | One cell. Only a special can open it (matches never hurt it); it takes 1 hit. When it opens, dew spreads to every playable cell within 2 steps of it. It is how dew starts in every dew level (rows 170–172). Added 15 Dec 2026 |
 | 7 | OB03 · cover cluster | Creep moss | Earth | Match next to it to clear; fills whole areas |
 | 10 | OB05 · colour lock | Lantern shrine | Fire | Collect the colours it shows to light it. If any piece of a match touches it (up, down, left or right), every piece of that match of a colour it still needs fills it by one. Matches never lower its hp; a special lowers its hp by 1 without changing the colours; a Crane landing counts as one piece of a needed colour and doesn't lower hp. Lit when it needs no more colours or its hp reaches 0, whichever comes first; a lit shrine is removed and its cells fill by normal falling |
 | 13 | OB06 · tall column | Petrified pillar | Earth | Ground down by adjacent matches |
@@ -570,7 +577,7 @@ The art is 2D storybook chibi with a sense of wonder and innocence, in deep, ric
 
 **AI art pipeline:** make assets in Google Gemini, which allows commercial use. Make them as sheets of 2–4 separate items on plain white, with a shared style prefix and an approved image attached as the style reference. Cut the sheets apart in code, then clean up in Krita. Scenario is paused after its credits ran out at about 60 images, and its older masters stay in the repo. Log which tool made each asset (for store disclosure). Story art and board art each use their own style prefix. Locked hero designs and their painterly masters stand for story art. Kancil (design locked on 7 Dec) is on hold: no new master until more styles are tried.
 
-**Asset count for the MVP:** 4 heroes (6 poses each, plus one booster action each), Monkey (6 poses), Rat statue + restored, the Nian and 2 of its forces (story cards), 4 pieces, 4 specials, 10 obstacles, 5 backgrounds × 2 states, 2 story posters (25, 50); level 20 uses a story card.
+**Asset count for the MVP:** 4 heroes (6 poses each, plus one booster action each), Monkey (6 poses), Rat statue + restored, the Nian and 2 of its forces (story cards), 4 pieces, 4 specials, 11 obstacles (the Water gourd added 15 Dec 2026), 5 backgrounds × 2 states, 2 story posters (25, 50); level 20 uses a story card.
 
 **Art change log**
 
