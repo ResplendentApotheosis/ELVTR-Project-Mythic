@@ -44,3 +44,18 @@ Add to `TEXTURES`:
 - Shrine: the image is the unlit lantern shrine on a square canvas, with the lantern centred. `draw_shrine_needs` already draws the needs row (colours with counts, or one flame per hp) over the bottom third; check that it stays readable over the lantern's base.
 - The lit shrine is saved in `art/source/board/gemini_2026-12-13/` (`shrine_lit_256.png`) and is not wired in. It needs a decision on when a shrine counts as lit; do not add a key for it yet.
 - Tests: update the tests that assume `OB05` and `OB06` use placeholders, and add a test that a 3-block pillar picks cap, mid and base.
+
+## 5. Mummified creature keys (added 15 Dec)
+
+Add to `TEXTURES`:
+
+```
+"OB07_3": "res://assets/board/obstacle_ob07_3.png",
+"OB07_2": "res://assets/board/obstacle_ob07_2.png",
+"OB07_1": "res://assets/board/obstacle_ob07_1.png",
+```
+
+- These are the pangolin, fully wrapped (3 layers), loosening (2 layers) and almost free (1 layer). Same scale, square 256 px canvas; the 2-layer image has ribbons that reach near the cell edge.
+- All three layer images exist, so no fallback is needed. The 1-layer image shows the head, shoulders and paws out; it is still a board piece, not the freed pose.
+- `pangolin_ball.png` and `pangolin_freed.png` are saved but have no key; see `handoffs/crew-task-pangolin-roller.md`.
+- Tests: update the tests that assume `OB07` uses a placeholder.
