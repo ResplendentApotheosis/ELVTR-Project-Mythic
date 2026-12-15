@@ -59,3 +59,18 @@ Add to `TEXTURES`:
 - All three layer images exist, so no fallback is needed. The 1-layer image shows the head, shoulders and paws out; it is still a board piece, not the freed pose.
 - `pangolin_ball.png` and `pangolin_freed.png` are saved but have no key; see `handoffs/crew-task-pangolin-roller.md`.
 - Tests: update the tests that assume `OB07` uses a placeholder.
+
+## 6. Underlay keys: dew and goo (added 15 Dec)
+
+Add to `TEXTURES`:
+
+```
+"OB04": "res://assets/board/underlay_ob04.png",
+"OB10": "res://assets/board/underlay_ob10.png",
+```
+
+- `draw_underlay` draws these under the piece, filling the cell (the art is 97% of the cell with wavy edges, so neighbours show a thin floor gap; that is intended).
+- `underlay_ob10_thin.png` is a spare for a 2-hit goo and has no key. If it is ever used, name the key `"OB10_1"` and make the full image `"OB10_2"`.
+- Check: a moss cell over a goo cell on a real board. Both are purple and may blur together. If they do, change the moss wash colour in `draw_overlay`; do not redraw the goo.
+- Tests: update the tests that assume `OB04` and `OB10` use placeholders.
+
