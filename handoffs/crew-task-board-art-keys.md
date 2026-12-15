@@ -109,3 +109,20 @@ Add to `TEXTURES`:
 - **Check:** at 48 px, colour and greyscale, with all four piece colours around it. The hot pink must stay clearly different from the red peach.
 - Tests: update the tests that assume `OB11` and `OB12` use placeholders, and add a test for the `FRAGMENT` key.
 
+## 9. Booster button icons (added 15 Dec)
+
+Four icons, each a gold-ringed round button, 256 px, in the new `assets/ui/` folder:
+
+```
+"booster_hoof_tap": "res://assets/ui/booster_hoof_tap.png",
+"booster_tail_slam": "res://assets/ui/booster_tail_slam.png",
+"booster_bamboo_dash": "res://assets/ui/booster_bamboo_dash.png",
+"booster_feather_fan": "res://assets/ui/booster_feather_fan.png",
+```
+
+- Today only Hoof Tap has a code-drawn placeholder icon (`HOOF_SVG` in `src/theme/obstacle_theme.gd`); the other buttons are text. The keys can go in `TEXTURES` or in a UI theme file, whichever the crew prefers, as long as a button with no image keeps its placeholder.
+- The ring is part of the image, so draw the icon at the button size without adding another frame. Keep a text label (hero name and cost) next to or under it; the icons alone do not say which hero or what it costs.
+- Checked at 64 px and 48 px, colour and greyscale. The bamboo icon is the faintest (thin stalk); do not shrink it below 48 px.
+- The four are Hoof Tap (Kancil), Tail Slam (Binturong), Bamboo Dash (Red Panda) and Feather Fan (Peafowl). Pre-level boosters (Rocket, Crane, Firecracker) are not in this set.
+- Tests: update any test that assumes the hero booster buttons have no images, and add one that checks each key loads.
+
