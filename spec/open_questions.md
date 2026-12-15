@@ -2049,7 +2049,7 @@ GDD row 168 lists "uncovered dew cells" as targets. IR-53: a special or combo gi
 - Recommendation: A for now (simplest, matches the row), and revisit with the dew trial (row 162).
 Applied in: IR-93 dew test; IR-49 (dew part of the definition). Nothing blocked.
 
-### OQ-183 · Blast value: a dew cell that also holds another goal's obstacle, and a fragment cocoon (OPEN, PROVISIONAL default = what the code does now)
+### OQ-183 · Blast value: a dew cell that also holds another goal's obstacle, and a fragment cocoon (ANSWERED by the owner, 14 Dec 2026: keep both defaults, option A in (1) and (2); the code already does this)
 
 Found by the test-engineer after the build; IR-49 (OQ-180, OQ-181) is silent on both. GDD row 168: a "target" is "a cell of an unfinished goal that the carried special can finish or hit: obstacle layers, uncovered dew cells, shrine pieces and lanterns … Fragments and drop items are collected only by the Crane's own landing".
 - (1) A cell that is an uncovered dew target and also the top layer of another unfinished goal's obstacle. Option A (default, current code): two targets, the dew cell and the obstacle. Option B: one target (the cell counts once). Recommendation: A (a hit there can do both jobs, and OQ-181 counts dew cells one by one).
