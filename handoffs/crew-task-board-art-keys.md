@@ -91,3 +91,21 @@ Add to `TEXTURES`:
 - Spares not wired in: a square Japanese lantern sheet and a wooden screen-door sheet, saved in `art/source/board/gemini_2026-12-15/` for later challenges.
 - Tests: update the tests that assume `OB08` uses a placeholder.
 
+## 8. Hatchling, soul fragment and frozen idol keys (added 15 Dec)
+
+Add to `TEXTURES`:
+
+```
+"OB11": "res://assets/board/obstacle_ob11.png",
+"OB12_2": "res://assets/board/obstacle_ob12_2.png",
+"OB12_1": "res://assets/board/obstacle_ob12_1.png",
+"FRAGMENT": "res://assets/board/item_soul_fragment.png",
+```
+
+- **Hatchling (OB11):** the drop item image (a chick in a cracked egg). It fills about 86% of the cell, like a piece.
+- **Frozen idol (OB12):** 2 hits. `OB12_2` is intact, `OB12_1` is cracked. It fills about 94% of the cell, like the other content obstacles.
+- **Soul fragment:** a hot-pink lotus bud. `FRAGMENT` is a new key name; the crew can pick another, but it must be used for both ways a fragment appears (a drop item from level 38, and inside a cocoon from levels 26 to 33, where it could also show over the pangolin or other cocoon art). One image serves every guardian for now.
+- **Shine:** the fragment is the most important item on the board, so it must stand out. Draw a soft pink-white glow behind it and a slow shimmer or pulse in code. The glow is not in the art on purpose, because a painted glow turns muddy when shrunk to 48 px. Do not use pink for any piece or overlay.
+- **Check:** at 48 px, colour and greyscale, with all four piece colours around it. The hot pink must stay clearly different from the red peach.
+- Tests: update the tests that assume `OB11` and `OB12` use placeholders, and add a test for the `FRAGMENT` key.
+
