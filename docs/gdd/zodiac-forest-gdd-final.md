@@ -583,6 +583,7 @@ The art is 2D storybook chibi with a sense of wonder and innocence, in deep, ric
 
 | Date | Change | Reason |
 | --- | --- | --- |
+| 16 Dec 2026 | Hero art uses the rounder chibi style, with six poses for each of the four heroes. The Red Panda's booster is Peach Toss, replacing Bamboo Dash | The owner tried both looks and chose chibi; they were very close. The Red Panda carries a peach in every pose and on the board, and the pangolin now does the rolling dash |
 | 13 Dec 2026 | The style is still on trial. Kancil's new master is on hold, and the backgrounds and UI stay unchanged | The owner wants to try more styles before changing the whole game's look |
 | 13 Dec 2026 | Story art keeps rich painterly shading and deep, rich colours; only the game board goes light | Owner decision after the board change. The story moments keep their storybook depth, and the board gets the light look where clear reading matters most |
 | 13 Dec 2026 | Board art (pieces, specials, floor) moved to a light, bright, cheerful style with clean two-tone shading | User feedback: the Scenario board art looked too dark, too thick and solid, and too realistic. Mock-ups showed the dark floor caused part of it and the heavy rendering the rest |
