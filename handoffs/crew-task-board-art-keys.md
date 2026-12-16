@@ -126,3 +126,24 @@ Four icons, each a gold-ringed round button, 256 px, in the new `assets/ui/` fol
 - The four are Hoof Tap (Kancil), Tail Slam (Binturong), Bamboo Dash (Red Panda) and Feather Fan (Peafowl). Pre-level boosters (Rocket, Crane, Firecracker) are not in this set.
 - Tests: update any test that assumes the hero booster buttons have no images, and add one that checks each key loads.
 
+## 10. Zodiac guardian art (added 16 Dec)
+
+36 images, 512 x 512 px transparent PNG, in the new `assets/guardians/` folder: 12 guardians x 3 states. Names are `guardian_<animal>_<state>.png`, with animal in `rat ox tiger rabbit dragon snake horse goat monkey rooster dog pig` and state in `restored statue cracked`.
+
+There is no guardian view in the game yet, so nothing needs wiring today. When a view is built, suggested keys (crew can rename):
+
+```
+"GUARDIAN_rat_statue": "res://assets/guardians/guardian_rat_statue.png",
+"GUARDIAN_rat_cracked": "res://assets/guardians/guardian_rat_cracked.png",
+"GUARDIAN_rat_restored": "res://assets/guardians/guardian_rat_restored.png",
+```
+
+Same pattern for the other 11 animals.
+
+- **States:** `statue` is the cursed look (carved stone, moss, blank eyes). `cracked` is the reveal stage (gold cracks, glowing eyes and medallion): per the GDD the Rat fragment freed at 26 begins to glow at 30, and at 50 the statue cracks and the Rat wakes (`restored`). The other 11 restored images are post-MVP; their statues are for the level 25 poster (compose the twelve in Krita, as AI miscounts).
+- **MVP:** only the Rat needs all three. Wire the other 11 only when their guardian view exists.
+- **Placement:** every image is fitted to the same box with the feet on one baseline, about 3.5% above the bottom edge, and centred sideways. Statues stand on a stone base, so a statue is a little wider at the feet than the restored image. If a cross-fade between states shifts the character, line them up by the baseline, not by the image centre.
+- **Look:** each guardian has its own robe colour and a gentle tool, not a weapon. The jade medallion and gold trim are shared. Rat: sky-blue robe, bronze chisel. Ox: forest green, iron hoe. Tiger: vermilion, festival drum. Rabbit: bright pink, pestle. Dragon: imperial yellow with red cape, flaming pearl. Snake: lime green, scroll and brush. Horse: teal, red banner. Goat: ivory with red trim, crook and bell. Monkey: royal blue, slingshot. Rooster: tangerine, gong. Dog: copper brown, rope and hook. Pig: marigold, ladle and wok.
+- **Checks:** tested at 64 px in colour and greyscale on the board floor colour. The twelve restored guardians are easy to tell apart. The statues look alike by design (all grey stone) and are told apart by silhouette and prop. Goat (ivory on white fur) and Dog (brown on tan fur) have the lowest colour contrast; they are story-only. The Rabbit's pink is a soft rose; the soul fragment is hot pink with a white glow, so keep the glow on the fragment and do not tint a guardian pink.
+- **Not used:** the plain unrobed poses on each sheet (`art/source/guardians/gemini_2026-12-16/`) are kept for a possible second game and are not part of this task.
+- Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
