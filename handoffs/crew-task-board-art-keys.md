@@ -147,3 +147,25 @@ Same pattern for the other 11 animals.
 - **Checks:** tested at 64 px in colour and greyscale on the board floor colour. The twelve restored guardians are easy to tell apart. The statues look alike by design (all grey stone) and are told apart by silhouette and prop. Goat (ivory on white fur) and Dog (brown on tan fur) have the lowest colour contrast; they are story-only. The Rabbit's pink is a soft rose; the soul fragment is hot pink with a white glow, so keep the glow on the fragment and do not tint a guardian pink.
 - **Not used:** the plain unrobed poses on each sheet (`art/source/guardians/gemini_2026-12-16/`) are kept for a possible second game and are not part of this task.
 - Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
+
+## 11. Hero pose art (added 16 Dec)
+
+24 images, 512 x 512 px transparent PNG, in `assets/heroes/`: 4 heroes x 6 poses. Names are `<hero>_<pose>.png`, with hero in `kancil binturong red_panda peafowl` and pose in `ready cheer worried try_again surprised booster`. Suggested keys (crew can rename):
+
+```
+"HERO_kancil_ready": "res://assets/heroes/kancil_ready.png",
+"HERO_kancil_cheer": "res://assets/heroes/kancil_cheer.png",
+"HERO_kancil_worried": "res://assets/heroes/kancil_worried.png",
+"HERO_kancil_try_again": "res://assets/heroes/kancil_try_again.png",
+"HERO_kancil_surprised": "res://assets/heroes/kancil_surprised.png",
+"HERO_kancil_booster": "res://assets/heroes/kancil_booster.png",
+```
+
+Same pattern for the other three heroes. Nothing needs wiring today; there is no hero view that swaps poses yet.
+
+- **When to show a pose:** `ready` on the board, `cheer` on a good cascade or a win, `worried` when moves are low, `try_again` on a failed level, `surprised` on a surprise event, `booster` while the hero's booster plays. Those moments are suggestions; the owner can change them.
+- **Boosters:** Kancil Hoof Tap (hoof raised, about to stamp), Binturong Tail Slam (tail overhead), Red Panda Peach Toss (peach raised, about to throw) and Peafowl Feather Fan (tail fanned). The Red Panda's booster was Bamboo Dash until 16 Dec. The booster icon `assets/ui/booster_bamboo_dash.png` still shows a bamboo stick and its key in section 9 is still `booster_bamboo_dash`; do not rename it until the owner decides.
+- **Placement:** every pose of a hero uses one scale, with the feet on one baseline about 3.5% above the bottom edge, centred sideways. Line poses up by the baseline, not by the image centre, so a swap does not jump. The booster poses are wider or taller (the Binturong's tail, the Peafowl's fan), so they are a little smaller than the other five. Kancil's booster pose is about 12% smaller in the head.
+- **Idle:** there is no idle in the new style yet. `assets/heroes/kancil_idle.png` is the older image, so do not use it beside these poses.
+- **Look:** chibi style with a dark outline. Peafowl (green on the light-green floor) has the lowest contrast; check it on a real board.
+- Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
