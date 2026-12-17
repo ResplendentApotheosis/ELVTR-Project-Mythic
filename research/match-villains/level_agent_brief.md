@@ -7,7 +7,7 @@ How to use this file:
 2. The agent gets `levels_1_100_plan.csv`, one level (or one 5-level block) at a time.
 3. The agent returns one Godot JSON file per level, in the schema in section 5.
 
-Obstacles use **neutral behaviour IDs (OB02–OB17)**. Their Zodiac Forest names, looks and debut levels are in the GDD's obstacle table, which wins over this file and the plan.
+Obstacles use **neutral behaviour IDs (OB02–OB17)**. Note (17 Dec 2026, OQ-191): the water gourd (levels 4+) uses the working ID OB17, which this file and the plan also use for the post-MVP generator (Wind chime, level 96); one of the two is renumbered before level 96. Their Zodiac Forest names, looks and debut levels are in the GDD's obstacle table, which wins over this file and the plan.
 
 ---
 
@@ -33,7 +33,7 @@ You are the level designer for an original zodiac-themed match-3 game built in G
 **Goals**
 - Goal count must equal what is placed on the board (or what generators can produce). One unit = one obstacle fully gone (not one hit).
 - Levels 1–50 have no colour goals: every goal is an obstacle goal.
-- OB04 goal: every playable cell is a target, and seed cells (`s`) count from the start. The count must not exceed 90% of playable cells and must be more than the number of seed cells, so at least one new dew cell is needed.
+- OB04 goal (changed 15–17 Dec 2026, GDD rows 66, 169–174): the goal is met only when EVERY playable cell has dew, so the goal count must equal the number of playable cells. There are no seed cells and no 90% limit. Dew starts only when the player opens a water gourd (working ID OB17), so every dew level, from level 4, needs at least one gourd and must start with at least one pinned Rocket, Firecracker or Crane (not under moss) to open it (IR-103 to IR-105). A gourd is one cell and is never a goal.
 - Drop items (OB11) need a clear fall path to a bottom exit.
 
 **Hazards**
@@ -103,7 +103,7 @@ You are the level designer for an original zodiac-themed match-3 game built in G
 
 **Field meanings**
 - `cells`: `#` = playable cell, `.` = no cell. Row 0 is the top row.
-- `underlay`: `.` = none; `1`–`3` = OB10 with that many hp; `s` = OB04 already covering that cell (a seed). No underlay on a `.` cell.
+- `underlay`: `.` = none; `1`–`3` = OB10 with that many hp; No `s` seed cells: they were removed on 15 Dec 2026 (dew now starts only from water gourds). No underlay on a `.` cell.
 - `objects`: one entry per blocker. Multi-cell objects (OB05, OB06, OB16) use `w`/`h`, with `x`/`y` as the top-left cell. `hp` is 1–3 for OB03, OB05, OB07 and OB08, and 1–4 for OB06.
     - OB05 (lantern shrine) needs `"needs"`: a count per colour, e.g. `{"red": 2, "blue": 1}`. It is required, names at least one colour, every count is at least 1, and the colours are among the level's colours.
     - OB08 (paper-screen lantern) is a one-cell content obstacle with no piece: `{"type": "OB08", "x": 4, "y": 3, "hp": 2, "color": "red"}`. `hp` (the screen) is 1–3; `"color"` is required and one of the level's colours (trial).
@@ -123,7 +123,7 @@ var level: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://l
 ## 6. Validation checklist (the agent runs this before outputting)
 - [ ] Every row in `cells` and `underlay` has length `width`, and there are `height` rows.
 - [ ] No object overlaps another object or a `.` cell, and multi-cell objects fit inside the board.
-- [ ] Each obstacle goal's count equals the number of those obstacles placed; spawned items meet the goal; number of seed cells < OB04 count ≤ 90% of playable cells.
+- [ ] Each obstacle goal's count equals the number of those obstacles placed; spawned items meet the goal; OB04 count = the number of playable cells (every cell must end with dew), no seed cells, and at least one water gourd plus one pinned Rocket, Firecracker or Crane.
 - [ ] On a fragment level, exactly one OB07 entry has `"fragment": true`, or `spawn.drop_items` has a `fragment_item` between 1 and `total`; a plain OB07 / OB11 goal's count includes the fragment's cocoon or item.
 - [ ] Only introduced obstacle IDs are used, and there is at most one hazard type. Obstacles debut as in the GDD table (moss 7, creature 17).
 - [ ] OB05 `needs`, OB08 `color` and plain fixed-tile colours are among the level's colours; OB05 `needs` is present, names at least one colour, and every count is at least 1.

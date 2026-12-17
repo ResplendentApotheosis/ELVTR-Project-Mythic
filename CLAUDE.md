@@ -75,7 +75,7 @@ The last two scripts are built by godot-engineer. Until they exist, balance-anal
 - MVP = levels 1–50. Levels 51–60 are the first update. Won levels can't be replayed.
 - Lives: 5 max, 1 back every 20 min, or all 5 for 150 coins. A failed chapter finale costs no life. Quitting mid-level counts as a fail.
 - Coins pay for the continue (300), life refills (150) and hero boosters (100–200).
-- Hero boosters: Hoof Tap (level 11), Tail Slam (23), Bamboo Dash (29), Feather Fan (36). **Cut:** Monkey's Staff, Rat's Nibble, and any free per-level powers.
+- Hero boosters: Hoof Tap (level 11), Tail Slam (23), Peach Toss (29), Feather Fan (36). **Cut:** Monkey's Staff, Rat's Nibble, and any free per-level powers.
 - Rat fragments are scripted at levels 26, 30, 33, 35, 38, 40, 45 and 50. A fragment always takes one of the level's goal slots, and no special or booster ever destroys it. Drop items debut at 34; fragments ride drop items only from 38.
 - Guardians are stone only. Order after the Rat: Ox → Rabbit → Dog.
 - Upgrade milestones stay at levels 20 and 50.
