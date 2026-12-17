@@ -116,14 +116,14 @@ Four icons, each a gold-ringed round button, 256 px, in the new `assets/ui/` fol
 ```
 "booster_hoof_tap": "res://assets/ui/booster_hoof_tap.png",
 "booster_tail_slam": "res://assets/ui/booster_tail_slam.png",
-"booster_bamboo_dash": "res://assets/ui/booster_bamboo_dash.png",
+"booster_peach_toss": "res://assets/ui/booster_peach_toss.png",
 "booster_feather_fan": "res://assets/ui/booster_feather_fan.png",
 ```
 
 - Today only Hoof Tap has a code-drawn placeholder icon (`HOOF_SVG` in `src/theme/obstacle_theme.gd`); the other buttons are text. The keys can go in `TEXTURES` or in a UI theme file, whichever the crew prefers, as long as a button with no image keeps its placeholder.
 - The ring is part of the image, so draw the icon at the button size without adding another frame. Keep a text label (hero name and cost) next to or under it; the icons alone do not say which hero or what it costs.
-- Checked at 64 px and 48 px, colour and greyscale. The bamboo icon is the faintest (thin stalk); do not shrink it below 48 px.
-- The four are Hoof Tap (Kancil), Tail Slam (Binturong), Bamboo Dash (Red Panda) and Feather Fan (Peafowl). Pre-level boosters (Rocket, Crane, Firecracker) are not in this set.
+- Checked at 64 px and 48 px, colour and greyscale. The peach icon reads clearly at 48 px (the earlier bamboo icon was the faintest); do not shrink any of them below 48 px.
+- The four are Hoof Tap (Kancil), Tail Slam (Binturong), Peach Toss (Red Panda, called Bamboo Dash until 16 Dec) and Feather Fan (Peafowl). Pre-level boosters (Rocket, Crane, Firecracker) are not in this set.
 - Tests: update any test that assumes the hero booster buttons have no images, and add one that checks each key loads.
 
 ## 10. Zodiac guardian art (added 16 Dec)
@@ -164,8 +164,8 @@ Same pattern for the other 11 animals.
 Same pattern for the other three heroes. Nothing needs wiring today; there is no hero view that swaps poses yet.
 
 - **When to show a pose:** `ready` on the board, `cheer` on a good cascade or a win, `worried` when moves are low, `try_again` on a failed level, `surprised` on a surprise event, `booster` while the hero's booster plays. Those moments are suggestions; the owner can change them.
-- **Boosters:** Kancil Hoof Tap (hoof raised, about to stamp), Binturong Tail Slam (tail overhead), Red Panda Peach Toss (peach raised, about to throw) and Peafowl Feather Fan (tail fanned). The Red Panda's booster was Bamboo Dash until 16 Dec. The booster icon `assets/ui/booster_bamboo_dash.png` still shows a bamboo stick and its key in section 9 is still `booster_bamboo_dash`; do not rename it until the owner decides.
+- **Boosters:** Kancil Hoof Tap (hoof raised, about to stamp), Binturong Tail Slam (tail overhead), Red Panda Peach Toss (peach raised, about to throw) and Peafowl Feather Fan (tail fanned). The Red Panda's booster was Bamboo Dash until 16 Dec. The booster is now called Peach Toss in the GDD, and its icon is `assets/ui/booster_peach_toss.png` (key `booster_peach_toss`, section 9). The old `assets/ui/booster_bamboo_dash.png` is no longer used and can be deleted.
 - **Placement:** every pose of a hero uses one scale, with the feet on one baseline about 3.5% above the bottom edge, centred sideways. Line poses up by the baseline, not by the image centre, so a swap does not jump. The booster poses are wider or taller (the Binturong's tail, the Peafowl's fan), so they are a little smaller than the other five. Kancil's booster pose is about 12% smaller in the head.
-- **Idle:** there is no idle in the new style yet. `assets/heroes/kancil_idle.png` is the older image, so do not use it beside these poses.
+- **Idle:** each hero also has `<hero>_idle.png` (the chibi design master, same size and baseline), with keys `HERO_<hero>_idle`. `assets/heroes/kancil_idle.png` was replaced on 17 Dec by the chibi Kancil, so any existing use of it now shows the new image; the file name and size (512 x 512) are the same. Run the tests, and look at where it is shown, before merging. The Peafowl idle is mirrored to face right like its poses.
 - **Look:** chibi style with a dark outline. Peafowl (green on the light-green floor) has the lowest contrast; check it on a real board.
 - Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
