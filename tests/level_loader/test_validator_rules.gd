@@ -176,20 +176,18 @@ func test_IR61_validator_goal_count_must_equal_the_obstacles_placed() -> void:
 	expect_any_error(LF.valid(12, {"goals": [{"obstacle": "OB02", "count": 3}, {"obstacle": "OB03", "count": 2, "color": "red"}]}), "a colour goal")
 
 
-## Level 5 (easy, 2 goals): dew 70 of 81 cells with 5 seeds, plus brambles.
+## Level 5 (easy, 2 goals), rewritten 17 Dec 2026: dew count 81 = the playable cells, one gourd, a pinned special
+## (IR-104), no seeds, plus 4 brambles. (Was: dew 70 of 81 cells with 5 seeds.)
 func _level5(bramble_goal: int) -> Dictionary:
-	var underlay: Array = LF.rows(9, 9, ".")
-	for x in range(5):
-		underlay = LF.with_char(underlay, x, 8, "s")
-	var objects: Array = []
+	var objects: Array = [{"type": GourdIds.id(), "x": 4, "y": 4}]
 	for x in range(4):
 		objects.append({"type": "OB02", "x": x, "y": 6, "hp": 2})
-	return LF.valid(5, {"goals": [{"obstacle": "OB04", "count": 70}, {"obstacle": "OB02", "count": bramble_goal}],
-		"objects": objects, "underlay": underlay})
+	return LF.valid(5, {"goals": [{"obstacle": "OB04", "count": 81}, {"obstacle": "OB02", "count": bramble_goal}],
+		"objects": objects, "fixed_tiles": [{"x": 0, "y": 4, "tile": "line_h"}]})
 
 
-func test_IR61_level_5_dew_70_plus_four_brambles() -> void:
-	expect_valid(_level5(4), "level 5: OB04 70 + OB02 4 with 4 brambles", 5)
+func test_IR61_level_5_dew_81_plus_four_brambles() -> void:
+	expect_valid(_level5(4), "level 5: OB04 81 + OB02 4 with 4 brambles, a gourd and a pinned special", 5)
 	expect_any_error(_level5(3), "OB02 count 3 with 4 placed")
 	expect_any_error(_level5(5), "OB02 count 5 with 4 placed")
 

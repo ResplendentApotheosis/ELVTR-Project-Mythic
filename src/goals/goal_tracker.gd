@@ -4,6 +4,7 @@
 class_name GoalTracker
 extends RefCounted
 
+const WaterGourd: GDScript = preload("res://src/obstacles/ob17_water_gourd.gd")
 const FRAGMENT_LEVELS: Array[int] = [26, 30, 33, 35, 38, 40, 45, 50]
 const FINALE_LEVELS: Array[int] = [25, 50]   # a fail costs no life here (IR-60)
 const MAX_OFFERS: int = 5                    # continue offers per attempt (IR-37)
@@ -244,6 +245,8 @@ static func goal_errors(level_number: int, tier: String, goals: Array) -> Array:
 			errors.append("colour goals are not allowed (IR-61): %s" % [g])
 		elif not g.has("obstacle"):
 			errors.append("goal has no obstacle id: %s" % [g])
+		elif String(g.get("obstacle", "")) == WaterGourd.WATER_GOURD_ID:
+			errors.append("a water gourd is never a goal (IR-103): %s" % [g])
 		if bool(g.get("fragment", false)):
 			has_fragment = true
 	if FRAGMENT_LEVELS.has(level_number) and not has_fragment:

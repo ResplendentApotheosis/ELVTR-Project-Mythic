@@ -4,6 +4,7 @@
 class_name LevelObjectChecks
 extends RefCounted
 
+const WaterGourd: GDScript = preload("res://src/obstacles/ob17_water_gourd.gd")
 const MULTI_CELL: Array[String] = ["OB05", "OB06", "OB16"]
 # IR-66: allowed hp per object type [lowest, highest]. OB12 always has 2 hits.
 const HP_RANGE: Dictionary = {
@@ -28,6 +29,8 @@ static func check_objects(level: Dictionary, colors: Array[String], shape_ok: bo
 		var oh: int = LevelLoader.as_int(d.get("h"), 1)
 		if ow < 1 or oh < 1 or (not MULTI_CELL.has(id) and (ow != 1 or oh != 1)):
 			errors.append("IR-66: %s at (%d,%d) has size %dx%d; only OB05, OB06 and OB16 cover more than one cell" % [id, x, y, ow, oh])
+		if id == WaterGourd.WATER_GOURD_ID and d.has("hp") and LevelLoader.as_int(d.get("hp"), -1) != 1:
+			errors.append("IR-66: %s at (%d,%d) has hp %s; a water gourd always has 1 hit (leave hp out or use 1)" % [id, x, y, d.get("hp")])
 		if HP_RANGE.has(id):
 			var hp: int = LevelLoader.as_int(d.get("hp"), -1)
 			var r: Array = HP_RANGE[id]

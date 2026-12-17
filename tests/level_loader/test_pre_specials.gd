@@ -131,13 +131,18 @@ func test_IR77_moss_is_not_a_goal_so_it_does_not_count() -> void:
 
 
 func test_IR77_dew_goal_counts_playable_cells_without_dew() -> void:
-	var under: Array = LF.rows(9, 9, "s")
+	# Rewritten 17 Dec 2026 (no seed cells, IR-65): a level starts with no dew, so every playable cell of a line counts
+	# (the Rocket's own cell too). Holes (`.` cells) are not playable and don't count.
+	var cells: Array = LF.rows(9, 9, "#")
 	for x in range(4):
-		under = LF.with_char(under, x, 3, ".")          # row 3: 4 cells without dew
-	under = LF.with_char(under, 6, 0, ".")
-	under = LF.with_char(under, 6, 1, ".")              # column 6: 2 cells without dew; (6,3) itself has dew
-	var level: Dictionary = LF.level(12, {"goals": [{"obstacle": "OB04", "count": 80}], "underlay": under})
-	assert_eq(_rocket_at(level, Vector2i(6, 3)), "rocket_row", "row 3 holds 4, column 6 holds 2")
+		cells = LF.with_char(cells, x, 3, ".")          # row 3: 5 playable cells; column 6: 9
+	var level: Dictionary = LF.level(12, {"goals": [{"obstacle": "OB04", "count": 77}], "cells": cells})
+	assert_eq(_rocket_at(level, Vector2i(6, 3)), "rocket_col", "row 3 holds 5 cells without dew, column 6 holds 9")
+	var cells2: Array = LF.rows(9, 9, "#")
+	for y in range(5, 9):
+		cells2 = LF.with_char(cells2, 6, y, ".")        # column 6: 5 playable cells; row 3: 9
+	var level2: Dictionary = LF.level(12, {"goals": [{"obstacle": "OB04", "count": 77}], "cells": cells2})
+	assert_eq(_rocket_at(level2, Vector2i(6, 3)), "rocket_row", "row 3 holds 9 cells without dew, column 6 holds 5")
 
 
 func test_IR77_drop_items_count_one_each() -> void:

@@ -159,7 +159,7 @@ func test_IR91_IR53_dew_the_whole_area_for_the_whole_combo() -> void:
 			if Vector2i(x, y) != Vector2i(5, 5):
 				bare.append(Vector2i(x, y))
 	BB.dew_level(board, bare)
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 40), obstacle_goal("OB02", 1)])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81), obstacle_goal("OB02", 1)])
 	if t == null:
 		return
 	var events: Array[BoardEvent] = _swap(board)
@@ -172,10 +172,11 @@ func test_IR91_IR53_dew_the_whole_area_for_the_whole_combo() -> void:
 	assert_true(dew.has(Vector2i(2, 7)), "dew on the take-off cell")
 	for c in [Vector2i(2, 6), Vector2i(4, 5), Vector2i(5, 4)]:
 		assert_false(dew.has(c), "no dew at %s (not covered; the pick-up cell too)" % c)
-	assert_eq(units(t, 0), 10, "dew goal 10/40")
+	assert_eq(units(t, 0), 10, "dew goal 10/81 (17 Dec 2026: the count is the playable cells, IR-61)")
 
 
-func test_IR91_landing_on_a_dew_target_finishes_the_dew_goal() -> void:
+func test_IR91_landing_on_a_dew_target_does_not_trigger_the_spread_goal_is_78_of_81_not_won() -> void:
+	# IR-91 test 8, rewritten 17 Dec 2026: the dew count is the playable cells (81), so 78/81 is not done and nothing wins.
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	board.moves = 5
@@ -186,18 +187,20 @@ func test_IR91_landing_on_a_dew_target_finishes_the_dew_goal() -> void:
 	BB.put(board, "RC", [[6, 6]])
 	BB.put(board, "YF", [[6, 5]])
 	board.goals = ["OB04"]
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 78)])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81)])
 	if t == null:
 		return
+	assert_eq(units(t, 0), 77, "77/81 before the swap")
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(6, 6), Vector2i(6, 5))
 	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 2)], "distance 3 from the Crane at (6,5); (0,4) is 6.08")
 	assert_true(BB.has_dew(board, 6, 2), "(6,2) has dew")
 	for c in [Vector2i(0, 0), Vector2i(0, 4), Vector2i(0, 8)]:
 		assert_false(BB.has_dew(board, c.x, c.y), "%s stays without dew" % c)
-	assert_true(t.is_goal_done(0), "78/78")
-	assert_eq(EV.count(events, "goal_done"), 1)
+	assert_eq(units(t, 0), 78, "dew goal 78/81")
+	assert_false(t.is_goal_done(0), "not done: 3 cells still lack dew")
+	assert_eq(EV.count(events, "goal_done"), 0)
 	assert_eq(EV.blast_centres(events, 1), [Vector2i(6, 2)])
-	assert_eq(EV.count(events, "win"), 1)
+	assert_eq(EV.count(events, "win"), 0, "no win")
 
 
 # ---------------------------------------------------------------- not a combo

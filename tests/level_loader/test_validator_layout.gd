@@ -104,17 +104,42 @@ func test_IR65_underlay_characters_and_size() -> void:
 
 
 func test_IR65_underlay_only_on_playable_cells() -> void:
+	# Rewritten 17 Dec 2026: the `s` seed character is gone, so the "..s......" valid case became goo "..1......".
 	var cells: Array = LF.rows(9, 9, "#")
 	cells[0] = "..#######"
-	var under_s: Array = LF.rows(9, 9, ".")
-	under_s[0] = "s........"
 	var under_g: Array = LF.rows(9, 9, ".")
 	under_g[0] = "1........"
 	var under_ok: Array = LF.rows(9, 9, ".")
-	under_ok[0] = "..s......"
-	expect_rejected(LF.valid(30, {"cells": cells, "underlay": under_s}), "IR-65", "dew on a . cell")
+	under_ok[0] = "..1......"
 	expect_rejected(LF.valid(30, {"cells": cells, "underlay": under_g}), "IR-65", "goo on a . cell")
-	expect_valid(LF.valid(30, {"cells": cells, "underlay": under_ok}), "dew on the playable (2,0)")
+	expect_valid(LF.valid(30, {"cells": cells, "underlay": under_ok}), "goo on the playable (2,0)")
+
+
+func test_IR65_an_s_in_the_underlay_is_rejected_on_any_level() -> void:
+	# IR-65 (17 Dec 2026, GDD row 170): no seed cells. An `s` on a playable cell is an error on level 4 or later too;
+	# on a dew level that otherwise meets IR-104 the only fault is the `s`. On a `.` cell it is rejected as well.
+	var under: Array = LF.with_char(LF.rows(9, 9, "."), 2, 0, "s")
+	expect_rejected(LF.valid(30, {"underlay": under}), "IR-65", "an s on level 30")
+	expect_rejected(LF.valid(4, {"underlay": under}), "IR-65", "an s on level 4")
+	expect_rejected(LF.dew_level(4, {"underlay": under}), "IR-65", "an s on a dew level")
+	var cells: Array = LF.rows(9, 9, "#")
+	cells[0] = "..#######"
+	expect_rejected(LF.valid(30, {"cells": cells, "underlay": LF.with_char(LF.rows(9, 9, "."), 0, 0, "s")}), "IR-65", "an s on a . cell")
+
+
+func test_IR65_loader_puts_goo_only_and_no_dew_anywhere_on_a_dew_level() -> void:
+	# LevelLoader (IR-65, IR-103, 17 Dec 2026): a dew level loaded from its file has no dew anywhere and goal 0/N.
+	var level: Dictionary = LF.dew_level(4, {"underlay": LF.with_char(LF.rows(9, 9, "."), 2, 6, "2")})
+	var a: Variant = load_attempt(level, {"seed": 5})
+	if a == null:
+		return
+	assert_eq(a.board.underlay_id(2, 6), "OB10", "goo from the underlay grid")
+	assert_eq(BB.dew_cells(a.board).size(), 0, "no cell has dew")
+	# IR-53 test 30a: a fresh dew level is 0/N, N = the playable cells.
+	assert_eq(a.tracker.goal_units_done(0), 0, "goal 0/81")
+	assert_eq(a.tracker.goal_units_total(0), 81)
+	assert_eq(a.board.dew_targets_left(), 81, "every playable cell is a target and lacks dew")
+	assert_false(a.tracker.is_won())
 
 
 # ---------------------------------------------------------------- IR-66
@@ -202,8 +227,10 @@ func test_IR67_frozen_idol_from_level_41() -> void:
 func test_IR67_no_nians_eye_and_dew_from_level_4() -> void:
 	expect_rejected(LF.valid_with(46, {"type": "OB09", "x": 5, "y": 5, "hp": 1}), "IR-67", "OB09 object at 46")
 	expect_rejected(LF.valid(46, {"goals": [{"obstacle": "OB09", "count": 1}]}), "IR-67", "OB09 goal at 46")
-	expect_rejected(LF.valid(3, {"underlay": LF.with_char(LF.rows(9, 9, "."), 0, 8, "s")}), "IR-67", "dew at 3")
-	expect_valid(LF.valid(4, {"underlay": LF.with_char(LF.rows(9, 9, "."), 0, 8, "s")}), "dew seed at 4")
+	# Rewritten 17 Dec 2026: there are no seed cells, so dew is tested through the OB04 goal (and the gourd, IR-67).
+	var dew_goal: Dictionary = {"goals": [{"obstacle": "OB04", "count": 81}]}
+	expect_rejected(LF.valid(3, dew_goal), "IR-67", "an OB04 goal at 3")
+	expect_valid(LF.dew_level(4), "a dew level at 4 (OB04 goal, gourd, pinned special)", 4)
 
 
 func test_IR67_moss_from_level_7_creature_from_level_17() -> void:

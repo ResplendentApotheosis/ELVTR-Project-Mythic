@@ -5,6 +5,7 @@ extends GutTest
 
 const BB := preload("res://tests/helpers/board_builder.gd")
 const EV := preload("res://tests/helpers/event_utils.gd")
+const GourdIds := preload("res://tests/helpers/gourd_ids.gd")
 const TRACKER_PATH: String = "res://src/goals/goal_tracker.gd"
 const BOOSTER_PATH: String = "res://src/boosters/booster_service.gd"
 
@@ -24,10 +25,12 @@ func track(board: BoardModel, goals: Array, level: int = 12) -> Variant:
 	return tracker
 
 
-## Like track(), for a level with an OB04 (dew) goal. Set the seeds (dew) on the board BEFORE calling this.
+## Like track(), for a level with an OB04 (dew) goal. Give the starting dew (BB.set_dew / BB.dew_level: the harness
+## standing in for an opened gourd, since a level file has no seeds, IR-65) BEFORE calling this, and use a goal count
+## equal to the playable cells (IR-61, 17 Dec 2026).
 ## Needs the new GoalTracker.attach(board) (API_CONTRACT.md 10.8): afterwards goal_units_done of the
-## dew goal = the playable cells that have dew on that board now (seed cells counted from the start,
-## OQ-66), kept up to date as the board changes. Fails the test if attach() is missing.
+## dew goal = the playable cells that have dew on that board now, kept up to date as the board changes.
+## Fails the test if attach() is missing.
 func track_dew(board: BoardModel, goals: Array, level: int = 12) -> Variant:
 	var t: Variant = track(board, goals, level)
 	if t == null:

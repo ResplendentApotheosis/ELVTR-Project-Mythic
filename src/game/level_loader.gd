@@ -189,9 +189,7 @@ static func build_layers(level: Dictionary, seed_value: int) -> BoardModel:
 			if not board.is_playable(x, y):
 				continue
 			var u: String = _char(under, x, y)
-			if u == "s":
-				board.set_underlay(x, y, "OB04", 1)
-			elif u in ["1", "2", "3"]:
+			if u in ["1", "2", "3"]:
 				board.set_underlay(x, y, "OB10", int(u))
 	for o in _list(level, "objects"):
 		_place_object(board, o)
