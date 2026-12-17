@@ -2187,7 +2187,8 @@ Rocket placement (owner, same note): she saw a Rocket appear in the left-most co
 
 ## Owner playtest note, 17 Dec 2026: Rocket icon faces the way it shoots: OQ-206
 
-### OQ-206 · Rocket icon facing: what is "the board" and what happens on the middle line? — OPEN (provisional default written into IR-106; visual only)
+### OQ-206 · Rocket icon facing: what is "the board" and what happens on the middle line? — ANSWERED (owner, 17 Dec 2026: accepted 1(a), 2(a); falling Rocket turns on landing; visual only)
+**ANSWERED (owner, chat 17 Dec 2026, "Accept"):** Gap 1 option (a): the level's declared grid (up to 9×9), holes ignored. Gap 2 option (a): on the exact middle line a column Rocket faces down and a row Rocket faces right. A falling Rocket turns when it LANDS, not when it crosses the middle line (the owner accepted this recommendation; IR-106 and the code currently turn it the moment it crosses, so godot-engineer changes that to landing in the next presentation task). Gap 3 (art: four facings from two images turned 180 degrees, or four images) stays with the godot-engineer or art owner. GDD row 01 carries the sentence (docs PR for OQ-206).
 **Owner decision (chat 17 Dec 2026):** "if it is at the top of the board, have it face downwards, and vice versa if at the bottom. If it is on the right, have it facing left; if it is on the left of the board, have it face right for shooting. If in the middle, either way is fine." Visual only; no gameplay change.
 **GDD says:** row 01 "Its icon shows the direction." Nothing about which way the icon faces, or what "the board" is for this.
 **Gap 1, the board:** (a) the level's declared grid (width W by height H, at most 9×9, holes ignored): simplest, same answer for the whole level; (b) the bounding box of the playable cells: the middle follows the real shape of an uneven level, but it needs a scan of the level and can change if the shape is not symmetric.
