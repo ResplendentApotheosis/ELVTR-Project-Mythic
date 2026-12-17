@@ -59,7 +59,7 @@ static func fire(board: BoardModel, order: FireOrder, waiting: Array[FireOrder],
 static func _fire_rocket(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent]) -> void:
 	var own: Array[Vector2i] = take_off_board(board, order)
 	var cells: Array[Vector2i] = row_cells(board, order.cell.y) if order.kind == "rocket_row" else col_cells(board, order.cell.x)
-	fire_rocket_line(board, order, cells, {}, "special", waiting, events, own)
+	fire_rocket_line(board, order, cells, {"dew_start": order.cell}, "special", waiting, events, own)   # EXPERIMENT dew option B: start cell
 
 
 ## One Rocket's fire event and its line (also used for Rockets made by Orb + Rocket).
@@ -76,7 +76,7 @@ static func fire_rocket_line(board: BoardModel, order: FireOrder, cells: Array[V
 
 static func _fire_firecracker(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent]) -> void:
 	var own: Array[Vector2i] = take_off_board(board, order)
-	blast(board, rect_cells(board, order.cell, 1), order.cell, {}, "special", waiting, events, own)
+	blast(board, rect_cells(board, order.cell, 1), order.cell, {"dew_start": order.cell}, "special", waiting, events, own)   # EXPERIMENT dew option B: start cell
 
 
 ## One blast on `area` around `centre`, once (IR-17, IR-24, OQ-158, OQ-159). Nothing resolves
@@ -102,7 +102,7 @@ static func fire_orb(board: BoardModel, order: FireOrder, color: String, waiting
 	e.color = color
 	e.cells = cells
 	events.append(e)
-	cover(board, cells, {}, "orb", waiting, events, own)
+	cover(board, cells, {"dew_start": order.cell}, "orb", waiting, events, own)   # EXPERIMENT dew option B: start cell
 
 
 ## Target shown, take-off, landing (IR-48). Owner decision OQ-34: take-off counts as a special
@@ -119,6 +119,8 @@ static func fire_orb(board: BoardModel, order: FireOrder, color: String, waiting
 ## cell is then picked by blast value, once, before take-off (IR-49, IR-20).
 static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent],
 		hitset: Dictionary = {}, pick_up: Vector2i = Vector2i(-1, -1), avoid: Array[Vector2i] = [], carried: String = "") -> Vector2i:
+	if not hitset.has("dew_start"):
+		hitset["dew_start"] = order.cell   # EXPERIMENT dew option B: the take-off cell
 	BoardDamage.remember_dew_before(board, hitset)   # one "before" for take-off and landing (IR-53)
 	var target: Vector2i = CraneTargeting.choose(board, order.cell, [order.cell] as Array[Vector2i], avoid, carried)
 	var e_target: BoardEvent = BoardEvent.new("crane_target")

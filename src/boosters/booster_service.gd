@@ -24,7 +24,7 @@ static func _hoof_tap_orb(board: BoardModel, cell: Vector2i) -> Array[BoardEvent
 	var cells: Array[Vector2i] = [cell]
 	events.append(_booster_event("hoof_tap", cell, cells))
 	var waiting: Array[FireOrder] = []
-	SpecialFiring.cover(board, cells, {}, "booster", waiting, events)
+	SpecialFiring.cover(board, cells, {"dew_start": cell}, "booster", waiting, events)   # EXPERIMENT dew option B: start cell
 	waiting.clear()   # the tapped Orb itself is already removed and has no second effect
 	BoardGravity.apply(board, events)   # fall and refill first (OQ-112 B)
 	# Count on the refilled board; the Orb's own cell is left out (OQ-113 A).
@@ -36,7 +36,7 @@ static func _hoof_tap_orb(board: BoardModel, cell: Vector2i) -> Array[BoardEvent
 	e.cells = targets
 	events.append(e)
 	if not targets.is_empty():
-		SpecialFiring.cover(board, targets, {}, "orb", waiting, events)
+		SpecialFiring.cover(board, targets, {"dew_start": cell}, "orb", waiting, events)
 	SpecialFiring.fire_set_offs(board, waiting, events)
 	MatchResolver.stabilise(board, events)
 	GoalHook.finish(board, events, false)   # a booster never causes a fail (IR-62)
@@ -101,7 +101,7 @@ static func _hit_cells(board: BoardModel, name: String, cell: Vector2i, cells: A
 	for c in cells:
 		BoardGravity.collect_drop(board, c, events)   # collected, never deleted (IR-34)
 	var waiting: Array[FireOrder] = []
-	SpecialFiring.cover(board, cells, {}, "booster", waiting, events)
+	SpecialFiring.cover(board, cells, {"dew_start": cell}, "booster", waiting, events)   # EXPERIMENT dew option B: tapped / centre cell
 	SpecialFiring.fire_set_offs(board, waiting, events)
 	MatchResolver.stabilise(board, events)
 	GoalHook.finish(board, events, false)   # a booster never causes a fail (IR-62)

@@ -4,6 +4,25 @@
 extends ObstacleBehaviour
 
 
+# EXPERIMENT dew option B (throwaway branch). A = false: any cleared dew cell makes a special give dew (GDD row 162).
+# B = true: a special gives dew only if its own STARTING cell had dew before it started. Env ZF_DEW_START_ONLY
+# ("1" or "0") overrides the constant; it is read once.
+const DEW_FROM_SPECIAL_START_ONLY := false
+static var _start_only_cache: int = -1   # -1 = not read yet, 0 = A, 1 = B
+
+
+static func start_only() -> bool:
+	if _start_only_cache < 0:
+		var env: String = OS.get_environment("ZF_DEW_START_ONLY")
+		if env == "1":
+			_start_only_cache = 1
+		elif env == "0":
+			_start_only_cache = 0
+		else:
+			_start_only_cache = 1 if DEW_FROM_SPECIAL_START_ONLY else 0
+	return _start_only_cache == 1
+
+
 func takes_hits() -> bool:
 	return false
 
@@ -39,7 +58,10 @@ static func spread_by_match(board: BoardModel, match_cells: Array[Vector2i], eve
 
 ## Special / combo / booster clause (IR-53, GDD row 162, trial): if one of `cleared` (cells whose piece it
 ## cleared) had dew in `dew_before`, EVERY covered cell gets dew (goo that survived still blocks it).
-static func spread_to_covered(board: BoardModel, cleared: Array[Vector2i], covered: Array[Vector2i], dew_before: Dictionary, events: Array[BoardEvent]) -> void:
+static func spread_to_covered(board: BoardModel, cleared: Array[Vector2i], covered: Array[Vector2i], dew_before: Dictionary, events: Array[BoardEvent], start: Vector2i = Vector2i(-1, -1)) -> void:
+	# EXPERIMENT dew option B: no dew unless the special's starting cell had dew before it started.
+	if start_only() and start.x >= 0 and not dew_before.has(start):
+		return
 	var any_dew: bool = false
 	for c in cleared:
 		if dew_before.has(c):

@@ -1,12 +1,14 @@
 # Command line level bot: plays a level N times with LevelBot and writes the results as JSON.
 # One level:  "$GODOT_BIN" --headless -s res://tools/level_bot/level_bot.gd -- levels/level_026.json --runs 500 --seed 1 [--out file]
 # Several:    ... -- --levels 1-5 --jobs 5 [--dir levels] [--runs N] [--seed S] [--out folder]   (same seed for every level)
+# Add --dew-stats for the EXPERIMENT dew option B fields (special firings with/without dew, unfinished goals on lost runs).
 # Default out: reports/balance/level_NNN_bot.json. Prints one summary line per level; exit 0 (1 if an argument or a level is bad).
 extends SceneTree
 
 
 func _init() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
+	LevelBot.collect_dew_stats = args.has("--dew-stats")   # EXPERIMENT dew option B: opt-in extra stats; off by default so every existing result stays identical
 	if args.has("--levels"):
 		quit(_run_levels(args))
 		return
@@ -68,6 +70,10 @@ func _write(report: Dictionary, out: String) -> bool:
 		int(report["level"]), report["tier"], int(report["wins"]), int(report["runs"]),
 		100.0 * float(report["win_rate"]), float(report["avg_moves_left_on_win"]),
 		float(report["avg_goal_progress_on_fail"]), out])
+	if report.has("special_firings_with_dew"):
+		print("  special firings: %d gave dew, %d gave none; lost runs with dew goal unfinished %d, with another goal unfinished %d" % [
+			int(report["special_firings_with_dew"]), int(report["special_firings_no_dew"]),
+			int(report["fails_dew_unfinished"]), int(report["fails_other_unfinished"])])
 	return true
 
 

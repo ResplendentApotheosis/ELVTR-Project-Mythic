@@ -39,7 +39,7 @@ static func note_cleared(board: BoardModel, cleared: Array[Vector2i], covered: A
 	for c in covered:
 		if not all_covered.has(c):
 			all_covered.append(c)
-	HealingDew.spread_to_covered(board, all_cleared, all_covered, hitset["dew_before"], events)
+	HealingDew.spread_to_covered(board, all_cleared, all_covered, hitset["dew_before"], events, hitset.get("dew_start", Vector2i(-1, -1)))   # EXPERIMENT dew option B
 	GoalHook.announce(board, events)
 
 

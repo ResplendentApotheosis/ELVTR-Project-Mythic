@@ -1,0 +1,6133 @@
+{
+	"avg_goal_progress_on_fail": 0.968225948808472,
+	"avg_moves_left_on_win": 4.20198675496689,
+	"fails_dew_unfinished": 198,
+	"fails_other_unfinished": 67,
+	"level": 38,
+	"results": [
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.932038834951456,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 66.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 4,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.941747572815534,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 27.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 68.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 1,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 5,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.922330097087379,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 27.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 67.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 5,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.941747572815534,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 68.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 16,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 13,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 4,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 1,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 4,
+			"unfinished_goals": [
+				{
+					"done": 27.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.922330097087379,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 27.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 67.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 3,
+			"unfinished_goals": [
+				{
+					"done": 68.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.941747572815534,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 27.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 9,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 10,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 1,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.912621359223301,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 26.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 67.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 4,
+			"unfinished_goals": [
+				{
+					"done": 68.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.902912621359223,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 64.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 9,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.941747572815534,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 26.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 13,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 68.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 1,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.912621359223301,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 26.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 67.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 68.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 4,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 27.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.932038834951456,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 4,
+			"unfinished_goals": [
+				{
+					"done": 27.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 68.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.941747572815534,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 4,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 68.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 12,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.941747572815534,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 26.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 11,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 4,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 3,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.883495145631068,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 24.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 66.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"special_firings_no_dew": 1,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.902912621359223,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 64.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.941747572815534,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 26.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 5,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 27.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 5,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 13,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.893203883495146,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 3,
+			"unfinished_goals": [
+				{
+					"done": 26.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 65.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 11,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 1,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.941747572815534,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 26.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 4,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 5,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.941747572815534,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 26.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 11,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 1,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 4,
+			"unfinished_goals": [
+				{
+					"done": 68.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.932038834951456,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 66.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 11,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 15,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 2,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 1,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 4,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 5,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.941747572815534,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 11,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 68.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 1,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 1,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 4,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"special_firings_no_dew": 9,
+			"special_firings_with_dew": 5,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 12,
+			"moves_used": 12,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.932038834951456,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 67.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 12,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 27.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 13,
+			"moves_used": 11,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.932038834951456,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 27.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 68.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.893203883495146,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 26.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 65.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 27.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 27.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 11,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 3,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 5,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.941747572815534,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 67.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 5,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 8,
+			"moves_used": 16,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 13,
+			"unfinished_goals": [
+				{
+					"done": 68.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 11,
+			"moves_used": 13,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.951456310679612,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 4,
+			"unfinished_goals": [
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 5,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 7,
+			"moves_used": 17,
+			"special_firings_no_dew": 1,
+			"special_firings_with_dew": 12,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 11,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 9,
+			"moves_used": 15,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.932038834951456,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 67.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.961165048543689,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 9,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 1,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 10,
+			"moves_used": 14,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.970873786407767,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 8,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 1,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 4,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 3,
+			"moves_used": 21,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 13,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 5,
+			"moves_used": 19,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 7,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.83495145631068,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 22.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 63.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 4,
+			"moves_used": 20,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.883495145631068,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 6,
+			"special_firings_with_dew": 3,
+			"unfinished_goals": [
+				{
+					"done": 25.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 65.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 6,
+			"moves_used": 18,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 7,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 11,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.941747572815534,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 26.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 70.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 2,
+			"moves_used": 22,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 4,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.922330097087379,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 25.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 69.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 5,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.990291262135922,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 2,
+			"special_firings_with_dew": 10,
+			"unfinished_goals": [
+				{
+					"done": 72.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.980582524271845,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": false,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 9,
+			"unfinished_goals": [
+				{
+					"done": 71.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 5,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 7,
+			"special_firings_with_dew": 9,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 0,
+			"moves_used": 24,
+			"special_firings_no_dew": 8,
+			"special_firings_with_dew": 10,
+			"won": true
+		},
+		{
+			"goal_progress": 1.0,
+			"moves_left": 1,
+			"moves_used": 23,
+			"special_firings_no_dew": 3,
+			"special_firings_with_dew": 8,
+			"won": true
+		},
+		{
+			"dew_unfinished": true,
+			"goal_progress": 0.922330097087379,
+			"moves_left": 0,
+			"moves_used": 24,
+			"other_unfinished": true,
+			"special_firings_no_dew": 4,
+			"special_firings_with_dew": 6,
+			"unfinished_goals": [
+				{
+					"done": 28.0,
+					"id": "OB10",
+					"total": 29.0
+				},
+				{
+					"done": 66.0,
+					"id": "OB04",
+					"total": 73.0
+				}
+			],
+			"won": false
+		}
+	],
+	"runs": 500,
+	"seed": 1,
+	"special_firings_no_dew": 2016,
+	"special_firings_with_dew": 4011,
+	"tier": "medium",
+	"win_rate": 0.604,
+	"wins": 302
+}

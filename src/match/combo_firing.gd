@@ -28,7 +28,7 @@ static func fire(board: BoardModel, start: Vector2i, target: Vector2i, events: A
 	for c in own:
 		board.clear_piece(c.x, c.y)
 	var waiting: Array[FireOrder] = []   # specials the combo sets off (IR-41)
-	var hitset: Dictionary = {}
+	var hitset: Dictionary = {"dew_start": target}   # EXPERIMENT dew option B: the cell the player moved into
 	match "%s+%s" % [pair[0], pair[1]]:
 		"rocket+rocket":
 			var cells: Array[Vector2i] = _union([SpecialFiring.row_cells(board, target.y), SpecialFiring.col_cells(board, target.x)])
@@ -171,7 +171,7 @@ static func _orb_orb(board: BoardModel, target: Vector2i, own: Array[Vector2i], 
 	for c in all_cells:
 		no_chain[c] = true
 	var none: Array[FireOrder] = []
-	SpecialFiring.cover(board, all_cells, {}, "combo", none, events, own, no_chain)
+	SpecialFiring.cover(board, all_cells, {"dew_start": target}, "combo", none, events, own, no_chain)
 
 
 ## IR-25: every plain piece of the most common colour becomes the swapped special; they fire one
@@ -206,10 +206,10 @@ static func _orb_special(board: BoardModel, target: Vector2i, kind: String, own:
 		var piece_kind: String = kind if kind == "firecracker" else directions[i]
 		var order: FireOrder = FireOrder.new(piece_kind, color, c, false)
 		if kind == "firecracker":
-			SpecialFiring.blast(board, SpecialFiring.rect_cells(board, c, 1), c, {}, "combo", waiting, events, [] as Array[Vector2i])
+			SpecialFiring.blast(board, SpecialFiring.rect_cells(board, c, 1), c, {"dew_start": c}, "combo", waiting, events, [] as Array[Vector2i])   # EXPERIMENT dew option B: own cell
 		else:
 			var line: Array[Vector2i] = SpecialFiring.row_cells(board, c.y) if piece_kind == "rocket_row" else SpecialFiring.col_cells(board, c.x)
-			SpecialFiring.fire_rocket_line(board, order, line, {}, "combo", waiting, events)
+			SpecialFiring.fire_rocket_line(board, order, line, {"dew_start": c}, "combo", waiting, events)
 
 
 ## IR-25: one 50/50 row-or-column draw (same expression as the win finale). A stubbed draw skips the rng.

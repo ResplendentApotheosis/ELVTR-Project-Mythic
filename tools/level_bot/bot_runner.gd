@@ -26,6 +26,9 @@ const SCORE_PIECE_CLEARED: float = 1.0         # each piece cleared
 const NOISE: float = 6.0                       # random 0..NOISE added, so it is good but not perfect
 
 
+# EXPERIMENT dew option B: true only when started from the command line (level_bot.gd); adds the dew stats to results.
+static var collect_dew_stats: bool = false
+
 # ---------------------------------------------------------------- public API
 
 ## Plays one attempt with this seed (board seed and bot seed). Never accepts a continue: the first time moves
@@ -39,6 +42,7 @@ static func play_once(path: String, seed_value: int) -> Dictionary:
 	rng.seed = seed_value
 	var start_moves: int = attempt.board.moves
 	var won: bool = false
+	var firing_stats: Dictionary = {"special_firings_with_dew": 0, "special_firings_no_dew": 0}   # EXPERIMENT dew option B stats
 	while attempt.board.moves > 0:
 		var move: Dictionary = choose_move(attempt, rng)
 		if move.is_empty():
@@ -46,6 +50,7 @@ static func play_once(path: String, seed_value: int) -> Dictionary:
 		var events: Array[BoardEvent] = _apply(attempt.board, move)
 		if events.is_empty():
 			break
+		_count_special_firings(events, firing_stats)
 		var last: String = (events.back() as BoardEvent).type
 		if last == "win":
 			won = true
@@ -53,12 +58,80 @@ static func play_once(path: String, seed_value: int) -> Dictionary:
 		if last == "fail":
 			break   # the continue offer is declined: a loss
 	var left: int = attempt.board.moves if won else 0
-	return {
+	var result: Dictionary = {
 		"won": won,
 		"moves_used": start_moves - left,
 		"moves_left": left,
 		"goal_progress": _goal_progress(attempt.tracker),
 	}
+	if not collect_dew_stats:
+		return result   # the GUT golden tests compare this dictionary exactly
+	result["special_firings_with_dew"] = int(firing_stats["special_firings_with_dew"])
+	result["special_firings_no_dew"] = int(firing_stats["special_firings_no_dew"])
+	if not won:
+		var unfinished: Array = _unfinished_goals(attempt.tracker)
+		var dew_open: bool = false
+		var other_open: bool = false
+		for g in unfinished:
+			if String(g["id"]) == "OB04":
+				dew_open = true
+			else:
+				other_open = true
+		result["unfinished_goals"] = unfinished
+		result["dew_unfinished"] = dew_open
+		result["other_unfinished"] = other_open
+	return result
+
+
+## EXPERIMENT dew option B stats. Goals not done at the end: [{"id", "done", "total"}] (units).
+static func _unfinished_goals(tracker: GoalTracker) -> Array:
+	var out: Array = []
+	if tracker == null:
+		return out
+	for i in range(tracker.goal_count()):
+		if not tracker.is_goal_done(i):
+			out.append({"id": tracker.goal_id(i), "done": tracker.goal_units_done(i), "total": tracker.goal_units_total(i)})
+	return out
+
+
+## EXPERIMENT dew option B stats, counted from the events of one real move. A "firing" starts at an effect event
+## (rocket_fire, blast, orb_fire, crane_takeoff, combo, booster) and lasts until the next effect event that comes
+## after a "clear" event (so a combo header and the blast right after it are one firing). It "gave dew" if a
+## dew_given event with source "special" appears inside it. Combo headers that only convert pieces (Orb + Rocket,
+## Orb + Firecracker, Orb + Crane) are not counted; their converted specials are. Events after "win" are ignored.
+static func _count_special_firings(events: Array[BoardEvent], stats: Dictionary) -> void:
+	var open: bool = false
+	var seen_clear: bool = false
+	var gave: bool = false
+	var skip_header: bool = false
+	for e in events:
+		var t: String = e.type
+		if t == "win":
+			break
+		var starts: bool = t in ["rocket_fire", "blast", "crane_takeoff", "booster", "combo", "orb_fire"]
+		if starts and (not open or seen_clear):
+			if open and not skip_header:
+				_close_firing(stats, gave)
+			open = true
+			seen_clear = false
+			gave = false
+			skip_header = false
+		if starts:
+			if t == "combo" and String(e.data.get("name", "")).begins_with("orb_") and e.data.get("name", "") != "orb_orb":
+				skip_header = true
+			if t == "orb_fire" and e.data.has("converts_to"):
+				skip_header = true
+		if t == "clear":
+			seen_clear = true
+		elif t == "dew_given" and open and String(e.data.get("source", "")) == "special":
+			gave = true
+	if open and not skip_header:
+		_close_firing(stats, gave)
+
+
+static func _close_firing(stats: Dictionary, gave: bool) -> void:
+	var key: String = "special_firings_with_dew" if gave else "special_firings_no_dew"
+	stats[key] = int(stats[key]) + 1
 
 
 ## Plays `runs` attempts; run i uses seed_value + i. Returns the summary and every result.
@@ -69,16 +142,26 @@ static func run(path: String, runs: int, seed_value: int) -> Dictionary:
 	var wins: int = 0
 	var left_on_win: float = 0.0
 	var progress_on_fail: float = 0.0
+	var with_dew: int = 0
+	var no_dew: int = 0
+	var dew_unfinished_runs: int = 0
+	var other_unfinished_runs: int = 0
 	for i in range(runs):
 		var r: Dictionary = play_once(path, seed_value + i)
 		results.append(r)
+		with_dew += int(r.get("special_firings_with_dew", 0))
+		no_dew += int(r.get("special_firings_no_dew", 0))
 		if bool(r["won"]):
 			wins += 1
 			left_on_win += float(r["moves_left"])
 		else:
 			progress_on_fail += float(r["goal_progress"])
+			if bool(r.get("dew_unfinished", false)):
+				dew_unfinished_runs += 1
+			if bool(r.get("other_unfinished", false)):
+				other_unfinished_runs += 1
 	var fails: int = runs - wins
-	return {
+	var report: Dictionary = {
 		"level": LevelLoader.as_int(info.get("id"), 0),
 		"tier": String(info.get("tier", "")),
 		"runs": runs,
@@ -89,6 +172,12 @@ static func run(path: String, runs: int, seed_value: int) -> Dictionary:
 		"avg_goal_progress_on_fail": progress_on_fail / fails if fails > 0 else 0.0,
 		"results": results,
 	}
+	if collect_dew_stats:   # EXPERIMENT dew option B stats (new fields only)
+		report["special_firings_with_dew"] = with_dew
+		report["special_firings_no_dew"] = no_dew
+		report["fails_dew_unfinished"] = dew_unfinished_runs
+		report["fails_other_unfinished"] = other_unfinished_runs
+	return report
 
 
 ## The level files for "1-5" (level_001.json .. level_005.json in `dir`, in order) or "7" (one file).
@@ -169,12 +258,15 @@ static func _run_in_processes(paths: Array[String], indexes: Array[int], runs: i
 
 
 static func _child_args(path: String, runs: int, seed_value: int, out_file: String) -> PackedStringArray:
-	return PackedStringArray([
+	var args: PackedStringArray = PackedStringArray([
 		"--headless", "--path", ProjectSettings.globalize_path("res://"),
 		"-s", "res://tools/level_bot/level_bot.gd", "--",
 		ProjectSettings.globalize_path(path), "--runs", str(runs), "--seed", str(seed_value),
 		"--out", ProjectSettings.globalize_path(out_file),
 	])
+	if collect_dew_stats:
+		args.append("--dew-stats")   # EXPERIMENT dew option B: children collect the stats too
+	return args
 
 
 static func _job_file(work_dir: String, index: int) -> String:
@@ -200,12 +292,13 @@ static func _through_json(d: Dictionary) -> Dictionary:
 ## JSON reads every number back as a float (2 -> 2.0); the counts of a run() dictionary become ints again,
 ## so a report written from it looks exactly like one written straight from run().
 static func _counts_as_ints(d: Dictionary) -> Dictionary:
-	for key in ["level", "runs", "seed", "wins"]:
+	for key in ["level", "runs", "seed", "wins", "special_firings_with_dew", "special_firings_no_dew",
+			"fails_dew_unfinished", "fails_other_unfinished"]:
 		if d.has(key):
 			d[key] = int(d[key])
 	for r in d.get("results", []):
 		if r is Dictionary:
-			for key in ["moves_used", "moves_left"]:
+			for key in ["moves_used", "moves_left", "special_firings_with_dew", "special_firings_no_dew"]:
 				if (r as Dictionary).has(key):
 					r[key] = int(r[key])
 	return d
