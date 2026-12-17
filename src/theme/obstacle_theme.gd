@@ -145,14 +145,17 @@ static func art_rect(size: float) -> Rect2:
 
 ## Draws one piece around the canvas origin. `look` is a BoardSnapshot look: {"kind", "color", "item"}.
 ## Final art is drawn a little smaller (art_rect); placeholder pieces keep their full size.
-static func draw_piece(canvas: CanvasItem, look: Dictionary, size: float) -> void:
+## `facing` (from RocketFacing) turns a Rocket's image: the row image points right and the column image points up,
+## so "left" and "down" turn it half a circle. Other kinds ignore it.
+static func draw_piece(canvas: CanvasItem, look: Dictionary, size: float, facing: String = "") -> void:
 	var plan: Array[Dictionary] = piece_plan(look)
 	if plan.is_empty():
 		PieceArt.draw(canvas, look, size)
 		return
 	var square: Rect2 = art_rect(size)
+	var extra: float = PI if facing == "left" or facing == "down" else 0.0
 	for layer in plan:
-		_draw_art(canvas, String(layer["key"]), square, bool(layer["rotate"]))
+		_draw_art(canvas, String(layer["key"]), square, bool(layer["rotate"]), extra)
 
 
 static func draw_floor(canvas: CanvasItem, rect: Rect2, x: int, y: int) -> void:
@@ -232,13 +235,18 @@ static func _texture(key: String) -> Texture2D:
 
 ## Draws the image for `key` filling `rect`. With `turned`, the image is turned 90 degrees about the rect's centre
 ## (so a tall picture lies on its side across a wide rect).
-static func _draw_art(canvas: CanvasItem, key: String, rect: Rect2, turned: bool) -> void:
+static func _draw_art(canvas: CanvasItem, key: String, rect: Rect2, turned: bool, extra_angle: float = 0.0) -> void:
 	var texture: Texture2D = _texture(key)
 	if texture == null:
 		return
 	if not turned:
-		canvas.draw_texture_rect(texture, rect, false)
+		if extra_angle == 0.0:
+			canvas.draw_texture_rect(texture, rect, false)
+		else:
+			canvas.draw_set_transform(rect.get_center(), extra_angle)
+			canvas.draw_texture_rect(texture, Rect2(-rect.size / 2.0, rect.size), false)
+			canvas.draw_set_transform(Vector2.ZERO)
 		return
-	canvas.draw_set_transform(rect.get_center(), -PI / 2.0)
+	canvas.draw_set_transform(rect.get_center(), -PI / 2.0 + extra_angle)
 	canvas.draw_texture_rect(texture, Rect2(-rect.size.y / 2.0, -rect.size.x / 2.0, rect.size.y, rect.size.x), false)
 	canvas.draw_set_transform(Vector2.ZERO)

@@ -224,7 +224,7 @@ func test_ir34_hoof_tap_on_a_hatchling_collects_it_and_uses_no_move() -> void:
 	assert_eq(board.moves, 6)
 
 
-func test_ir34_bamboo_dash_over_a_fragment_item_collects_it_and_uses_no_move() -> void:
+func test_ir34_peach_toss_over_a_fragment_item_collects_it_and_uses_no_move() -> void:
 	var board: BoardModel = BB.blank()
 	board.set_drop_item(6, 3, "fragment")
 	board.moves = 6
@@ -254,7 +254,7 @@ func test_ir35_feather_fan_uses_no_move_and_leaves_drop_items_where_they_are() -
 	assert_eq(board.get_drop_item(6, 1), "OB11")
 
 
-func test_ir36_bamboo_dash_uses_no_move() -> void:
+func test_ir36_peach_toss_uses_no_move() -> void:
 	var pair: Array = _tracked(9)
 	var board: BoardModel = pair[0]
 	if pair[1] == null:

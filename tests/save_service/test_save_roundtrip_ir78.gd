@@ -70,7 +70,7 @@ func test_ir78_OQ146_an_old_save_with_hero_free_uses_drops_them_and_keeps_unlock
 	var data: Variant = read_file_json()
 	if data == null:
 		return
-	data["boosters"] = {"hoof_tap": 3, "tail_slam": 2, "bamboo_dash": 0, "feather_fan": 0}
+	data["boosters"] = {"hoof_tap": 3, "tail_slam": 2, "peach_toss": 0, "feather_fan": 0}
 	var f: FileAccess = FileAccess.open(_file, FileAccess.WRITE)
 	f.store_string(JSON.stringify(data))
 	f.close()
@@ -79,7 +79,7 @@ func test_ir78_OQ146_an_old_save_with_hero_free_uses_drops_them_and_keeps_unlock
 		return
 	assert_true(s2.hero_unlocked("hoof_tap"), "the unlock is kept")
 	assert_true(s2.hero_unlocked("tail_slam"), "the unlock is kept")
-	assert_false(s2.hero_unlocked("bamboo_dash"))
+	assert_false(s2.hero_unlocked("peach_toss"))
 	assert_eq(int(s2.coins()), 640, "coins and the rest unchanged")
 	assert_eq(int(s2.next_level()), 24)
 	assert_true(started(start(s2, 24)))
@@ -115,7 +115,7 @@ func test_ir78_OQ146_level_11_free_use_spent_nothing_about_it_is_saved() -> void
 	if s2 == null:
 		return
 	assert_true(s2.hero_unlocked("hoof_tap"), "the unlock is saved")
-	for b in ["tail_slam", "bamboo_dash", "feather_fan"]:
+	for b in ["tail_slam", "peach_toss", "feather_fan"]:
 		assert_false(s2.hero_unlocked(b))
 	assert_eq(int(s2.coins()), 500)
 
@@ -123,7 +123,7 @@ func test_ir78_OQ146_level_11_free_use_spent_nothing_about_it_is_saved() -> void
 func test_ir78_round_trip_every_value_and_schema_version() -> void:
 	var s: Variant = save_with({
 		"next_level": 28, "coins": 840, "lives": 5, "fragments_rat": 1, "restored": [],
-		"hero_unlocked": ["hoof_tap", "tail_slam", "bamboo_dash"],
+		"hero_unlocked": ["hoof_tap", "tail_slam", "peach_toss"],
 	})
 	if s == null:
 		return
@@ -137,7 +137,7 @@ func test_ir78_round_trip_every_value_and_schema_version() -> void:
 	assert_eq(s2.restored(), [])
 	assert_true(s2.hero_unlocked("hoof_tap"))
 	assert_true(s2.hero_unlocked("tail_slam"))
-	assert_true(s2.hero_unlocked("bamboo_dash"))
+	assert_true(s2.hero_unlocked("peach_toss"))
 	assert_false(s2.hero_unlocked("feather_fan"))
 	var data: Variant = read_file_json()
 	if data == null:
@@ -145,6 +145,37 @@ func test_ir78_round_trip_every_value_and_schema_version() -> void:
 	assert_true(data is Dictionary, "the save file is a JSON object")
 	assert_true((data as Dictionary).has("schema_version"), "the file carries a schema_version")
 	assert_gte(int((data as Dictionary).get("schema_version", 0)), 1)
+
+
+func test_ir78_OQ199_old_key_bamboo_dash_in_a_save_reads_back_as_peach_toss() -> void:
+	# OQ-199 rename: a save written before it holds "bamboo_dash"; it must load as peach_toss.
+	var s: Variant = save_with({"next_level": 30, "coins": 400, "hero_unlocked": ["hoof_tap"]})
+	if s == null:
+		return
+	var data: Variant = read_file_json()
+	if data == null:
+		return
+	(data as Dictionary).erase("hero_unlocked")
+	data["boosters_unlocked"] = ["hoof_tap", "tail_slam", "bamboo_dash"]
+	var f: FileAccess = FileAccess.open(_file, FileAccess.WRITE)
+	f.store_string(JSON.stringify(data))
+	f.close()
+	var s2: Variant = reopen()
+	if s2 == null:
+		return
+	assert_true(s2.hero_unlocked("peach_toss"), "the old key reads back as peach_toss")
+	assert_true(s2.hero_unlocked("tail_slam"))
+	assert_true(s2.hero_unlocked("hoof_tap"))
+	assert_eq(int(s2.coins()), 400)
+	assert_false(s2.hero_unlocked("bamboo_dash"), "the old name is not kept")
+
+
+func test_ir78_OQ199_old_and_new_ids_together_give_one_peach_toss() -> void:
+	var migrated: Dictionary = SaveFile.migrate({"boosters_unlocked": ["bamboo_dash", "peach_toss", "hoof_tap"]})
+	var list: Array = migrated.boosters_unlocked
+	assert_eq(list.count("peach_toss"), 1, "one peach_toss only")
+	assert_false(list.has("bamboo_dash"))
+	assert_true(list.has("hoof_tap"))
 
 
 func test_ir78_retry_starts_with_coins_and_lives_the_save_holds() -> void:

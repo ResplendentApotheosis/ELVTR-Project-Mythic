@@ -90,7 +90,7 @@ theme_override_constants/separation = 12
 
 [node name="DashButton" type="Button" parent="Hud/DashRow"]
 layout_mode = 2
-text = "Red Panda: Bamboo Dash"
+text = "Red Panda: Peach Toss"
 
 [node name="DashStatus" type="Label" parent="Hud/DashRow"]
 layout_mode = 2

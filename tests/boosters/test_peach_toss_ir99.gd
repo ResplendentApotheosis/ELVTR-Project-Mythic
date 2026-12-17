@@ -1,7 +1,7 @@
-# GUT tests for IR-99 at the BoosterService level: Bamboo Dash through a tapped cell along one of 4 lines
+# GUT tests for IR-99 at the BoosterService level: Peach Toss through a tapped cell along one of 4 lines
 # (row, column, "\" diagonal (x+k, y+k), "/" diagonal (x-k, y+k)), every playable cell of the line, holes skipped.
-# Written BEFORE the code: BoosterService.bamboo_dash(board, cell: Vector2i, line: String) (API_CONTRACT.md 24).
-# Check: run the GUT suite with -gselect=test_bamboo_dash_ir99.gd.
+# Written BEFORE the code: BoosterService.peach_toss(board, cell: Vector2i, line: String) (API_CONTRACT.md 24).
+# Check: run the GUT suite with -gselect=test_peach_toss_ir99.gd.
 extends "res://tests/helpers/goal_test_base.gd"
 
 const TAP: Vector2i = Vector2i(2, 3)
@@ -22,7 +22,7 @@ func _booster_event(events: Array) -> BoardEvent:
 	return null
 
 
-## The booster event names Bamboo Dash, the tapped cell, the line and exactly `want` (default (e)).
+## The booster event names Peach Toss, the tapped cell, the line and exactly `want` (default (e)).
 ## The booster's own clear (source "booster") lists the same cells.
 func _assert_covers(events: Variant, cell: Vector2i, line: String, want: Array, msg: String) -> void:
 	if events == null:
@@ -30,7 +30,7 @@ func _assert_covers(events: Variant, cell: Vector2i, line: String, want: Array, 
 	var ev: BoardEvent = _booster_event(events)
 	if ev == null:
 		return
-	assert_eq(String(ev.data.get("name", "")), "bamboo_dash", msg + ": name")
+	assert_eq(String(ev.data.get("name", "")), "peach_toss", msg + ": name")
 	assert_eq(String(ev.data.get("line", "")), line, msg + ": data.line")
 	assert_eq(ev.cell, cell, msg + ": the booster event's cell is the tapped cell")
 	assert_true(EV.same_set(EV.to_set(ev.cells), EV.to_set(want)), "%s: covered %s, want %s" % [msg, str(ev.cells), str(want)])

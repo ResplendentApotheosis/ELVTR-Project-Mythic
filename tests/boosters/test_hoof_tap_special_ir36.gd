@@ -1,6 +1,6 @@
 # GUT tests for IR-36 (a booster sets off a special, OQ-106 B; Hoof Tap on a Jade Orb = Orb tap counted after the fall, OQ-107 B, OQ-112 B)
 # with OQ-108..OQ-111 Option A and OQ-113 A (provisional: the Orb's own cell is not counted or cleared).
-# Hoof Tap on a Rocket / Firecracker / Crane / Orb, covered specials, wins, Tail Slam and Bamboo Dash on specials.
+# Hoof Tap on a Rocket / Firecracker / Crane / Orb, covered specials, wins, Tail Slam and Peach Toss on specials.
 # API: tests/API_CONTRACT.md 10.6 and 10.10. Check: run the GUT suite.
 extends "res://tests/helpers/goal_test_base.gd"
 
@@ -508,7 +508,7 @@ func test_IR36_hoof_tap_on_a_rocket_can_win_with_goal_done_then_win() -> void:
 	assert_eq(board.moves, 10, "IR-62")
 
 
-# ---------------------------------------------------------------- Tail Slam and Bamboo Dash (OQ-110 A)
+# ---------------------------------------------------------------- Tail Slam and Peach Toss (OQ-110 A)
 
 func test_IR36_OQ110_A_tail_slam_sets_off_a_special_in_its_3x3() -> void:
 	var board: BoardModel = _board()
@@ -524,7 +524,7 @@ func test_IR36_OQ110_A_tail_slam_sets_off_a_special_in_its_3x3() -> void:
 	_no_fail(events)
 
 
-func test_IR36_OQ110_A_bamboo_dash_sets_off_a_special_in_its_row() -> void:
+func test_IR36_OQ110_A_peach_toss_sets_off_a_special_in_its_row() -> void:
 	var board: BoardModel = _board()
 	BB.put(board, "Y|", [[6, 4]])
 	var events: Variant = dash(board, Vector2i(0, 4), "row")

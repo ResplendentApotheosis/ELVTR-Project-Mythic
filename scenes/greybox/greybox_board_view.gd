@@ -14,7 +14,7 @@ const HIGHLIGHT_COLOR: Color = Color(1.0, 0.9, 0.3, 0.35)
 
 var board: BoardModel = null
 var selected: Vector2i = NO_CELL
-var highlighted: Array[Vector2i] = []   # cells tinted to preview a booster (Bamboo Dash's line under the pointer)
+var highlighted: Array[Vector2i] = []   # cells tinted to preview a booster (Peach Toss's line under the pointer)
 var _tiles: Dictionary = {}        # cell -> GreyboxPieceTile
 var _obstacles: Dictionary = {}    # BoardSnapshot.obstacle_grid copy, updated by hit steps
 var _pieces_layer: Node2D
@@ -42,6 +42,25 @@ func _ready() -> void:
 	add_child(_fx_layer)
 
 
+## Every frame, each Rocket icon is turned to face the way it should from where it is now (IR-106), so it
+## flips when it falls or moves. Looks only; uses the level's declared width and height.
+func _process(_delta: float) -> void:
+	if board == null:
+		return
+	for t in _tiles.values():
+		_face_rocket(t as GreyboxPieceTile)
+	for g in _ghosts.values():
+		_face_rocket(g as GreyboxPieceTile)
+
+
+func _face_rocket(tile: GreyboxPieceTile) -> void:
+	var kind: String = String(tile.look.get("kind", ""))
+	if kind != "rocket_row" and kind != "rocket_col":
+		return
+	var cell: Vector2i = Vector2i(floori(tile.position.x / cell_size), floori(tile.position.y / cell_size))
+	tile.set_facing(RocketFacing.facing(kind, cell, board.width, board.height))
+
+
 ## Shows a new board from scratch (start or retry).
 func setup(new_board: BoardModel) -> void:
 	board = new_board
@@ -57,7 +76,7 @@ func set_selected(cell: Vector2i) -> void:
 	_overlay_layer.queue_redraw()
 
 
-## Tints `cells` (an empty list clears the tint). Used to preview a Bamboo Dash line before it is picked.
+## Tints `cells` (an empty list clears the tint). Used to preview a Peach Toss line before it is picked.
 func set_highlight(cells: Array[Vector2i]) -> void:
 	highlighted = cells
 	_overlay_layer.queue_redraw()
