@@ -2,7 +2,7 @@
 # The Orb goes on the MIDDLE cell of its line (even line: the lower, then left-most of the two middle cells).
 # End-cell and perpendicular cases inject the post-swap state: they call MatchResolver._resolve_matches directly
 # (a settled board cannot reach them by a real swap). Check: run the GUT command in CLAUDE.md.
-# Not tested on purpose: OQ-200 sub-question 6 (two crossing lines of 5+), unanswered.
+# Crossing lines of 5+ (OQ-200 sub-question 6, answer 6a, 17 Dec 2026): tested by cascade at the end of the IR-07 section.
 extends GutTest
 
 const BB := preload("res://tests/helpers/board_builder.gd")
@@ -153,7 +153,7 @@ func test_IR40_orb_and_a_second_match_in_the_same_swap() -> void:
 		made["%s||%d,%d" % [e.kind, e.cell.x, e.cell.y]] = true
 	assert_eq(_created(events).size(), 2, "exactly two specials")
 	assert_true(made.has("orb||2,6"), "Jade Orb in the middle (2,6)")
-	assert_true(made.has("rocket_row||2,7"), "yellow row Rocket on the start cell (2,7)")
+	assert_true(made.has("rocket_col||2,7"), "yellow column Rocket on the start cell (2,7)")
 	assert_eq(board.moves, 9)
 
 
@@ -175,3 +175,21 @@ func test_IR08_five_line_plus_t_orb_on_middle_of_the_line() -> void:
 	BB.put(board, "R", [[2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [4, 3], [4, 2]])
 	var events: Array[BoardEvent] = MatchResolver.settle(board)
 	_one_orb_at(events, Vector2i(4, 4))
+
+
+# ---------------------------------------------------------------- IR-07 crossing lines (17 Dec 2026, answer 6a)
+
+func test_IR07_two_crossing_5_lines_equal_length_make_one_orb_on_the_horizontal_middle() -> void:
+	var board: BoardModel = BB.blank()
+	BB.put(board, "R", [[0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [2, 2], [2, 3], [2, 5], [2, 6]])
+	var events: Array[BoardEvent] = MatchResolver.settle(board)
+	assert_eq(EV.matched(events).size(), 9, "9 pieces clear")
+	_one_orb_at(events, Vector2i(2, 4))
+
+
+func test_IR07_two_crossing_lines_unequal_make_one_orb_on_the_middle_of_the_longer_line() -> void:
+	var board: BoardModel = BB.blank()
+	BB.put(board, "R", [[2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [4, 0], [4, 2], [4, 3], [4, 4], [4, 5]])
+	var events: Array[BoardEvent] = MatchResolver.settle(board)
+	assert_eq(EV.matched(events).size(), 10, "10 pieces clear")
+	_one_orb_at(events, Vector2i(4, 3))

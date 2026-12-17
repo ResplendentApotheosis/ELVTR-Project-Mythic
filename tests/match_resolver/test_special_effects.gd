@@ -386,7 +386,7 @@ func test_ir21_swapped_special_sets_off_a_special_the_swaps_match_made() -> void
 	var i_made: int = EV.index_of(events, "special_created")
 	assert_true(i_clear >= 0 and i_made > i_clear, "match clear, then the Rocket is created")
 	if i_made >= 0:
-		assert_eq(events[i_made].kind, "rocket_row")
+		assert_eq(events[i_made].kind, "rocket_col")
 		assert_eq(events[i_made].cell, Vector2i(3, 4), "on the target cell (IR-40)")
 		assert_eq(events[i_made].color, "", "no colour (IR-50)")
 	assert_eq(EV.cells_of(events, "blast"), [Vector2i(3, 5)], "the swapped Firecracker blasts once, centred on its cell after the swap (IR-17)")
@@ -395,11 +395,11 @@ func test_ir21_swapped_special_sets_off_a_special_the_swaps_match_made() -> void
 	for e in events:
 		if ["special_created", "fall", "refill", "blast", "rocket_fire"].has(e.type):
 			seen.append(e.type)
-	assert_eq(seen, ["special_created", "fall", "refill", "blast", "fall", "refill", "rocket_fire", "fall", "refill"],
-		"match clear, Rocket created, fall, refill, blast, fall, refill, Rocket fire, fall, refill")
+	assert_eq(seen, ["special_created", "fall", "refill", "blast", "fall", "refill", "rocket_fire", "refill"],
+		"match clear, Rocket created, fall, refill, blast, fall, refill, Rocket fire, refill (a column Rocket empties the whole column, so nothing is left above to fall, IR-51)")
 	var rocket: Array = EV.of_type(events, "rocket_fire")
 	if rocket.size() == 1:
-		assert_true(EV.same_set(EV.to_set(rocket[0].cells), EV.to_set(EV.row_cells(5))), "along row 5")
+		assert_true(EV.same_set(EV.to_set(rocket[0].cells), EV.to_set(EV.col_cells(3))), "along column 3 (a horizontal 4 makes a column Rocket, IR-05)")
 
 
 # ---------------------------------------------------------------- IR-41
