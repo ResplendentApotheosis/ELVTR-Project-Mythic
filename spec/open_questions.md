@@ -2085,6 +2085,8 @@ Context: the owner played a dew level and saw about five cells still dry after t
 
 ### New questions from the gourd rewrite (17 Dec 2026): OQ-191 to OQ-199
 
+**ANSWERED (owner, 17 Dec 2026): all provisional defaults accepted for OQ-186 to OQ-199 ("accept all default for now").** Each entry below keeps its default as written. OQ-191: OB17 is the post-MVP generator (Wind chime, level 96) in the brief and plan CSV; the clash only matters from level 96, so the gourd keeps OB17 until then and one of the two is renumbered later.
+
 - **OQ-191 · The ID `OB17` is already used by the brief and the plan CSV** (OPEN, PROVISIONAL: keep `OB17` as a working ID, defined once in code).
   GDD (row 170 and the OB17 table row): "working name and ID OB17", "*(provisional ID)*". `level_agent_brief.md` and `levels_1_100_plan.csv` already use OB17 for a post-MVP generator.
   - Option A (default): keep `OB17` for the gourd in levels 1–50; the code reads it from one constant in one file (for example `WATER_GOURD_ID = "OB17"`), and the validator, loader and tests use that constant. The brief's post-MVP OB17 is renamed later by the owner.
