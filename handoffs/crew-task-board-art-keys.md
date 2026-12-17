@@ -196,3 +196,11 @@ Six poses in `assets/npcs/`, each 512 x 512 with a transparent background: `ment
 - **Style:** the taller standard painting style, not the chibi style of the heroes. He faces right in every pose.
 - **Placement:** the same canvas and feet baseline as the heroes (feet at y = 494 of 512, centred sideways), so line poses up by the baseline. All five poses use one scale. The reveal pose is the widest (arms out); the surprised pose is stepping back.
 - Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
+
+## 14. Sleeping pangolin for the intro comic (added 17 Dec)
+
+One picture, `assets/story/sleeping_pangolin.png`, 512 x 512 with a transparent background. Suggested key: `STORY_SLEEPING_PANGOLIN`. The folder name `story` is new and can be renamed if you prefer.
+
+- It is the same pangolin as the board art (not a hedgehog): a baby curled in a ball, wrapped in grey bandages with purple creep goo, eyes closed. It is the creature the player frees in the story.
+- Same canvas as the other characters (feet baseline y = 494). It is meant for the intro comic, built later from the decayed 1 to 10 background and the hero pictures, so nothing needs to load it yet.
+- Tests: add one that checks the key loads once the view exists. Nothing to change in current tests.
