@@ -4,7 +4,7 @@ Questions the GDD (`docs/gdd/zodiac-forest-gdd-final.md`) doesn't answer, or whe
 
 Status: `OPEN` / `ANSWERED`. "Blocks" names the rules whose tests can't be written until it is answered.
 
-**Update (13 Dec 2026, specials review rewrite):** the rules IR-12 (RETIRED), IR-17, IR-24, IR-27, IR-45, IR-53, IR-55 and IR-91 were rewritten to the owner's decisions OQ-158 to OQ-167 (see "Owner's specials review" at the end). The old history below is kept; the entries it changed carry a "Superseded 13 Dec 2026" line (OQ-11, OQ-12, OQ-32, OQ-46, OQ-50, OQ-115, OQ-116, OQ-118, OQ-120). New OPEN questions with a provisional default already written into the rules: OQ-174 to OQ-178 (numbered from 174 so they don't clash with the Feather Fan questions a parallel branch renumbers to OQ-170 to OQ-173).
+**Update (13 Dec 2026, specials review rewrite):** the rules IR-12 (RETIRED), IR-17, IR-24, IR-27, IR-45, IR-53, IR-55 and IR-91 were rewritten to the owner's decisions OQ-158 to OQ-167 (see "Owner's specials review" at the end). The old history below is kept; the entries it changed carry a "Superseded 13 Dec 2026" line (OQ-11, OQ-12, OQ-32, OQ-46, OQ-50, OQ-115, OQ-116, OQ-118, OQ-120). New questions with a provisional default written into the rules (17 Dec 2026: OQ-174 to OQ-177 ANSWERED, option A each, GDD rows 160 and 161; OQ-178 ON HOLD with the Crane bump, GDD row 166): OQ-174 to OQ-178 (numbered from 174 so they don't clash with the Feather Fan questions a parallel branch renumbers to OQ-170 to OQ-173).
 
 **Summary (27 Nov 2026, after GDD commit a94a7e4):** OQ-01 to OQ-38 ANSWERED, all now in GDD › Rules clarifications (OQ-23 to OQ-38 were first given in chat; the owner has since written them into the GDD, so quotes below marked "Owner decision (chat …)" now read "GDD › Rules clarifications › OQ-xx" with the same meaning).
 
@@ -1984,21 +1984,21 @@ Context: the owner playtested levels 35–40 and found specials weaker than expe
 
 **Rules rewritten 13 Dec 2026 (rules keeper):** IR-12 (RETIRED), IR-17 (one blast), IR-24 (one 5×5 blast), IR-27 (Crane + Crane combo), IR-45 (Orb + Rocket / Firecracker converted specials are separate), IR-53 (dew from specials, whole covered area), IR-55 (shrine colour from a special), IR-91 (Crane + Firecracker: one blast at the landing); every other rule and test case that mentioned a Firecracker's "second blast" or "double blast" fixed (IR-10, IR-16, IR-21, IR-25, IR-32, IR-36, IR-39, IR-41, IR-48, IR-56, IR-57, IR-74, IR-92, IR-93, IR-96 references only, IR-97, IR-99). Next: test-engineer rewrites the tests, then godot-engineer changes the code. Level balance: re-run the bot on levels with Firecrackers, shrines and dew after the code changes.
 
-### OQ-174 · Crane + Crane: what happens to the other swapped cell? — OPEN (provisional default written into IR-27)
+### OQ-174 · Crane + Crane: what happens to the other swapped cell? — ANSWERED (owner, 17 Dec 2026: option A; now in GDD row 160; IR-27)
 GDD says: Rules clarifications › row 160 "3 Paper Cranes fly instead of 2 … They fly one after another"; owner answer 13 Dec 2026 › OQ-160 (a), (b): all 3 Cranes launch from the dragged Crane's cell after the swap, and each take-off hits that cell. Row 122 (Crane + Firecracker): the cell the Firecracker sat in after the swap is "Not hit: the Crane picks the Firecracker up and that cell just refills". Not covered: the cell where the non-dragged Crane sits after the swap (the swap's start cell). The owner did not decide it.
 Example: Cranes at (4,4) and (4,5), swap (4,5)→(4,4): the launch cell is (4,4); what happens to (4,5), where the other Crane now sits, if goo hp 1 lies under it?
 - Option A (rules-keeper default, written into IR-27 as PROVISIONAL): the Crane in (4,5) is simply removed (it becomes one of the 3 flying Cranes at (4,4)); the cell is emptied with no hit, no take-off and no dew, and refills in the first fall, exactly like the Firecracker's pick-up cell in IR-91.
 - Option B: the cell also takes one take-off hit (as if that Crane had taken off from there before joining the others), so the swap's two cells both get hit, and (4,4) gets its 3.
 Blocks: IR-27 test 6 (written to A); IR-45 and IR-53 are not affected.
 
-### OQ-175 · Crane + Crane: when does a special set off by one of the 3 flights fire? — OPEN (provisional default written into IR-27)
+### OQ-175 · Crane + Crane: when does a special set off by one of the 3 flights fire? — ANSWERED (owner, 17 Dec 2026: option A; now in GDD row 160; IR-27)
 GDD says: Rules clarifications › row 04 (set-off specials share one waiting list, the lowest then left-most fires next, after the first special has completely finished); row 130 (*trial*), for Crane + Jade Orb: "a special set off by one of the new Cranes waits until the last new Crane has landed, then fires". Row 160 says only "They fly one after another". Not covered: Crane + Crane.
 Example: a row Rocket falls into the launch cell between flights and is covered by Crane 2's take-off.
 - Option A (default, PROVISIONAL in IR-27): as row 130: it waits until the 3rd Crane has landed, then fires from the shared waiting list.
 - Option B: as row 04 for a normal special: it fires as soon as the flight that set it off has finished (before the next Crane picks its target), so it can change what the later Cranes target.
 Blocks: IR-27 test 9.
 
-### OQ-176 · Crane + Crane: how is "a different target" read? — OPEN (provisional default written into IR-27)
+### OQ-176 · Crane + Crane: how is "a different target" read? — ANSWERED (owner, 17 Dec 2026: option A, after considering C; now in GDD row 160; IR-27)
 GDD says: row 160 "Each picks a different target: the 1st takes the top target by row 17, the 2nd the next, the 3rd the next; when fewer targets are left than Cranes, they share"; row 17 (one cell of the goal with the fewest hits left, ties closest, top-most, left-most). Not covered: what "the next target" is (the next cell, or the next goal), whether it is fixed at the swap or at each Crane's turn, and what "fewer targets than Cranes" counts.
 Example: only goal: bramble count 2, cells (6,2) with 3 layers and (0,0) with 1 layer; 3 Cranes.
 - Option A (default, PROVISIONAL in IR-27): each Crane picks at its own turn by IR-49 on the board as it then stands, first leaving out every cell an earlier Crane of this combo targeted; if no candidate is left in that stage (goal cells, else any obstacle, else any piece), it picks by IR-49 over all of them (they share). Example result: Crane 1 (6,2), Crane 2 (0,0), Crane 3 (6,2) again.
@@ -2006,14 +2006,15 @@ Example: only goal: bramble count 2, cells (6,2) with 3 layers and (0,0) with 1 
 - Option C: "the next" means the next goal, not the next cell: Cranes 1, 2, 3 go to the best, second-best and third-best goal by hits left (then cell by IR-49 inside it); with one goal they all share its cells.
 Blocks: IR-27 tests 1 to 4, 7, 8; IR-53 test 27.
 
-### OQ-177 · Crane + Firecracker and Crane + Rocket landing on a lantern shrine: one colour fill or two? — OPEN (provisional default written into IR-55, IR-91, IR-93)
+### OQ-177 · Crane + Firecracker and Crane + Rocket landing on a lantern shrine: one colour fill or two? — ANSWERED (owner, 17 Dec 2026: option A, two fills, hp -1 once; now in GDD row 161; IR-55, IR-91, IR-93)
 GDD says: Rules clarifications › row 161 "Each special hit lowers its hp by 1 (at most once per special, as before) and also fills 1 needed colour … the one it needs most, ties as for a Crane landing"; row 55 and OB05 "a Crane landing counts as one needed piece and doesn't lower hp"; row 123 (and row 125 for the Rocket) "The Crane does its normal landing first (… fills a shrine …), then the … goes off there"; row 163 a swapped combo is one special. Not covered: the combo's landing already fills 1 colour; the carried special then also covers the shrine and is a special hit (hp −1, fill 1). Does the combo fill 1 colour or 2? (The Crane landing on its own is unchanged: one piece, no hp loss; hp −1 once for the combo is not in doubt.)
 Example: shrine 2×2, hp 3, needs 3 R; Crane + Firecracker lands on it and the blast covers it.
 - Option A (default, PROVISIONAL): two fills: the landing's piece and the blast's (or line's) colour, so it needs 1 R afterwards, hp 2.
 - Option B: one fill for the combo (the landing's); the blast or line only lowers hp, so it needs 2 R, hp 2.
 Blocks: IR-91 test 12, IR-93 shrine test (hp part is unblocked).
 
-### OQ-178 · Crane bump with the 3-Crane flight of Crane + Crane — OPEN (on hold with the bump, GDD row 166; IR-96 unchanged)
+### OQ-178 · Crane bump with the 3-Crane flight of Crane + Crane — ON HOLD, NOT ANSWERED (with the bump, GDD row 166; IR-96 unchanged)
+Owner intent, 17 Dec 2026 (GDD row 166): a bump should keep its multiplying effect on the 3-Crane flight of Crane + Crane. How the two fit together is decided with the animation work. Options A and B below are not chosen.
 GDD says: row 166 "Crane bump: On hold: rows 137–144 stay as they are; revisit with the animation work"; rows 137–144 (a swap that leaves a Crane touching another Crane bumps it, the bump carries on, bumped Cranes fly after the swapped Crane from the shared waiting list); row 160 (Crane + Crane is a combo of 3 flights from the dragged Crane's cell). Not covered: how they fit together. IR-96 still says "the two swapped Cranes keep IR-27's order; the bump only adds third Cranes" in spirit, but IR-27 now has 3 Cranes from one launch cell and the other swapped cell is emptied.
 Example: Cranes P (4,4) and Q (4,5) swapped, third Crane E at (4,3).
 - Option A (default, nothing changed in IR-96): contact is read from the dragged Crane's cell L = (4,4) after the swap (it touches E); E is bumped and flies after the 3 combo Cranes, from the shared waiting list; the bump is read on the board as the swap leaves it, before the other swapped cell is emptied.
@@ -2049,14 +2050,14 @@ GDD row 168 lists "uncovered dew cells" as targets. IR-53: a special or combo gi
 - Recommendation: A for now (simplest, matches the row), and revisit with the dew trial (row 162).
 Applied in: IR-93 dew test; IR-49 (dew part of the definition). Nothing blocked.
 
-### OQ-183 · Blast value: a dew cell that also holds another goal's obstacle, and a fragment cocoon (ANSWERED by the owner, 14 Dec 2026: keep both defaults, option A in (1) and (2); the code already does this)
+### OQ-183 · Blast value: a dew cell that also holds another goal's obstacle, and a fragment cocoon (ANSWERED by the owner, 14 Dec 2026: keep both defaults, option A in (1) and (2); the code already does this. Now written in GDD row 168, 17 Dec 2026; IR-49 cites it as an owner decision)
 
 Found by the test-engineer after the build; IR-49 (OQ-180, OQ-181) is silent on both. GDD row 168: a "target" is "a cell of an unfinished goal that the carried special can finish or hit: obstacle layers, uncovered dew cells, shrine pieces and lanterns … Fragments and drop items are collected only by the Crane's own landing".
 - (1) A cell that is an uncovered dew target and also the top layer of another unfinished goal's obstacle. Option A (default, current code): two targets, the dew cell and the obstacle. Option B: one target (the cell counts once). Recommendation: A (a hit there can do both jobs, and OQ-181 counts dew cells one by one).
 - (2) A fragment cocoon whose only goal is the fragment goal, seen from another goal's blast value. Option A (default, current code): not a target (fragments and the things that hold them are never targets; only the Crane's landing frees it). Option B: the cocoon obstacle counts as a target (a special can hit its hp). Option C: counts only if the fragment is already freed (then it is a drop item, never a target). Recommendation: A.
 Applied in: IR-49 (sentence at the end of the "Carried special" definition). No test written from this yet.
 
-### OQ-182 · Goal ties and drop-item goals with several items (ANSWERED by the owner, 14 Dec 2026: (a) option A, old order picks the goal, blast value works inside it only; (b) option A, blast value chooses among the items. (b) goes beyond GDD row 168's "still lands on the item, as before"; the owner chose it knowingly and may update that wording in the GDD.)
+### OQ-182 · Goal ties and drop-item goals with several items (ANSWERED by the owner, 14 Dec 2026: (a) option A, old order picks the goal, blast value works inside it only; (b) option A, blast value chooses among the items. Now in GDD row 168, 17 Dec 2026: "With several drop items still to collect, blast value chooses among them".)
 
 GDD row 168: "The goal is chosen as before … Then, among that goal's cells …" and "a fragment or drop-item goal still lands on the item, as before". Row 17: "Ties: closest to the Crane, then top-most, then left-most" (between goals or cells).
 - (a) Two goals tie on hits left. Option A (default): choose the goal by the old order (the goal holding the nearest, then top-most, then left-most cell), then apply blast value inside it. Option B: pool the cells of all tied goals and pick by blast value.
