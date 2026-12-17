@@ -169,3 +169,30 @@ Same pattern for the other three heroes. Nothing needs wiring today; there is no
 - **Idle:** each hero also has `<hero>_idle.png` (the chibi design master, same size and baseline), with keys `HERO_<hero>_idle`. `assets/heroes/kancil_idle.png` was replaced on 17 Dec by the chibi Kancil, so any existing use of it now shows the new image; the file name and size (512 x 512) are the same. Run the tests, and look at where it is shown, before merging. The Peafowl idle is mirrored to face right like its poses.
 - **Look:** chibi style with a dark outline. Peafowl (green on the light-green floor) has the lowest contrast; check it on a real board.
 - Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
+
+## 12. Level backgrounds (added 17 Dec)
+
+Ten tall pictures, 1080 x 1920 (9:16, made for phones), in `assets/backgrounds/`: a **restored** and a **decayed** (cursed) version for each place. Suggested keys: `BG_<range>_<state>`, for example `BG_01_10_restored`.
+
+| Levels (a proposal) | Place | Files |
+|---|---|---|
+| 1 to 10 | The four friends' home forest clearing | `bg_01_10_restored.jpg`, `bg_01_10_decayed.jpg` |
+| 11 to 20 | River crossing and stone temple road | `bg_11_20_restored.jpg`, `bg_11_20_decayed.jpg` |
+| 21 to 30 | The humble Jade Temple courtyard | `bg_21_30_restored.jpg`, `bg_21_30_decayed.jpg` |
+| 31 to 40 | Bamboo grove | `bg_31_40_restored.jpg`, `bg_31_40_decayed.jpg` |
+| 41 to 50 | Peach-blossom glade around the Rat's shrine | `bg_41_50_restored.jpg`, `bg_41_50_decayed.jpg` |
+
+- **Which one shows when** (restored or decayed, and when it changes) is a design decision that is not made here. Each pair has the same layout, so a switch or fade between them lines up.
+- **Safe areas:** the middle of every picture is kept calm and low contrast on purpose, because the board sits over it. The owner expects the board near the middle or covering most of the screen, so only the top and bottom strips (and thin side strips) will show. Keep the top bar and bottom buttons light: the lanterns, roofs and branches are in the top strip, and the water, rocks and path are in the bottom strip.
+- **Scaling:** the pictures are exactly 9:16. For other screen shapes, scale to cover and crop the sides, and keep the top and bottom strips. The levels 1 to 50 ranges are a proposal and may move.
+- The background mock-ups drew the board tiles about 85% opaque, so the picture showed faintly through. If the real tiles are fully opaque, the board hides a little more.
+- Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
+
+## 13. Proboscis Monkey (the Jade Temple guide) (added 17 Dec)
+
+Six poses in `assets/npcs/`, each 512 x 512 with a transparent background: `mentor_monkey_idle.png`, `mentor_monkey_lecturing.png`, `mentor_monkey_reveal.png`, `mentor_monkey_pointing.png`, `mentor_monkey_surprised.png`, `mentor_monkey_approving.png`. Suggested keys: `MENTOR_MONKEY_<pose>`.
+
+- **He is not one of the 12 zodiac guardians** (those are `assets/guardians/guardian_monkey_*`, a different, younger Monkey). He gives the reveal at level 25 (the `reveal` pose) and joins as guide at level 30. The folder name `npcs` is new and can be renamed if you prefer.
+- **Style:** the taller standard painting style, not the chibi style of the heroes. He faces right in every pose.
+- **Placement:** the same canvas and feet baseline as the heroes (feet at y = 494 of 512, centred sideways), so line poses up by the baseline. All five poses use one scale. The reveal pose is the widest (arms out); the surprised pose is stepping back.
+- Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
