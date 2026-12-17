@@ -144,6 +144,8 @@ Test cases:
 - "+" by cascade: R lands at (3,1),(2,2),(3,2),(4,2),(3,3) → 5 pieces clear; exactly one red Firecracker at (3,2) (the crossing cell); no other special.
 
 ### IR-07 · Five or more in a line makes a Jade Orb
+
+> **PENDING REWRITE (17 Dec 2026, OQ-200 question 6, owner answer 6a):** two lines of 5 or more that cross make ONE Jade Orb, on the middle of the longer line; if the lines are equal, the horizontal one. Rules keeper: add this rule and a test; GDD row 02 already says it.
 Rule: Five or more same-colour pieces in a single row or column make one Jade Orb.
 Applies to: Plain pieces. Orb effects: IR-18, IR-19, IR-25, IR-26. Placement (CHANGED 17 Dec 2026, OWNER ANSWER to OQ-200, option B; sub-answers PROVISIONAL, see OQ-200): the Orb, and only the Orb, appears on the MIDDLE cell of its line, in swaps and in cascades (IR-40). Odd length: the exact middle (5: 3rd cell; 7: 4th). Even length (6, 8): of the two middle cells, the lower, then the left-most (a horizontal line: the left one; a vertical line: the lower one, the one with the larger y). This conflicts with GDD rows 02, 25, 100 until the owner edits them (OQ-200).
 Source: GDD › Core gameplay › Special pieces › "5 in a line | Jade Orb"; Rules clarifications › OQ-06 "6 or more in a line | Makes a Jade Orb". Placement: Owner decision, chat 17 Dec 2026 › OQ-200 (option B: Orb in the middle of its line; overrides GDD rows 02, 25, 100 for the Orb); sub-answers 1a, 2a, 3a, 4a are the rules keeper's provisional defaults, not yet confirmed.
