@@ -8,6 +8,16 @@ extends Node2D
 var look: Dictionary = {"kind": "plain", "color": "", "item": ""}
 var size: float = 56.0
 var facing: String = ""
+var moving: bool = false          # true while a tween moves this tile; a moving Rocket keeps its facing (IR-106)
+var move_tween: Tween = null      # the newest tween that moves this tile (set by the board view)
+
+
+func set_moving(value: bool) -> void:
+	moving = value
+
+
+func is_moving() -> bool:
+	return moving
 
 
 func set_look(new_look: Dictionary) -> void:
