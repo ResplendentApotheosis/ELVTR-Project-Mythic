@@ -192,7 +192,7 @@ func test_IR93_IR53_dew_the_whole_line_for_the_whole_combo() -> void:
 			if Vector2i(x, y) != Vector2i(4, 2):
 				bare.append(Vector2i(x, y))
 	BB.dew_level(board, bare)
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 40), obstacle_goal("OB02", 1)])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81), obstacle_goal("OB02", 1)])
 	if t == null:
 		return
 	var events: Array[BoardEvent] = _swap(board)
@@ -204,7 +204,7 @@ func test_IR93_IR53_dew_the_whole_line_for_the_whole_combo() -> void:
 	assert_true(dew.has(Vector2i(2, 7)), "dew on the take-off cell")
 	for c in [Vector2i(2, 6), Vector2i(4, 1), Vector2i(4, 3)]:
 		assert_false(dew.has(c), "no dew at %s (not covered; the pick-up cell too)" % c)
-	assert_eq(units(t, 0), 10, "dew goal 10/40")
+	assert_eq(units(t, 0), 10, "dew goal 10/81 (17 Dec 2026: the count is the playable cells, IR-61)")
 
 
 func test_IR93_not_a_combo_when_a_rocket_sets_both_off() -> void:
@@ -243,7 +243,7 @@ func test_IR93_not_a_combo_for_a_hoof_tap_on_the_crane() -> void:
 
 
 func test_IR93_rocket_keeps_the_direction_it_was_made_with() -> void:
-	# A column Rocket (as a vertical 4 / cascade makes it, IR-05, IR-42) carried by the Crane lands on (1,1): column 1, not row 1.
+	# A column Rocket (as a horizontal 4 / cascade makes it, IR-05, IR-42) carried by the Crane lands on (1,1): column 1, not row 1.
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	board.moves = 10
@@ -403,3 +403,22 @@ func test_IR93_IR49_plain_crane_is_unchanged_nearest_cell() -> void:
 	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(5, 6)])
 	assert_eq(board.content_hp(5, 6), 0)
 	assert_eq(board.content_hp(1, 2), 1)
+
+
+func test_IR93_cascade_vertical_four_row_rocket_carried_by_the_crane_fires_along_row_1() -> void:
+	# OQ-205: a fall lines up G at (5,3)..(5,6) -> a ROW Rocket at (5,6) (IR-05, IR-42).
+	# Swapped with a Crane at (4,6), the Crane lands on (1,1): the Rocket fires along row 1, not column 1.
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	board.moves = 10
+	BB.put(board, "G", [[5, 3], [5, 4], [5, 5], [5, 6]])
+	BB.put(board, "RC", [[4, 6]])
+	MatchResolver.settle(board)
+	assert_eq(board.get_kind(5, 6), "rocket_row", "the vertical 4 made a row Rocket at (5,6)")
+	board.add_content("OB02", 1, 1, 3)
+	board.goals = ["OB02"]
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(5, 6), Vector2i(4, 6))
+	var fires: Array = EV.of_type(events, "rocket_fire")
+	assert_eq(fires.size(), 1)
+	if fires.size() == 1:
+		assert_true(EV.same_set(EV.to_set(fires[0].cells), EV.to_set(EV.row_cells(1))), "row 1")

@@ -6,8 +6,8 @@ const SEEDS: int = 200
 
 
 func _full_level(overrides: Dictionary = {}) -> Dictionary:
-	# 9x9: bramble (0,6); pillar 1x4 at (1,0); moss (3,4); goo (6,6); dew seed (7,7)
-	var under: Array = LF.with_char(LF.with_char(LF.rows(9, 9, "."), 6, 6, "1"), 7, 7, "s")
+	# 9x9: bramble (0,6); pillar 1x4 at (1,0); moss (3,4); goo (6,6) and goo (7,7) (the 7,7 dew seed is gone, IR-65, 17 Dec 2026)
+	var under: Array = LF.with_char(LF.with_char(LF.rows(9, 9, "."), 6, 6, "1"), 7, 7, "2")
 	var d: Dictionary = LF.level(30, {"underlay": under, "objects": [
 		{"type": "OB02", "x": 0, "y": 6, "hp": 1},
 		{"type": "OB06", "x": 1, "y": 0, "w": 1, "h": 4, "hp": 3},

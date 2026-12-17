@@ -47,6 +47,24 @@ static func obstacle_grid(board: BoardModel) -> Dictionary:
 	return {"underlay": under, "overlay": over, "content": content}
 
 
+## Applies one animation step to an obstacle copy, in place: "hit", "obstacle_cleared", "dew_given" (dew appears
+## at the cell) and "sync" (copy everything from `board`, which must be given). Other step types change nothing.
+static func apply_step(obstacles: Dictionary, step: Dictionary, board: BoardModel = null) -> void:
+	match String(step.get("type", "")):
+		"hit":
+			apply_hit(obstacles, String(step.layer), step.cell, String(step.id), int(step.hp))
+		"obstacle_cleared":
+			apply_cleared(obstacles, step.cell, String(step.id))
+		"dew_given":
+			(obstacles.underlay as Dictionary)[step.cell] = {"id": "OB04", "hp": 1}
+		"sync":
+			if board != null:
+				var fresh: Dictionary = obstacle_grid(board)
+				obstacles.underlay = fresh.underlay
+				obstacles.overlay = fresh.overlay
+				obstacles.content = fresh.content
+
+
 ## Applies one "hit" event (layer "overlay", "content" or "underlay"; hp = hp left) to an obstacle copy.
 ## hp 0 removes that layer from the cell.
 static func apply_hit(obstacles: Dictionary, layer: String, cell: Vector2i, id: String, hp: int) -> void:
@@ -62,6 +80,10 @@ static func apply_hit(obstacles: Dictionary, layer: String, cell: Vector2i, id: 
 	if not obstacles.has(layer):
 		return
 	var cells: Dictionary = obstacles[layer]
+	# A dew splash can already be drawn on this cell (it plays together with the clear), so a hit on the
+	# goo that was there must not wipe the dew: only remove an entry that has the same id.
+	if cells.has(cell) and id != "" and String(cells[cell].id) != id:
+		return
 	if hp <= 0:
 		cells.erase(cell)
 	elif cells.has(cell):

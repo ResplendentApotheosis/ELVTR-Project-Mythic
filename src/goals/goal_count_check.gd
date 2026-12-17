@@ -1,11 +1,9 @@
 # Validator check: does each goal's count match what the level places on the board? (IR-61, IR-31)
-# Counts units, not hp; dew (OB04) goals: more than the seed cells, at most 90% of playable (OQ-74, OQ-66);
+# Counts units, not hp; dew (OB04) goals: the count equals the playable cells (IR-61, whole-board dew);
 # fragment goals need exactly one marked cocoon or a valid drop-item number (OQ-71).
 # Check: tests/goal_tracker/test_goal_units.gd (the "validator" tests). Used via GoalTracker.goal_count_errors.
 class_name GoalCountCheck
 extends RefCounted
-
-const DEW_SHARE_TENTHS: int = 9   # a dew goal may ask for at most 9/10 of the playable cells
 
 
 ## Problems with the goal counts; [] = valid. `spawn` = the level file's "spawn" object (may be {}).
@@ -27,15 +25,11 @@ static func errors(goals: Array, board: BoardModel, spawn: Dictionary = {}) -> A
 	return out
 
 
-## OQ-74: count > seed cells (so at least one new dew cell is needed).
-## OQ-66 (trial): count <= 90% of the playable cells.
+## IR-61: the dew goal asks for every playable cell (obstacle and closed-gourd cells included).
 static func _check_dew(count: int, board: BoardModel, out: Array) -> void:
-	var seeds: int = seed_cells(board)
-	if count <= seeds:
-		out.append("dew goal %d is not more than the %d seed cells" % [count, seeds])
 	var playable: int = playable_cells(board)
-	if count * 10 > playable * DEW_SHARE_TENTHS:
-		out.append("dew goal %d is more than 90%% of the %d playable cells" % [count, playable])
+	if count != playable:
+		out.append("dew goal %d must equal the %d playable cells" % [count, playable])
 
 
 ## OQ-71: a fragment rides exactly one marked cocoon (OB07) or the n-th drop item (OB11).

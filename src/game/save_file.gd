@@ -46,6 +46,14 @@ static func read(path: String) -> Dictionary:
 static func migrate(data: Dictionary) -> Dictionary:
 	var version: int = int(data.get("schema_version", 1))
 	# when SCHEMA_VERSION goes up, add one step per version here, e.g. `if version < 2: ...; version = 2`
+	# OQ-199: the booster "bamboo_dash" was renamed "peach_toss"; old saves keep their unlock
+	if data.get("boosters_unlocked") is Array:
+		var merged: Array = []
+		for name in (data.boosters_unlocked as Array):
+			var fixed: Variant = "peach_toss" if name == "bamboo_dash" else name
+			if not merged.has(fixed):
+				merged.append(fixed)
+		data.boosters_unlocked = merged
 	data.schema_version = maxi(version, SCHEMA_VERSION)
 	return data
 

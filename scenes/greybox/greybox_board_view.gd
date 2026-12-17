@@ -14,7 +14,7 @@ const HIGHLIGHT_COLOR: Color = Color(1.0, 0.9, 0.3, 0.35)
 
 var board: BoardModel = null
 var selected: Vector2i = NO_CELL
-var highlighted: Array[Vector2i] = []   # cells tinted to preview a booster (Bamboo Dash's line under the pointer)
+var highlighted: Array[Vector2i] = []   # cells tinted to preview a booster (Peach Toss's line under the pointer)
 var _tiles: Dictionary = {}        # cell -> GreyboxPieceTile
 var _obstacles: Dictionary = {}    # BoardSnapshot.obstacle_grid copy, updated by hit steps
 var _pieces_layer: Node2D
@@ -42,6 +42,43 @@ func _ready() -> void:
 	add_child(_fx_layer)
 
 
+## Every frame, each Rocket icon is turned to face the way it should from where it is now (IR-106), so it
+## flips when it falls or moves. Looks only; uses the level's declared width and height.
+func _process(_delta: float) -> void:
+	if board == null:
+		return
+	for t in _tiles.values():
+		face_rocket(t as GreyboxPieceTile)
+	for g in _ghosts.values():
+		face_rocket(g as GreyboxPieceTile)
+
+
+## Turns a resting Rocket tile to its facing (IR-106). A moving tile keeps the facing it has; other kinds are ignored.
+func face_rocket(tile: GreyboxPieceTile) -> void:
+	var kind: String = String(tile.look.get("kind", ""))
+	if kind != "rocket_row" and kind != "rocket_col":
+		return
+	if tile.is_moving():
+		return
+	var cell: Vector2i = Vector2i(floori(tile.position.x / cell_size), floori(tile.position.y / cell_size))
+	tile.set_facing(RocketFacing.shown_facing(kind, tile.facing, cell, board.width, board.height))
+
+
+## Marks `tile` as moving until tween `tw` ends. Only the newest tween of a tile clears the mark, so an older
+## tween ending early cannot make a still-moving tile look at rest.
+func _track_move(tile: GreyboxPieceTile, tw: Tween) -> void:
+	tile.set_moving(true)
+	tile.move_tween = tw
+	tw.finished.connect(_end_move.bind(tile, tw))
+
+
+func _end_move(tile: GreyboxPieceTile, tw: Tween) -> void:
+	if is_instance_valid(tile) and tile.move_tween == tw:
+		tile.move_tween = null
+		tile.set_moving(false)
+		face_rocket(tile)
+
+
 ## Shows a new board from scratch (start or retry).
 func setup(new_board: BoardModel) -> void:
 	board = new_board
@@ -57,7 +94,7 @@ func set_selected(cell: Vector2i) -> void:
 	_overlay_layer.queue_redraw()
 
 
-## Tints `cells` (an empty list clears the tint). Used to preview a Bamboo Dash line before it is picked.
+## Tints `cells` (an empty list clears the tint). Used to preview a Peach Toss line before it is picked.
 func set_highlight(cells: Array[Vector2i]) -> void:
 	highlighted = cells
 	_overlay_layer.queue_redraw()
@@ -83,6 +120,8 @@ func sync_to_board() -> void:
 		if _tiles.has(cell):
 			var t: GreyboxPieceTile = _tiles[cell]
 			t.position = _center(cell)
+			t.move_tween = null   # snapped: at rest, whatever tween was still running
+			t.set_moving(false)
 			t.scale = Vector2.ONE
 			t.modulate = Color.WHITE
 			if t.look != look:
@@ -122,14 +161,18 @@ func play_step(step: Dictionary) -> void:
 		"fire":
 			_play_fire(step, d)
 		"hit":
-			BoardSnapshot.apply_hit(_obstacles, step.layer, step.cell, step.id, step.hp)
+			BoardSnapshot.apply_step(_obstacles, step)
 			_flash([step.cell], d)
-			queue_redraw()
-			_overlay_layer.queue_redraw()
+			_redraw_all()
 		"obstacle_cleared":
-			BoardSnapshot.apply_cleared(_obstacles, step.cell, step.id)
-			queue_redraw()
-			_overlay_layer.queue_redraw()
+			BoardSnapshot.apply_step(_obstacles, step)
+			_redraw_all()
+		"dew_given":
+			BoardSnapshot.apply_step(_obstacles, step)
+			_redraw_all()
+			_dew_splash(step.cell, d)
+		"gourd_opened":
+			_gourd_pulse(step.cell, d)
 		"collect":
 			_collect(step.cell, d)
 		"shuffle":
@@ -139,9 +182,41 @@ func play_step(step: Dictionary) -> void:
 				t.scale = Vector2(0.6, 0.6)
 				t.create_tween().tween_property(t, "scale", Vector2.ONE, d)
 		"sync":
+			BoardSnapshot.apply_step(_obstacles, step, board)
 			sync_to_board()
 		_:
 			pass   # "wait" and "outcome" draw nothing
+
+
+## Redraws the floor and obstacle layers. Safe on a bare view that has no layers yet.
+func _redraw_all() -> void:
+	queue_redraw()
+	if _overlay_layer != null:
+		_overlay_layer.queue_redraw()
+
+
+## Placeholder dew splash: a dew drop on the cell pops up and fades. Not a moving tile.
+func _dew_splash(cell: Vector2i, d: float) -> void:
+	if _fx_layer == null:
+		return
+	var splash: Node2D = Node2D.new()
+	splash.position = _center(cell)
+	splash.draw.connect(func() -> void:
+		var half: Vector2 = Vector2(cell_size, cell_size) * 0.5
+		ObstacleTheme.draw_underlay(splash, Rect2(-half, half * 2.0), "OB04", 1))
+	splash.scale = Vector2(0.6, 0.6)
+	_fx_layer.add_child(splash)
+	var tw: Tween = splash.create_tween().set_parallel(true)
+	tw.tween_property(splash, "scale", Vector2(1.3, 1.3), d)
+	tw.tween_property(splash, "modulate:a", 0.0, d)
+	tw.chain().tween_callback(splash.queue_free)
+
+
+## Placeholder: a brief white pulse on the gourd's cell while it opens.
+func _gourd_pulse(cell: Vector2i, d: float) -> void:
+	if _fx_layer == null:
+		return
+	_flash([cell], d)
 
 
 func _play_fire(step: Dictionary, d: float) -> void:
@@ -229,6 +304,7 @@ func _fly_crane(from: Vector2i, target: Vector2i, color: String, d: float) -> vo
 	_fx_layer.add_child(f)
 	_flyer = f
 	var tw: Tween = f.create_tween().set_parallel(true)
+	_track_move(f, tw)
 	tw.tween_property(f, "position", _center(target), d).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(f, "scale", Vector2(1.4, 1.4), d / 2.0)
 	tw.chain().tween_property(f, "scale", Vector2.ONE, d / 2.0)
@@ -269,6 +345,7 @@ func _play_bounce(a: Vector2i, b: Vector2i, d: float) -> void:
 			continue
 		var tile: GreyboxPieceTile = t
 		var tw: Tween = tile.create_tween()
+		_track_move(tile, tw)
 		tw.tween_property(tile, "position", _center(pair[1]), d / 2.0)
 		tw.tween_property(tile, "position", _center(pair[0]), d / 2.0)
 
@@ -302,6 +379,7 @@ func _play_spawn(pieces: Array, d: float) -> void:
 		t.position = _center(cell) - Vector2(0, cell_size)
 		t.modulate.a = 0.0
 		var tw: Tween = t.create_tween().set_parallel(true)
+		_track_move(t, tw)
 		tw.tween_property(t, "position", _center(cell), d)
 		tw.tween_property(t, "modulate:a", 1.0, d)
 
@@ -350,7 +428,9 @@ func _shake(d: float) -> void:
 
 
 func _slide(tile: GreyboxPieceTile, target: Vector2, d: float) -> void:
-	tile.create_tween().tween_property(tile, "position", target, d).set_ease(Tween.EASE_OUT)
+	var tw: Tween = tile.create_tween()
+	_track_move(tile, tw)
+	tw.tween_property(tile, "position", target, d).set_ease(Tween.EASE_OUT)
 
 
 func _add_tile(cell: Vector2i, look: Dictionary) -> GreyboxPieceTile:
@@ -360,6 +440,7 @@ func _add_tile(cell: Vector2i, look: Dictionary) -> GreyboxPieceTile:
 	t.position = _center(cell)
 	_pieces_layer.add_child(t)
 	_tiles[cell] = t
+	face_rocket(t)   # first facing comes from the creation cell, so no default flash
 	return t
 
 

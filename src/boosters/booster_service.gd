@@ -1,4 +1,4 @@
-# Hero boosters: Hoof Tap (one cell), Tail Slam (3x3), Bamboo Dash (a row, column or diagonal), Feather Fan (reshuffle).
+# Hero boosters: Hoof Tap (one cell), Tail Slam (3x3), Peach Toss (a row, column or diagonal), Feather Fan (reshuffle).
 # They use no move, collect drop items and fragments they cover, hit everything else like a special, then
 # the board settles; they can win but never fail (IR-34, IR-35, IR-36, IR-62). Check: test_moves_counting.gd.
 class_name BoosterService
@@ -48,24 +48,24 @@ static func tail_slam(board: BoardModel, center: Vector2i) -> Array[BoardEvent]:
 	return _hit_cells(board, "tail_slam", center, SpecialFiring.rect_cells(board, center, 1))
 
 
-## The 4 lines Bamboo Dash can fire along, in the order the pop-up offers them (IR-99).
-const BAMBOO_LINES: Array[String] = ["row", "col", "diag_down_right", "diag_down_left"]
+## The 4 lines Peach Toss can fire along, in the order the pop-up offers them (IR-99).
+const PEACH_LINES: Array[String] = ["row", "col", "diag_down_right", "diag_down_left"]
 
 
 ## One hit to every playable cell of one line through the tapped `cell` (IR-99, IR-36): its row, its
 ## column, the "\" diagonal (x+k, y+k) or the "/" diagonal (x-k, y+k). Holes are skipped, cells beyond
 ## them still covered. An unknown `line` does nothing and returns no events.
-static func bamboo_dash(board: BoardModel, cell: Vector2i, line: String) -> Array[BoardEvent]:
-	if not BAMBOO_LINES.has(line):
+static func peach_toss(board: BoardModel, cell: Vector2i, line: String) -> Array[BoardEvent]:
+	if not PEACH_LINES.has(line):
 		return [] as Array[BoardEvent]
-	var cells: Array[Vector2i] = bamboo_line_cells(board, cell, line)
-	var events: Array[BoardEvent] = _hit_cells(board, "bamboo_dash", cell, cells)
+	var cells: Array[Vector2i] = peach_line_cells(board, cell, line)
+	var events: Array[BoardEvent] = _hit_cells(board, "peach_toss", cell, cells)
 	events[0].data["line"] = line   # the first event is the booster event (default (e))
 	return events
 
 
-## The playable cells Bamboo Dash would cover; the grey box also uses it to highlight a choice.
-static func bamboo_line_cells(board: BoardModel, cell: Vector2i, line: String) -> Array[Vector2i]:
+## The playable cells Peach Toss would cover; the grey box also uses it to highlight a choice.
+static func peach_line_cells(board: BoardModel, cell: Vector2i, line: String) -> Array[Vector2i]:
 	match line:
 		"row":
 			return SpecialFiring.row_cells(board, cell.y)

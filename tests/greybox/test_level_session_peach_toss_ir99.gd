@@ -1,7 +1,7 @@
-# GUT tests for IR-99 (using Bamboo Dash in a level) through LevelSession: IR-90's flow, but the cell tap opens a pop-up
+# GUT tests for IR-99 (using Peach Toss in a level) through LevelSession: IR-90's flow, but the cell tap opens a pop-up
 # of 4 lines through that cell and picking one is the use (150 coins, unlock at level 29, one free use in level 29 only).
 # Written BEFORE the code: LevelSession.line_choice_cell / line_choices / pick_line, and arm / use / state accepting
-# "bamboo_dash" (API: tests/API_CONTRACT.md section 24). Rules-keeper defaults (a) to (e) of IR-99 are tested as "default".
+# "peach_toss" (API: tests/API_CONTRACT.md section 24). Rules-keeper defaults (a) to (e) of IR-99 are tested as "default".
 extends GutTest
 
 const FIXTURE: String = "res://tests/level_loader/fixtures/level_fixture_012.json"
@@ -66,7 +66,7 @@ func _level_file(id: int, moves: int = 26, objects: Array = [], goals: Array = [
 
 
 ## A started session on `level` with `coins`; all three in-level hero boosters unlocked unless overridden.
-func _playing(level: int, coins: int, path: String = "", unlocked: Array = ["hoof_tap", "tail_slam", "bamboo_dash"]) -> Variant:
+func _playing(level: int, coins: int, path: String = "", unlocked: Array = ["hoof_tap", "tail_slam", "peach_toss"]) -> Variant:
 	_save.debug_set({"next_level": level, "coins": coins, "lives": 5, "hero_unlocked": unlocked})
 	var s: Variant = LevelSession.new(path if path != "" else _level_file(level), _save)
 	assert_true(s.start({"seed": 7}), "start works: " + s.last_error)
@@ -74,7 +74,7 @@ func _playing(level: int, coins: int, path: String = "", unlocked: Array = ["hoo
 	return s
 
 
-## Level 29, first attempt: the save has not unlocked Bamboo Dash yet; starting level 29 does (IR-82).
+## Level 29, first attempt: the save has not unlocked Peach Toss yet; starting level 29 does (IR-82).
 func _playing_29(coins: int) -> Variant:
 	return _playing(29, coins, "", ["hoof_tap", "tail_slam"])
 
@@ -101,12 +101,12 @@ func _has_popup_api(s: Variant) -> bool:
 	return true
 
 
-## Arm Bamboo Dash and tap `cell`: the pop-up opens, nothing is spent. Returns false (and fails) if it did not.
+## Arm Peach Toss and tap `cell`: the pop-up opens, nothing is spent. Returns false (and fails) if it did not.
 func _open(s: Variant, cell: Vector2i) -> bool:
 	if not _has_popup_api(s):
 		return false
-	if not s.arm_hero_booster("bamboo_dash"):
-		fail_test("Bamboo Dash could not be armed (HERO_BOOSTERS_IN_LEVEL must include it)")
+	if not s.arm_hero_booster("peach_toss"):
+		fail_test("Peach Toss could not be armed (HERO_BOOSTERS_IN_LEVEL must include it)")
 		return false
 	var r: Dictionary = s.use_hero_booster(cell)
 	assert_false(bool(r.get("ok", true)), "a cell tap is not a use")
@@ -135,7 +135,7 @@ func _line(r: Dictionary, line: String = "") -> Array:
 	for e in r.get("events", []):
 		var ev: BoardEvent = e
 		if ev.type == "booster":
-			assert_eq(String(ev.data.get("name", "")), "bamboo_dash")
+			assert_eq(String(ev.data.get("name", "")), "peach_toss")
 			if line != "":
 				assert_eq(String(ev.data.get("line", "")), line)
 			return ev.cells.duplicate()
@@ -189,32 +189,32 @@ func _fail_offer(s: LevelSession) -> void:
 
 func test_IR99_button_locked_on_level_28_and_arms_nothing() -> void:
 	var s: Variant = _playing(28, 500, "", ["hoof_tap", "tail_slam"])
-	var st: Dictionary = s.hero_booster_state("bamboo_dash")
+	var st: Dictionary = s.hero_booster_state("peach_toss")
 	assert_false(bool(st.get("unlocked", true)), "locked")
 	assert_false(bool(st.get("usable", true)))
-	assert_false(s.arm_hero_booster("bamboo_dash"))
+	assert_false(s.arm_hero_booster("peach_toss"))
 	assert_eq(s.armed_hero_booster(), "")
 
 
 func test_IR99_button_free_on_level_29_then_150_and_never_free_on_30() -> void:
 	var s: Variant = _playing_29(500)
-	var st: Dictionary = s.hero_booster_state("bamboo_dash")
+	var st: Dictionary = s.hero_booster_state("peach_toss")
 	assert_true(bool(st.get("unlocked", false)), "starting level 29 unlocks it")
 	assert_true(bool(st.get("free", false)), "free on level 29")
 	assert_eq(int(st.get("price", -1)), 150)
 	assert_eq(st.keys().size(), 5, "same 5 keys as Hoof Tap")
 	assert_true(bool(_dash(s, TAP, "col").get("ok", false)))
-	st = s.hero_booster_state("bamboo_dash")
+	st = s.hero_booster_state("peach_toss")
 	assert_false(bool(st.get("free", true)), "spent: shows 150 coins")
 	assert_eq(int(st.get("price", -1)), 150)
 	_save.end_attempt("fail")
 	var s30: Variant = _playing(30, 500)
-	st = s30.hero_booster_state("bamboo_dash")
+	st = s30.hero_booster_state("peach_toss")
 	assert_false(bool(st.get("free", true)), "level 30: never free")
 	assert_eq(int(st.get("price", -1)), 150)
 
 
-func test_IR99_cancelled_level_29_start_locks_bamboo_dash_again() -> void:
+func test_IR99_cancelled_level_29_start_locks_peach_toss_again() -> void:
 	_save.debug_set({"next_level": 29, "coins": 500, "lives": 5, "hero_unlocked": ["hoof_tap", "tail_slam"]})
 	var text: String = FileAccess.get_file_as_string(BAD).replace("\"id\": 12,", "\"id\": 29,")
 	var bad: String = "user://zf_dash_bad_29_%d.json" % Time.get_ticks_usec()
@@ -224,21 +224,21 @@ func test_IR99_cancelled_level_29_start_locks_bamboo_dash_again() -> void:
 	_scratch.append(bad)
 	var s: Variant = LevelSession.new(bad, _save)
 	assert_false(s.start({"seed": 7}), "board fails to build (IR-88)")
-	var st: Dictionary = s.hero_booster_state("bamboo_dash")
+	var st: Dictionary = s.hero_booster_state("peach_toss")
 	assert_false(bool(st.get("unlocked", true)), "locked again")
 	assert_false(bool(st.get("free", true)))
-	assert_false(s.arm_hero_booster("bamboo_dash"))
+	assert_false(s.arm_hero_booster("peach_toss"))
 
 
 func test_IR99_IR88_free_use_spent_in_a_cancelled_attempt_is_given_back() -> void:
 	_save.debug_set({"next_level": 29, "coins": 500, "lives": 5, "hero_unlocked": ["hoof_tap", "tail_slam"]})
 	assert_true(bool(_save.start_attempt(29).get("ok", false)), "level 29 attempt starts")
-	assert_true(_save.use_hero_booster("bamboo_dash"), "the free use")
-	assert_false(_save.hero_free_available("bamboo_dash"))
+	assert_true(_save.use_hero_booster("peach_toss"), "the free use")
+	assert_false(_save.hero_free_available("peach_toss"))
 	_save.cancel_attempt()
 	assert_true(bool(_save.start_attempt(29).get("ok", false)))
-	assert_true(_save.hero_free_available("bamboo_dash"), "given back by the cancel")
-	assert_true(_save.use_hero_booster("bamboo_dash"))
+	assert_true(_save.hero_free_available("peach_toss"), "given back by the cancel")
+	assert_true(_save.use_hero_booster("peach_toss"))
 	assert_eq(_save.coins(), 500, "free again")
 
 
@@ -247,7 +247,7 @@ func test_IR99_IR88_free_use_spent_in_a_cancelled_attempt_is_given_back() -> voi
 func test_IR99_cell_tap_opens_popup_with_4_choices_nothing_spent() -> void:
 	var s: Variant = _playing(30, 500, _level_file(30, 10))
 	var before: String = _snap(s)
-	assert_true(s.arm_hero_booster("bamboo_dash"))
+	assert_true(s.arm_hero_booster("peach_toss"))
 	assert_eq(s.coins(), 500, "arming is free")
 	if not _open(s, TAP):
 		return
@@ -256,7 +256,7 @@ func test_IR99_cell_tap_opens_popup_with_4_choices_nothing_spent() -> void:
 	assert_eq(_save.coins(), 500)
 	assert_eq(_snap(s), before, "board unchanged")
 	assert_eq(s.moves_left(), 10)
-	assert_eq(s.armed_hero_booster(), "bamboo_dash", "still armed while the pop-up is open")
+	assert_eq(s.armed_hero_booster(), "peach_toss", "still armed while the pop-up is open")
 
 
 func test_IR99_pick_line_with_no_popup_open_does_nothing() -> void:
@@ -268,7 +268,7 @@ func test_IR99_pick_line_with_no_popup_open_does_nothing() -> void:
 	assert_false(bool(r.get("ok", true)))
 	assert_eq(String(r.get("reason", "")), "no_line_choice")
 	assert_eq(s.coins(), 500)
-	assert_true(s.arm_hero_booster("bamboo_dash"))
+	assert_true(s.arm_hero_booster("peach_toss"))
 	r = s.pick_line("row")
 	assert_eq(String(r.get("reason", "")), "no_line_choice", "armed but no cell tapped yet")
 	assert_eq(s.coins(), 500)
@@ -381,7 +381,7 @@ func test_IR99_hole_or_off_board_tapped_opens_no_popup_and_disarms() -> void:
 	s.board().set_playable(4, 5, false)
 	var before: String = _snap(s)
 	for cell in [Vector2i(4, 5), Vector2i(-1, 3), Vector2i(9, 9)]:
-		assert_true(s.arm_hero_booster("bamboo_dash"))
+		assert_true(s.arm_hero_booster("peach_toss"))
 		var r: Dictionary = s.use_hero_booster(cell)
 		assert_false(bool(r.get("ok", true)))
 		assert_eq(String(r.get("reason", "")), "non_playable_cell", str(cell))
@@ -450,7 +450,7 @@ func test_IR99_default_c_refused_pick_leaves_popup_open_and_armed_then_cancel() 
 	assert_eq(s.moves_left(), 10)
 	assert_eq(s.line_choice_cell(), TAP, "pop-up still open over (2,3)")
 	assert_eq(s.line_choices(), LINES)
-	assert_eq(s.armed_hero_booster(), "bamboo_dash", "still armed")
+	assert_eq(s.armed_hero_booster(), "peach_toss", "still armed")
 	s.cancel_hero_booster()   # the button tapped again
 	_closed(s, "after the button")
 	assert_eq(s.armed_hero_booster(), "")
@@ -461,13 +461,13 @@ func test_IR99_level_29_free_use_spent_at_the_pick_not_at_the_cell_tap() -> void
 	var s: Variant = _playing_29(500)
 	if not _open(s, TAP):
 		return
-	assert_true(bool(s.hero_booster_state("bamboo_dash").get("free", false)), "a cell tap is not a use: still free")
-	assert_true(_save.hero_free_available("bamboo_dash"))
+	assert_true(bool(s.hero_booster_state("peach_toss").get("free", false)), "a cell tap is not a use: still free")
+	assert_true(_save.hero_free_available("peach_toss"))
 	var r: Dictionary = s.pick_line("col")
 	assert_true(bool(r.get("ok", false)), str(r))
 	assert_eq(s.coins(), 500, "free")
-	assert_false(bool(s.hero_booster_state("bamboo_dash").get("free", true)))
-	assert_eq(int(s.hero_booster_state("bamboo_dash").get("price", -1)), 150)
+	assert_false(bool(s.hero_booster_state("peach_toss").get("free", true)))
+	assert_eq(int(s.hero_booster_state("peach_toss").get("price", -1)), 150)
 	assert_true(bool(_dash(s, Vector2i(6, 6), "row").get("ok", false)))
 	assert_eq(s.coins(), 350)
 
@@ -491,7 +491,7 @@ func test_IR99_level_29_free_use_spent_then_fail_retry_costs_150() -> void:
 	assert_eq(s.state, LevelSession.RETRY)
 	assert_true(s.retry({"seed": 8}), s.last_error)
 	_freeze(s)
-	assert_false(bool(s.hero_booster_state("bamboo_dash").get("free", true)))
+	assert_false(bool(s.hero_booster_state("peach_toss").get("free", true)))
 	assert_true(bool(_dash(s, TAP, "row").get("ok", false)))
 	assert_eq(s.coins(), 350, "500 - 150")
 
@@ -500,8 +500,8 @@ func test_IR99_level_30_with_150_coins_one_use_then_refused() -> void:
 	var s: Variant = _playing(30, 150)
 	assert_true(bool(_dash(s, TAP, "row").get("ok", false)))
 	assert_eq(s.coins(), 0)
-	assert_eq(int(s.hero_booster_state("bamboo_dash").get("price", -1)), 150)
-	assert_false(bool(s.hero_booster_state("bamboo_dash").get("free", true)))
+	assert_eq(int(s.hero_booster_state("peach_toss").get("price", -1)), 150)
+	assert_false(bool(s.hero_booster_state("peach_toss").get("free", true)))
 	assert_eq(String(_dash(s, TAP, "row").get("reason", "")), "not_enough_coins")
 
 
@@ -519,7 +519,7 @@ func test_IR99_default_b_button_again_closes_popup_nothing_spent_still_free() ->
 	assert_eq(s.coins(), 500)
 	assert_eq(_snap(s), before)
 	assert_eq(s.moves_left(), moves)
-	assert_true(bool(s.hero_booster_state("bamboo_dash").get("free", false)), "still free")
+	assert_true(bool(s.hero_booster_state("peach_toss").get("free", false)), "still free")
 
 
 func test_IR99_default_b_tap_on_another_cell_closes_popup_and_does_nothing_else() -> void:
@@ -539,7 +539,7 @@ func test_IR99_default_b_tap_on_another_cell_closes_popup_and_does_nothing_else(
 	assert_eq(s.coins(), 500)
 	assert_eq(_snap(s), before)
 	assert_eq(s.moves_left(), moves)
-	assert_true(bool(s.hero_booster_state("bamboo_dash").get("free", false)), "still free")
+	assert_true(bool(s.hero_booster_state("peach_toss").get("free", false)), "still free")
 	# a following cell tap is not a booster tap until armed again
 	assert_eq(String(s.use_hero_booster(Vector2i(6, 6)).get("reason", "")), "not_armed")
 
@@ -557,7 +557,7 @@ func test_IR99_default_b_tap_off_the_board_or_on_a_hole_closes_popup() -> void:
 		assert_eq(s.armed_hero_booster(), "")
 	assert_eq(s.coins(), 500)
 	assert_eq(_snap(s), before)
-	assert_true(bool(s.hero_booster_state("bamboo_dash").get("free", false)), "still free")
+	assert_true(bool(s.hero_booster_state("peach_toss").get("free", false)), "still free")
 
 
 # ---------------------------------------------------------------- no move, can win
@@ -605,7 +605,7 @@ func test_IR99_busy_closes_popup_and_blocks_arming() -> void:
 	s.set_busy(true)
 	_closed(s, "a move starts")
 	assert_eq(s.armed_hero_booster(), "")
-	assert_false(s.arm_hero_booster("bamboo_dash"), "can't arm while busy")
+	assert_false(s.arm_hero_booster("peach_toss"), "can't arm while busy")
 	assert_false(bool(s.pick_line("row").get("ok", true)))
 	s.set_busy(false)
 	assert_eq(s.coins(), 500)
@@ -617,7 +617,7 @@ func test_IR99_not_usable_on_win_offer_or_retry_and_pick_after_state_change_refu
 	assert_true(bool(_dash(s, TAP, "row").get("ok", false)), "wins")
 	assert_eq(s.state, LevelSession.WON)
 	var coins: int = s.coins()
-	assert_false(s.arm_hero_booster("bamboo_dash"), "win screen")
+	assert_false(s.arm_hero_booster("peach_toss"), "win screen")
 	assert_eq(s.coins(), coins)
 	if s.state != LevelSession.WON:
 		return   # the attempt is still open, so a second start would be refused
@@ -632,21 +632,21 @@ func test_IR99_not_usable_on_win_offer_or_retry_and_pick_after_state_change_refu
 	assert_false(bool(r.get("ok", true)))
 	assert_eq(String(r.get("reason", "")), "not_playing")
 	_closed(s2, "offer")
-	assert_false(s2.arm_hero_booster("bamboo_dash"), "offer")
+	assert_false(s2.arm_hero_booster("peach_toss"), "offer")
 	s2.decline_offer()
-	assert_false(s2.arm_hero_booster("bamboo_dash"), "retry screen")
+	assert_false(s2.arm_hero_booster("peach_toss"), "retry screen")
 	assert_eq(s2.coins(), 500)
 
 
 # ---------------------------------------------------------------- default (a): one armed booster at a time
 
-func test_IR99_default_a_bamboo_disarms_hoof_tap_and_tail_slam_closes_popup() -> void:
+func test_IR99_default_a_peach_disarms_hoof_tap_and_tail_slam_closes_popup() -> void:
 	var s: Variant = _playing(30, 500)
 	if not _has_popup_api(s):
 		return
 	assert_true(s.arm_hero_booster("hoof_tap"))
-	assert_true(s.arm_hero_booster("bamboo_dash"))
-	assert_eq(s.armed_hero_booster(), "bamboo_dash")
+	assert_true(s.arm_hero_booster("peach_toss"))
+	assert_eq(s.armed_hero_booster(), "peach_toss")
 	assert_false(bool(s.hero_booster_state("hoof_tap").armed))
 	var r: Dictionary = s.use_hero_booster(TAP)
 	assert_eq(String(r.get("reason", "")), "line_choice", "a pop-up, not a Hoof Tap use")
@@ -654,8 +654,8 @@ func test_IR99_default_a_bamboo_disarms_hoof_tap_and_tail_slam_closes_popup() ->
 	assert_true(s.arm_hero_booster("tail_slam"))
 	_closed(s, "Tail Slam armed")
 	assert_eq(s.armed_hero_booster(), "tail_slam")
-	assert_false(bool(s.hero_booster_state("bamboo_dash").armed))
+	assert_false(bool(s.hero_booster_state("peach_toss").armed))
 	assert_eq(s.coins(), 500)
-	assert_true(s.arm_hero_booster("bamboo_dash"))
+	assert_true(s.arm_hero_booster("peach_toss"))
 	assert_true(s.arm_hero_booster("hoof_tap"))
 	assert_eq(s.armed_hero_booster(), "hoof_tap")

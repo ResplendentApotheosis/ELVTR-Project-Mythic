@@ -3,13 +3,13 @@
 # win / continue-offer / retry panels. All rules come from LevelSession -> the real modules.
 # Debug builds only (DebugGate): "Play again", jump-to-level, a "moves next attempt" box (keys 1-9) and a
 # "Level" box: press L (or click it), type 1-50, press Enter or Load to play res://levels/level_NNN.json.
-# Hero booster buttons "Kancil: Hoof Tap" (IR-90), "Binturong: Tail Slam" (IR-97) and "Red Panda: Bamboo Dash"
-# (IR-99): tap one, then tap a cell (Tail Slam hits the 3x3 block around it; Bamboo Dash opens a small pop-up of
+# Hero booster buttons "Kancil: Hoof Tap" (IR-90), "Binturong: Tail Slam" (IR-97) and "Red Panda: Peach Toss"
+# (IR-99): tap one, then tap a cell (Tail Slam hits the 3x3 block around it; Peach Toss opens a small pop-up of
 # 4 lines through the cell, and picking one fires it); tap it again or off the board to cancel. One armed at a time.
 # From level 16 the booster panel is the one pre-level pop-up, shown before Play (IR-95; owner decision, 5 Dec 2026, OQ-133 A / OQ-134).
 # Story beats (IR-87, IR-98): 1 and 15 before the board, 17 and 20 right after Play, 25 after the win; tap = next panel, Skip = close.
 # Check: press F5 in the editor (this is the main scene) and make a match; press L, type 11, press Enter, click Hoof Tap;
-# press L, type 23, Enter, click Tail Slam ("free"), tap a cell; press L, type 29, Enter, click Bamboo Dash, tap a
+# press L, type 23, Enter, click Tail Slam ("free"), tap a cell; press L, type 29, Enter, click Peach Toss, tap a
 # cell, hover and pick a line; press L, type 15, Enter: the story card shows first.
 extends Control
 
@@ -52,13 +52,13 @@ const SAVE_PATH: String = "user://greybox_save.json"
 @onready var hero_buttons: Dictionary = {
 	"hoof_tap": $Hud/HoofRow/HoofButton,
 	"tail_slam": $Hud/TailRow/TailButton,
-	"bamboo_dash": $Hud/DashRow/DashButton,
+	"peach_toss": $Hud/DashRow/DashButton,
 	"feather_fan": $Hud/FanRow/FanButton,
 }
 @onready var hero_status: Dictionary = {
 	"hoof_tap": $Hud/HoofRow/HoofStatus,
 	"tail_slam": $Hud/TailRow/TailStatus,
-	"bamboo_dash": $Hud/DashRow/DashStatus,
+	"peach_toss": $Hud/DashRow/DashStatus,
 	"feather_fan": $Hud/FanRow/FanStatus,
 }
 @onready var story_panel: PanelContainer = $StoryPanel
@@ -77,12 +77,12 @@ const SAVE_PATH: String = "user://greybox_save.json"
 const HERO_TITLES: Dictionary = {
 	"hoof_tap": "Kancil: Hoof Tap",
 	"tail_slam": "Binturong: Tail Slam",
-	"bamboo_dash": "Red Panda: Bamboo Dash",
+	"peach_toss": "Red Panda: Peach Toss",
 	"feather_fan": "Peafowl: Feather Fan",
 }
 ## Short booster names for messages.
-const HERO_NAMES: Dictionary = {"hoof_tap": "Hoof Tap", "tail_slam": "Tail Slam", "bamboo_dash": "Bamboo Dash", "feather_fan": "Feather Fan"}
-## The Bamboo Dash pop-up's button captions, one per line value (IR-99). ASCII "\" and "/" because the
+const HERO_NAMES: Dictionary = {"hoof_tap": "Hoof Tap", "tail_slam": "Tail Slam", "peach_toss": "Peach Toss", "feather_fan": "Feather Fan"}
+## The Peach Toss pop-up's button captions, one per line value (IR-99). ASCII "\" and "/" because the
 ## built-in font has no arrow characters.
 const LINE_TITLES: Dictionary = {
 	"row": "Row",
@@ -99,10 +99,11 @@ var _choosing: bool = false            # the start-of-level booster panel is ope
 var _choosing_retry: bool = false      # ... and the attempt it starts is a retry
 var _pre_selected: Array = []          # the items switched on in the panel (the view keeps it; PreLevelChoice does not)
 var _level_path: String = LEVEL_PATH   # the level file being played now
-var _done_now: Dictionary = {}         # goal index -> true, for goals announced by goal_done during this move's animation
+var _was_done: Dictionary = {}         # goal index -> true, goals that showed DONE before this move started
+var _done_now: Dictionary = {}       # goal index -> true, for goals announced by goal_done during this move's animation
 var _story: StoryPlayer = null         # the story beat on screen (null = none)
 var _after_story: Callable = Callable()   # what to do when the story closes (e.g. build the board for level 1 / 15)
-var _line_popup: PanelContainer = null # Bamboo Dash's 4-line pop-up, built in code (_build_line_popup)
+var _line_popup: PanelContainer = null # Peach Toss's 4-line pop-up, built in code (_build_line_popup)
 
 
 func _ready() -> void:
@@ -208,7 +209,7 @@ func _hero_click(event: InputEvent) -> bool:
 			cell = BoardInput.pixel_to_cell(board_view.to_local(click.position), board_view.cell_size, board.width, board.height)
 		if cell == BoardInput.NO_CELL:
 			if session.line_choice_cell() != LevelSession.NO_CELL:
-				_note = "Bamboo Dash cancelled"
+				_note = "Peach Toss cancelled"
 			else:
 				_note = ""
 			session.cancel_hero_booster()
@@ -225,15 +226,15 @@ func _use_hero_booster(cell: Vector2i) -> void:
 	if bool(result.get("ok", false)):
 		_play(result.events, before)
 	elif String(result.get("reason", "")) == "line_choice":
-		_note = "Pick a line for Bamboo Dash (tap anywhere else to cancel)"
+		_note = "Pick a line for Peach Toss (tap anywhere else to cancel)"
 	else:
 		_note = _refusal_text(booster, String(result.get("reason", "")))
 
 
-# ---------------------------------------------------------------- Bamboo Dash line pop-up (IR-99)
+# ---------------------------------------------------------------- Peach Toss line pop-up (IR-99)
 # A small panel of 4 buttons next to the tapped cell. A button calls LevelSession.pick_line; a click anywhere
 # else reaches _hero_click, which sends it to the session as a cancel (default (b)). Hovering a button tints
-# the cells that line would hit (BoosterService.bamboo_line_cells, the same list the booster uses).
+# the cells that line would hit (BoosterService.peach_line_cells, the same list the booster uses).
 
 func _build_line_popup() -> void:
 	_line_popup = PanelContainer.new()
@@ -241,7 +242,7 @@ func _build_line_popup() -> void:
 	_line_popup.visible = false
 	var box: VBoxContainer = VBoxContainer.new()
 	_line_popup.add_child(box)
-	for line in BoosterService.BAMBOO_LINES:
+	for line in BoosterService.PEACH_LINES:
 		var b: Button = Button.new()
 		b.text = LINE_TITLES[line]
 		b.pressed.connect(_on_pick_line.bind(line))
@@ -278,7 +279,7 @@ func _on_line_hover(line: String) -> void:
 	if line == "" or cell == LevelSession.NO_CELL:
 		board_view.set_highlight([] as Array[Vector2i])
 		return
-	board_view.set_highlight(BoosterService.bamboo_line_cells(session.board(), cell, line))
+	board_view.set_highlight(BoosterService.peach_line_cells(session.board(), cell, line))
 
 
 func _on_pick_line(line: String) -> void:
@@ -289,7 +290,7 @@ func _on_pick_line(line: String) -> void:
 	if bool(result.get("ok", false)):
 		_play(result.events, before)
 	else:
-		_note = _refusal_text("bamboo_dash", String(result.get("reason", "")))
+		_note = _refusal_text("peach_toss", String(result.get("reason", "")))
 	_refresh()
 
 
@@ -298,7 +299,7 @@ func _refusal_text(booster: String, reason: String) -> String:
 	var booster_name: String = HERO_NAMES.get(booster, "The booster")
 	match reason:
 		"not_enough_coins":
-			var again: String = "Pick a line" if booster == "bamboo_dash" else "Tap a cell"
+			var again: String = "Pick a line" if booster == "peach_toss" else "Tap a cell"
 			return "Not enough coins (%s costs %d). %s to try again, or the button to cancel." % [booster_name, LevelSession.hero_price(booster), again]
 		"line_choice_cancelled":
 			return "%s cancelled" % booster_name
@@ -649,8 +650,19 @@ func _show_goals() -> void:
 	for i in range(rows.size()):
 		var g: Dictionary = rows[i]
 		var goal_name: String = String(g.id) + (" (fragment)" if bool(g.fragment) else "")
-		var done: int = int(g.total) if _done_now.has(i) else int(g.done)
-		lines.append("  %s  %d / %d%s" % [goal_name, done, int(g.total), "  DONE" if done >= int(g.total) else ""])
+		var total: int = int(g.total)
+		var in_model: bool = int(g.done) >= total
+		var playing: bool = queue.is_playing()
+		var was_done: bool = _was_done.has(i)
+		var now: bool = _done_now.has(i)
+		# The model is already at the end of the move, but DONE may only show when the goal_done step is reached.
+		var done: int = GoalHud.shown_progress(int(g.done), total, in_model, playing, was_done, now)
+		var is_done: bool = GoalHud.is_done_shown(int(g.done), total, in_model, playing, was_done, now)
+		if GoalHud.next_was_done(was_done, in_model, playing):
+			_was_done[i] = true
+		else:
+			_was_done.erase(i)
+		lines.append("  %s  %d / %d%s" % [goal_name, done, total, "  DONE" if is_done else ""])
 	goals_label.text = "\n".join(lines)
 
 

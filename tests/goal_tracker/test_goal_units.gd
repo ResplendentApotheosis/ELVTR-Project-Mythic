@@ -158,81 +158,104 @@ func test_ir61_colour_goals_are_rejected() -> void:
 	assert_true(mentions_colour, "the error names the colour goal: %s" % [errors])
 
 
-func test_ir61_dew_goal_counts_seed_cells_from_the_start() -> void:
-	# OQ-66 (trial): seeds under (1,1), (2,1), (3,1) count at the start: 3/10.
-	var board: BoardModel = BB.blank()
-	for x in [1, 2, 3]:
-		BB.set_dew(board, x, 1)
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 10)])
-	if t == null:
-		return
-	assert_eq(units(t, 0), 3, "goal 3/10 at the start")
-	assert_false(t.is_goal_done(0))
+# The old IR-61 dew tests (seed cells counted at the start, "stops at the count", the 90% limit) were RETIRED on
+# 17 Dec 2026 (GDD rows 169-170) and rewritten below and in tests/goal_tracker/test_dew_goal_cap.gd. The harness
+# gives dew with BB.set_dew / BB.dew_level because a level file cannot (IR-65); in the game it comes from a gourd.
 
-
-func test_ir61_dew_goal_reaches_its_count_when_a_rocket_goes_through_dew() -> void:
-	# CHANGED 13 Dec 2026 (IR-53 test 29, OQ-162). Seeds (1..3,1), goal count 7 (3/7 at the start). A row Rocket along
-	# row 1 clears pieces on dew cells, so all 9 cells of row 1 get dew: shown 7/7 (stops at the count, OQ-73);
-	# the goal is done and the move wins.
-	var board: BoardModel = BB.blank()
+func _small_dew_board() -> BoardModel:
+	# 4x3 board, all 12 cells playable and dew targets, no dew yet.
+	var board: BoardModel = BB.blank(4, 3)
 	board.palette = BB.spread_palette()
-	for x in [1, 2, 3]:
-		BB.set_dew(board, x, 1)
-	BB.put(board, "R-", [[0, 1]])
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 7)])
+	var all_cells: Array = []
+	for y in range(3):
+		for x in range(4):
+			all_cells.append(Vector2i(x, y))
+	BB.dew_level(board, all_cells)
+	return board
+
+
+func test_ir61_dew_goal_on_a_fresh_board_is_0_of_12() -> void:
+	var board: BoardModel = _small_dew_board()
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 12)])
 	if t == null:
 		return
-	assert_eq(units(t, 0), 3, "3/7 at the start")
+	assert_eq(units(t, 0), 0, "0/12: no dew, no seeds")
+	assert_eq(int(t.goal_units_total(0)), 12)
+	assert_false(t.is_goal_done(0))
+	assert_false(t.is_won())
+
+
+func test_ir61_dew_goal_progress_is_the_playable_cells_that_have_dew_3_of_12_then_12_of_12() -> void:
+	var board: BoardModel = _small_dew_board()
+	for x in [1, 2, 3]:
+		BB.set_dew(board, x, 1)
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 12)])
+	if t == null:
+		return
+	assert_eq(units(t, 0), 3, "3/12 (as if from an opened gourd)")
+	assert_false(t.is_goal_done(0))
+	var full: BoardModel = _small_dew_board()
+	for y in range(3):
+		for x in range(4):
+			BB.set_dew(full, x, y)
+	var t2: Variant = track_dew(full, [obstacle_goal("OB04", 12)])
+	if t2 == null:
+		return
+	assert_eq(units(t2, 0), 12, "12/12 when every playable cell has dew")
+	assert_true(t2.is_goal_done(0), "done")
+
+
+func test_ir61_dew_a_match_over_a_cell_that_already_has_dew_cannot_read_13_of_12() -> void:
+	# 4x3, 11 cells have dew, only (1,1) lacks it. A 3-match (0,1),(1,1),(2,1) with the piece on (0,1) on dew gives dew to
+	# its cells: 12 cells have dew, 12/12, done, one win. It can't read 13/12.
+	var board: BoardModel = _small_dew_board()
+	for y in range(3):
+		for x in range(4):
+			if Vector2i(x, y) != Vector2i(1, 1):
+				BB.set_dew(board, x, y)
+	BB.put(board, "R", [[0, 1], [2, 1], [1, 2]])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 12)])
+	if t == null:
+		return
+	assert_eq(units(t, 0), 11, "11/12 at the start")
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(1, 2), Vector2i(1, 1))
+	assert_eq(BB.dew_cells(board).size(), 12, "12 cells have dew")
+	assert_eq(units(t, 0), 12, "12/12, never 13/12")
+	assert_true(t.is_goal_done(0), "goal done")
+	assert_eq(EV.count(events, "goal_done"), 1)
+	assert_eq(EV.count(events, "win"), 1)
+
+
+func test_ir61_dew_row_rocket_through_dew_gives_the_row_goal_9_of_81_not_a_win() -> void:
+	# IR-53 test 29 (17 Dec 2026). Dew under (1,1), (2,1), (3,1); goal count 81 (3/81 at the start). A row Rocket along
+	# row 1 clears pieces on dew cells, so all 9 cells of row 1 get dew: 9/81; not done, no win.
+	var board: BoardModel = _seed_board()
+	BB.put(board, "R-", [[0, 1]])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81)])
+	if t == null:
+		return
+	assert_eq(units(t, 0), 3, "3/81 at the start")
 	var e1: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 1))
 	assert_eq(BB.dew_cells(board).size(), 9, "all 9 cells of row 1 have dew")
-	assert_eq(units(t, 0), 7, "7/7: stops at the count")
-	assert_true(t.is_goal_done(0), "goal done")
-	assert_eq(EV.count(e1, "win"), 1, "the move wins")
+	assert_eq(units(t, 0), 9, "9/81")
+	assert_false(t.is_goal_done(0), "not done")
+	assert_eq(EV.count(e1, "win"), 0, "no win")
 
 
-func test_ir53_dew_seed_level_row_rocket_from_the_start_gives_the_whole_row() -> void:
-	# Seeds (1,1), (2,1), (3,1); goal count 10. Row Rocket at (8,1) clears the piece on a seed cell -> all 9 cells of row 1; 9/10.
-	var board: BoardModel = _seed_board()
-	BB.put(board, "R-", [[8, 1]])
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 10)])
-	if t == null:
-		return
-	MatchResolver.tap(board, Vector2i(8, 1))
-	for x in range(9):
-		assert_true(BB.has_dew(board, x, 1), "(%d,1) has dew" % x)
-	assert_eq(units(t, 0), 9, "9/10")
-
-
-func test_ir61_dew_a_match_over_a_cell_that_already_has_dew_is_not_counted_twice() -> void:
-	# 9 cells have dew; the match on (3,5) (dew) gives dew to (2,5) and (4,5) as well: 11 cells, goal 10 done.
+func test_ir61_validator_dew_goal_count_must_equal_the_playable_cells_9x9() -> void:
+	# 17 Dec 2026: 81 valid; 72, 80 and 82 rejected (the old 90% rule is gone; 72 used to be valid).
 	var board: BoardModel = BB.blank()
-	board.palette = BB.spread_palette()
-	for x in range(8):
-		BB.set_dew(board, x, 0)
-	BB.set_dew(board, 3, 5)
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 10)])
-	if t == null:
-		return
-	assert_eq(units(t, 0), 9, "9/10 at the start")
-	BB.put(board, "R", [[2, 5], [4, 5], [3, 6]])
-	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(3, 6), Vector2i(3, 5))
-	assert_eq(BB.dew_cells(board).size(), 11, "11 cells have dew: (3,5) was not counted twice")
-	assert_true(t.is_goal_done(0), "goal done")
-	assert_eq(EV.count(events, "win"), 1)
-	# Progress past the count and the seed rule: tests/goal_tracker/test_dew_goal_cap.gd (OQ-73, OQ-74).
+	for count in [81]:
+		var ok: Variant = tracker_static("goal_count_errors", [[obstacle_goal("OB04", count)], board])
+		if ok != null:
+			assert_true(ok.is_empty(), "count 81 of 81 playable cells is valid: %s" % [ok])
+	for count in [72, 80, 82]:
+		var bad: Variant = tracker_static("goal_count_errors", [[obstacle_goal("OB04", count)], board])
+		if bad != null:
+			assert_false(bad.is_empty(), "count %d on 81 playable cells is rejected" % count)
 
 
-func test_ir61_validator_dew_goal_count_at_most_90_percent_of_a_9x9_board() -> void:
-	var board: BoardModel = BB.blank()
-	var ok: Variant = tracker_static("goal_count_errors", [[obstacle_goal("OB04", 72)], board])
-	var high: Variant = tracker_static("goal_count_errors", [[obstacle_goal("OB04", 73)], board])
-	if ok == null or high == null:
-		return
-	assert_true(ok.is_empty(), "72 of 81 cells (72 <= 72.9) is valid")
-	assert_false(high.is_empty(), "73 is rejected")
-
-
-func test_ir61_validator_dew_goal_count_at_most_90_percent_of_70_playable_cells() -> void:
+func test_ir61_validator_dew_goal_count_must_equal_70_playable_cells() -> void:
 	var board: BoardModel = BB.blank()
 	var removed: int = 0
 	for y in range(9):
@@ -241,12 +264,59 @@ func test_ir61_validator_dew_goal_count_at_most_90_percent_of_70_playable_cells(
 				board.set_playable(x, y, false)
 				removed += 1
 	assert_eq(removed, 11, "precondition: 70 playable cells")
-	var ok: Variant = tracker_static("goal_count_errors", [[obstacle_goal("OB04", 63)], board])
-	var high: Variant = tracker_static("goal_count_errors", [[obstacle_goal("OB04", 64)], board])
+	var ok: Variant = tracker_static("goal_count_errors", [[obstacle_goal("OB04", 70)], board])
+	var low: Variant = tracker_static("goal_count_errors", [[obstacle_goal("OB04", 63)], board])
+	if ok == null or low == null:
+		return
+	assert_true(ok.is_empty(), "70 of 70 is valid: %s" % [ok])
+	assert_false(low.is_empty(), "63 is rejected (the old 90% limit is gone)")
+
+
+func test_ir61_validator_dew_goal_count_must_equal_78_playable_cells() -> void:
+	var board: BoardModel = BB.blank()
+	for c in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(8, 8)]:
+		board.set_playable(c.x, c.y, false)
+	var ok: Variant = tracker_static("goal_count_errors", [[obstacle_goal("OB04", 78)], board])
+	var high: Variant = tracker_static("goal_count_errors", [[obstacle_goal("OB04", 81)], board])
 	if ok == null or high == null:
 		return
-	assert_true(ok.is_empty(), "63 = 90% of 70 is valid")
-	assert_false(high.is_empty(), "64 is rejected")
+	assert_true(ok.is_empty(), "78 of 78 is valid: %s" % [ok])
+	assert_false(high.is_empty(), "81 on 78 playable cells is rejected")
+
+
+func test_ir61_cells_with_an_obstacle_or_an_unopened_gourd_are_playable_and_count() -> void:
+	# 9x9, all 81 cells playable, one bramble and one gourd on it: the goal is still 81 (not 79).
+	var board: BoardModel = BB.blank()
+	board.add_content("OB02", 2, 2, 1)
+	board.add_content(GourdIds.id(), 6, 6, 1)
+	var ok: Variant = tracker_static("goal_count_errors", [[obstacle_goal("OB04", 81)], board])
+	var low: Variant = tracker_static("goal_count_errors", [[obstacle_goal("OB04", 79)], board])
+	if ok == null or low == null:
+		return
+	assert_true(ok.is_empty(), "81 is valid: %s" % [ok])
+	assert_false(low.is_empty(), "79 is rejected: obstacle and gourd cells are playable cells")
+
+
+func test_ir61_unopened_gourd_blocks_the_dew_goal_81_of_81() -> void:
+	# 9x9, one gourd at (4,4); every other cell has dew (80/81). With the gourd closed the board can't reach 81/81.
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	board.add_content(GourdIds.id(), 4, 4, 1)
+	BB.dew_level(board, [Vector2i(4, 4)])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81)])
+	if t == null:
+		return
+	assert_eq(units(t, 0), 80, "80/81, the gourd's own cell has no dew")
+	assert_false(t.is_goal_done(0))
+
+
+func test_ir61_a_gourd_goal_is_never_valid() -> void:
+	# IR-61 / IR-103 test 9: the water gourd is never a goal (rules-keeper reading, OQ-196). The tracker-level check.
+	var board: BoardModel = BB.blank()
+	board.add_content(GourdIds.id(), 4, 4, 1)
+	var e2: Variant = tracker_static("goal_errors", [12, "intro", [obstacle_goal(GourdIds.id(), 1)]])
+	if e2 != null:
+		assert_false(e2.is_empty(), "goal_errors rejects a gourd goal too")
 
 
 func test_ir61_validator_plain_ob07_goal_includes_the_fragment_cocoon() -> void:
@@ -659,19 +729,20 @@ func test_ir49_crane_after_the_goals_flies_by_the_no_goal_case_and_the_win_waits
 
 
 func test_ir49_dew_hits_left_are_cells_without_dew_not_the_goal_count_minus_progress() -> void:
-	# 9x9, dew goal count 72, 70 cells have dew (goal 70/72), 11 cells without. Bramble goal with 12 hits left.
+	# 9x9, dew goal count 81 (every playable cell, IR-61; was 72 before 17 Dec 2026), 70 cells have dew (goal 70/81),
+	# 11 cells without = 81 - 70. Bramble goal with 12 hits left.
 	var board: BoardModel = _crane_dew_board([Vector2i(1, 1), Vector2i(7, 7)], 12)
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 72), obstacle_goal("OB02", 4)])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81), obstacle_goal("OB02", 4)])
 	if t == null:
 		return
-	assert_eq(units(t, 0), 70, "dew goal 70/72")
+	assert_eq(units(t, 0), 70, "dew goal 70/81")
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
 	var targets: Array = EV.of_type(events, "crane_target")
 	assert_eq(targets.size(), 1)
 	if targets.size() == 1:
 		assert_eq(targets[0].cell, Vector2i(1, 1), "11 dew hits left < 12 bramble hits; (1,1) and (7,7) tie: top-most")
 	assert_true(BB.has_dew(board, 1, 1), "(1,1) gets dew")
-	assert_eq(units(t, 0), 71, "dew goal 71/72")
+	assert_eq(units(t, 0), 71, "dew goal 71/81")
 
 
 func _crane_dew_board(far_bare: Array, bramble_hits: int) -> BoardModel:
@@ -706,8 +777,9 @@ func test_ir49_bramble_goal_with_fewer_hits_than_the_dew_cells_left_is_chosen() 
 # ---------------------------------------------------------------- IR-53 / IR-55
 
 func test_ir53_crane_landing_on_the_last_bare_cell_finishes_the_dew_goal() -> void:
-	# 9x9, all 81 cells playable, goal OB04 count 72. The 10 cells without dew are (6,2), holding Y,
-	# and all of column 0, so the goal starts at 71/72. The Crane at (6,5) is on a dew cell.
+	# 9x9, all 81 cells playable, goal OB04 count 81 (IR-61, 17 Dec 2026). The 10 cells without dew are (6,2), holding Y,
+	# and all of column 0, so the goal starts at 71/81. The Crane at (6,5) is on a dew cell. IR-53 test 26:
+	# the landing gives (6,2) dew: 72/81, not won.
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	board.moves = 5
@@ -718,13 +790,33 @@ func test_ir53_crane_landing_on_the_last_bare_cell_finishes_the_dew_goal() -> vo
 	assert_eq(BB.dew_level(board, bare), 71, "precondition: 71 cells have dew")
 	BB.put(board, "GC", [[6, 5]])
 	board.goals = ["OB04"]
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 72)])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81)])
 	if t == null:
 		return
 	assert_eq(units(t, 0), 71)
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(6, 5))
 	assert_true(BB.has_dew(board, 6, 2), "(6,2) has dew")
-	assert_true(t.is_goal_done(0), "dew goal 72/72")
+	assert_eq(units(t, 0), 72, "dew goal 72/81")
+	assert_false(t.is_goal_done(0), "not done: column 0 still lacks dew")
+	assert_eq(EV.count(events, "win"), 0)
+
+
+func test_ir53_crane_landing_on_the_very_last_bare_cell_finishes_the_dew_goal() -> void:
+	# 17 Dec 2026: 80 of 81 cells have dew, (6,2) (holding Y) has none; the landing gives it dew: 81/81, a win.
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	board.moves = 5
+	BB.put(board, "Y", [[6, 2]])
+	assert_eq(BB.dew_level(board, [Vector2i(6, 2)]), 80, "precondition: 80 cells have dew")
+	BB.put(board, "GC", [[6, 5]])
+	board.goals = ["OB04"]
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81)])
+	if t == null:
+		return
+	assert_eq(units(t, 0), 80)
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(6, 5))
+	assert_eq(units(t, 0), 81, "dew goal 81/81")
+	assert_true(t.is_goal_done(0), "done")
 	assert_eq(EV.count(events, "win"), 1)
 
 
@@ -737,24 +829,25 @@ func _seed_board() -> BoardModel:
 
 
 func test_ir53_dew_match_on_a_seed_cell_counts_each_cell_once() -> void:
+	# IR-53 test 28 (17 Dec 2026): dew under (1,1), (2,1), (3,1) as the harness gives it; goal count 81.
 	var board: BoardModel = _seed_board()
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 10)])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81)])
 	if t == null:
 		return
-	assert_eq(units(t, 0), 3, "3/10 at the start (seed cells count, OQ-66)")
-	swap_row_match(board, 4, 1)   # 3-match (3,1),(4,1),(5,1) on the seed at (3,1)
+	assert_eq(units(t, 0), 3, "3/81 at the start")
+	swap_row_match(board, 4, 1)   # 3-match (3,1),(4,1),(5,1) on the dew at (3,1)
 	assert_true(BB.has_dew(board, 4, 1) and BB.has_dew(board, 5, 1), "(4,1) and (5,1) get dew")
-	assert_eq(units(t, 0), 5, "5/10: (3,1) already had dew and is not counted twice")
+	assert_eq(units(t, 0), 5, "5/81: (3,1) already had dew and is not counted twice")
 
 
 func test_ir53_dew_match_not_on_dew_adds_nothing_to_the_goal() -> void:
 	var board: BoardModel = _seed_board()
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 10)])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81)])
 	if t == null:
 		return
 	swap_row_match(board, 6, 4)   # 3-match (5,4),(6,4),(7,4): none on dew
 	assert_eq(BB.dew_cells(board).size(), 3, "no new dew")
-	assert_eq(units(t, 0), 3, "goal still 3/10")
+	assert_eq(units(t, 0), 3, "goal still 3/81")
 
 
 func test_ir55_special_that_takes_the_last_hp_lights_the_shrine_and_counts() -> void:

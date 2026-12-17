@@ -16,7 +16,7 @@ const BEAT_LEVELS: Array = [1, 15, 17, 20, 25, 30, 35, 40, 45, 50]
 const HERO: Dictionary = {
 	"hoof_tap": {"level": 11, "price": 100},
 	"tail_slam": {"level": 23, "price": 200},
-	"bamboo_dash": {"level": 29, "price": 150},
+	"peach_toss": {"level": 29, "price": 150},
 	"feather_fan": {"level": 36, "price": 100},
 }
 # Pre-level items (IR-83, owner decision OQ-135): three separate items, 150 coins each unless owned, none free.

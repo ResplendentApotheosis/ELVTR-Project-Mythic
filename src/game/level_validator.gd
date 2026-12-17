@@ -11,13 +11,16 @@ const TIERS: Array[String] = ["intro", "easy", "medium", "hard", "finale"]
 const FINALE_LEVELS: Array[int] = [25, 50]
 const HARD_LEVELS: Array[int] = [15, 20, 30, 35, 40, 45]
 const MINI_BEAT_LEVELS: Array[int] = [17]   # non-hard levels that still take a "mini" story beat (IR-63, OQ-99)
+const PINNED_SPECIALS: Array[String] = ["line_h", "line_v", "firecracker", "crane"]   # IR-104 (d)
 const MAX_SIDE: int = 9
 const MIN_MOVES: int = 16
 const MOVES_SLACK: int = 2
 const FRAGMENT_ITEM_FROM: int = 38   # fragments ride drop items only from level 38 (IR-70)
-# IR-67: debut level of every obstacle used in levels 1-50. Anything else (OB09, OB13-OB17) is never used.
+# IR-67: debut level of every obstacle used in levels 1-50. Anything else (OB09, OB13-OB16) is never used.
+const WaterGourd: GDScript = preload("res://src/obstacles/ob17_water_gourd.gd")
 const DEBUT: Dictionary = {
 	"OB02": 1, "OB04": 4, "OB03": 7, "OB05": 10, "OB06": 13, "OB07": 17, "OB08": 22, "OB10": 28, "OB11": 34, "OB12": 41,
+	WaterGourd.WATER_GOURD_ID: 4,
 }
 
 static var _plan: Dictionary = {}   # level id -> {"tier": String, "moves": int}, read once from PLAN_PATH
@@ -47,6 +50,7 @@ static func validate(level: Dictionary, file_id: int = -1) -> Array:
 		for e in GoalTracker.goal_count_errors(goals, layers, spawn):
 			errors.append("goals: " + String(e))
 		LevelDropPaths.check(level, errors)   # IR-100
+	_check_dew_level(level, shape_ok, errors)
 	if layout_ok and tiles_ok:
 		_check_drop_columns(level, errors)
 		_check_start_board(level, errors)
@@ -151,7 +155,7 @@ static func _check_shape(level: Dictionary, errors: Array) -> bool:
 	var cells: Array = LevelLoader.array_of(level.get("cells"))
 	_check_grid(cells, "cells", "IR-64", "#.", w, h, errors)
 	var under: Array = LevelLoader.array_of(level.get("underlay"))
-	_check_grid(under, "underlay", "IR-65", ".123s", w, h, errors)
+	_check_grid(under, "underlay", "IR-65", ".123", w, h, errors)
 	if errors.size() == before:
 		for y in range(h):
 			for x in range(w):
@@ -181,8 +185,6 @@ static func _check_debuts(level: Dictionary, id: int, errors: Array) -> void:
 			used[String((o as Dictionary).get("type", ""))] = "objects"
 	for row in LevelLoader.array_of(level.get("underlay")):
 		var text: String = String(row)
-		if text.contains("s"):
-			used["OB04"] = "underlay"
 		if text.contains("1") or text.contains("2") or text.contains("3"):
 			used["OB10"] = "underlay"
 	var spawn: Dictionary = LevelLoader.dict_of(level.get("spawn"))
@@ -276,3 +278,46 @@ static func _check_start_board(level: Dictionary, errors: Array) -> void:
 		errors.append("IR-69: the starting board has a match")
 	elif LevelLoader.count_matching_swaps(board, LevelLoader.MIN_MATCHING_SWAPS) < LevelLoader.MIN_MATCHING_SWAPS:
 		errors.append("IR-69: the starting board has fewer than %d swaps that make a match" % LevelLoader.MIN_MATCHING_SWAPS)
+
+
+# ---------------------------------------------------------------- IR-104
+
+## A level with a dew (OB04) goal needs (a) no `s` in underlay, (b) a water gourd, (c) a goal count equal to the
+## playable cells, (d) a pinned special that is not under moss (OQ-198). One error per missing condition.
+static func _check_dew_level(level: Dictionary, shape_ok: bool, errors: Array) -> void:
+	var dew_goals: Array = []
+	for g in LevelLoader.goal_list(level):
+		if String(g.get("obstacle", "")) == "OB04" and not bool(g.get("fragment", false)):
+			dew_goals.append(g)
+	if dew_goals.is_empty():
+		return
+	for row in LevelLoader.array_of(level.get("underlay")):
+		if String(row).contains("s"):
+			errors.append("IR-104 (a): a dew level has no `s` seed in underlay; dew only comes from gourds")
+			break
+	var moss: Dictionary = {}
+	var has_gourd: bool = false
+	for o in LevelLoader.array_of(level.get("objects")):
+		if not o is Dictionary:
+			continue
+		var d: Dictionary = o
+		if String(d.get("type", "")) == WaterGourd.WATER_GOURD_ID:
+			has_gourd = true
+		elif String(d.get("type", "")) == "OB03":
+			moss[Vector2i(LevelLoader.as_int(d.get("x"), -1), LevelLoader.as_int(d.get("y"), -1))] = true
+	if not has_gourd:
+		errors.append("IR-104 (b): a dew level needs at least one water gourd (%s) in objects" % WaterGourd.WATER_GOURD_ID)
+	if shape_ok:
+		var playable: int = GoalCountCheck.playable_cells(LevelLoader.build_layers(level, 1))
+		for g in dew_goals:
+			if int(g.get("count", 0)) != playable:
+				errors.append("IR-104 (c): the dew goal count is %d but the board has %d playable cells" % [int(g.get("count", 0)), playable])
+	var pinned: bool = false
+	for t in LevelLoader.array_of(level.get("fixed_tiles")):
+		if not t is Dictionary:
+			continue
+		var cell: Vector2i = Vector2i(LevelLoader.as_int(t.get("x"), -1), LevelLoader.as_int(t.get("y"), -1))
+		if PINNED_SPECIALS.has(String(t.get("tile", ""))) and not moss.has(cell):
+			pinned = true
+	if not pinned:
+		errors.append("IR-104 (d): a dew level needs a pinned special (line_h, line_v, firecracker or crane) not under moss in fixed_tiles")

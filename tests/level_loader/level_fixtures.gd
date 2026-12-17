@@ -2,6 +2,7 @@
 # queries they share. Pure data, no LevelLoader calls. Check: tests/level_loader/test_fixture_sanity.gd.
 extends RefCounted
 
+const GourdIds := preload("res://tests/helpers/gourd_ids.gd")
 const PLAN_PATH: String = "res://research/match-villains/levels_1_100_plan.csv"
 const FRAGMENT_LEVELS: Array[int] = [26, 30, 33, 35, 38, 40, 45, 50]
 const FOUR: Array[String] = ["R", "Y", "B", "G"]
@@ -99,6 +100,26 @@ static func valid(id: int, overrides: Dictionary = {}) -> Dictionary:
 		objects.append({"type": "OB07", "x": 8, "y": 8, "hp": 1, "fragment": true})
 	for k in overrides:
 		d[k] = overrides[k]
+	return d
+
+
+## A dew level the validator must accept (IR-104, 17 Dec 2026): 9x9, 81 playable cells, goal OB04 count 81, one water
+## gourd at (4,4) and a pinned row Rocket (`line_h`) at (0,4), no `s` underlay. Level 4 (intro) and 5 (easy) take just
+## the dew goal; 5 may also carry other goals through `overrides`. `overrides` replace whole keys.
+static func dew_level(id: int = 4, overrides: Dictionary = {}) -> Dictionary:
+	var d: Dictionary = valid(id)
+	d["goals"] = [{"obstacle": "OB04", "count": 81}]
+	d["objects"] = [{"type": GourdIds.id(), "x": 4, "y": 4}]
+	d["fixed_tiles"] = [{"x": 0, "y": 4, "tile": "line_h"}]
+	for k in overrides:
+		d[k] = overrides[k]
+	return d
+
+
+## The same dew level with the gourd list and goal count changed (a shortcut for the IR-104 tests).
+static func dew_level_with_objects(objects: Array, overrides: Dictionary = {}) -> Dictionary:
+	var d: Dictionary = dew_level(4, overrides)
+	d["objects"] = objects
 	return d
 
 

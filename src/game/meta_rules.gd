@@ -17,7 +17,7 @@ const RAT_FRAGMENTS_NEEDED: int = 8        # IR-85
 const HERO_BOOSTERS: Dictionary = {
 	"hoof_tap": {"level": 11, "price": 100},
 	"tail_slam": {"level": 23, "price": 200},
-	"bamboo_dash": {"level": 29, "price": 150},
+	"peach_toss": {"level": 29, "price": 150},
 	"feather_fan": {"level": 36, "price": 100},
 }
 

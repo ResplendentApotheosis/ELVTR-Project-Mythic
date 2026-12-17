@@ -5,6 +5,7 @@ extends GutTest
 
 const BB := preload("res://tests/helpers/board_builder.gd")
 const EV := preload("res://tests/helpers/event_utils.gd")
+const GourdIds := preload("res://tests/helpers/gourd_ids.gd")
 const TRACKER_PATH: String = "res://src/goals/goal_tracker.gd"
 const BOOSTER_PATH: String = "res://src/boosters/booster_service.gd"
 
@@ -24,10 +25,12 @@ func track(board: BoardModel, goals: Array, level: int = 12) -> Variant:
 	return tracker
 
 
-## Like track(), for a level with an OB04 (dew) goal. Set the seeds (dew) on the board BEFORE calling this.
+## Like track(), for a level with an OB04 (dew) goal. Give the starting dew (BB.set_dew / BB.dew_level: the harness
+## standing in for an opened gourd, since a level file has no seeds, IR-65) BEFORE calling this, and use a goal count
+## equal to the playable cells (IR-61, 17 Dec 2026).
 ## Needs the new GoalTracker.attach(board) (API_CONTRACT.md 10.8): afterwards goal_units_done of the
-## dew goal = the playable cells that have dew on that board now (seed cells counted from the start,
-## OQ-66), kept up to date as the board changes. Fails the test if attach() is missing.
+## dew goal = the playable cells that have dew on that board now, kept up to date as the board changes.
+## Fails the test if attach() is missing.
 func track_dew(board: BoardModel, goals: Array, level: int = 12) -> Variant:
 	var t: Variant = track(board, goals, level)
 	if t == null:
@@ -75,8 +78,8 @@ func booster(fn: String, args: Array) -> Variant:
 	return script.callv(fn, args)
 
 
-## Bamboo Dash through a tapped cell along one of 4 lines (IR-99, API_CONTRACT.md section 24):
-## BoosterService.bamboo_dash(board, cell: Vector2i, line: String), line in "row", "col",
+## Peach Toss through a tapped cell along one of 4 lines (IR-99, API_CONTRACT.md section 24):
+## BoosterService.peach_toss(board, cell: Vector2i, line: String), line in "row", "col",
 ## "diag_down_right" ("\": cells (x+k, y+k)) or "diag_down_left" ("/": cells (x-k, y+k)).
 ## Checks the signature first, so the old (board, "row"/"col", index) form fails with a clear message.
 func dash(board: BoardModel, cell: Vector2i, line: String) -> Variant:
@@ -85,14 +88,14 @@ func dash(board: BoardModel, cell: Vector2i, line: String) -> Variant:
 		return null
 	var script: GDScript = load(BOOSTER_PATH)
 	for m in script.get_script_method_list():
-		if String(m.name) != "bamboo_dash":
+		if String(m.name) != "peach_toss":
 			continue
 		var args: Array = m.args
 		if args.size() != 3 or int(args[1].type) != TYPE_VECTOR2I or int(args[2].type) != TYPE_STRING:
-			fail_test("BoosterService.bamboo_dash must be (board: BoardModel, cell: Vector2i, line: String) (IR-99, API_CONTRACT.md 24); today it is %s" % str(args.map(func(a): return "%s:%s" % [a.name, type_string(int(a.type))])))
+			fail_test("BoosterService.peach_toss must be (board: BoardModel, cell: Vector2i, line: String) (IR-99, API_CONTRACT.md 24); today it is %s" % str(args.map(func(a): return "%s:%s" % [a.name, type_string(int(a.type))])))
 			return null
-		return script.callv("bamboo_dash", [board, cell, line])
-	fail_test("BoosterService.bamboo_dash() is missing")
+		return script.callv("peach_toss", [board, cell, line])
+	fail_test("BoosterService.peach_toss() is missing")
 	return null
 
 

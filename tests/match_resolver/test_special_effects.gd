@@ -5,6 +5,7 @@ extends GutTest
 
 const BB := preload("res://tests/helpers/board_builder.gd")
 const EV := preload("res://tests/helpers/event_utils.gd")
+const OR := preload("res://tests/helpers/orb_rocket.gd")
 
 
 func _orb_board(counts: Dictionary, extra: Dictionary = {}) -> BoardModel:
@@ -32,27 +33,15 @@ func test_ir16_column_rocket_clears_its_whole_column() -> void:
 	assert_true(EV.same_set(EV.cleared(events), EV.to_set(EV.col_cells(4))), "exactly column 4 cleared")
 
 
-func _all_fires_have_kind(events: Array[BoardEvent], kind: String) -> void:
-	var fires: Array = EV.of_type(events, "rocket_fire")
-	assert_true(fires.size() >= 1, "converted Rockets fired")
-	for f in fires:
-		assert_eq(f.kind, kind, "every converted Rocket copies the swapped Rocket's direction")
-
-
-func test_ir16_orb_plus_column_rocket_makes_only_column_rockets() -> void:
-	var board: BoardModel = BB.with_counts({"R": 20, "Y": 18, "B": 17, "G": 16},
-		{Vector2i(4, 4): "O", Vector2i(4, 5): "z|"})
-	board.moves = 10
+# CHANGED 17 Dec 2026 (OQ-202): the old "every converted Rocket copies the swapped Rocket's direction" tests (all column / all row)
+# are RETIRED. Converted Rockets get their own drawn direction; the full tests are in test_orb_rocket_directions_ir25.gd.
+func test_ir16_orb_plus_rocket_converted_rockets_fire_in_the_drawn_directions_not_all_column() -> void:
+	# Jade Orb (4,4), column Rocket (4,5); R is the most common plain colour; draws stubbed row, column, row, ... alternately.
+	var board: BoardModel = OR.board_with_r(OR.SIX_CELLS, OR.COL)
+	var alternate: Array = [OR.ROW, OR.COL, OR.ROW, OR.COL, OR.ROW, OR.COL]
+	assert_true(OR.stub(board, alternate), "stub hook exists (API_CONTRACT section 32)")
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
-	_all_fires_have_kind(events, "rocket_col")
-
-
-func test_ir16_orb_plus_row_rocket_makes_only_row_rockets() -> void:
-	var board: BoardModel = BB.with_counts({"R": 20, "Y": 18, "B": 17, "G": 16},
-		{Vector2i(4, 4): "O", Vector2i(4, 5): "z-"})
-	board.moves = 10
-	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
-	_all_fires_have_kind(events, "rocket_row")
+	assert_eq(OR.fire_kinds(events), alternate, "fired in the drawn directions, not all column")
 
 
 # Win-finale Rockets (random row/column per Rocket, OQ-40) are in test_finale_rockets.gd.
@@ -397,7 +386,7 @@ func test_ir21_swapped_special_sets_off_a_special_the_swaps_match_made() -> void
 	var i_made: int = EV.index_of(events, "special_created")
 	assert_true(i_clear >= 0 and i_made > i_clear, "match clear, then the Rocket is created")
 	if i_made >= 0:
-		assert_eq(events[i_made].kind, "rocket_row")
+		assert_eq(events[i_made].kind, "rocket_col")
 		assert_eq(events[i_made].cell, Vector2i(3, 4), "on the target cell (IR-40)")
 		assert_eq(events[i_made].color, "", "no colour (IR-50)")
 	assert_eq(EV.cells_of(events, "blast"), [Vector2i(3, 5)], "the swapped Firecracker blasts once, centred on its cell after the swap (IR-17)")
@@ -406,11 +395,11 @@ func test_ir21_swapped_special_sets_off_a_special_the_swaps_match_made() -> void
 	for e in events:
 		if ["special_created", "fall", "refill", "blast", "rocket_fire"].has(e.type):
 			seen.append(e.type)
-	assert_eq(seen, ["special_created", "fall", "refill", "blast", "fall", "refill", "rocket_fire", "fall", "refill"],
-		"match clear, Rocket created, fall, refill, blast, fall, refill, Rocket fire, fall, refill")
+	assert_eq(seen, ["special_created", "fall", "refill", "blast", "fall", "refill", "rocket_fire", "refill"],
+		"match clear, Rocket created, fall, refill, blast, fall, refill, Rocket fire, refill (a column Rocket empties the whole column, so nothing is left above to fall, IR-51)")
 	var rocket: Array = EV.of_type(events, "rocket_fire")
 	if rocket.size() == 1:
-		assert_true(EV.same_set(EV.to_set(rocket[0].cells), EV.to_set(EV.row_cells(5))), "along row 5")
+		assert_true(EV.same_set(EV.to_set(rocket[0].cells), EV.to_set(EV.col_cells(3))), "along column 3 (a horizontal 4 makes a column Rocket, IR-05)")
 
 
 # ---------------------------------------------------------------- IR-41

@@ -66,23 +66,23 @@ func test_IR64_json_file_numbers_are_read_as_ints() -> void:
 
 # ---------------------------------------------------------------- IR-65
 
-func test_IR65_goo_and_dew_in_row_4() -> void:
+func test_IR65_goo_in_row_4_and_no_dew_anywhere() -> void:
+	# Rewritten 17 Dec 2026: the `s` seed character is gone; "..2......" -> goo hp 2 under (2,4), no other underlay in
+	# row 4, (2,4) holds a plain piece, and no cell on the board has dew.
 	var under: Array = LF.rows(9, 9, ".")
-	under[4] = "..2..s..."
+	under[4] = "..2......"
 	var b: Variant = _board(LF.level(30, {"underlay": under}))
 	if b == null:
 		return
 	assert_eq(b.underlay_id(2, 4), "OB10")
 	assert_eq(b.underlay_hp(2, 4), 2)
-	assert_eq(b.underlay_id(5, 4), "OB04")
-	assert_true(b.underlay_hp(5, 4) > 0)
 	var others: int = 0
 	for x in range(9):
 		if b.underlay_hp(x, 4) > 0:
 			others += 1
-	assert_eq(others, 2, "no underlay in the other 7 cells of row 4")
+	assert_eq(others, 1, "no underlay in the other 8 cells of row 4")
 	assert_eq(b.get_kind(2, 4), "plain")
-	assert_eq(b.get_kind(5, 4), "plain")
+	assert_eq(BB.dew_cells(b).size(), 0, "no cell has dew")
 
 
 func test_IR65_moss_over_a_piece_on_goo() -> void:
