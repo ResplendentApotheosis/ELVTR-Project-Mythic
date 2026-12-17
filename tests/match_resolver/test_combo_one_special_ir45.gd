@@ -7,6 +7,7 @@ extends GutTest
 
 const BB := preload("res://tests/helpers/board_builder.gd")
 const EV := preload("res://tests/helpers/event_utils.gd")
+const OR := preload("res://tests/helpers/orb_rocket.gd")
 
 
 func test_IR45_T4_orb_plus_rocket_each_converted_rocket_is_its_own_special() -> void:
@@ -28,11 +29,14 @@ func test_IR45_T4_orb_plus_rocket_each_converted_rocket_is_its_own_special() -> 
 		for x in range(9):
 			if not keep.has(Vector2i(x, y)):
 				board.set_overlay(x, y, "OB03", 2)
+	# CHANGED 17 Dec 2026 (OQ-202): directions are drawn, not copied; the stub (column for all 3) keeps the hit list below.
+	assert_true(OR.stub(board, OR.all_of(OR.COL, 3)), "stub hook exists (API_CONTRACT section 32)")
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
 	var fires: Array = EV.of_type(events, "rocket_fire")
 	assert_eq(EV.cells_of(events, "rocket_fire"), [Vector2i(2, 7), Vector2i(2, 1), Vector2i(6, 1)], "fire order (2,7), (2,1), (6,1)")
 	for f in fires:
-		assert_eq(f.kind, "rocket_col", "converted Rockets copy the swapped column Rocket")
+		assert_eq(f.kind, "rocket_col", "stubbed column draws")
+	assert_eq(OR.draws(board), OR.all_of(OR.COL, 3), "one draw per converted Rocket")
 	assert_eq(board.content_hp(2, 4), 1, "the two column-2 Rockets each hit the bramble once: 3 layers -> 1 (old rule: 2)")
 
 

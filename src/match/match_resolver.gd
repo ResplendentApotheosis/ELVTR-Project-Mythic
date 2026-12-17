@@ -307,14 +307,37 @@ static func _follow_falls(events: Array[BoardEvent], start: int, queue: Array[Fi
 ## doesn't contain the target cell uses the cascade placement too. Owner decision OQ-57
 ## (chat 27 Nov 2026): if that cell is covered by an overlay that survived, the special is still placed
 ## there, locked: no swap, no fall, no tap (IR-54); it can be set off or matched by colour.
-## 28 Nov 2026 (OQ-100 provisional A): a swap-made Rocket or Orb uses the target cell if it is in the
-## match, else the start cell; Firecracker and Crane keep the old rule (target, else cascade cell).
+## OQ-200 (IR-07): the Orb always appears on the MIDDLE cell of its line of 5+, for swaps and cascades.
+## Rocket, Firecracker and Crane use the rule above (target, else start, else cascade cell).
 static func _special_cell(g: MatchGroup, from: Vector2i, to: Vector2i, kind: String) -> Vector2i:
+	if kind == "orb":
+		return _orb_cell(g)
 	if to != NO_CELL and g.has_cell(to):
 		return to
 	if from != NO_CELL and g.has_cell(from):
 		return from
 	return g.cascade_cell()
+
+
+## Middle cell of the match's longest line of 5+ (horizontal wins a tie). Odd length: the exact middle.
+## Even length: the lower middle cell for a vertical line (stored top to bottom), the left one for a
+## horizontal line (stored left to right); both are index n/2 - 1 or n/2 as below.
+## OQ-200 sub-question 6 (two crossing lines of 5+) is unanswered: this simple rule stands for now.
+static func _orb_cell(g: MatchGroup) -> Vector2i:
+	var best: Array = []
+	var best_is_h: bool = true
+	for run in g.h_runs:
+		if (run as Array).size() >= 5 and (run as Array).size() > best.size():
+			best = run
+	for run in g.v_runs:
+		if (run as Array).size() >= 5 and (run as Array).size() > best.size():
+			best = run
+			best_is_h = false
+	var n: int = best.size()
+	var index: int = n / 2
+	if n % 2 == 0 and best_is_h:
+		index = n / 2 - 1   # even horizontal: left middle
+	return best[index]
 
 
 ## Falls, refills and cascade matches until nothing matches (IR-32). Also used between a

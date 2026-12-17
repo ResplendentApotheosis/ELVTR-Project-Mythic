@@ -7,6 +7,8 @@
 # Check: run the obstacle tests.
 extends "res://tests/helpers/gourd_test_base.gd"
 
+const OR := preload("res://tests/helpers/orb_rocket.gd")
+
 
 func test_IR103_T1_matches_never_damage_it_even_cascade_matches_touching_it() -> void:
 	# Gourd (4,4). R at (3,3), (3,5), (2,4); G at (3,4), (1,4), (3,1). Swap (2,4)->(3,4): R 3-match (3,3),(3,4),(3,5) next to
@@ -75,6 +77,8 @@ func test_IR103_T5_every_special_a_combo_makes_opens_it_once() -> void:
 	BB.put(board, "O", [[8, 8]])
 	BB.put(board, "R-", [[7, 8]])
 	BB.put(board, "R", [[6, 4], [7, 0], [1, 6]])
+	# CHANGED 17 Dec 2026 (OQ-202): directions are drawn, not copied; draws stubbed to row for all.
+	assert_true(OR.stub(board, OR.all_of(OR.ROW)), "stub hook exists (API_CONTRACT section 32)")
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(7, 8), Vector2i(8, 8))
 	assert_eq(EV.count(events, "invalid_swap"), 0, "the combo swap is accepted")
 	assert_gte(EV.count(events, "rocket_fire"), 3, "every R became a row Rocket and fired (IR-25, IR-41)")

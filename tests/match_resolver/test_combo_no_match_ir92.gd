@@ -2,6 +2,8 @@
 # Coordinates are (x, y). Check: run the GUT suite.
 extends "res://tests/helpers/goal_test_base.gd"
 
+const OR := preload("res://tests/helpers/orb_rocket.gd")
+
 
 func _base(moves: int = 10) -> BoardModel:
 	var board: BoardModel = BB.blank()
@@ -92,6 +94,8 @@ func test_IR92_orb_rocket_swap_lining_up_a_match() -> void:
 	BB.put(board, "R|", [[4, 5]])
 	BB.put(board, "R", [[2, 4], [3, 4]])
 	board.set_overlay(2, 3, "OB03", 1)
+	# CHANGED 17 Dec 2026 (OQ-202): directions are drawn, not copied; draws stubbed to column for all.
+	assert_true(OR.stub(board, OR.all_of(OR.COL)), "stub hook exists (API_CONTRACT section 32)")
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
 	assert_eq(EV.count(events, "match"), 0, "no match event")
 	assert_eq(board.get_color(2, 4), "R", "(2,4) still holds R")

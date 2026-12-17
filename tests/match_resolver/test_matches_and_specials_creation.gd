@@ -150,12 +150,12 @@ func test_ir07_five_in_a_line_by_swap_makes_jade_orb() -> void:
 	_assert_created_one(events, "orb", "", Vector2i(2, 6))
 
 
-func test_ir07_six_in_a_line_by_cascade_makes_one_orb_at_lowest_leftmost() -> void:
+func test_ir07_six_in_a_line_by_cascade_makes_one_orb_at_left_middle_cell() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "R", [[0, 6], [1, 6], [2, 6], [3, 6], [4, 6], [5, 6]])
 	var events: Array[BoardEvent] = MatchResolver.settle(board)
 	assert_eq(EV.matched(events).size(), 6)
-	_assert_created_one(events, "orb", "", Vector2i(0, 6))
+	_assert_created_one(events, "orb", "", Vector2i(2, 6))   # CHANGED 17 Dec 2026 (OQ-200): middle, was (0,6)
 
 
 func test_ir07_seven_in_a_line_by_cascade_makes_one_orb() -> void:
@@ -283,11 +283,11 @@ func test_ir40_single_match_with_only_the_start_cell_puts_the_column_rocket_on_i
 	_assert_created_one(events, "rocket_col", "Y", Vector2i(6, 3))
 
 
-func test_ir40_cascade_orb_stays_on_the_leftmost_cell() -> void:
+func test_ir40_cascade_orb_goes_on_the_middle_cell() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "R", [[0, 6], [1, 6], [2, 6], [3, 6], [4, 6]])
 	var events: Array[BoardEvent] = MatchResolver.settle(board)
-	_assert_created_one(events, "orb", "", Vector2i(0, 6))
+	_assert_created_one(events, "orb", "", Vector2i(2, 6))   # CHANGED 17 Dec 2026 (OQ-200): middle, was (0,6)
 
 func test_ir40_firecracker_l_with_the_target_cell_is_on_the_target_not_the_crossing_cell() -> void:
 	# R at (2,5),(3,5),(3,6),(3,7); Y at (1,5); R at (1,4). Swap (1,4)->(1,5): L (1,5),(2,5),(3,5) + (3,5),(3,6),(3,7).
@@ -352,11 +352,11 @@ func test_ir42_fall_that_lines_up_four_makes_a_rocket_without_a_move() -> void:
 	assert_eq(board.moves, 10, "cascades use no move")
 
 
-func test_ir42_vertical_five_by_cascade_makes_an_orb_at_the_lowest_cell() -> void:
+func test_ir42_vertical_five_by_cascade_makes_an_orb_in_the_middle() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "G", [[4, 2], [4, 3], [4, 4], [4, 5], [4, 6]])
 	var events: Array[BoardEvent] = MatchResolver.settle(board)
-	_assert_created_one(events, "orb", "", Vector2i(4, 6))
+	_assert_created_one(events, "orb", "", Vector2i(4, 4))   # CHANGED 17 Dec 2026 (OQ-200): middle, was (4,6)
 
 
 # ---------------------------------------------------------------- IR-43

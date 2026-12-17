@@ -909,3 +909,39 @@ Tests read it with `load("res://src/obstacles/ob17_water_gourd.gd").get_script_c
 
 - `BB.dew_level(board, bare)` still marks every playable cell a target and gives dew to all cells except `bare`; with `bare = all cells` it builds a fresh dew-level board (0 dew).
 - Tests use `board.goals = ["OB04"]` so the Crane targets uncovered dew cells (IR-49), as before.
+
+## 32. Jade Orb + Rocket directions (IR-25, IR-16, IR-45 T4, IR-53 T16, IR-92, IR-103 T5; OQ-202 option a, OQ-203, OQ-204 provisional; 17 Dec 2026) - NEW API
+
+Rule: converted Rockets no longer copy the swapped Rocket's direction. Each gets its own 50/50 row-or-column draw from `board.rng`, the same draw as the win-finale Rockets (`"rocket_row" if board.rng.randi_range(0, 1) == 0 else "rocket_col"`, see `MatchResolver.fire_finale`). One draw per converted Rocket, in reading order (largest y first, then smallest x, which is also the firing order), ALL drawn at the swap before the first fall or refill. The swapped Rocket takes no draw and its own direction is ignored. Orb + Firecracker, Orb + Orb, Crane combos and plain Rocket taps and swaps take no draw.
+
+Where it lives today: `src/match/combo_firing.gd`, `ComboFiring._orb_special(board, target, kind, own, waiting, events)`. It picks `kind` (`"rocket_row"` / `"rocket_col"` copied from the swapped Rocket) and fires every converted piece with that one kind in its second loop (`FireOrder.new(kind, ...)`, `line = row_cells if kind == "rocket_row" else col_cells`). The change: when the swapped special is a Rocket, build `directions: Array[String]` for `converted` (already sorted lowest first) BEFORE the first `BoardGravity.apply`, then use `directions[i]` for converted cell `i`.
+
+The test hook (same style as the existing `stub_drop_columns` seam; the stubs are read and written by the tests through `board.set()` / `board.get()`, so the names below must match exactly):
+
+```gdscript
+# src/board/board_model.gd, next to stub_drop_columns
+var stub_rocket_directions: Array = []   # TEST SEAM: "rocket_row" / "rocket_col" values for the next Orb + Rocket draws, used front to back
+var rocket_direction_draws: Array = []   # every Orb + Rocket direction drawn so far (stubbed or random), in draw order; never cleared by the resolver
+# in BoardModel.copy(): copy both (the log and the stub queue), so a bot's board copy keeps repeating exactly
+```
+
+Draw function (one place, in ComboFiring or SpecialFiring):
+
+```gdscript
+static func draw_rocket_direction(board: BoardModel) -> String:
+	var kind: String = ""
+	if not board.stub_rocket_directions.is_empty():
+		kind = String(board.stub_rocket_directions.pop_front())     # stub wins, no rng call
+	else:
+		kind = "rocket_row" if board.rng.randi_range(0, 1) == 0 else "rocket_col"
+	board.rocket_direction_draws.append(kind)
+	return kind
+```
+
+A stubbed draw must NOT consume `board.rng` (tests compare refilled colours between a stubbed and a seeded run only within the same mode).
+
+Event: the swap's `combo` event (`name` `"orb_rocket"`, emitted before the first fall) gets `data.directions: Array` = the drawn kinds in draw order. A swap with no Rocket (Orb + Firecracker) leaves `data.directions` absent. This is how tests see that every draw happened before the first fall or refill.
+
+The `rocket_fire` events keep their shape: `cell` = the converted cell, `kind` = `"rocket_row"` / `"rocket_col"`, `cells` = the 9 cells of that line.
+
+Test files: `tests/match_resolver/test_orb_rocket_directions_ir25.gd` (new, all the IR-25 direction tests), helper `tests/helpers/orb_rocket.gd`. Updated in place with a stub: `test_combos.gd` (IR-25 row 8 / row 7 test), `test_combo_one_special_ir45.gd` (T4), `test_dew_whole_area_ir53.gd` (T16), `test_combo_no_match_ir92.gd` (Orb + Rocket), `tests/obstacles/test_ir103_water_gourd.gd` (T5), `test_special_effects.gd` (IR-16: the two "only column / only row" tests are RETIRED, replaced by one alternating-draw test).

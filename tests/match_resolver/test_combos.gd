@@ -4,6 +4,7 @@ extends GutTest
 
 const BB := preload("res://tests/helpers/board_builder.gd")
 const EV := preload("res://tests/helpers/event_utils.gd")
+const OR := preload("res://tests/helpers/orb_rocket.gd")
 
 
 func _cross(x: int, y: int) -> Dictionary:
@@ -340,6 +341,8 @@ func test_ir25_lower_converted_rocket_fires_along_its_own_row_after_a_fall() -> 
 	var board: BoardModel = BB.with_counts({"R": 14, "Y": 12, "B": 11, "G": 10}, reserved)
 	board.moves = 10
 	board.palette = BB.spread_palette()
+	# CHANGED 17 Dec 2026 (OQ-202): the direction is drawn, not copied; stub row for all.
+	assert_true(OR.stub(board, OR.all_of(OR.ROW)), "stub hook exists (API_CONTRACT section 32)")
 	assert_false(BB.has_match(board), "precondition: the set-up board has no match")
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
 	var fires: Array = EV.of_type(events, "rocket_fire")

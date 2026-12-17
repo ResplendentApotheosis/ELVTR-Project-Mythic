@@ -5,6 +5,8 @@
 # Pure logic. Check: run the GUT suite; every test here is named after IR-53.
 extends "res://tests/helpers/goal_test_base.gd"
 
+const OR := preload("res://tests/helpers/orb_rocket.gd")
+
 
 func _board() -> BoardModel:
 	var board: BoardModel = BB.blank()
@@ -169,6 +171,8 @@ func test_IR53_T16_orb_plus_rocket_each_converted_rocket_has_its_own_before() ->
 	BB.put(board, "O", [[8, 0]])
 	BB.put(board, "R-", [[7, 0]])
 	BB.put(board, "R", [[2, 0], [0, 2], [0, 3], [1, 5], [3, 5], [5, 6], [7, 6], [2, 7], [4, 8]])
+	# CHANGED 17 Dec 2026 (OQ-202): directions are drawn, not copied; draws stubbed to row for all.
+	assert_true(OR.stub(board, OR.all_of(OR.ROW)), "stub hook exists (API_CONTRACT section 32)")
 	MatchResolver.swap(board, Vector2i(7, 0), Vector2i(8, 0))
 	_assert_dew_exactly(board, _union([EV.row_cells(2), EV.row_cells(3)]), "exactly the 18 cells of rows 2 and 3")
 
