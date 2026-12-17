@@ -37,7 +37,7 @@ All four are real animals whose homes meet in the forests of south-west China an
 | --- | --- | --- | --- | --- |
 | **Kancil** the mouse-deer | The leader and storyteller. Based on Sang Kancil, the clever trickster of Malay and Indonesian folk tales | Quick, cheeky and calm. Wins by thinking, not fighting | Yellow | **Hoof Tap** — clears any one tile |
 | **Binturong** | A bearcat with a bushy tail that smells like popcorn | Big, slow, gentle and curious. Always a little hungry | Blue | **Tail Slam** — smashes a 3×3 block |
-| **Red Panda** | The scout who always rushes in first | Bold, bouncy, impatient and loyal | Red | **Bamboo Dash** — clears a full row, column or diagonal |
+| **Red Panda** | The scout who always rushes in first | Bold, bouncy, impatient and loyal | Red | **Peach Toss** — clears a full row, column or diagonal |
 | **Peafowl** | A green peafowl with a dazzling tail and a very loud call | Proud and dramatic, but secretly kind | Green | **Feather Fan** — reshuffles the whole board |
 
 The heroes chat as you play. Binturong usually asks the question, Kancil comes up with the plan, and Red Panda or Peafowl adds a cheeky line. When you lose, nobody blames you — Kancil just says, *"Every good trick needs a second try."*
@@ -99,7 +99,7 @@ The heroes join the action one at a time. Each booster arrives on its own level 
 | 11 | Kancil's **Hoof Tap** | Clears one tile of your choice | 100 coins |
 | 16 | **Head-start specials** | Start a level with a Rocket, a Crane or a Firecracker already on the board | 150 coins each |
 | 23 | Binturong's **Tail Slam** | Smashes a 3×3 block | 200 coins |
-| 29 | Red Panda's **Bamboo Dash** | Clears a row, column or diagonal of your choice | 150 coins |
+| 29 | Red Panda's **Peach Toss** | Clears a row, column or diagonal of your choice | 150 coins |
 | 36 | Peafowl's **Feather Fan** | Reshuffles the board | 100 coins |
 
 ### Forest obstacles

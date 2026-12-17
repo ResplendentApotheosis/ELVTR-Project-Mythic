@@ -44,3 +44,128 @@ Add to `TEXTURES`:
 - Shrine: the image is the unlit lantern shrine on a square canvas, with the lantern centred. `draw_shrine_needs` already draws the needs row (colours with counts, or one flame per hp) over the bottom third; check that it stays readable over the lantern's base.
 - The lit shrine is saved in `art/source/board/gemini_2026-12-13/` (`shrine_lit_256.png`) and is not wired in. It needs a decision on when a shrine counts as lit; do not add a key for it yet.
 - Tests: update the tests that assume `OB05` and `OB06` use placeholders, and add a test that a 3-block pillar picks cap, mid and base.
+
+## 5. Mummified creature keys (added 15 Dec)
+
+Add to `TEXTURES`:
+
+```
+"OB07_3": "res://assets/board/obstacle_ob07_3.png",
+"OB07_2": "res://assets/board/obstacle_ob07_2.png",
+"OB07_1": "res://assets/board/obstacle_ob07_1.png",
+```
+
+- These are the pangolin, fully wrapped (3 layers), loosening (2 layers) and almost free (1 layer). Same scale, square 256 px canvas; the 2-layer image has ribbons that reach near the cell edge.
+- All three layer images exist, so no fallback is needed. The 1-layer image shows the head, shoulders and paws out; it is still a board piece, not the freed pose.
+- `pangolin_ball.png` and `pangolin_freed.png` are saved but have no key; see `handoffs/crew-task-pangolin-roller.md`.
+- Tests: update the tests that assume `OB07` uses a placeholder.
+
+## 6. Underlay keys: dew and goo (added 15 Dec)
+
+Add to `TEXTURES`:
+
+```
+"OB04": "res://assets/board/underlay_ob04.png",
+"OB10": "res://assets/board/underlay_ob10.png",
+```
+
+- `draw_underlay` draws these under the piece, filling the cell (the art is 97% of the cell with wavy edges, so neighbours show a thin floor gap; that is intended).
+- `underlay_ob10_thin.png` is a spare for a 2-hit goo and has no key. If it is ever used, name the key `"OB10_1"` and make the full image `"OB10_2"`.
+- Check: a moss cell over a goo cell on a real board. Both are purple and may blur together. If they do, change the moss wash colour in `draw_overlay`; do not redraw the goo.
+- Tests: update the tests that assume `OB04` and `OB10` use placeholders.
+
+## 7. Paper-screen lantern keys (added 15 Dec)
+
+Add to `TEXTURES`:
+
+```
+"OB08_closed": "res://assets/board/obstacle_ob08_closed.png",
+"OB08_torn": "res://assets/board/obstacle_ob08_torn.png",
+"OB08_open": "res://assets/board/obstacle_ob08_open.png",
+```
+
+- The lantern is a content obstacle (no piece in its cell) with a screen of `hp` 1 to 3 and a colour. The images are named by how they look, not by hp, because the open cage is the state after the screen is gone and before an adjacent match of its colour lights it.
+- Proposed mapping (the rules-keeper or crew may change it): screen hp 2 or 3 = `closed`; screen hp 1 = `torn`; screen gone, not yet lit = `open`. A lit lantern is removed from the board.
+- The art has no colour. Draw a clear coloured marker (a dot or ring in the lantern's colour, like the shrine needs row) on all three looks. The red trim on the closed and torn images could be mistaken for a red piece, so do not rely on it. Check at 48 px with all four colours.
+- The art is 174 by 240 px inside the 256 px canvas (taller than wide); keep the marker clear of the lantern's top and bottom bands.
+- Spares not wired in: a square Japanese lantern sheet and a wooden screen-door sheet, saved in `art/source/board/gemini_2026-12-15/` for later challenges.
+- Tests: update the tests that assume `OB08` uses a placeholder.
+
+## 8. Hatchling, soul fragment and frozen idol keys (added 15 Dec)
+
+Add to `TEXTURES`:
+
+```
+"OB11": "res://assets/board/obstacle_ob11.png",
+"OB12_2": "res://assets/board/obstacle_ob12_2.png",
+"OB12_1": "res://assets/board/obstacle_ob12_1.png",
+"FRAGMENT": "res://assets/board/item_soul_fragment.png",
+```
+
+- **Hatchling (OB11):** the drop item image (a chick in a cracked egg). It fills about 86% of the cell, like a piece.
+- **Frozen idol (OB12):** 2 hits. `OB12_2` is intact, `OB12_1` is cracked. It fills about 94% of the cell, like the other content obstacles.
+- **Soul fragment:** a hot-pink lotus bud. `FRAGMENT` is a new key name; the crew can pick another, but it must be used for both ways a fragment appears (a drop item from level 38, and inside a cocoon from levels 26 to 33, where it could also show over the pangolin or other cocoon art). One image serves every guardian for now.
+- **Shine:** the fragment is the most important item on the board, so it must stand out. Draw a soft pink-white glow behind it and a slow shimmer or pulse in code. The glow is not in the art on purpose, because a painted glow turns muddy when shrunk to 48 px. Do not use pink for any piece or overlay.
+- **Check:** at 48 px, colour and greyscale, with all four piece colours around it. The hot pink must stay clearly different from the red peach.
+- Tests: update the tests that assume `OB11` and `OB12` use placeholders, and add a test for the `FRAGMENT` key.
+
+## 9. Booster button icons (added 15 Dec)
+
+Four icons, each a gold-ringed round button, 256 px, in the new `assets/ui/` folder:
+
+```
+"booster_hoof_tap": "res://assets/ui/booster_hoof_tap.png",
+"booster_tail_slam": "res://assets/ui/booster_tail_slam.png",
+"booster_peach_toss": "res://assets/ui/booster_peach_toss.png",
+"booster_feather_fan": "res://assets/ui/booster_feather_fan.png",
+```
+
+- Today only Hoof Tap has a code-drawn placeholder icon (`HOOF_SVG` in `src/theme/obstacle_theme.gd`); the other buttons are text. The keys can go in `TEXTURES` or in a UI theme file, whichever the crew prefers, as long as a button with no image keeps its placeholder.
+- The ring is part of the image, so draw the icon at the button size without adding another frame. Keep a text label (hero name and cost) next to or under it; the icons alone do not say which hero or what it costs.
+- Checked at 64 px and 48 px, colour and greyscale. The peach icon reads clearly at 48 px (the earlier bamboo icon was the faintest); do not shrink any of them below 48 px.
+- The four are Hoof Tap (Kancil), Tail Slam (Binturong), Peach Toss (Red Panda, called Bamboo Dash until 16 Dec) and Feather Fan (Peafowl). Pre-level boosters (Rocket, Crane, Firecracker) are not in this set.
+- Tests: update any test that assumes the hero booster buttons have no images, and add one that checks each key loads.
+
+## 10. Zodiac guardian art (added 16 Dec)
+
+36 images, 512 x 512 px transparent PNG, in the new `assets/guardians/` folder: 12 guardians x 3 states. Names are `guardian_<animal>_<state>.png`, with animal in `rat ox tiger rabbit dragon snake horse goat monkey rooster dog pig` and state in `restored statue cracked`.
+
+There is no guardian view in the game yet, so nothing needs wiring today. When a view is built, suggested keys (crew can rename):
+
+```
+"GUARDIAN_rat_statue": "res://assets/guardians/guardian_rat_statue.png",
+"GUARDIAN_rat_cracked": "res://assets/guardians/guardian_rat_cracked.png",
+"GUARDIAN_rat_restored": "res://assets/guardians/guardian_rat_restored.png",
+```
+
+Same pattern for the other 11 animals.
+
+- **States:** `statue` is the cursed look (carved stone, moss, blank eyes). `cracked` is the reveal stage (gold cracks, glowing eyes and medallion): per the GDD the Rat fragment freed at 26 begins to glow at 30, and at 50 the statue cracks and the Rat wakes (`restored`). The other 11 restored images are post-MVP; their statues are for the level 25 poster (compose the twelve in Krita, as AI miscounts).
+- **MVP:** only the Rat needs all three. Wire the other 11 only when their guardian view exists.
+- **Placement:** every image is fitted to the same box with the feet on one baseline, about 3.5% above the bottom edge, and centred sideways. Statues stand on a stone base, so a statue is a little wider at the feet than the restored image. If a cross-fade between states shifts the character, line them up by the baseline, not by the image centre.
+- **Look:** each guardian has its own robe colour and a gentle tool, not a weapon. The jade medallion and gold trim are shared. Rat: sky-blue robe, bronze chisel. Ox: forest green, iron hoe. Tiger: vermilion, festival drum. Rabbit: bright pink, pestle. Dragon: imperial yellow with red cape, flaming pearl. Snake: lime green, scroll and brush. Horse: teal, red banner. Goat: ivory with red trim, crook and bell. Monkey: royal blue, slingshot. Rooster: tangerine, gong. Dog: copper brown, rope and hook. Pig: marigold, ladle and wok.
+- **Checks:** tested at 64 px in colour and greyscale on the board floor colour. The twelve restored guardians are easy to tell apart. The statues look alike by design (all grey stone) and are told apart by silhouette and prop. Goat (ivory on white fur) and Dog (brown on tan fur) have the lowest colour contrast; they are story-only. The Rabbit's pink is a soft rose; the soul fragment is hot pink with a white glow, so keep the glow on the fragment and do not tint a guardian pink.
+- **Not used:** the plain unrobed poses on each sheet (`art/source/guardians/gemini_2026-12-16/`) are kept for a possible second game and are not part of this task.
+- Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
+
+## 11. Hero pose art (added 16 Dec)
+
+24 images, 512 x 512 px transparent PNG, in `assets/heroes/`: 4 heroes x 6 poses. Names are `<hero>_<pose>.png`, with hero in `kancil binturong red_panda peafowl` and pose in `ready cheer worried try_again surprised booster`. Suggested keys (crew can rename):
+
+```
+"HERO_kancil_ready": "res://assets/heroes/kancil_ready.png",
+"HERO_kancil_cheer": "res://assets/heroes/kancil_cheer.png",
+"HERO_kancil_worried": "res://assets/heroes/kancil_worried.png",
+"HERO_kancil_try_again": "res://assets/heroes/kancil_try_again.png",
+"HERO_kancil_surprised": "res://assets/heroes/kancil_surprised.png",
+"HERO_kancil_booster": "res://assets/heroes/kancil_booster.png",
+```
+
+Same pattern for the other three heroes. Nothing needs wiring today; there is no hero view that swaps poses yet.
+
+- **When to show a pose:** `ready` on the board, `cheer` on a good cascade or a win, `worried` when moves are low, `try_again` on a failed level, `surprised` on a surprise event, `booster` while the hero's booster plays. Those moments are suggestions; the owner can change them.
+- **Boosters:** Kancil Hoof Tap (hoof raised, about to stamp), Binturong Tail Slam (tail overhead), Red Panda Peach Toss (peach raised, about to throw) and Peafowl Feather Fan (tail fanned). The Red Panda's booster was Bamboo Dash until 16 Dec. The booster is now called Peach Toss in the GDD, and its icon is `assets/ui/booster_peach_toss.png` (key `booster_peach_toss`, section 9). The old `assets/ui/booster_bamboo_dash.png` is no longer used and can be deleted.
+- **Placement:** every pose of a hero uses one scale, with the feet on one baseline about 3.5% above the bottom edge, centred sideways. Line poses up by the baseline, not by the image centre, so a swap does not jump. The booster poses are wider or taller (the Binturong's tail, the Peafowl's fan), so they are a little smaller than the other five. Kancil's booster pose is about 12% smaller in the head.
+- **Idle:** each hero also has `<hero>_idle.png` (the chibi design master, same size and baseline), with keys `HERO_<hero>_idle`. `assets/heroes/kancil_idle.png` was replaced on 17 Dec by the chibi Kancil, so any existing use of it now shows the new image; the file name and size (512 x 512) are the same. Run the tests, and look at where it is shown, before merging. The Peafowl idle is mirrored to face right like its poses.
+- **Look:** chibi style with a dark outline. Peafowl (green on the light-green floor) has the lowest contrast; check it on a real board.
+- Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
