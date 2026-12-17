@@ -26,7 +26,11 @@ The bot wins only 35.6% of runs, but the owner won in 2 moves by hand. So the bo
 
 If a player waits too long without finding a move (the level 24 case), show a small hint on a valid swap. Owner: ok to pause until art and UI are finished. See the animation note.
 
-## 6. Already trialled, no major issues (owner, 17 Dec)
+## 6. Dew from specials: too generous, or too weak? (owner, 17 Dec; experiment under way)
+
+Today a special that clears a piece on ANY dew cell gives dew to every cell it covers (GDD row 162, a trial rule). The owner saw this when a Rocket's path crossed a dew cell and dew appeared along its whole line. She is keen on option B (a special gives dew only if it STARTS on a cell that already has dew) because dew should be a key, challenging layer; a bot experiment compares A and B first (levels 4, 5, 6, 12, 30, 38, 40). Ask testers: did dew from specials feel too generous, about right, or too weak? Did they plan where to make specials so they would sit on dew? Did the dew levels feel too easy, or fair?
+
+## 7. Already trialled, no major issues (owner, 17 Dec)
 
 - Levels 4 to 40 played through.
 - Rocket now fires the right way and lands well.
