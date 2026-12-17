@@ -39,7 +39,7 @@ static func note_cleared(board: BoardModel, cleared: Array[Vector2i], covered: A
 	for c in covered:
 		if not all_covered.has(c):
 			all_covered.append(c)
-	HealingDew.spread_to_covered(board, all_cleared, all_covered, hitset["dew_before"])
+	HealingDew.spread_to_covered(board, all_cleared, all_covered, hitset["dew_before"], events)
 	GoalHook.announce(board, events)
 
 
@@ -58,7 +58,7 @@ static func hit_by_match(board: BoardModel, match_cells: Array[Vector2i], events
 			hit_overlay(board, c, hitset, events)
 		elif board.underlay_hp(c.x, c.y) > 0:
 			hit_underlay(board, c, hitset, events)
-	HealingDew.spread_by_match(board, match_cells)
+	HealingDew.spread_by_match(board, match_cells, events)
 	GoalHook.announce(board, events)
 	for c in match_cells:
 		for n in neighbours(c):

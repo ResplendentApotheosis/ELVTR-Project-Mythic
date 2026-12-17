@@ -987,3 +987,88 @@ func face_rocket(tile: GreyboxPieceTile) -> void
 ```
 
 The scene-level test builds a bare `GreyboxBoardView` (script `.new()`, no scene file) with `board` set, adds a bare `GreyboxPieceTile` child, then checks: new tile at rest on (2,3) -> `face_rocket` -> "down"; `set_moving(true)` and positions drawn at y 4.2, 5.5, 6.9 cells -> still "down"; position on (2,5) and `set_moving(false)` -> "up". Tests: `tests/presentation/test_rocket_facing_ir106.gd`. The board view must mark a tile moving for every tween that moves it (fall, swap, carry, slide, drop-in) and clear it when the tween ends.
+
+## 34. Report event `dew_given` (IR-53 report event, IR-105 test 10; OQ-207; 17 Dec 2026) - NEW event (presentation only)
+
+Tests: `tests/obstacles/test_dew_given_event_ir53.gd` (one test per source, no event when nothing is new, order, no-dew level, same seed), `tests/obstacles/test_dew_given_invariant_ir53.gd` (events == new dewy cells over whole resolves), helper `tests/helpers/dew_event_base.gd`. No rule, count, draw or goal progress changes.
+
+```
+BoardEvent type "dew_given"    cell = the cell that newly got dew    data.source = "match" | "special" | "gourd"
+```
+
+- **One event per cell** that had no dew just before the step and has dew just after it. Never for a cell that already had dew, a goo cell whose goo survived, or a non-playable cell. A cell gets at most one per resolve (tap, swap or booster call).
+- **Sources.** `"match"`: the match clause (`HealingDew.spread_by_match`). `"special"`: every special, combo, converted or set-off special, Orb tap and Orb swap, Crane take-off cell and Crane landing on an uncovered dew target, AND every hero booster (Hoof Tap, Tail Slam, Peach Toss; the Feather Fan gives no dew) (OQ-207, answered). `"gourd"`: a water gourd's diamond (`WaterGourd.spread_dew`, already emitted today).
+- **Order.** Match: after that match's `match` and `clear` events, before any `special_created`, `goal_done` and the next `fall`. Special, combo, booster, Crane: after the effect event (`rocket_fire`, `blast`, `orb_fire`, `combo`, `crane_landing`, `booster`) and its `clear`, before the `fall` that follows the whole special. Gourd: after its `gourd_opened`, before the next `gourd_opened` and the first `fall`. When one special opens a gourd and also spreads by IR-53, all `"gourd"` events come first, then the `"special"` events for the cells the diamond did not already dew. `goal_done` comes after the last `dew_given` that finished the goal. Order inside one spread is NOT tested (compared as a set).
+- **Invariant** (tested over gourd, cascade, combo, Crane, goo, moss): `count(dew_given) == dewy cells after - dewy cells before`; no cell twice; each cell had no dew before and has dew after; `goal_units_done` of the OB04 goal == dewy cells afterwards.
+- **No dew, no event.** A level with no dew and no gourd: 0 `dew_given` over any number of resolves. A `dew_given` is never emitted for dew a test harness or the level start placed.
+- **Determinism.** Same seed, same resolve, same `dew_given` list in the same order.
+- **Where the code must emit** (for godot-engineer): `HealingDew.spread_by_match` -> `"match"`; `HealingDew.spread_to_covered` (from `SpecialFiring.cover` / `BoardDamage.note_cleared`) -> `"special"`; the Crane landing's direct `board.give_dew` -> `"special"`; boosters (`BoosterService` hits go through the same `cover`) -> `"special"`. Existing tests that filter by event type are unaffected; hand-checked: `test_ir105_gourd_opening.gd` T7, `test_combo_no_match_ir92.gd`, `test_crane_orb_ir94.gd` (`_type_after_swap`) have no dew on their boards, so they stay as they are.
+
+## 35. Dew animation steps (IR-53, IR-56, IR-105 presentation only; handoffs/crew-note-animation-playtest-17dec2026.md sections 2, 3, A; 17 Dec 2026) - NEW API
+
+No rule, event, count or draw changes. Tests: `tests/presentation/test_dew_steps_ir53.gd`, `test_dew_queue_ir53.gd`, `test_dew_view_ir53.gd`, `test_dew_simulation_ir53.gd` (helper `tests/helpers/anim_api.gd`, which loads functions by path so a missing one fails one test).
+
+```gdscript
+# AnimationSteps.build: two new cases (events dew_given and gourd_opened, section 34 and IR-105)
+{"type": "dew_given",    "cell": Vector2i, "source": "match"|"special"|"gourd", "duration": DEW,        ["with": int]}
+{"type": "gourd_opened", "cell": Vector2i,                                       "duration": GOURD_OPEN, ["with": int]}
+# New constants DEW and GOURD_OPEN (seconds, provisional; any value >= 0, tests do not pin them).
+
+# "Together": an optional key "with" = index (in the same steps list) of an EARLIER step. A step with "with"
+# starts at that step's start time. A step without "with" starts when everything before it in the list has ended.
+#   start[i] = start[with] if step i has "with", else max(start[j] + duration[j] for j < i), and 0 for i = 0.
+static func start_times(steps: Array[Dictionary]) -> Array[float]      # one start per step
+static func play_order(steps: Array[Dictionary]) -> Array[int]         # step indexes sorted by (start, index)
+static func total_duration(steps: Array[Dictionary]) -> float          # CHANGED: the latest end (start + duration), = the plain sum when no step has "with"
+```
+
+Which step a dew or gourd step goes "with" (build sets it; `with` is the index of the nearest earlier step of that type with no `fall` or `spawn` step between):
+- `dew_given` source `"match"`: the match's `clear` step.
+- `dew_given` source `"special"` or `"gourd"`, and `gourd_opened`: the special's `fire` step; if there is none (a booster has no fire step), the `clear` step; if there is none, no `with` (plays in sequence).
+- `goal_done`, `outcome` and `sync` never have `with`, so `goal_done` starts after every earlier dew step has finished drawing (requirement c). The steps list always ends with exactly one `sync` (duration 0), with or without `goal_done`, `win`, `fail`, finale steps.
+
+```gdscript
+# AnimationQueue.play_steps: hands each step to the stage at its start time (play_order), waits to the next start time
+# (all durations times slow_motion). goal_reached is emitted when the goal_done step is reached, so after the dew step.
+# `finished` is emitted after the last step (the sync) was handed over.
+
+# BoardSnapshot (pure): applies one step to the view's obstacle copy, in place.
+static func apply_step(obstacles: Dictionary, step: Dictionary, board: BoardModel = null) -> void
+#   "hit" -> apply_hit; "obstacle_cleared" -> apply_cleared;
+#   "dew_given" -> obstacles.underlay[cell] = {"id": "OB04", "hp": 1} (twice is harmless);
+#   "sync" -> obstacles.underlay/overlay/content replaced by obstacle_grid(board) (needs board);
+#   every other type, including "gourd_opened" -> no change.
+
+# GreyboxBoardView.play_step: the "hit", "obstacle_cleared", "dew_given", "sync" cases call BoardSnapshot.apply_step on
+# _obstacles (then redraw, guarded so a bare view built with .new() does not crash); "gourd_opened" may draw an effect only.
+```
+
+Simulation test: levels 30 and 38, seeds 11, 12, 13, the bot's `LevelBot.choose_move`, real `MatchResolver`; each move's steps are applied in `play_order` to a snapshot. At every `goal_done` step with id `OB04` every playable cell in the snapshot has dew; after the last step the snapshot's dew cells equal the model's; every steps list ends with `sync`.
+
+## 36. Goal HUD helper (IR-56; handoffs/crew-note-animation-playtest-17dec2026.md; 17 Dec 2026) - NEW API (pure extraction of GreyboxScene._show_goals)
+
+```
+# src/presentation/goal_hud.gd   class_name GoalHud (extends RefCounted, all static, pure, no scene)
+
+## The number shown for one goal ("done / total"). Inputs mirror what _show_goals reads for one goal:
+##   done, total          the model's goal_units_done / goal_units_total
+##   goal_done_in_model   done >= total (the model has finished the goal)
+##   playing              the animation queue is playing
+##   was_done             the goal already showed DONE before this move started (_was_done.has(i))
+##   done_now             the queue already reached this goal's goal_done step in this move (_done_now.has(i))
+## Rules (pins the current behaviour):
+##   1. done_now                                  -> total (shown as DONE), even if the model count is lower
+##   2. else playing and goal_done_in_model and not was_done -> max(total - 1, 0)   (DONE held back until goal_done)
+##   3. else                                      -> done  (the model count, unchanged; includes total-2 and lower)
+## A zero-total goal while held back shows max(-1, 0) = 0.
+static func shown_progress(done: int, total: int, goal_done_in_model: bool, playing: bool, was_done: bool, done_now: bool) -> int
+
+## True when the DONE mark is shown: shown_progress(...) >= total. (A zero-total goal therefore always shows DONE.)
+static func is_done_shown(done: int, total: int, goal_done_in_model: bool, playing: bool, was_done: bool, done_now: bool) -> bool
+
+## The goal's new _was_done flag after a _show_goals call. While playing it is unchanged (was_done).
+## When not playing it is goal_done_in_model (set when done, erased when not).
+static func next_was_done(was_done: bool, goal_done_in_model: bool, playing: bool) -> bool
+```
+
+Integration test: levels 30 and 38, seeds 11, 12, 13, `LevelBot.choose_move`, `AnimationSteps.build`, steps walked in `play_order`; for the OB04 goal the HUD is not DONE before its `goal_done` step (unless it was DONE before the move), is DONE from that step on, and DONE after the queue finishes.

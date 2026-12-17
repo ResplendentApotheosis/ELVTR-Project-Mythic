@@ -46,3 +46,15 @@ If a player waits too long and no move is made (the level 24 case: the player ca
 
 ### D. Tutorial hint on level 4 and other levels
 Owner could not see the level 4 Rocket hint (`"tutorial": {"teach": "rocket", "hint_cells": [[4,4],[5,4]]}`) in the grey box. Keep it; it should show once the tutorial art and UI exist.
+
+## Status 17 Dec 2026: dew animation built (branch build/dew-animation)
+Done in code (placeholder look, timings DEW and GOURD_OPEN = 0.2 s, provisional):
+- The model emits `dew_given` (cell, source match/special/gourd) for every newly dewed cell (IR-53, IR-105).
+- `AnimationSteps` has `dew_given` and `gourd_opened` steps. A step may carry `with` (index of an earlier step it plays together with); a dew splash plays with the clear or fire step that caused it. `start_times`, `play_order` and `AnimationQueue` follow this.
+- The board view draws dew from the steps (`BoardSnapshot.apply_step`) and shows a scale-pop-and-fade splash. `goal_done` always comes after every dew step before it, and the last step is always `sync`.
+- Goals in the grey-box HUD show one short of their total until their `goal_done` step plays.
+Left for the animator / art pass:
+- Real splash art and sound; the gourd opening only flashes the cell for now.
+- The gourd stays drawn until the final `sync` step (the view has no step that removes it when `gourd_opened` plays). Cosmetic; remove the gourd in `apply_step` for `gourd_opened`.
+- The goal HUD hold logic is now the pure helper `src/presentation/goal_hud.gd` (`GoalHud.shown_progress`, `is_done_shown`, `next_was_done`), tested in `tests/presentation/test_goal_hud_ir56.gd` including a replay of levels 30 and 38. `_show_goals` in `greybox.gd` only calls it.
+- Eyes-on check of splash size, fade, timing and DONE timing on levels 30 and 38 (set `slow_motion` to 2).
