@@ -192,7 +192,7 @@ func test_IR93_IR53_dew_the_whole_line_for_the_whole_combo() -> void:
 			if Vector2i(x, y) != Vector2i(4, 2):
 				bare.append(Vector2i(x, y))
 	BB.dew_level(board, bare)
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 40), obstacle_goal("OB02", 1)])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81), obstacle_goal("OB02", 1)])
 	if t == null:
 		return
 	var events: Array[BoardEvent] = _swap(board)
@@ -204,7 +204,7 @@ func test_IR93_IR53_dew_the_whole_line_for_the_whole_combo() -> void:
 	assert_true(dew.has(Vector2i(2, 7)), "dew on the take-off cell")
 	for c in [Vector2i(2, 6), Vector2i(4, 1), Vector2i(4, 3)]:
 		assert_false(dew.has(c), "no dew at %s (not covered; the pick-up cell too)" % c)
-	assert_eq(units(t, 0), 10, "dew goal 10/40")
+	assert_eq(units(t, 0), 10, "dew goal 10/81 (17 Dec 2026: the count is the playable cells, IR-61)")
 
 
 func test_IR93_not_a_combo_when_a_rocket_sets_both_off() -> void:

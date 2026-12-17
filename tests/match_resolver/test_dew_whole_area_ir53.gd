@@ -5,6 +5,8 @@
 # Pure logic. Check: run the GUT suite; every test here is named after IR-53.
 extends "res://tests/helpers/goal_test_base.gd"
 
+const OR := preload("res://tests/helpers/orb_rocket.gd")
+
 
 func _board() -> BoardModel:
 	var board: BoardModel = BB.blank()
@@ -169,6 +171,8 @@ func test_IR53_T16_orb_plus_rocket_each_converted_rocket_has_its_own_before() ->
 	BB.put(board, "O", [[8, 0]])
 	BB.put(board, "R-", [[7, 0]])
 	BB.put(board, "R", [[2, 0], [0, 2], [0, 3], [1, 5], [3, 5], [5, 6], [7, 6], [2, 7], [4, 8]])
+	# CHANGED 17 Dec 2026 (OQ-202): directions are drawn, not copied; draws stubbed to row for all.
+	assert_true(OR.stub(board, OR.all_of(OR.ROW)), "stub hook exists (API_CONTRACT section 32)")
 	MatchResolver.swap(board, Vector2i(7, 0), Vector2i(8, 0))
 	_assert_dew_exactly(board, _union([EV.row_cells(2), EV.row_cells(3)]), "exactly the 18 cells of rows 2 and 3")
 
@@ -183,9 +187,9 @@ func test_IR53_T17_a_special_set_off_by_a_combo_is_separate() -> void:
 	_assert_dew_exactly(board, _union([EV.row_cells(4), EV.col_cells(4), EV.col_cells(7)]), "25 cells: row 4, column 4, column 7")
 
 
-# ---- dew goal with seeds (IR-53 tests 28 to 30)
+# ---- dew goal progress, no seed cells (IR-53 tests 28 to 30; rewritten 17 Dec 2026, count = the playable cells)
 
-## 9x9 dew level with seeds under (1,1), (2,1), (3,1); goal OB04 count 10.
+## 9x9 dew level; the harness gives dew to (1,1), (2,1), (3,1) as an opened gourd would (a level file cannot, IR-65); goal OB04 count 81.
 func _seeded_level() -> Array:
 	var board: BoardModel = _board()
 	var seeds: Array = [Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1)]
@@ -195,7 +199,7 @@ func _seeded_level() -> Array:
 			if not seeds.has(Vector2i(x, y)):
 				bare.append(Vector2i(x, y))
 	BB.dew_level(board, bare)
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 10)])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81)])
 	return [board, t]
 
 
@@ -205,12 +209,12 @@ func test_IR53_T28_match_on_a_seed_spreads_to_the_match_and_the_goal_counts_each
 	var t: Variant = pair[1]
 	if t == null:
 		return
-	assert_eq(units(t, 0), 3, "3/10 at the start (seed cells count)")
+	assert_eq(units(t, 0), 3, "3/81 at the start")
 	BB.put(board, "R", [[3, 1], [4, 1], [5, 2]])
 	MatchResolver.swap(board, Vector2i(5, 2), Vector2i(5, 1))
 	assert_true(BB.has_dew(board, 4, 1) and BB.has_dew(board, 5, 1), "(4,1) and (5,1) get dew")
 	assert_eq(BB.dew_cells(board).size(), 5, "5 cells have dew")
-	assert_eq(units(t, 0), 5, "goal 5/10")
+	assert_eq(units(t, 0), 5, "goal 5/81")
 
 
 func test_IR53_T29_a_row_rocket_through_a_seed_gives_the_whole_row_dew() -> void:
@@ -222,7 +226,7 @@ func test_IR53_T29_a_row_rocket_through_a_seed_gives_the_whole_row_dew() -> void
 	BB.put(board, "R-", [[8, 1]])
 	MatchResolver.tap(board, Vector2i(8, 1))
 	_assert_dew_exactly(board, EV.row_cells(1), "all 9 cells of row 1")
-	assert_eq(units(t, 0), 9, "goal 9/10")
+	assert_eq(units(t, 0), 9, "goal 9/81")
 
 
 func test_IR53_T30_a_match_not_on_dew_gives_no_dew() -> void:
@@ -234,4 +238,4 @@ func test_IR53_T30_a_match_not_on_dew_gives_no_dew() -> void:
 	BB.put(board, "R", [[5, 4], [6, 4], [7, 5]])
 	MatchResolver.swap(board, Vector2i(7, 5), Vector2i(7, 4))
 	assert_eq(BB.dew_cells(board).size(), 3, "no new dew")
-	assert_eq(units(t, 0), 3, "goal still 3/10")
+	assert_eq(units(t, 0), 3, "goal still 3/81")

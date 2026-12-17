@@ -177,7 +177,7 @@ static func _orb_orb(board: BoardModel, target: Vector2i, own: Array[Vector2i], 
 ## IR-25: every plain piece of the most common colour becomes the swapped special; they fire one
 ## after another, lowest first then left-most. Each converted special is its own special with its own
 ## hit list and its own dew "before" (IR-45, IR-53, OQ-163); the swap itself hits nothing. Owner decisions:
-## converted Rockets copy the swapped Rocket's direction (OQ-24), firing order (OQ-27), only plain
+## converted Rockets each draw their own direction (IR-25, OQ-202), firing order (OQ-27), only plain
 ## pieces are counted and converted (OQ-33), plain pieces under an overlay are ignored (OQ-42).
 ## Owner decision OQ-48 (chat 27 Nov 2026, trial, revisit after playtest): the converted pieces
 ## leave the board at once; pieces fall and refill before the first fires and between each one
@@ -187,20 +187,40 @@ static func _orb_special(board: BoardModel, target: Vector2i, kind: String, own:
 	var color: String = SpecialFiring.most_common_color(board)
 	var converted: Array[Vector2i] = SpecialFiring.plain_cells_of(board, color)
 	SpecialFiring.sort_lowest_first(converted)
+	# IR-25: each converted Rocket draws its own direction, all before the first fall
+	var directions: Array[String] = []
+	if kind != "firecracker":
+		for c in converted:
+			directions.append(draw_rocket_direction(board))
 	_combo_event(events, target, converted, "orb_" + _family(kind))
+	if kind != "firecracker":
+		events[events.size() - 1].data["directions"] = directions.duplicate()
 	var lifted: Array[Vector2i] = own.duplicate()
 	for c in converted:
 		board.clear_piece(c.x, c.y)
 		lifted.append(c)
 	_clear_cells(events, lifted)   # used up or converted: no hit, no dew
-	for c in converted:
+	for i in converted.size():
+		var c: Vector2i = converted[i]
 		BoardGravity.apply(board, events)
-		var order: FireOrder = FireOrder.new(kind, color, c, false)
+		var piece_kind: String = kind if kind == "firecracker" else directions[i]
+		var order: FireOrder = FireOrder.new(piece_kind, color, c, false)
 		if kind == "firecracker":
 			SpecialFiring.blast(board, SpecialFiring.rect_cells(board, c, 1), c, {}, "combo", waiting, events, [] as Array[Vector2i])
 		else:
-			var line: Array[Vector2i] = SpecialFiring.row_cells(board, c.y) if kind == "rocket_row" else SpecialFiring.col_cells(board, c.x)
+			var line: Array[Vector2i] = SpecialFiring.row_cells(board, c.y) if piece_kind == "rocket_row" else SpecialFiring.col_cells(board, c.x)
 			SpecialFiring.fire_rocket_line(board, order, line, {}, "combo", waiting, events)
+
+
+## IR-25: one 50/50 row-or-column draw (same expression as the win finale). A stubbed draw skips the rng.
+static func draw_rocket_direction(board: BoardModel) -> String:
+	var kind: String = ""
+	if not board.stub_rocket_directions.is_empty():
+		kind = String(board.stub_rocket_directions.pop_front())
+	else:
+		kind = "rocket_row" if board.rng.randi_range(0, 1) == 0 else "rocket_col"
+	board.rocket_direction_draws.append(kind)
+	return kind
 
 
 static func _combo_event(events: Array[BoardEvent], target: Vector2i, cells: Array[Vector2i], name: String) -> void:

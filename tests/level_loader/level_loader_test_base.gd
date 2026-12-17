@@ -6,6 +6,7 @@ extends GutTest
 const BB := preload("res://tests/helpers/board_builder.gd")
 const EV := preload("res://tests/helpers/event_utils.gd")
 const LF := preload("res://tests/level_loader/level_fixtures.gd")
+const GourdIds := preload("res://tests/helpers/gourd_ids.gd")
 const LOADER_PATH: String = "res://src/game/level_loader.gd"
 
 

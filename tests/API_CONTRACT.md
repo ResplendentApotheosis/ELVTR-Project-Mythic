@@ -860,3 +860,88 @@ No new classes or functions. Behaviour the tests now expect:
 - **Dew (IR-53, trial):** a special, combo or booster that clears a piece on a cell that had dew before it started gives dew to EVERY playable cell it covers (Rocket line, 3x3, 5x5, Orb-cleared cells, booster cells, Crane take-off cell and landing cell; for Crane + Firecracker / + Rocket also the blast area / line). Goo takes its hit first and blocks dew while it survives. "Before" is per special (set-off, converted and each Crane of Crane + Crane have their own; a swapped combo has one). Matches are unchanged.
 - **Shrine (IR-55):** a special covering a shrine lowers `content_hp` by 1 AND fills 1 needed colour (the colour needed most, ties by `board.rng`), once per special; a Crane landing is unchanged (fills 1, no hp loss). PROVISIONAL OQ-177: Crane + Firecracker / Crane + Rocket fill 2 in total (landing 1 + the blast or line 1); tests carry OQ177 in the name.
 - Helper change: `EV.blast_centres(events, index = 1)`.
+
+
+## 31. Water gourd and whole-board dew (IR-103, IR-104, IR-105; IR-53, IR-56, IR-61, IR-65, IR-66, IR-67, IR-71 changed; 17 Dec 2026) - NEW / CHANGED API
+
+Tests: `tests/obstacles/test_ir103_water_gourd.gd`, `tests/obstacles/test_ir105_gourd_opening.gd`, `tests/level_loader/test_validator_ir104_dew_levels.gd`, `tests/level_loader/test_gourd_level_files.gd`, and the rewritten dew tests in `tests/goal_tracker/`, `tests/match_resolver/`, `tests/boosters/`, `tests/level_loader/`. Helpers: `tests/helpers/gourd_ids.gd` (reads the id constant), `tests/helpers/gourd_test_base.gd`, `LF.dew_level(id, overrides)` in `tests/level_loader/level_fixtures.gd`. This section SUPERSEDES the "seed" lines in 10.2 (rule (a), the 90% limit), 10.8 ("seed cells counted from the start") and 11.3 (`s` = `set_underlay(x, y, "OB04", 1)`).
+
+### 31.1 The gourd's id and file
+
+```gdscript
+# src/obstacles/ob17_water_gourd.gd   (extends ObstacleBehaviour; registered in ObstacleRegistry)
+const WATER_GOURD_ID: String = "OB17"    # the ONLY place the literal "OB17" may appear in src/ (OQ-191: working ID, one constant so it can be renamed)
+```
+
+Tests read it with `load("res://src/obstacles/ob17_water_gourd.gd").get_script_constant_map()["WATER_GOURD_ID"]`, so it must stay a top-level `const`. `LevelValidator.DEBUT` (existing const Dictionary) gets one new key, `WATER_GOURD_ID: 4`, so it holds exactly 11 entries (IR-67).
+
+### 31.2 On the board (BoardModel / MatchResolver / BoosterService)
+
+- A gourd is **content** (layer 2) with 1 hit: `board.add_content(WATER_GOURD_ID, x, y, 1)`. Closed: `content_id(x, y) == WATER_GOURD_ID`, `content_hp(x, y) == 1`, `get_kind(x, y) == ""` (no piece), `is_playable` true. It blocks falling like any content obstacle (IR-51).
+- **Matches never touch it** (not even a match next to it, IR-14 does not apply). It opens on a special hit on its cell (IR-103 list: Rocket line, Firecracker 3x3, 5x5, combo lines and blasts, Crane take-off and landing cell, converted/Crane + Crane specials, set-off specials, Orb + Orb's top-layer hit, and hero boosters that hit cells: Hoof Tap, Tail Slam, Peach Toss `bamboo_dash`). A plain Orb (tap or Orb + plain piece) and the Feather Fan do NOT open it. Provisional readings (OQ-186, OQ-187, OQ-193) are tested at the spec defaults.
+- **Open** = the content is removed (`content_id == ""`); the cell becomes a normal playable cell, empty until the move's falls and refills fill it (it is NOT filled between the special and the end of that special: IR-105 timing).
+- **Events** (new): `gourd_opened` (`cell` = the gourd's cell), emitted once per gourd, at the moment it opens. Then one `dew_given` event per cell that NEWLY gets dew from that opening (`cell` = the cell, `data.source` = `"gourd"`; none for a cell that already had dew or kept its goo), in any order within the diamond. With several gourds opened by one special: `gourd_opened(first), its dew_given events, gourd_opened(second), its dew_given events`, reading order = top-most gourd first, then left-most (IR-105, OQ-195). The `goal_done` for a dew goal that the opening finishes comes right after the `dew_given` that finished it (IR-56) and before the first `fall`.
+- **The diamond** (IR-105, OQ-194 option A): every PLAYABLE cell with `|dx| + |dy| <= 2` from the gourd, whatever lies between (holes do not cut it), the gourd's own cell included. Every such cell gets dew (`underlay` id `"OB04"`, hp 1), including cells holding a bramble, pillar, shrine, lantern, another closed gourd, a fragment, a drop item or a piece. Exceptions: a creep-goo cell takes ONE hit first (goo `OB10` hp - 1) and gets dew only if that removed it; moss in the diamond is untouched and dew goes under it (OQ-197); a spread is not a hit (an obstacle's hp/layers are unchanged, a drop item is not collected).
+- The dew from an opening is NOT "dew before the special started" (IR-53): the special that opened the gourd spreads no further because of it. Later specials, matches and cascades use it as any dew.
+- `BoosterService.hoof_tap / tail_slam / bamboo_dash` hit the gourd cell exactly like a special hit. `BoosterService.feather_fan` never does.
+
+### 31.3 GoalTracker (CHANGED, IR-61)
+
+- `goal_count_errors(goals, board, spawn)`: an `OB04` goal's `count` must EQUAL the number of playable cells of `board` (`is_playable`, obstacle and closed-gourd cells included). Count 0, 72, 80 or 82 on 81 cells is an error, as is 63 on 70 cells. The "90% limit", "more than the seed cells" and "dew count 1 valid" rules are gone.
+- `goal_errors(level, tier, goals)`: a goal whose `obstacle` is `WATER_GOURD_ID` is an error (IR-103 test 9, OQ-196). The validator's `"goals: "` prefix applies as before.
+- `attach(board)` is unchanged. Progress = playable cells that have dew right now (never above `count`); a fresh dew level is 0/N because a level has no dew at the start. Tests give starting dew with `BB.set_dew` / `BB.dew_level(board, bare)` BEFORE `track_dew`, standing in for an opened gourd.
+
+### 31.4 LevelLoader and validator (CHANGED)
+
+- **`underlay` (IR-65):** only `.`, `1`, `2`, `3`. `s` is an error on ANY cell (playable or `.`) and on any level: message starts `"IR-65"`. The loader places no dew from the file; `board.has_dew` is false everywhere after `load_level`.
+- **`objects` (IR-66):** `{"type": WATER_GOURD_ID, "x": x, "y": y}`; `hp` may be absent or exactly 1 (anything else: `"IR-66"` error); `w` and `h` may be absent or 1 (else `"IR-66"`); the cell must be a `#` cell and no other object may share it (`"IR-66"`). The loader calls `add_content(WATER_GOURD_ID, x, y, 1)`. Several gourds are allowed.
+- **Dew goal in the loader:** every playable cell is a target (`set_dew_target`), then `tracker.attach(board)`; `goal_units_done(i)` is 0 on a fresh load. `retry` rebuilds from the file, so every gourd is closed again (1 hit, no piece) and no cell has dew.
+- **Debuts (IR-67):** a gourd object on a level below 4 is an `"IR-67"` error; so is an `OB04` goal below 4 (unchanged).
+- **IR-104 (new):** when the level has an `OB04` goal, `LevelLoader.validate` adds one error per missing condition, each String starting `"IR-104"` and naming its letter in brackets:
+  - `"IR-104 (a): ..."` an `s` in `underlay` (also reported as IR-65; tests accept either prefix),
+  - `"IR-104 (b): ..."` no object of type `WATER_GOURD_ID`,
+  - `"IR-104 (c): ..."` the `OB04` goal's count is not the number of playable cells (the `"goals: "` count error may be reported too),
+  - `"IR-104 (d): ..."` no `fixed_tiles` entry with `tile` in `line_h`, `line_v`, `firecracker`, `crane` that is NOT on a cell with an `OB03` moss object (a special under moss is locked, IR-54; OQ-198 provisional). `orb` and plain colour tiles never count.
+  A level with no `OB04` goal gets no `"IR-104"` error whatever it holds (OQ-196 covers a gourd without a dew goal and is not tested).
+- Real level files 4, 5, 6, 12, 30, 38 and 40 still carry `s` seeds and old counts, so they fail validation until level-designer rewrites them (tests that validate the real files, e.g. `tests/levels/test_fixed_tile_colours_ir76.gd` for level 12, will fail until then; that is correct, not a test bug).
+
+### 31.5 Test harness notes
+
+- `BB.dew_level(board, bare)` still marks every playable cell a target and gives dew to all cells except `bare`; with `bare = all cells` it builds a fresh dew-level board (0 dew).
+- Tests use `board.goals = ["OB04"]` so the Crane targets uncovered dew cells (IR-49), as before.
+
+## 32. Jade Orb + Rocket directions (IR-25, IR-16, IR-45 T4, IR-53 T16, IR-92, IR-103 T5; OQ-202 option a, OQ-203, OQ-204 provisional; 17 Dec 2026) - NEW API
+
+Rule: converted Rockets no longer copy the swapped Rocket's direction. Each gets its own 50/50 row-or-column draw from `board.rng`, the same draw as the win-finale Rockets (`"rocket_row" if board.rng.randi_range(0, 1) == 0 else "rocket_col"`, see `MatchResolver.fire_finale`). One draw per converted Rocket, in reading order (largest y first, then smallest x, which is also the firing order), ALL drawn at the swap before the first fall or refill. The swapped Rocket takes no draw and its own direction is ignored. Orb + Firecracker, Orb + Orb, Crane combos and plain Rocket taps and swaps take no draw.
+
+Where it lives today: `src/match/combo_firing.gd`, `ComboFiring._orb_special(board, target, kind, own, waiting, events)`. It picks `kind` (`"rocket_row"` / `"rocket_col"` copied from the swapped Rocket) and fires every converted piece with that one kind in its second loop (`FireOrder.new(kind, ...)`, `line = row_cells if kind == "rocket_row" else col_cells`). The change: when the swapped special is a Rocket, build `directions: Array[String]` for `converted` (already sorted lowest first) BEFORE the first `BoardGravity.apply`, then use `directions[i]` for converted cell `i`.
+
+The test hook (same style as the existing `stub_drop_columns` seam; the stubs are read and written by the tests through `board.set()` / `board.get()`, so the names below must match exactly):
+
+```gdscript
+# src/board/board_model.gd, next to stub_drop_columns
+var stub_rocket_directions: Array = []   # TEST SEAM: "rocket_row" / "rocket_col" values for the next Orb + Rocket draws, used front to back
+var rocket_direction_draws: Array = []   # every Orb + Rocket direction drawn so far (stubbed or random), in draw order; never cleared by the resolver
+# in BoardModel.copy(): copy both (the log and the stub queue), so a bot's board copy keeps repeating exactly
+```
+
+Draw function (one place, in ComboFiring or SpecialFiring):
+
+```gdscript
+static func draw_rocket_direction(board: BoardModel) -> String:
+	var kind: String = ""
+	if not board.stub_rocket_directions.is_empty():
+		kind = String(board.stub_rocket_directions.pop_front())     # stub wins, no rng call
+	else:
+		kind = "rocket_row" if board.rng.randi_range(0, 1) == 0 else "rocket_col"
+	board.rocket_direction_draws.append(kind)
+	return kind
+```
+
+A stubbed draw must NOT consume `board.rng` (tests compare refilled colours between a stubbed and a seeded run only within the same mode).
+
+Event: the swap's `combo` event (`name` `"orb_rocket"`, emitted before the first fall) gets `data.directions: Array` = the drawn kinds in draw order. A swap with no Rocket (Orb + Firecracker) leaves `data.directions` absent. This is how tests see that every draw happened before the first fall or refill.
+
+The `rocket_fire` events keep their shape: `cell` = the converted cell, `kind` = `"rocket_row"` / `"rocket_col"`, `cells` = the 9 cells of that line.
+
+Test files: `tests/match_resolver/test_orb_rocket_directions_ir25.gd` (new, all the IR-25 direction tests), helper `tests/helpers/orb_rocket.gd`. Updated in place with a stub: `test_combos.gd` (IR-25 row 8 / row 7 test), `test_combo_one_special_ir45.gd` (T4), `test_dew_whole_area_ir53.gd` (T16), `test_combo_no_match_ir92.gd` (Orb + Rocket), `tests/obstacles/test_ir103_water_gourd.gd` (T5), `test_special_effects.gd` (IR-16: the two "only column / only row" tests are RETIRED, replaced by one alternating-draw test).

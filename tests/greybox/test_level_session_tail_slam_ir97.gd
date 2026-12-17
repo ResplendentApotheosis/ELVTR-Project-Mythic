@@ -340,6 +340,49 @@ func test_IR97_can_win_with_goal_done_and_finale_rockets() -> void:
 	assert_eq(_save.coins(), 370)
 
 
+## A 5x5, all-playable scratch level with a dew goal (count 25) and no objects (IR-36 Tail Slam dew test, 17 Dec 2026).
+func _dew_5x5_file(id: int, moves: int) -> String:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE))
+	d["id"] = id
+	d["moves"] = moves
+	d["width"] = 5
+	d["height"] = 5
+	d["cells"] = ["#####", "#####", "#####", "#####", "#####"]
+	d["underlay"] = [".....", ".....", ".....", ".....", "....."]
+	d["objects"] = []
+	d["goals"] = [{"obstacle": "OB04", "count": 25}]
+	var path: String = "user://zf_tail_dew_%d_%d.json" % [id, Time.get_ticks_usec()]
+	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+	_scratch.append(path)
+	return path
+
+
+func test_IR36_IR97_tail_slam_on_dew_finishes_a_5x5_dew_goal_and_wins() -> void:
+	# IR-36 test (rewritten 17 Dec 2026). Moves 5; level 30 (not Tail Slam's tutorial level, so a paid use); 5x5, all
+	# 25 cells playable; only goal OB04 count 25; the harness gives dew to 17 cells: (2,2) and the 16 cells outside
+	# x 1-3, y 1-3 (17/25); coins 500. Tail Slam centred on (2,2) -> the 3x3 gets dew (8 new) -> 25/25; a win once the
+	# board settles; moves still 5 (IR-62); 500 - 200 = 300 before the win, then + 20 + 5 x 5 finale Rockets.
+	var s: Variant = _playing(30, 500, _dew_5x5_file(30, 5))
+	var b: BoardModel = s.board()
+	for y in range(5):
+		for x in range(5):
+			var inner: bool = x >= 1 and x <= 3 and y >= 1 and y <= 3
+			if not inner or Vector2i(x, y) == Vector2i(2, 2):
+				BB.set_dew(b, x, y)
+	assert_eq(BB.dew_cells(b).size(), 17, "precondition: 17 cells have dew")
+	var r: Dictionary = _slam(s, Vector2i(2, 2))
+	assert_true(bool(r.get("ok", false)), str(r))
+	assert_eq(BB.dew_cells(b).size(), 25, "all 25 cells have dew")
+	assert_gte(_type_index(r.events, "goal_done"), 0, "goal done")
+	assert_gt(_type_index(r.events, "win"), _type_index(r.events, "goal_done"), "a win once the board settles")
+	assert_eq(s.state, LevelSession.WON)
+	assert_eq(s.moves_left(), 5, "moves unchanged")
+	assert_eq(s.finale_rockets, 5)
+	assert_eq(s.coins(), 345, "500 - 200 + 20 + 5 x 5")
+
+
 # ---------------------------------------------------------------- specials, multi-cell, collect
 
 func test_IR97_sets_off_a_rocket_in_the_block_event_order() -> void:

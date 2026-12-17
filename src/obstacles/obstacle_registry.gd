@@ -4,7 +4,10 @@
 class_name ObstacleRegistry
 extends RefCounted
 
+const WaterGourd: GDScript = preload("res://src/obstacles/ob17_water_gourd.gd")
+
 const SCRIPTS: Dictionary = {
+	WaterGourd.WATER_GOURD_ID: WaterGourd,
 	"OB02": preload("res://src/obstacles/ob02_withered_bramble.gd"),
 	"OB03": preload("res://src/obstacles/ob03_creep_moss.gd"),
 	"OB04": preload("res://src/obstacles/ob04_healing_dew.gd"),

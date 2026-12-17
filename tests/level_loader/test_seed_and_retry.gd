@@ -128,38 +128,64 @@ func test_IR71_retry_brings_back_moves_goal_and_all_17_brambles_with_file_layers
 		assert_eq(r.board.content_hp(x, y), 1 + (i % 2), "its file layers")
 
 
+## A dew level with 70 playable cells (11 `.` cells), two water gourds at (3,2) and (6,5), goal OB04 count 70
+## (IR-61, IR-65, IR-103). The gourd id is the one constant in src/ (OQ-191).
 func _dew_level() -> Dictionary:
-	var under: Array = LF.rows(9, 9, ".")
-	for c in [[0, 0], [4, 4], [8, 8]]:
-		under = LF.with_char(under, c[0], c[1], "s")
-	return LF.level(12, {"underlay": under, "goals": [{"obstacle": "OB04", "count": 58}]})
+	var cells: Array = LF.rows(9, 9, "#")
+	cells[8] = "........."
+	cells[7] = "..#######"
+	var gourd: String = GourdIds.id()
+	return LF.level(12, {"cells": cells, "goals": [{"obstacle": "OB04", "count": 70}],
+		"objects": [{"type": gourd, "x": 3, "y": 2}, {"type": gourd, "x": 6, "y": 5}],
+		"fixed_tiles": [{"x": 0, "y": 2, "tile": "line_h"}]})
 
 
-func test_IR71_dew_goal_starts_at_the_seed_cells_and_retry_returns_to_them() -> void:
+func _dew_cell_count(b: BoardModel) -> int:
+	var n: int = 0
+	for y in range(9):
+		for x in range(9):
+			if b.has_dew(x, y):
+				n += 1
+	return n
+
+
+func test_IR71_dew_goal_starts_at_0_and_retry_closes_both_gourds_again() -> void:
+	# IR-71 test (17 Dec 2026): a dew level with 2 water gourds and goal OB04 count 70 (its playable cells). One gourd is
+	# opened (a real special: the pinned row Rocket at (0,2) opens the gourd at (3,2)) and the attempt fails at 40/70;
+	# retry -> goal 0/70, no dew anywhere, both gourds closed with 1 hit left.
 	var a: Variant = load_attempt(_dew_level(), {"seed": 3})
 	if a == null:
 		return
-	assert_eq(a.tracker.goal_units_done(0), 3, "seed cells count from the start (IR-61)")
+	assert_eq(a.tracker.goal_units_done(0), 0, "a fresh dew level is 0/70 (IR-61, IR-65)")
+	assert_eq(_dew_cell_count(a.board), 0, "no cell has dew at the start")
+	assert_eq(a.board.content_id(3, 2), GourdIds.id(), "gourd 1 closed")
+	assert_eq(a.board.content_id(6, 5), GourdIds.id(), "gourd 2 closed")
+	assert_eq(a.board.content_hp(3, 2), 1)
+	assert_eq(a.board.get_kind(0, 2), "rocket_row", "the pinned special is on the board")
+	MatchResolver.tap(a.board, Vector2i(0, 2))
+	assert_eq(a.board.content_id(3, 2), "", "the Rocket opened gourd 1")
+	assert_true(a.board.has_dew(3, 2), "opening it gave its cell dew (IR-105)")
+	assert_gt(a.tracker.goal_units_done(0), 0, "and the dew goal counted it")
+	assert_eq(a.board.content_id(6, 5), GourdIds.id(), "gourd 2 is still closed")
 	var given: int = 0
 	for y in range(9):
 		for x in range(9):
-			if given < 37 and a.board.underlay_hp(x, y) == 0:
+			if a.tracker.goal_units_done(0) < 40 and a.board.is_playable(x, y) and a.board.content_id(x, y) == "" and not a.board.has_dew(x, y):
 				a.board.give_dew(x, y)
 				given += 1
-	assert_eq(a.tracker.goal_units_done(0), 40, "40/58 when the attempt fails")
+	assert_eq(a.tracker.goal_units_done(0), 40, "40/70 when the attempt fails")
 	_fail_attempt(a)
 	var r: Variant = retry(a)
 	if r == null:
 		return
-	assert_eq(r.tracker.goal_units_done(0), 3, "retry: 3/58")
-	assert_eq(r.tracker.goal_units_total(0), 58)
-	var dew: int = 0
-	for y in range(9):
-		for x in range(9):
-			if r.board.has_dew(x, y):
-				dew += 1
-	assert_eq(dew, 3, "only the 3 seed cells have dew")
-	assert_eq(r.board.dew_targets_left(), 78, "every playable cell is a target; 81 - 3 seeds")
+	assert_eq(r.tracker.goal_units_done(0), 0, "retry: 0/70")
+	assert_eq(r.tracker.goal_units_total(0), 70)
+	assert_eq(_dew_cell_count(r.board), 0, "no cell has dew after the retry")
+	for c in [Vector2i(3, 2), Vector2i(6, 5)]:
+		assert_eq(r.board.content_id(c.x, c.y), GourdIds.id(), "gourd at %s closed again" % c)
+		assert_eq(r.board.content_hp(c.x, c.y), 1, "1 hit left at %s" % c)
+		assert_eq(r.board.get_kind(c.x, c.y), "", "no piece in a closed gourd's cell")
+	assert_eq(r.board.dew_targets_left(), 70, "every playable cell is a target; no seeds to subtract")
 
 
 func test_IR71_next_continue_offer_is_the_first_again_after_a_retry() -> void:

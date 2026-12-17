@@ -22,6 +22,8 @@ var drop_max_on_board: int = 0
 var drop_fragment_item: int = 0    # the n-th item spawned carries the fragment (0 = none, IR-31)
 var drop_spawned: int = 0          # items placed so far in this attempt (the starting ones count)
 var stub_drop_columns: Array = []  # TEST SEAM: column draws for entering drop items, used front to back
+var stub_rocket_directions: Array = []   # TEST SEAM: "rocket_row" / "rocket_col" for the next Orb + Rocket draws, front to back
+var rocket_direction_draws: Array = []   # every Orb + Rocket direction drawn so far, in draw order
 
 # One entry per cell, index = y * width + x.
 var _playable: Array[bool] = []
@@ -405,6 +407,8 @@ func copy() -> BoardModel:
 	b.drop_fragment_item = drop_fragment_item
 	b.drop_spawned = drop_spawned
 	b.stub_drop_columns = stub_drop_columns.duplicate()
+	b.stub_rocket_directions = stub_rocket_directions.duplicate()
+	b.rocket_direction_draws = rocket_direction_draws.duplicate()
 	b._playable = _playable.duplicate()
 	b._kind = _kind.duplicate()
 	b._color = _color.duplicate()

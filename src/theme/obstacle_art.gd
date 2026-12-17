@@ -7,6 +7,7 @@ extends RefCounted
 
 # Checkerboard floor: two soft light-green shades (owner choice, 13 Dec 2026), much lighter than the dark teal
 # background, and only a little apart from each other so the checker is soft and the pieces stand out.
+const WaterGourd: GDScript = preload("res://src/obstacles/ob17_water_gourd.gd")
 const FLOOR_A: Color = Color(0.843, 0.902, 0.804)   # darker square
 const FLOOR_B: Color = Color(0.886, 0.933, 0.847)   # lighter square
 const DEW: Color = Color(0.55, 0.85, 1.0, 0.60)   # alpha 0.60 so the pale blue wash still shows on the light floor
@@ -77,6 +78,8 @@ static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, f
 			_shrine(canvas, rect, content, hp, font)
 		"OB06":
 			_pillar(canvas, rect, hp)
+		WaterGourd.WATER_GOURD_ID:
+			_gourd(canvas, rect)
 		"OB08":
 			_paper_lantern(canvas, rect, content, hp)
 		_:
@@ -220,3 +223,14 @@ static func _drop(canvas: CanvasItem, center: Vector2, h: float) -> void:
 		pts.append(center + Vector2(0, h * 0.2) + Vector2.from_angle(ang) * h)
 	canvas.draw_colored_polygon(pts, DEW_DROP)
 	canvas.draw_polyline(pts, Color(0.2, 0.5, 0.75), 1.5)
+
+
+# ---------------------------------------------------------------- water gourd (placeholder: two blue-green bulbs)
+
+static func _gourd(canvas: CanvasItem, rect: Rect2) -> void:
+	canvas.draw_rect(rect, STONE_DARK)
+	var c: Vector2 = rect.get_center()
+	var u: float = rect.size.x
+	canvas.draw_circle(c + Vector2(0, u * 0.17), u * 0.27, Color(0.25, 0.65, 0.60))
+	canvas.draw_circle(c + Vector2(0, -u * 0.17), u * 0.18, Color(0.30, 0.72, 0.66))
+	canvas.draw_line(c + Vector2(0, -u * 0.34), c + Vector2(u * 0.10, -u * 0.42), BRAMBLE_VINE, 3.0)

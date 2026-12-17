@@ -249,16 +249,18 @@ func test_IR27_T10_IR53_each_landing_gives_its_target_dew() -> void:
 	BB.put(board, "GC", [[4, 4]])
 	BB.put(board, "YC", [[4, 5]])
 	board.goals = ["OB04"]
-	var t: Variant = track_dew(board, [obstacle_goal("OB04", 72)])
+	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81)])   # 17 Dec 2026: the count is the playable cells (IR-61)
 	if t == null:
 		return
+	assert_eq(units(t, 0), 71, "71/81 before the swap")
 	var events: Array[BoardEvent] = _swap(board)
 	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(6, 2), Vector2i(0, 4), Vector2i(0, 3)],
 		"Crane 1 the goal target, Crane 2 and 3 the nearest cells still without dew: (0,4) 4.00, then (0,3) 4.12 (top-most of the tie)")
 	assert_eq(BB.dew_cells(board).size(), 74, "74 cells have dew")
 	assert_true(BB.has_dew(board, 6, 2) and BB.has_dew(board, 0, 4) and BB.has_dew(board, 0, 3), "each landing target has dew")
-	assert_eq(units(t, 0), 72, "the goal shows 72/72 (stops at the count)")
-	assert_eq(EV.count(events, "win"), 1)
+	assert_eq(units(t, 0), 74, "the goal shows 74/81 (IR-53 test 27)")
+	assert_false(t.is_goal_done(0), "not done: 7 cells still lack dew")
+	assert_eq(EV.count(events, "win"), 0, "not won")
 
 
 # ---------------------------------------------------------------- T11 other Crane swaps are not this rule
