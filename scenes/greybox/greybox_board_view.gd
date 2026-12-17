@@ -48,17 +48,35 @@ func _process(_delta: float) -> void:
 	if board == null:
 		return
 	for t in _tiles.values():
-		_face_rocket(t as GreyboxPieceTile)
+		face_rocket(t as GreyboxPieceTile)
 	for g in _ghosts.values():
-		_face_rocket(g as GreyboxPieceTile)
+		face_rocket(g as GreyboxPieceTile)
 
 
-func _face_rocket(tile: GreyboxPieceTile) -> void:
+## Turns a resting Rocket tile to its facing (IR-106). A moving tile keeps the facing it has; other kinds are ignored.
+func face_rocket(tile: GreyboxPieceTile) -> void:
 	var kind: String = String(tile.look.get("kind", ""))
 	if kind != "rocket_row" and kind != "rocket_col":
 		return
+	if tile.is_moving():
+		return
 	var cell: Vector2i = Vector2i(floori(tile.position.x / cell_size), floori(tile.position.y / cell_size))
-	tile.set_facing(RocketFacing.facing(kind, cell, board.width, board.height))
+	tile.set_facing(RocketFacing.shown_facing(kind, tile.facing, cell, board.width, board.height))
+
+
+## Marks `tile` as moving until tween `tw` ends. Only the newest tween of a tile clears the mark, so an older
+## tween ending early cannot make a still-moving tile look at rest.
+func _track_move(tile: GreyboxPieceTile, tw: Tween) -> void:
+	tile.set_moving(true)
+	tile.move_tween = tw
+	tw.finished.connect(_end_move.bind(tile, tw))
+
+
+func _end_move(tile: GreyboxPieceTile, tw: Tween) -> void:
+	if is_instance_valid(tile) and tile.move_tween == tw:
+		tile.move_tween = null
+		tile.set_moving(false)
+		face_rocket(tile)
 
 
 ## Shows a new board from scratch (start or retry).
@@ -102,6 +120,8 @@ func sync_to_board() -> void:
 		if _tiles.has(cell):
 			var t: GreyboxPieceTile = _tiles[cell]
 			t.position = _center(cell)
+			t.move_tween = null   # snapped: at rest, whatever tween was still running
+			t.set_moving(false)
 			t.scale = Vector2.ONE
 			t.modulate = Color.WHITE
 			if t.look != look:
@@ -248,6 +268,7 @@ func _fly_crane(from: Vector2i, target: Vector2i, color: String, d: float) -> vo
 	_fx_layer.add_child(f)
 	_flyer = f
 	var tw: Tween = f.create_tween().set_parallel(true)
+	_track_move(f, tw)
 	tw.tween_property(f, "position", _center(target), d).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(f, "scale", Vector2(1.4, 1.4), d / 2.0)
 	tw.chain().tween_property(f, "scale", Vector2.ONE, d / 2.0)
@@ -288,6 +309,7 @@ func _play_bounce(a: Vector2i, b: Vector2i, d: float) -> void:
 			continue
 		var tile: GreyboxPieceTile = t
 		var tw: Tween = tile.create_tween()
+		_track_move(tile, tw)
 		tw.tween_property(tile, "position", _center(pair[1]), d / 2.0)
 		tw.tween_property(tile, "position", _center(pair[0]), d / 2.0)
 
@@ -321,6 +343,7 @@ func _play_spawn(pieces: Array, d: float) -> void:
 		t.position = _center(cell) - Vector2(0, cell_size)
 		t.modulate.a = 0.0
 		var tw: Tween = t.create_tween().set_parallel(true)
+		_track_move(t, tw)
 		tw.tween_property(t, "position", _center(cell), d)
 		tw.tween_property(t, "modulate:a", 1.0, d)
 
@@ -369,7 +392,9 @@ func _shake(d: float) -> void:
 
 
 func _slide(tile: GreyboxPieceTile, target: Vector2, d: float) -> void:
-	tile.create_tween().tween_property(tile, "position", target, d).set_ease(Tween.EASE_OUT)
+	var tw: Tween = tile.create_tween()
+	_track_move(tile, tw)
+	tw.tween_property(tile, "position", target, d).set_ease(Tween.EASE_OUT)
 
 
 func _add_tile(cell: Vector2i, look: Dictionary) -> GreyboxPieceTile:
@@ -379,6 +404,7 @@ func _add_tile(cell: Vector2i, look: Dictionary) -> GreyboxPieceTile:
 	t.position = _center(cell)
 	_pieces_layer.add_child(t)
 	_tiles[cell] = t
+	face_rocket(t)   # first facing comes from the creation cell, so no default flash
 	return t
 
 

@@ -964,3 +964,26 @@ static func facing(kind: String, cell: Vector2i, width: int, height: int) -> Str
 ```
 
 Pure: no randomness (must not touch any `RandomNumberGenerator`), no state. Tests: `tests/presentation/test_rocket_facing_ir106.gd` (loads the script by path `res://src/presentation/rocket_facing.gd`, so a missing file fails the tests). The "not stored" test assumes `BoardModel` has no property whose name contains "facing" and that `BoardSnapshot.look_at()` and `SaveFile.new_save()` carry no "facing" key.
+
+### 33b. Facing changes only at rest (IR-106 tests 4, 4b, 4c; CHANGED 17 Dec 2026) - NEW API
+
+```gdscript
+# src/presentation/rocket_facing.gd (added to RocketFacing)
+## resting_cell is a Vector2i when the tile is at rest, null while it moves (falling, mid-swap, mid-carry, tweening).
+## null -> return current_shown unchanged. Vector2i -> return facing(kind, resting_cell, width, height).
+## A new tile starts with facing "" and is first set from its creation cell (resting). Pure, no randomness.
+static func shown_facing(kind: String, current_shown: String, resting_cell: Variant, width: int, height: int) -> String
+
+# scenes/greybox/piece_tile.gd (GreyboxPieceTile)
+var moving: bool = false          # the board view sets it true for the whole of a fall, swap, carry or tween
+func set_moving(value: bool) -> void
+func is_moving() -> bool
+
+# scenes/greybox/greybox_board_view.gd (GreyboxBoardView)
+## Public (no underscore; replaces _face_rocket). If tile.is_moving(): leave facing alone. Else:
+## cell = floor(tile.position / cell_size); tile.set_facing(RocketFacing.shown_facing(kind, tile.facing, cell, board.width, board.height)).
+## Non-Rocket tiles are ignored. _process may call it every frame; it must no longer turn a moving tile.
+func face_rocket(tile: GreyboxPieceTile) -> void
+```
+
+The scene-level test builds a bare `GreyboxBoardView` (script `.new()`, no scene file) with `board` set, adds a bare `GreyboxPieceTile` child, then checks: new tile at rest on (2,3) -> `face_rocket` -> "down"; `set_moving(true)` and positions drawn at y 4.2, 5.5, 6.9 cells -> still "down"; position on (2,5) and `set_moving(false)` -> "up". Tests: `tests/presentation/test_rocket_facing_ir106.gd`. The board view must mark a tile moving for every tween that moves it (fall, swap, carry, slide, drop-in) and clear it when the tween ends.
