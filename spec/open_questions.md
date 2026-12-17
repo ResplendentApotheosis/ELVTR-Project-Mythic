@@ -2197,3 +2197,13 @@ Rocket placement (owner, same note): she saw a Rocket appear in the left-most co
 **Gap 3, art:** the assets folder has one image per kind (`special_rocket_col.png`, `special_rocket_row.png`); which way each faces today is not stated in the spec. Four facings need either four images or the two images turned 180 degrees in the scene; the godot-engineer or art owner picks, not a rule.
 **Written into IR-106 (confirmed):** 1(a) the declared grid, 2(a) column down and row right on the middle line, and the icon turns only on landing (owner, 17 Dec 2026: the middle line and declared grid "stay as they are"). IR-106 now carries the landing rule and tests 4, 4b, 4c.
 **Still open:** only Gap 3 (art: four facings from two images turned 180 degrees, or four images), which is an art or godot-engineer choice and not a rule. Nothing else.
+
+## Owner playtest note, 17 Dec 2026: the dew picture lags the goal: OQ-207
+
+### OQ-207 · `dew_given` event: which `source` value do hero boosters take? — ANSWERED (option A, owner, chat 17 Dec 2026; written into IR-53)
+**Owner request (17 Dec 2026):** the model reports each newly dewed cell with a `dew_given` event carrying `data.source` of "match", "special" or "gourd".
+**GDD says:** nothing about events; IR-53 says a hero booster (Hoof Tap, Tail Slam, Peach Toss) "acts like a special" for dew (Interaction rules › "Hero boosters on everything else | Like a special"). The same applies to the Jade Orb tap, which the code files under its own label "orb".
+**Gap:** the three values do not name boosters. The value is only a label for the animation (it changes no rule or count).
+**Option A (default, written in IR-53):** boosters and the Orb tap use `"special"`; the animation treats them like a Rocket or Firecracker splash.
+**Option B:** add a fourth value `"booster"` so the animation can give boosters their own splash or timing; costs one more case in `AnimationSteps` and the tests.
+**Answer (owner, chat 17 Dec 2026):** option A. Hero boosters and the Orb tap give `dew_given` with `data.source = "special"`.

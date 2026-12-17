@@ -7,6 +7,7 @@ extends RefCounted
 # Engine safety guard against an endless loop, not a game rule (OQ-117 A: the rules have no cap).
 const MAX_FIRES: int = 500
 const LanternShrine: GDScript = preload("res://src/obstacles/ob05_lantern_shrine.gd")
+const HealingDew: GDScript = preload("res://src/obstacles/ob04_healing_dew.gd")
 
 
 ## Fires each order in turn; after each one, the specials it set off fire (IR-41).
@@ -144,7 +145,8 @@ static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireO
 		cover(board, [target] as Array[Vector2i], hitset, "crane", waiting, events)
 		# OQ-49: clear the piece, then give dew; OQ-56: not if goo there survived the hit.
 		if board.underlay_hp(target.x, target.y) <= 0 or board.has_dew(target.x, target.y):
-			board.give_dew(target.x, target.y)
+			HealingDew.give_and_report(board, target, "special", events)
+			GoalHook.announce(board, events)
 	elif content != null and content.id == "OB05" and not content.needs.is_empty():
 		LanternShrine.take_one_piece(board, content, events)
 	else:

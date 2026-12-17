@@ -26,6 +26,8 @@ const LIFT_HOLD: float = 0.25     # provisional: a set-off special glows this lo
 const CRANE_TARGET: float = 0.3   # provisional: the Crane's target marker shows
 const CRANE_BUMP: float = 0.15    # provisional: pause for each Crane bump
 const CRANE_FLIGHT: float = 0.4   # provisional: the Crane flies from its cell to the target
+const DEW: float = 0.2            # provisional: a dew splash
+const GOURD_OPEN: float = 0.2     # provisional: a water gourd opening
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 
 ## A new piece whose colour can't be known from the events (it was refilled, then destroyed by a special
@@ -51,6 +53,9 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 	var last_swap: Array[Vector2i] = []
 	var crane_target: Vector2i = NO_CELL
 	var crane_color: String = ""
+	# Index of the latest clear / fire step since the last fall or spawn: dew and gourd steps play "with" them.
+	var last_clear_step: int = -1
+	var last_fire_step: int = -1
 	for i in range(events.size()):
 		var e: BoardEvent = events[i]
 		match e.type:
@@ -76,6 +81,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				for c in lifted:
 					ghosts[c] = true
 				last_fire_cell = NO_CELL
+				last_clear_step = steps.size()
 				steps.append({"type": "clear", "cells": e.cells.duplicate(), "lifted": lifted, "duration": CLEAR})
 			"special_created":
 				looks[e.cell] = {"kind": e.kind, "color": e.color, "item": ""}
@@ -85,10 +91,14 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				steps.append({"type": "special", "cell": e.cell, "look": look, "duration": SPECIAL})
 			"fall":
 				apply_fall(looks, e.data.get("moves", []) as Array)
+				last_clear_step = -1
+				last_fire_step = -1
 				steps.append({"type": "fall", "moves": (e.data.get("moves", []) as Array).duplicate(true), "duration": FALL})
 			"refill":
 				for c in e.cells:
 					looks[c] = {"kind": "plain"}
+				last_clear_step = -1
+				last_fire_step = -1
 				steps.append({"type": "spawn", "pieces": new_pieces.get(i, []), "duration": SPAWN})
 			"drop_enter":
 				# The item replaces the new piece the refill just placed there.
@@ -96,6 +106,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 			"blast":
 				last_fire_cell = e.cell
 				_hold_for_ghost(steps, ghosts, e.cell)
+				last_fire_step = steps.size()
 				steps.append({"type": "fire", "name": e.type, "cell": e.cell, "cells": e.cells.duplicate(), "duration": BLAST})
 			"hit":
 				steps.append({"type": "hit", "cell": e.cell, "layer": String(e.data.get("layer", "")),
@@ -116,6 +127,19 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				for c in e.cells:
 					looks[c] = {"kind": "plain"}
 				steps.append({"type": "shuffle", "pieces": new_pieces.get(i, []), "duration": SHUFFLE})
+			"dew_given":
+				var source: String = String(e.data.get("source", ""))
+				var dew: Dictionary = {"type": "dew_given", "cell": e.cell, "source": source, "duration": DEW}
+				var dew_with: int = last_clear_step if source == "match" else _special_partner(last_fire_step, last_clear_step)
+				if dew_with >= 0:
+					dew["with"] = dew_with
+				steps.append(dew)
+			"gourd_opened":
+				var gourd: Dictionary = {"type": "gourd_opened", "cell": e.cell, "duration": GOURD_OPEN}
+				var gourd_with: int = _special_partner(last_fire_step, last_clear_step)
+				if gourd_with >= 0:
+					gourd["with"] = gourd_with
+				steps.append(gourd)
 			"goal_done":
 				# No time of its own: the HUD marks the goal done at once while later steps still play (IR-56).
 				steps.append({"type": "goal_done", "goal": int(e.data.get("goal", -1)), "id": String(e.data.get("id", "")),
@@ -142,10 +166,16 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 						fire["duration"] = CRANE_FLIGHT
 					elif e.type == "crane_landing":
 						fire["target"] = crane_target
+					last_fire_step = steps.size()
 					steps.append(fire)
 				# Anything else ("match", whose "clear" follows; "booster"; new types) has no step.
 	steps.append({"type": "sync", "duration": 0.0})
 	return steps
+
+
+## The step a special's dew plays with: its fire step, else its clear step, else -1 (plays in sequence).
+static func _special_partner(fire_step: int, clear_step: int) -> int:
+	return fire_step if fire_step >= 0 else clear_step
 
 
 ## A set-off special lifted by a clear: not the special that fired (its cell is the last fire event's),
@@ -176,12 +206,40 @@ static func _swap_looks(looks: Dictionary, a: Vector2i, b: Vector2i) -> void:
 		looks[b] = la
 
 
-## Total seconds of a step list (handy for tests and for timing the HUD).
+## When each step starts. A step with "with" starts when that earlier step starts; any other step starts
+## when everything before it in the list has ended (0 for the first).
+static func start_times(steps: Array[Dictionary]) -> Array[float]:
+	var starts: Array[float] = []
+	var latest_end: float = 0.0
+	for i in range(steps.size()):
+		var start: float = latest_end
+		if steps[i].has("with"):
+			start = starts[int(steps[i].with)]
+		starts.append(start)
+		latest_end = maxf(latest_end, start + float(steps[i].get("duration", 0.0)))
+	return starts
+
+
+## Step indexes in the order they start: sorted by start time, then by index.
+static func play_order(steps: Array[Dictionary]) -> Array[int]:
+	var starts: Array[float] = start_times(steps)
+	var order: Array[int] = []
+	for i in range(steps.size()):
+		order.append(i)
+	order.sort_custom(func(a: int, b: int) -> bool:
+		if starts[a] != starts[b]:
+			return starts[a] < starts[b]
+		return a < b)
+	return order
+
+
+## Total seconds of a step list: the latest end time (the plain sum when no step has "with").
 static func total_duration(steps: Array[Dictionary]) -> float:
-	var t: float = 0.0
-	for s in steps:
-		t += float(s.get("duration", 0.0))
-	return t
+	var starts: Array[float] = start_times(steps)
+	var latest: float = 0.0
+	for i in range(steps.size()):
+		latest = maxf(latest, starts[i] + float(steps[i].get("duration", 0.0)))
+	return latest
 
 
 ## For each "refill" and "shuffle" event (by index): [{"cell": Vector2i, "look": Dictionary}, ...].

@@ -161,14 +161,18 @@ func play_step(step: Dictionary) -> void:
 		"fire":
 			_play_fire(step, d)
 		"hit":
-			BoardSnapshot.apply_hit(_obstacles, step.layer, step.cell, step.id, step.hp)
+			BoardSnapshot.apply_step(_obstacles, step)
 			_flash([step.cell], d)
-			queue_redraw()
-			_overlay_layer.queue_redraw()
+			_redraw_all()
 		"obstacle_cleared":
-			BoardSnapshot.apply_cleared(_obstacles, step.cell, step.id)
-			queue_redraw()
-			_overlay_layer.queue_redraw()
+			BoardSnapshot.apply_step(_obstacles, step)
+			_redraw_all()
+		"dew_given":
+			BoardSnapshot.apply_step(_obstacles, step)
+			_redraw_all()
+			_dew_splash(step.cell, d)
+		"gourd_opened":
+			_gourd_pulse(step.cell, d)
 		"collect":
 			_collect(step.cell, d)
 		"shuffle":
@@ -178,9 +182,41 @@ func play_step(step: Dictionary) -> void:
 				t.scale = Vector2(0.6, 0.6)
 				t.create_tween().tween_property(t, "scale", Vector2.ONE, d)
 		"sync":
+			BoardSnapshot.apply_step(_obstacles, step, board)
 			sync_to_board()
 		_:
 			pass   # "wait" and "outcome" draw nothing
+
+
+## Redraws the floor and obstacle layers. Safe on a bare view that has no layers yet.
+func _redraw_all() -> void:
+	queue_redraw()
+	if _overlay_layer != null:
+		_overlay_layer.queue_redraw()
+
+
+## Placeholder dew splash: a dew drop on the cell pops up and fades. Not a moving tile.
+func _dew_splash(cell: Vector2i, d: float) -> void:
+	if _fx_layer == null:
+		return
+	var splash: Node2D = Node2D.new()
+	splash.position = _center(cell)
+	splash.draw.connect(func() -> void:
+		var half: Vector2 = Vector2(cell_size, cell_size) * 0.5
+		ObstacleTheme.draw_underlay(splash, Rect2(-half, half * 2.0), "OB04", 1))
+	splash.scale = Vector2(0.6, 0.6)
+	_fx_layer.add_child(splash)
+	var tw: Tween = splash.create_tween().set_parallel(true)
+	tw.tween_property(splash, "scale", Vector2(1.3, 1.3), d)
+	tw.tween_property(splash, "modulate:a", 0.0, d)
+	tw.chain().tween_callback(splash.queue_free)
+
+
+## Placeholder: a brief white pulse on the gourd's cell while it opens.
+func _gourd_pulse(cell: Vector2i, d: float) -> void:
+	if _fx_layer == null:
+		return
+	_flash([cell], d)
 
 
 func _play_fire(step: Dictionary, d: float) -> void:

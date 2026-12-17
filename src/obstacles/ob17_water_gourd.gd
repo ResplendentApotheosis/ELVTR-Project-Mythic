@@ -5,6 +5,7 @@ extends ObstacleBehaviour
 
 const WATER_GOURD_ID: String = "OB17"
 const REACH: int = 2   # dew reaches cells with |dx| + |dy| <= 2 (IR-105, OQ-194 A)
+const HealingDew: GDScript = preload("res://src/obstacles/ob04_healing_dew.gd")
 
 
 func takes_adjacent_match_hits() -> bool:
@@ -35,9 +36,5 @@ static func spread_dew(board: BoardModel, centre: Vector2i, events: Array[BoardE
 				BoardDamage.hit_underlay(board, c, {}, events)
 				if board.underlay_hp(c.x, c.y) > 0:
 					continue
-			board.give_dew(c.x, c.y)
-			var given: BoardEvent = BoardEvent.new("dew_given")
-			given.cell = c
-			given.data = {"source": "gourd"}
-			events.append(given)
+			HealingDew.give_and_report(board, c, "gourd", events)
 			GoalHook.announce(board, events)

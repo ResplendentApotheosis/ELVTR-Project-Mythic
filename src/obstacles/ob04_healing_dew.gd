@@ -25,7 +25,7 @@ static func snapshot(board: BoardModel) -> Dictionary:
 
 ## Match clause (IR-53): if any matched cell has dew, every matched cell gets dew.
 ## Call it after the hits: a cell whose goo survived gets no dew (owner decision OQ-56).
-static func spread_by_match(board: BoardModel, match_cells: Array[Vector2i]) -> void:
+static func spread_by_match(board: BoardModel, match_cells: Array[Vector2i], events: Array[BoardEvent]) -> void:
 	var any_dew: bool = false
 	for c in match_cells:
 		if board.has_dew(c.x, c.y):
@@ -34,12 +34,12 @@ static func spread_by_match(board: BoardModel, match_cells: Array[Vector2i]) -> 
 	if not any_dew:
 		return
 	for c in match_cells:
-		_give_unless_goo(board, c)
+		_give_unless_goo(board, c, "match", events)
 
 
 ## Special / combo / booster clause (IR-53, GDD row 162, trial): if one of `cleared` (cells whose piece it
 ## cleared) had dew in `dew_before`, EVERY covered cell gets dew (goo that survived still blocks it).
-static func spread_to_covered(board: BoardModel, cleared: Array[Vector2i], covered: Array[Vector2i], dew_before: Dictionary) -> void:
+static func spread_to_covered(board: BoardModel, cleared: Array[Vector2i], covered: Array[Vector2i], dew_before: Dictionary, events: Array[BoardEvent]) -> void:
 	var any_dew: bool = false
 	for c in cleared:
 		if dew_before.has(c):
@@ -48,12 +48,26 @@ static func spread_to_covered(board: BoardModel, cleared: Array[Vector2i], cover
 	if not any_dew:
 		return
 	for c in covered:
-		_give_unless_goo(board, c)
+		_give_unless_goo(board, c, "special", events)
 
 
 ## Owner decision OQ-56 (chat 27 Nov 2026): goo blocks dew. A cell whose goo (or any other hittable
 ## underlay) is still there gets no dew this time.
-static func _give_unless_goo(board: BoardModel, c: Vector2i) -> void:
+static func _give_unless_goo(board: BoardModel, c: Vector2i, source: String, events: Array[BoardEvent]) -> void:
 	if board.underlay_hp(c.x, c.y) > 0 and not board.has_dew(c.x, c.y):
 		return
+	give_and_report(board, c, source, events)
+
+
+## The one place that gives dew AND reports it: a `dew_given` event only if the cell had no dew before
+## and is playable (IR-53 report event). `source` is "match", "special" or "gourd". Presentation only.
+static func give_and_report(board: BoardModel, c: Vector2i, source: String, events: Array[BoardEvent]) -> void:
+	if board.has_dew(c.x, c.y):
+		return
 	board.give_dew(c.x, c.y)
+	if not board.has_dew(c.x, c.y):
+		return   # not a playable cell
+	var given: BoardEvent = BoardEvent.new("dew_given")
+	given.cell = c
+	given.data = {"source": source}
+	events.append(given)

@@ -99,7 +99,8 @@ var _choosing: bool = false            # the start-of-level booster panel is ope
 var _choosing_retry: bool = false      # ... and the attempt it starts is a retry
 var _pre_selected: Array = []          # the items switched on in the panel (the view keeps it; PreLevelChoice does not)
 var _level_path: String = LEVEL_PATH   # the level file being played now
-var _done_now: Dictionary = {}         # goal index -> true, for goals announced by goal_done during this move's animation
+var _was_done: Dictionary = {}         # goal index -> true, goals that showed DONE before this move started
+var _done_now: Dictionary = {}       # goal index -> true, for goals announced by goal_done during this move's animation
 var _story: StoryPlayer = null         # the story beat on screen (null = none)
 var _after_story: Callable = Callable()   # what to do when the story closes (e.g. build the board for level 1 / 15)
 var _line_popup: PanelContainer = null # Peach Toss's 4-line pop-up, built in code (_build_line_popup)
@@ -649,8 +650,19 @@ func _show_goals() -> void:
 	for i in range(rows.size()):
 		var g: Dictionary = rows[i]
 		var goal_name: String = String(g.id) + (" (fragment)" if bool(g.fragment) else "")
-		var done: int = int(g.total) if _done_now.has(i) else int(g.done)
-		lines.append("  %s  %d / %d%s" % [goal_name, done, int(g.total), "  DONE" if done >= int(g.total) else ""])
+		var total: int = int(g.total)
+		var in_model: bool = int(g.done) >= total
+		var playing: bool = queue.is_playing()
+		var was_done: bool = _was_done.has(i)
+		var now: bool = _done_now.has(i)
+		# The model is already at the end of the move, but DONE may only show when the goal_done step is reached.
+		var done: int = GoalHud.shown_progress(int(g.done), total, in_model, playing, was_done, now)
+		var is_done: bool = GoalHud.is_done_shown(int(g.done), total, in_model, playing, was_done, now)
+		if GoalHud.next_was_done(was_done, in_model, playing):
+			_was_done[i] = true
+		else:
+			_was_done.erase(i)
+		lines.append("  %s  %d / %d%s" % [goal_name, done, total, "  DONE" if is_done else ""])
 	goals_label.text = "\n".join(lines)
 
 
