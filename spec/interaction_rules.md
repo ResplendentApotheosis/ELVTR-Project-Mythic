@@ -127,6 +127,8 @@ Test cases:
 - R at (2,2),(3,2),(3,3), Y at (2,3), R at (1,3). Swap (1,3)→(2,3) → the 4 R pieces clear; one red Paper Crane is created at (2,3).
 
 ### IR-05 · Four in a line makes a Bamboo Rocket that fires along that line
+
+> **PENDING REWRITE (17 Dec 2026, OQ-205):** the direction is turned across the line. A horizontal 4 makes a COLUMN Rocket; a vertical 4 makes a ROW Rocket (swaps and cascades alike). Rules keeper: rewrite this rule's title, text and two tests, and check IR-04 to IR-07, IR-16, IR-22, IR-23, IR-40, IR-42, IR-43 and every test that expects a Rocket direction after a match. GDD row 01 already says it.
 Rule: Four same-colour pieces in a row or column make a Bamboo Rocket that fires along the line it was made from: a horizontal 4 makes a row Rocket, a vertical 4 makes a column Rocket (its icon shows the direction).
 Applies to: Plain pieces (player or cascade matches). Placement: IR-40 (a swap's Rocket appears on the swapped cell in its match, the target cell first; GDD Rules clarifications rows 02, 25, 100). Rockets made by Jade Orb + Rocket: IR-16, IR-25. Win-finale Rockets: IR-16 (random direction; replace a random uncovered plain piece).
 Source: GDD › Core gameplay › Special pieces › "4 in a line | Bamboo Rocket"; Rules clarifications › OQ-01 "a horizontal 4 clears its row, a vertical 4 clears its column. Its icon shows the direction".
