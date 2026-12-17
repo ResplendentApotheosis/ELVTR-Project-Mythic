@@ -144,7 +144,7 @@ func test_IR102_crane_targets_the_fragment_item_first_and_collects_it() -> void:
 
 # ---------------------------------------------------------------- boosters
 
-func test_IR102_boosters_hoof_tail_slam_bamboo_collect_it_feather_fan_leaves_it() -> void:
+func test_IR102_boosters_hoof_tail_slam_peach_collect_it_feather_fan_leaves_it() -> void:
 	var b1: BoardModel = _board_with_fragment_at(Vector2i(4, 4))
 	b1.moves = 7
 	BoosterService.hoof_tap(b1, Vector2i(4, 4))
@@ -154,8 +154,8 @@ func test_IR102_boosters_hoof_tail_slam_bamboo_collect_it_feather_fan_leaves_it(
 	BoosterService.tail_slam(b2, Vector2i(3, 3))
 	assert_eq(b2.collected_count("fragment"), 1, "Tail Slam covering it")
 	var b3: BoardModel = _board_with_fragment_at(Vector2i(4, 4))
-	BoosterService.bamboo_dash(b3, Vector2i(0, 4), "row")
-	assert_eq(b3.collected_count("fragment"), 1, "Bamboo Dash covering it")
+	BoosterService.peach_toss(b3, Vector2i(0, 4), "row")
+	assert_eq(b3.collected_count("fragment"), 1, "Peach Toss covering it")
 	var b4: BoardModel = _board_with_fragment_at(Vector2i(4, 4))
 	BoosterService.feather_fan(b4)
 	assert_eq(BB.find_drop(b4, "fragment"), [Vector2i(4, 4)], "Feather Fan: the item stays in its cell (IR-35)")

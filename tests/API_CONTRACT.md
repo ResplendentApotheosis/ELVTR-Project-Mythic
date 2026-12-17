@@ -284,7 +284,7 @@ A goal never goes above its `count`.
 ```gdscript
 static func hoof_tap(board: BoardModel, cell: Vector2i) -> Array[BoardEvent]
 static func tail_slam(board: BoardModel, center: Vector2i) -> Array[BoardEvent]
-static func bamboo_dash(board: BoardModel, cell: Vector2i, line: String) -> Array[BoardEvent]   # CHANGED 6 Dec 2026 (IR-99): the tapped cell + "row" | "col" | "diag_down_right" | "diag_down_left"; section 24
+static func peach_toss(board: BoardModel, cell: Vector2i, line: String) -> Array[BoardEvent]   # CHANGED 6 Dec 2026 (IR-99): the tapped cell + "row" | "col" | "diag_down_right" | "diag_down_left"; section 24
 static func feather_fan(board: BoardModel) -> Array[BoardEvent]
 ```
 
@@ -461,12 +461,12 @@ Entries are added only when an attempt ends (or at the launch recovery). A conti
 ### 12.6 Hero boosters (IR-82; REVISED 5 Dec 2026, OQ-146: ONE free use per booster, in its tutorial level only)
 
 ```gdscript
-func hero_unlocked(booster: String) -> bool          # "hoof_tap", "tail_slam", "bamboo_dash", "feather_fan"
+func hero_unlocked(booster: String) -> bool          # "hoof_tap", "tail_slam", "peach_toss", "feather_fan"
 func hero_free_available(booster: String) -> bool    # NEW: true while the booster's one free use is available in the attempt in progress
 func use_hero_booster(booster: String) -> bool       # free use if available, else pays the price; false (nothing changes) when locked or unaffordable
 ```
 
-Unlock level (= tutorial level) / price: Hoof Tap 11 / 100, Tail Slam 23 / 200, Bamboo Dash 29 / 150, Feather Fan 36 / 100. `start_attempt(level, ...)` unlocks every booster whose level is <= `level` and not unlocked yet.
+Unlock level (= tutorial level) / price: Hoof Tap 11 / 100, Tail Slam 23 / 200, Peach Toss 29 / 150, Feather Fan 36 / 100. `start_attempt(level, ...)` unlocks every booster whose level is <= `level` and not unlocked yet.
 
 The free use (session-only state held by the SaveService object, NEVER written to the file, never a count):
 - `hero_free_available(b)` is true only when ALL hold: `b` is unlocked, an attempt is open, the open attempt's level equals `b`'s tutorial level (11, 23, 29, 36), and the free use has not been spent. With no attempt open, or on any other level: false. Unknown name: false.
@@ -680,9 +680,9 @@ func set_busy(value: bool) -> void                       # the scene sets true w
 - A cancelled start (IR-88) leaves Hoof Tap locked again and a free use it had spent available again (12.6); the state reads it (`unlocked` false, `free` false while locked).
 - The free use is spent only when a tap on a playable cell goes through: arming, cancelling, a hole tap, a busy/not-playing refusal and a refused paid tap spend nothing (tests/greybox/test_level_session_hoof_tap_ir90.gd).
 - A Hoof Tap on a special (28 Nov 2026, IR-36, OQ-106 B, OQ-107 B, OQ-108..110 A, OQ-111 A, OQ-112 B, OQ-113 A provisional) is tested in `tests/boosters/test_hoof_tap_special_ir36.gd` and, through the session, in this file (T8/T13 "OQ106_B", "OQ108_A"): see 10.10. `use_hero_booster` returns those events unchanged; a Rocket on the cell is a normal use (100 coins, or free if it is level 11's free use; no move; can win).
-- NOT tested here: Tail Slam (section 20) / Bamboo Dash (section 24) flow in the level; Feather Fan flow, Option B variants, the scene's button visuals are not tested.
+- NOT tested here: Tail Slam (section 20) / Peach Toss (section 24) flow in the level; Feather Fan flow, Option B variants, the scene's button visuals are not tested.
 
-### 10.10 Booster on a special (IR-36, OQ-106 B; OQ-107 B; OQ-108..111 A; OQ-112 B; OQ-113 A) - NEW behaviour of `BoosterService.hoof_tap / tail_slam / bamboo_dash`
+### 10.10 Booster on a special (IR-36, OQ-106 B; OQ-107 B; OQ-108..111 A; OQ-112 B; OQ-113 A) - NEW behaviour of `BoosterService.hoof_tap / tail_slam / peach_toss`
 
 No new methods. Event order for `hoof_tap` on a special at C (no obstacle), nothing else changing:
 1. `booster` (data.name, cell = C).
@@ -691,7 +691,7 @@ No new methods. Event order for `hoof_tap` on a special at C (no obstacle), noth
 4. The special fires from C as a set-off special (IR-41): Rocket `rocket_fire` (cell C, kind, cells), then its `clear`, `fall`, `refill`; Firecracker `blast`(index 1) with its `clear`, `fall`, `refill`, cascades, `blast`(index 2)...; Crane `crane_target`, `crane_takeoff` (cell C), `crane_landing`; Jade Orb (OQ-107 B, OQ-112 B, OQ-113 A provisional): NOT set off, but timed like a set-off special: step 2's booster `clear` removes the Orb's cell only (its one top-layer hit, never two), then `fall`, `refill` (cascades not yet), THEN `orb_fire` (`cell` = the Orb's cell; `color` = most common colour among the UNCOVERED PLAIN pieces of the REFILLED board, ties R,Y,B,G, IR-47; `cells` = those pieces; the piece now in the Orb's own cell is excluded from both the count and the clear, and takes no second hit) with its `clear` (`source` `orb`), then that clear's `fall`, `refill`, cascades and `goal_done`/`win` as in step 5. Full order: booster, clear(booster), fall, refill, orb_fire, clear(orb), fall, refill, cascades. The count is on the board AFTER the first fall/refill, so a piece that falls or is refilled in can change the colour (tested with the new piece fixed as Y or R). No uncovered plain piece on the refilled board (OQ-111 A): `orb_fire` is STILL sent, with `color == ""` and `cells == []`, no orb `clear`; the Orb is gone, Rockets/other specials are not fired, the use goes through. A board with no plain piece before the fall but one after is counted normally. An Orb set off by another special (not a booster) is still removed with no `orb_fire` (IR-41). Moves never change.
 5. Further set-off specials, lowest then left-most (IR-41); then cascades, `goal_done` as usual (right after the event that reached a count), and `win` last if the goals are done.
 - Covered special (moss etc.): same, OQ-108 A. The cell takes the booster's hit AND the special's own hit (OQ-109 A): Rocket under moss hp 2 ends at 0. The Crane/Rocket etc. still fire.
-- `tail_slam` and `bamboo_dash` set off every special they cover the same way (OQ-110 A); several lifted specials go on the shared waiting list.
+- `tail_slam` and `peach_toss` set off every special they cover the same way (OQ-110 A); several lifted specials go on the shared waiting list.
 - Moves never change; no `fail` event.
 
 
@@ -776,31 +776,31 @@ Tests: `tests/match_resolver/test_crane_bump_ir96.gd`. Entry point stays `MatchR
 - Only the two swapped cells are checked: a swapped Crane (read in the cell it sits in after the swap) bumps every uncovered Crane orthogonally next to it, repeating from each bumped Crane through the whole connected group; no wrap-around, no crossing holes, covered (moss) Cranes neither bumped nor carrying. Not a tap, fall, booster, or a Crane made by a match. In Crane + Crane the swapped pair never bump each other; only third Cranes do. A bumped Crane takes off from its own cell (`crane_takeoff.cell`), is lifted at the bump (no longer a Crane in the cell, so a piece that falls in is cleared at its take-off, IR-48), and a lifted Crane is never bumped twice.
 - The bot needs no code for the bump (the test checks its source has no word "bump").
 
-## 24. Bamboo Dash in a level (IR-99, OQ-153; IR-90 pointer; rules-keeper defaults (a) to (e)) - NEW / CHANGED API
+## 24. Peach Toss in a level (IR-99, OQ-153; IR-90 pointer; rules-keeper defaults (a) to (e)) - NEW / CHANGED API
 
-Tests: `tests/boosters/test_bamboo_dash_ir99.gd` (BoosterService), `tests/greybox/test_level_session_bamboo_dash_ir99.gd` (LevelSession), the IR-53 diagonal dew cases in `tests/boosters/test_dew_boosters_ir53_ir36.gd` (no longer pending). Test helper: `dash(board, cell, line)` in `tests/helpers/goal_test_base.gd` (checks the signature, then calls).
+Tests: `tests/boosters/test_peach_toss_ir99.gd` (BoosterService), `tests/greybox/test_level_session_peach_toss_ir99.gd` (LevelSession), the IR-53 diagonal dew cases in `tests/boosters/test_dew_boosters_ir53_ir36.gd` (no longer pending). Test helper: `dash(board, cell, line)` in `tests/helpers/goal_test_base.gd` (checks the signature, then calls).
 
 ### 24.1 BoosterService (CHANGED signature)
 
 ```gdscript
-static func bamboo_dash(board: BoardModel, cell: Vector2i, line: String) -> Array[BoardEvent]
+static func peach_toss(board: BoardModel, cell: Vector2i, line: String) -> Array[BoardEvent]
 ```
 - `line` is one of 4 values: `"row"` (cells (x, cell.y)), `"col"` (cells (cell.x, y)), `"diag_down_right"` (the "\" diagonal: cells (cell.x+k, cell.y+k) for every k, negative too), `"diag_down_left"` (the "/" diagonal: cells (cell.x-k, cell.y+k)). Covered = every PLAYABLE cell of that line across the whole board (both ways to the edges); holes are skipped (not covered, no hit, no event) and cells beyond a hole are still covered. A corner's 1-cell diagonal is a normal use (default (d)).
 - Each covered cell is hit as `_hit_cells` already does (drop items / fragments collected, one hit per cell, a multi-cell obstacle at most one hit per use, specials set off and fired lowest then left-most, settle, no move, no `fail`, can `win`). Dew: like a Rocket, the diagonal too (IR-53).
-- First event `booster` (default (e)): `cell` = the TAPPED cell (not the line's first cell any more), `cells` = the covered cells, `data = {"name": "bamboo_dash", "line": <line>}`. Then `clear` (`source` `"booster"`) with the same cells, `fall`, `refill`, set-off specials, cascades.
+- First event `booster` (default (e)): `cell` = the TAPPED cell (not the line's first cell any more), `cells` = the covered cells, `data = {"name": "peach_toss", "line": <line>}`. Then `clear` (`source` `"booster"`) with the same cells, `fall`, `refill`, set-off specials, cascades.
 - Unknown `line` -> returns `[]`, board unchanged.
-- **Breaking change, old form removed:** `bamboo_dash(board, "row"/"col", index)` is gone. Callers updated in tests: `tests/boosters/test_hoof_tap_special_ir36.gd` (row 4 -> cell (0,4) "row"), `tests/goal_tracker/test_moves_counting.gd` (row 3 -> (6,3) "row"; row 4 -> (4,4) "row"), `tests/boosters/test_dew_boosters_ir53_ir36.gd` (row 2 -> (5,2) "row"). No game code or tool calls it (the level bot uses no boosters).
+- **Breaking change, old form removed:** `peach_toss(board, "row"/"col", index)` is gone. Callers updated in tests: `tests/boosters/test_hoof_tap_special_ir36.gd` (row 4 -> cell (0,4) "row"), `tests/goal_tracker/test_moves_counting.gd` (row 3 -> (6,3) "row"; row 4 -> (4,4) "row"), `tests/boosters/test_dew_boosters_ir53_ir36.gd` (row 2 -> (5,2) "row"). No game code or tool calls it (the level bot uses no boosters).
 
 ### 24.2 LevelSession (pop-up)
 
 ```gdscript
-const HERO_BOOSTERS_IN_LEVEL = ["hoof_tap", "tail_slam", "bamboo_dash"]
+const HERO_BOOSTERS_IN_LEVEL = ["hoof_tap", "tail_slam", "peach_toss"]
 func line_choice_cell() -> Vector2i        # the cell the pop-up is open over; Vector2i(-1, -1) when closed
 func line_choices() -> Array               # ["row", "col", "diag_down_right", "diag_down_left"] (this order) while open, [] when closed
 func pick_line(line: String) -> Dictionary # the use: {"ok": bool, "reason": String, "events": Array[BoardEvent]}
 ```
-- `arm_hero_booster("bamboo_dash")`, `cancel_hero_booster`, `armed_hero_booster`, `hero_booster_state` as sections 17 / 20: price 150 (`MetaRules`), `free` only in level 29 until spent, same 5 keys. Arming any hero booster closes an open pop-up and disarms the others (default (a)); nothing spent.
-- `use_hero_booster(cell)` with `"bamboo_dash"` armed and NO pop-up open:
+- `arm_hero_booster("peach_toss")`, `cancel_hero_booster`, `armed_hero_booster`, `hero_booster_state` as sections 17 / 20: price 150 (`MetaRules`), `free` only in level 29 until spent, same 5 keys. Arming any hero booster closes an open pop-up and disarms the others (default (a)); nothing spent.
+- `use_hero_booster(cell)` with `"peach_toss"` armed and NO pop-up open:
   - same refusals as Hoof Tap first (`not_playing`, `busy`, `not_armed`; a hole or off-grid cell -> `non_playable_cell`, disarmed, no pop-up, OQ-104 A);
   - a playable cell -> opens the pop-up over it and returns `{"ok": false, "reason": "line_choice", "events": []}`. Nothing is spent, the save is not called, the free use stays, the board and moves are untouched, the booster stays armed.
 - `use_hero_booster(any cell)` while the pop-up is OPEN (another cell, a hole, off the board) -> closes the pop-up, disarms, returns `{"ok": false, "reason": "line_choice_cancelled", "events": []}`; nothing else happens (no new pop-up; default (b)). `cancel_hero_booster()` (the button again) also closes it. While armed (pop-up open or not) `swap` / `tap` return `[]` and use no move (section 17).
@@ -808,10 +808,10 @@ func pick_line(line: String) -> Dictionary # the use: {"ok": bool, "reason": Str
   - no pop-up open -> `no_line_choice`, nothing changes;
   - state not PLAYING -> `not_playing`; busy -> `busy`; both close the pop-up and disarm, nothing spent;
   - `line` not one of the 4 values -> `bad_line`, nothing changes, pop-up stays open;
-  - then `SaveService.use_hero_booster("bamboo_dash")` (free use on level 29 while available, else 150 from `tracker.coins`); refused -> `not_enough_coins`, events `[]`, pop-up STAYS open over the same cell and the booster stays armed (default (c));
-  - accepted -> close the pop-up, disarm, `BoosterService.bamboo_dash(board, line_choice_cell, line)`, then the same win handling as `use_hero_booster` (`_after_move`: finale, `win_coins`, `end_attempt("win")`, state WON). `{"ok": true, "reason": "", "events": ...}`.
+  - then `SaveService.use_hero_booster("peach_toss")` (free use on level 29 while available, else 150 from `tracker.coins`); refused -> `not_enough_coins`, events `[]`, pop-up STAYS open over the same cell and the booster stays armed (default (c));
+  - accepted -> close the pop-up, disarm, `BoosterService.peach_toss(board, line_choice_cell, line)`, then the same win handling as `use_hero_booster` (`_after_move`: finale, `win_coins`, `end_attempt("win")`, state WON). `{"ok": true, "reason": "", "events": ...}`.
 - `set_busy(true)` closes the pop-up and disarms (OQ-105 A).
-- A cancelled start (IR-88) relocks Bamboo Dash and gives a spent free use back (SaveService already does this generically).
+- A cancelled start (IR-88) relocks Peach Toss and gives a spent free use back (SaveService already does this generically).
 
 
 ## 25. Drop items that enter during play (IR-75 second half, IR-102; 12 Dec 2026; provisional readings OQ-173) - NEW API
@@ -847,7 +847,7 @@ func use_feather_fan() -> Dictionary   # the button tap IS the use: {"ok": bool,
 ```
 - `hero_booster_state("feather_fan")`: the same 5 keys as the other boosters; `price` 100 (MetaRules), `free` true only in level 36 until the free use is spent, `unlocked` from level 36 started (IR-82; a cancelled start relocks it, IR-88 - SaveService already does it generically).
 - `arm_hero_booster("feather_fan")` returns false and arms nothing (OQ-170 A: no arming).
-- `use_feather_fan()` refusals, `events == []` and nothing changes: `"locked"` (not unlocked), `"not_playing"` (state not PLAYING), `"busy"` (set_busy(true)), `"not_enough_coins"` (no free use and tracker coins < 100), `"no_arrangement"` (OQ-171 A: no arrangement of the movable pieces gives a possible move, e.g. fewer than 2 movable pieces; the free use is NOT spent). Accepted: first disarm any armed hero booster / close the Bamboo Dash pop-up (default (a)), then `SaveService.use_hero_booster("feather_fan")` (free use first, else 100 from `tracker.coins`), then `BoosterService.feather_fan(board)`, then the same win handling as the other boosters (`_after_move`). `{"ok": true, "reason": "", "events": ...}`; the first event is `booster` with `data.name == "feather_fan"`, followed by one `shuffle` event (`cells` = the shuffled cells) and the settling events.
+- `use_feather_fan()` refusals, `events == []` and nothing changes: `"locked"` (not unlocked), `"not_playing"` (state not PLAYING), `"busy"` (set_busy(true)), `"not_enough_coins"` (no free use and tracker coins < 100), `"no_arrangement"` (OQ-171 A: no arrangement of the movable pieces gives a possible move, e.g. fewer than 2 movable pieces; the free use is NOT spent). Accepted: first disarm any armed hero booster / close the Peach Toss pop-up (default (a)), then `SaveService.use_hero_booster("feather_fan")` (free use first, else 100 from `tracker.coins`), then `BoosterService.feather_fan(board)`, then the same win handling as the other boosters (`_after_move`). `{"ok": true, "reason": "", "events": ...}`; the first event is `booster` with `data.name == "feather_fan"`, followed by one `shuffle` event (`cells` = the shuffled cells) and the settling events.
 - `BoosterService.feather_fan(board)` must not send a `shuffle` event or change the board when no arrangement works (OQ-171 A); today it keeps the last try. The session checks first (or the service returns `[]` and the session maps it to `"no_arrangement"`). The shuffle uses `board.rng` (the attempt's seeded generator, IR-72), moves nothing under an overlay and no obstacle, fragment or drop item (IR-33, IR-35), hits nothing and gives no dew (IR-36), uses no move (IR-62).
 - NOT tested here: the button visuals and the scene.
 
@@ -879,12 +879,12 @@ Tests read it with `load("res://src/obstacles/ob17_water_gourd.gd").get_script_c
 ### 31.2 On the board (BoardModel / MatchResolver / BoosterService)
 
 - A gourd is **content** (layer 2) with 1 hit: `board.add_content(WATER_GOURD_ID, x, y, 1)`. Closed: `content_id(x, y) == WATER_GOURD_ID`, `content_hp(x, y) == 1`, `get_kind(x, y) == ""` (no piece), `is_playable` true. It blocks falling like any content obstacle (IR-51).
-- **Matches never touch it** (not even a match next to it, IR-14 does not apply). It opens on a special hit on its cell (IR-103 list: Rocket line, Firecracker 3x3, 5x5, combo lines and blasts, Crane take-off and landing cell, converted/Crane + Crane specials, set-off specials, Orb + Orb's top-layer hit, and hero boosters that hit cells: Hoof Tap, Tail Slam, Peach Toss `bamboo_dash`). A plain Orb (tap or Orb + plain piece) and the Feather Fan do NOT open it. Provisional readings (OQ-186, OQ-187, OQ-193) are tested at the spec defaults.
+- **Matches never touch it** (not even a match next to it, IR-14 does not apply). It opens on a special hit on its cell (IR-103 list: Rocket line, Firecracker 3x3, 5x5, combo lines and blasts, Crane take-off and landing cell, converted/Crane + Crane specials, set-off specials, Orb + Orb's top-layer hit, and hero boosters that hit cells: Hoof Tap, Tail Slam, Peach Toss `peach_toss`). A plain Orb (tap or Orb + plain piece) and the Feather Fan do NOT open it. Provisional readings (OQ-186, OQ-187, OQ-193) are tested at the spec defaults.
 - **Open** = the content is removed (`content_id == ""`); the cell becomes a normal playable cell, empty until the move's falls and refills fill it (it is NOT filled between the special and the end of that special: IR-105 timing).
 - **Events** (new): `gourd_opened` (`cell` = the gourd's cell), emitted once per gourd, at the moment it opens. Then one `dew_given` event per cell that NEWLY gets dew from that opening (`cell` = the cell, `data.source` = `"gourd"`; none for a cell that already had dew or kept its goo), in any order within the diamond. With several gourds opened by one special: `gourd_opened(first), its dew_given events, gourd_opened(second), its dew_given events`, reading order = top-most gourd first, then left-most (IR-105, OQ-195). The `goal_done` for a dew goal that the opening finishes comes right after the `dew_given` that finished it (IR-56) and before the first `fall`.
 - **The diamond** (IR-105, OQ-194 option A): every PLAYABLE cell with `|dx| + |dy| <= 2` from the gourd, whatever lies between (holes do not cut it), the gourd's own cell included. Every such cell gets dew (`underlay` id `"OB04"`, hp 1), including cells holding a bramble, pillar, shrine, lantern, another closed gourd, a fragment, a drop item or a piece. Exceptions: a creep-goo cell takes ONE hit first (goo `OB10` hp - 1) and gets dew only if that removed it; moss in the diamond is untouched and dew goes under it (OQ-197); a spread is not a hit (an obstacle's hp/layers are unchanged, a drop item is not collected).
 - The dew from an opening is NOT "dew before the special started" (IR-53): the special that opened the gourd spreads no further because of it. Later specials, matches and cascades use it as any dew.
-- `BoosterService.hoof_tap / tail_slam / bamboo_dash` hit the gourd cell exactly like a special hit. `BoosterService.feather_fan` never does.
+- `BoosterService.hoof_tap / tail_slam / peach_toss` hit the gourd cell exactly like a special hit. `BoosterService.feather_fan` never does.
 
 ### 31.3 GoalTracker (CHANGED, IR-61)
 
@@ -946,3 +946,21 @@ Event: the swap's `combo` event (`name` `"orb_rocket"`, emitted before the first
 The `rocket_fire` events keep their shape: `cell` = the converted cell, `kind` = `"rocket_row"` / `"rocket_col"`, `cells` = the 9 cells of that line.
 
 Test files: `tests/match_resolver/test_orb_rocket_directions_ir25.gd` (new, all the IR-25 direction tests), helper `tests/helpers/orb_rocket.gd`. Updated in place with a stub: `test_combos.gd` (IR-25 row 8 / row 7 test), `test_combo_one_special_ir45.gd` (T4), `test_dew_whole_area_ir53.gd` (T16), `test_combo_no_match_ir92.gd` (Orb + Rocket), `tests/obstacles/test_ir103_water_gourd.gd` (T5), `test_special_effects.gd` (IR-16: the two "only column / only row" tests are RETIRED, replaced by one alternating-draw test).
+
+## 33. Rocket icon facing (IR-106; OQ-206 provisional; 17 Dec 2026) - NEW API
+
+Rule: presentation only. The facing of a Rocket icon is a pure function of (kind, cell, board size). Never stored, never saved, never changes an event, fire cell, random draw or goal count.
+
+```gdscript
+# src/presentation/rocket_facing.gd
+class_name RocketFacing
+extends RefCounted
+
+## kind "rocket_col" -> "down" or "up"; kind "rocket_row" -> "right" or "left"; any other kind -> "".
+## width / height are the level's declared grid size (holes ignored).
+## rocket_col: 2*y < height-1 -> "down"; 2*y > height-1 -> "up"; equal (middle row) -> "down".
+## rocket_row: 2*x < width-1  -> "right"; 2*x > width-1 -> "left"; equal (middle column) -> "right".
+static func facing(kind: String, cell: Vector2i, width: int, height: int) -> String
+```
+
+Pure: no randomness (must not touch any `RandomNumberGenerator`), no state. Tests: `tests/presentation/test_rocket_facing_ir106.gd` (loads the script by path `res://src/presentation/rocket_facing.gd`, so a missing file fails the tests). The "not stored" test assumes `BoardModel` has no property whose name contains "facing" and that `BoardSnapshot.look_at()` and `SaveFile.new_save()` carry no "facing" key.

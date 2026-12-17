@@ -126,7 +126,7 @@ func test_IR103_T7_hero_boosters_open_it_feather_fan_does_not_PROVISIONAL_OQ187(
 	booster("tail_slam", [slam_out, Vector2i(6, 6)])
 	assert_true(is_closed(slam_out, 4, 4), "Tail Slam centred on (6,6) does not")
 	var peach: BoardModel = gourd_board()
-	dash(peach, Vector2i(0, 4), "row")   # Peach Toss along row 4 (the code identifier is still bamboo_dash, OQ-199)
+	dash(peach, Vector2i(0, 4), "row")   # Peach Toss along row 4
 	assert_true(is_open(peach, 4, 4), "Peach Toss along row 4 opens it")
 	var fan: BoardModel = gourd_board()
 	booster("feather_fan", [fan])

@@ -29,7 +29,7 @@ func test_ir82_level_35_started_feather_fan_still_locked() -> void:
 	assert_true(started(start(s, 35)))
 	assert_true(s.hero_unlocked("hoof_tap"))
 	assert_true(s.hero_unlocked("tail_slam"))
-	assert_true(s.hero_unlocked("bamboo_dash"))
+	assert_true(s.hero_unlocked("peach_toss"))
 	assert_false(s.hero_unlocked("feather_fan"), "Feather Fan unlocks at 36")
 	assert_false(s.use_hero_booster("feather_fan"))
 
@@ -38,7 +38,7 @@ func test_ir82_unlock_when_first_started_with_its_free_use_available() -> void:
 	var s: Variant = open_save()
 	if s == null:
 		return
-	for bname in ["hoof_tap", "tail_slam", "bamboo_dash", "feather_fan"]:
+	for bname in ["hoof_tap", "tail_slam", "peach_toss", "feather_fan"]:
 		var info: Dictionary = HERO[bname]
 		play_to(s, int(info.level))
 		assert_false(s.hero_unlocked(bname), "%s: not unlocked before level %d is started" % [bname, info.level])
@@ -130,7 +130,7 @@ func test_ir82_level_23_tail_slam_free_hoof_tap_paid() -> void:
 	assert_true(s.hero_unlocked("tail_slam"))
 	assert_false(free_avail(s, "hoof_tap"), "Hoof Tap's free use was level 11's")
 	assert_true(free_avail(s, "tail_slam"))
-	assert_false(s.hero_unlocked("bamboo_dash"))
+	assert_false(s.hero_unlocked("peach_toss"))
 	assert_false(s.hero_unlocked("feather_fan"))
 	assert_true(s.use_hero_booster("tail_slam"))
 	assert_eq(int(s.coins()), 500, "first Tail Slam free")
@@ -141,7 +141,7 @@ func test_ir82_level_23_tail_slam_free_hoof_tap_paid() -> void:
 
 
 func test_ir82_level_36_first_feather_fan_free_then_level_37_refused_at_99() -> void:
-	var s: Variant = save_with({"next_level": 36, "coins": 500, "hero_unlocked": ["hoof_tap", "tail_slam", "bamboo_dash"]})
+	var s: Variant = save_with({"next_level": 36, "coins": 500, "hero_unlocked": ["hoof_tap", "tail_slam", "peach_toss"]})
 	if s == null:
 		return
 	assert_true(started(start(s, 36)))
@@ -206,8 +206,8 @@ func test_ir82_outside_the_tutorial_level_each_price_and_refusal_one_coin_short(
 		assert_eq(int(s.coins()), 0, "%s price" % bname)
 
 
-func test_ir82_level_30_tail_slam_150_refused_200_paid_bamboo_149_refused() -> void:
-	var s: Variant = save_with({"next_level": 30, "coins": 150, "hero_unlocked": ["tail_slam", "bamboo_dash"]})
+func test_ir82_level_30_tail_slam_150_refused_200_paid_peach_149_refused() -> void:
+	var s: Variant = save_with({"next_level": 30, "coins": 150, "hero_unlocked": ["tail_slam", "peach_toss"]})
 	if s == null:
 		return
 	var d30: Dictionary = start(s, 30)
@@ -218,10 +218,10 @@ func test_ir82_level_30_tail_slam_150_refused_200_paid_bamboo_149_refused() -> v
 	assert_true(s.use_hero_booster("tail_slam"))
 	assert_eq(int(s.coins()), 0)
 	_coins(s, d30, 149)
-	assert_false(s.use_hero_booster("bamboo_dash"))
+	assert_false(s.use_hero_booster("peach_toss"))
 	assert_eq(int(s.coins()), 149)
 	_coins(s, d30, 150)
-	assert_true(s.use_hero_booster("bamboo_dash"))
+	assert_true(s.use_hero_booster("peach_toss"))
 	assert_eq(int(s.coins()), 0)
 
 

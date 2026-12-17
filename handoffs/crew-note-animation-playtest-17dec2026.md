@@ -28,3 +28,21 @@ Dew should appear when the special has done its job, in sync with that effect. E
 Likely meaning: the matched pieces slide together into the cell where the special appears, then the special shows there. This is animation only and does not move the special. Where the special appears is still decided by the rules (IR-40) until the owner answers OQ-201. If she says she meant a rule change, this note will be updated.
 
 Build it so the converging target is read from the `special_created` event's cell, not hard-coded. Then a later rule change (OQ-200 / OQ-201) needs no animation change.
+
+## Added 17 Dec 2026 (second playtest round)
+
+### A. Dew picture lags the dew goal (levels 30, 38, and every dew level)
+Owner saw the dew goal read DONE (e.g. "73 / 73") while a few playable cells still had no dew picture. Checked: the MODEL is right (40 bot runs each on levels 30 and 38: whenever the goal said done, every playable cell had dew, 0 mismatches). The picture is what lags.
+- The board view draws dew from its own snapshot (`scenes/greybox/greybox_board_view.gd`, `_obstacles`). It only changes on `hit`, `obstacle_cleared`, and the last `sync` step.
+- Dew given by a match or a special (`HealingDew.spread_by_match`, `spread_to_covered`, `board_damage.gd`) emits NO event. The gourd emits `dew_given` but `AnimationSteps` has no case for it.
+- `_on_goal_reached` (`greybox.gd`) shows DONE as soon as the model is done, before the animation catches up.
+- Fix for the animator: (1) emit `dew_given` with the cell from `HealingDew._give_unless_goo` and the gourd path, only when the cell had no dew; (2) add a step in `AnimationSteps` and have the board view apply it. Dew should appear when the special or match has done its job (see the earlier note below), and a win must not show until the last dew has appeared. Also check the last `sync` step is never skipped by the win finale: if the cells stay bare AFTER the animation ends, that is a second bug.
+
+### B. Rocket icon facing (IR-106, drawn only; OQ-206 for defaults)
+The Rocket icon faces the way it will shoot, by where it sits: column Rocket faces down in the upper half, up in the lower half; row Rocket faces right in the left half, left in the right half; the exact middle line either way. The helper `RocketFacing.facing(kind, cell, width, height)` gives up/down/left/right. Recompute whenever the Rocket moves or falls. Art needs four facings: either four images or the two existing images turned 180 degrees.
+
+### C. Idle hint (PAUSED until art, UI and animation are done)
+If a player waits too long and no move is made (the level 24 case: the player can't find a move), show a small hint on one valid swap (the bot's `choose_move` or the tutorial hint cells can pick it). Needs: an idle timer (suggest 8 to 10 seconds, tune in playtest), a gentle pulse on the two cells, cancelled by any touch. No rule change. Owner decision 17 Dec 2026: ok to pause.
+
+### D. Tutorial hint on level 4 and other levels
+Owner could not see the level 4 Rocket hint (`"tutorial": {"teach": "rocket", "hint_cells": [[4,4],[5,4]]}`) in the grey box. Keep it; it should show once the tutorial art and UI exist.

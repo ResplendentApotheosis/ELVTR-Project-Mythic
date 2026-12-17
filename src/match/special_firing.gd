@@ -271,7 +271,7 @@ static func col_cells(board: BoardModel, x: int) -> Array[Vector2i]:
 
 
 ## Playable cells of the diagonal through `cell`, edge to edge: dx = 1 is the "\" diagonal (x+k, y+k),
-## dx = -1 the "/" diagonal (x-k, y+k). Holes are skipped (Bamboo Dash, IR-99).
+## dx = -1 the "/" diagonal (x-k, y+k). Holes are skipped (Peach Toss, IR-99).
 static func diag_cells(board: BoardModel, cell: Vector2i, dx: int) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for y in range(board.height):

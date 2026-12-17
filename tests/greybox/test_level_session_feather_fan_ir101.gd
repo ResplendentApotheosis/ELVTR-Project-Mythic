@@ -13,7 +13,7 @@ const FIXTURE: String = "res://tests/level_loader/fixtures/level_fixture_012.jso
 const BAD: String = "res://tests/greybox/fixtures/level_fixture_bad_012.json"
 const BB = preload("res://tests/helpers/board_builder.gd")
 const LF = preload("res://tests/level_loader/level_fixtures.gd")
-const ALL_UNLOCKED: Array = ["hoof_tap", "tail_slam", "bamboo_dash", "feather_fan"]
+const ALL_UNLOCKED: Array = ["hoof_tap", "tail_slam", "peach_toss", "feather_fan"]
 
 class FakeClock:
 	extends RefCounted
@@ -78,7 +78,7 @@ func _playing(level: int, coins: int, path: String = "", seed_value: int = 7, sa
 
 ## Level 36, first attempt: the save has not unlocked the Fan yet; starting level 36 does (IR-82).
 func _playing_36(coins: int, path: String = "") -> Variant:
-	_save.debug_set({"next_level": 36, "coins": coins, "lives": 5, "hero_unlocked": ["hoof_tap", "tail_slam", "bamboo_dash"]})
+	_save.debug_set({"next_level": 36, "coins": coins, "lives": 5, "hero_unlocked": ["hoof_tap", "tail_slam", "peach_toss"]})
 	var s: Variant = LevelSession.new(path if path != "" else _level_file(36), _save)
 	assert_true(s.start({"seed": 7}), "start works: " + s.last_error)
 	return s
@@ -118,7 +118,7 @@ func _no_match_and_a_move(board: BoardModel) -> bool:
 # ---------------------------------------------------------------- 1 button states
 
 func test_IR101_button_locked_on_35_free_on_36_then_100_coins_never_free_on_37() -> void:
-	_save.debug_set({"next_level": 35, "coins": 500, "lives": 5, "hero_unlocked": ["hoof_tap", "tail_slam", "bamboo_dash"]})
+	_save.debug_set({"next_level": 35, "coins": 500, "lives": 5, "hero_unlocked": ["hoof_tap", "tail_slam", "peach_toss"]})
 	var s35: Variant = LevelSession.new(_level_file(35), _save)
 	assert_true(s35.start({"seed": 7}), s35.last_error)
 	var st: Dictionary = s35.hero_booster_state("feather_fan")
@@ -233,7 +233,7 @@ func test_IR101_OQ170_99_coins_refused_changes_nothing_100_coins_one_use_then_re
 # ---------------------------------------------------------------- 5 cancelled attempt
 
 func test_IR101_cancelled_level_36_start_locks_the_fan_again_next_attempt_unlocks_with_free_use() -> void:
-	_save.debug_set({"next_level": 36, "coins": 500, "lives": 5, "hero_unlocked": ["hoof_tap", "tail_slam", "bamboo_dash"]})
+	_save.debug_set({"next_level": 36, "coins": 500, "lives": 5, "hero_unlocked": ["hoof_tap", "tail_slam", "peach_toss"]})
 	var text: String = FileAccess.get_file_as_string(BAD).replace("\"id\": 12,", "\"id\": 36,")
 	var bad: String = "user://zf_fan_bad_36_%d.json" % Time.get_ticks_usec()
 	var f: FileAccess = FileAccess.open(bad, FileAccess.WRITE)
@@ -422,7 +422,7 @@ func test_IR101_not_usable_while_busy_on_win_on_the_offer_or_on_the_retry_screen
 
 # ---------------------------------------------------------------- 14 default (a)
 
-func test_IR101_OQ170_default_a_fan_tap_disarms_hoof_tap_and_closes_the_bamboo_pop_up() -> void:
+func test_IR101_OQ170_default_a_fan_tap_disarms_hoof_tap_and_closes_the_peach_pop_up() -> void:
 	var s: Variant = _playing(37, 500)
 	assert_true(s.arm_hero_booster("hoof_tap"))
 	var r: Dictionary = _fan(s)
@@ -431,7 +431,7 @@ func test_IR101_OQ170_default_a_fan_tap_disarms_hoof_tap_and_closes_the_bamboo_p
 	assert_eq(s.coins(), 400, "one Fan use, no Hoof Tap use")
 	assert_eq(String(s.use_hero_booster(Vector2i(4, 4)).get("reason", "")), "not_armed")
 	assert_eq(s.coins(), 400)
-	assert_true(s.arm_hero_booster("bamboo_dash"))
+	assert_true(s.arm_hero_booster("peach_toss"))
 	assert_eq(String(s.use_hero_booster(Vector2i(4, 4)).get("reason", "")), "line_choice")
 	assert_eq(s.line_choice_cell(), Vector2i(4, 4))
 	assert_true(bool(_fan(s).get("ok", false)))
