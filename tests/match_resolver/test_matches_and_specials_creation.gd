@@ -94,22 +94,36 @@ func test_ir04_two_by_two_square_makes_a_crane() -> void:
 
 # ---------------------------------------------------------------- IR-05
 
-func test_ir05_horizontal_four_makes_row_rocket() -> void:
+func test_ir05_horizontal_four_makes_column_rocket() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "R", [[1, 4], [2, 4], [4, 4], [3, 5]])
 	BB.put(board, "Y", [[3, 4]])
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(3, 5), Vector2i(3, 4))
 	assert_eq(EV.matched(events).size(), 4)
-	_assert_created_one(events, "rocket_row", "R", Vector2i(3, 4))
+	_assert_created_one(events, "rocket_col", "R", Vector2i(3, 4))
 
 
-func test_ir05_vertical_four_makes_column_rocket() -> void:
+func test_ir05_vertical_four_makes_row_rocket() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "R", [[5, 1], [5, 2], [5, 4], [4, 3]])
 	BB.put(board, "Y", [[5, 3]])
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 3), Vector2i(5, 3))
 	assert_eq(EV.matched(events).size(), 4)
-	_assert_created_one(events, "rocket_col", "R", Vector2i(5, 3))
+	_assert_created_one(events, "rocket_row", "R", Vector2i(5, 3))
+
+
+func test_ir05_cascade_horizontal_four_makes_column_rocket() -> void:
+	var board: BoardModel = BB.blank()
+	BB.put(board, "B", [[0, 8], [1, 8], [2, 8], [3, 8]])
+	var events: Array[BoardEvent] = MatchResolver.settle(board)
+	_assert_created_one(events, "rocket_col", "B", Vector2i(0, 8))
+
+
+func test_ir05_cascade_vertical_four_makes_row_rocket() -> void:
+	var board: BoardModel = BB.blank()
+	BB.put(board, "B", [[7, 1], [7, 2], [7, 3], [7, 4]])
+	var events: Array[BoardEvent] = MatchResolver.settle(board)
+	_assert_created_one(events, "rocket_row", "B", Vector2i(7, 4))
 
 
 # ---------------------------------------------------------------- IR-06
@@ -193,7 +207,7 @@ func test_ir08_four_line_that_contains_a_square_makes_only_a_rocket() -> void:
 	var events: Array[BoardEvent] = MatchResolver.settle(board)
 	var made: Array = _created(events)
 	assert_eq(made.size(), 1)
-	assert_eq(_kinds(events), ["rocket_row"])
+	assert_eq(_kinds(events), ["rocket_col"])
 
 
 # ---------------------------------------------------------------- IR-40
@@ -203,7 +217,7 @@ func test_ir40_swap_special_appears_on_the_target_cell() -> void:
 	BB.put(board, "R", [[1, 4], [2, 4], [4, 4], [3, 5]])
 	BB.put(board, "Y", [[3, 4]])
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(3, 5), Vector2i(3, 4))
-	_assert_created_one(events, "rocket_row", "R", Vector2i(3, 4))
+	_assert_created_one(events, "rocket_col", "R", Vector2i(3, 4))
 
 
 func test_ir40_swap_special_is_on_target_cell_not_the_lowest_cell() -> void:
@@ -211,21 +225,21 @@ func test_ir40_swap_special_is_on_target_cell_not_the_lowest_cell() -> void:
 	BB.put(board, "R", [[6, 2], [6, 3], [6, 5], [5, 4]])
 	BB.put(board, "Y", [[6, 4]])
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(5, 4), Vector2i(6, 4))
-	_assert_created_one(events, "rocket_col", "R", Vector2i(6, 4))
+	_assert_created_one(events, "rocket_row", "R", Vector2i(6, 4))
 
 
-func test_ir40_cascade_row_rocket_on_leftmost_cell() -> void:
+func test_ir40_cascade_column_rocket_on_leftmost_cell() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "R", [[2, 6], [3, 6], [4, 6], [5, 6]])
 	var events: Array[BoardEvent] = MatchResolver.settle(board)
-	_assert_created_one(events, "rocket_row", "R", Vector2i(2, 6))
+	_assert_created_one(events, "rocket_col", "R", Vector2i(2, 6))
 
 
-func test_ir40_cascade_column_rocket_on_lowest_cell() -> void:
+func test_ir40_cascade_row_rocket_on_lowest_cell() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "R", [[7, 1], [7, 2], [7, 3], [7, 4]])
 	var events: Array[BoardEvent] = MatchResolver.settle(board)
-	_assert_created_one(events, "rocket_col", "R", Vector2i(7, 4))
+	_assert_created_one(events, "rocket_row", "R", Vector2i(7, 4))
 
 
 func test_ir40_cascade_square_crane_on_lowest_then_leftmost_cell() -> void:
@@ -250,8 +264,8 @@ func test_ir40_start_cell_match_vertical_rocket_is_on_the_start_cell() -> void:
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(3, 3), Vector2i(4, 3))
 	var made: Dictionary = _created_set(events)
 	assert_eq(_created(events).size(), 2, "exactly two specials")
-	assert_true(made.has("rocket_col||4,3"), "red column Rocket on the target cell (4,3)")
-	assert_true(made.has("rocket_col||3,3"), "yellow column Rocket on the start cell (3,3), not the lowest cell (3,4) (IR-40, 28 Nov)")
+	assert_true(made.has("rocket_row||4,3"), "red row Rocket on the target cell (4,3)")
+	assert_true(made.has("rocket_row||3,3"), "yellow row Rocket on the start cell (3,3), not the lowest cell (3,4) (IR-40, 28 Nov)")
 
 
 func test_ir40_start_cell_match_horizontal_rocket_is_on_the_start_cell() -> void:
@@ -261,8 +275,8 @@ func test_ir40_start_cell_match_horizontal_rocket_is_on_the_start_cell() -> void
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 4), Vector2i(4, 3))
 	var made: Dictionary = _created_set(events)
 	assert_eq(_created(events).size(), 2, "exactly two specials")
-	assert_true(made.has("rocket_row||4,3"), "red row Rocket on the target cell (4,3)")
-	assert_true(made.has("rocket_row||4,4"), "yellow row Rocket on the start cell (4,4), not the left-most cell (2,4) (IR-40, 28 Nov)")
+	assert_true(made.has("rocket_col||4,3"), "red column Rocket on the target cell (4,3)")
+	assert_true(made.has("rocket_col||4,4"), "yellow column Rocket on the start cell (4,4), not the left-most cell (2,4) (IR-40, 28 Nov)")
 
 
 func test_ir40_orb_from_a_swap_appears_on_the_start_cell_when_only_it_is_in_the_match() -> void:
@@ -274,13 +288,13 @@ func test_ir40_orb_from_a_swap_appears_on_the_start_cell_when_only_it_is_in_the_
 	_assert_created_one(events, "orb", "", Vector2i(2, 5))
 
 
-func test_ir40_single_match_with_only_the_start_cell_puts_the_column_rocket_on_it() -> void:
+func test_ir40_single_match_with_only_the_start_cell_puts_the_row_rocket_on_it() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "Y", [[6, 1], [6, 2], [6, 4], [7, 3]])
 	BB.put(board, "R", [[6, 3]])
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(6, 3), Vector2i(7, 3))
 	assert_eq(EV.matched(events).size(), 4)
-	_assert_created_one(events, "rocket_col", "Y", Vector2i(6, 3))
+	_assert_created_one(events, "rocket_row", "Y", Vector2i(6, 3))
 
 
 func test_ir40_cascade_orb_goes_on_the_middle_cell() -> void:
@@ -348,7 +362,16 @@ func test_ir42_fall_that_lines_up_four_makes_a_rocket_without_a_move() -> void:
 	BB.put(board, "B", [[0, 7], [1, 7], [2, 7], [3, 7]])
 	BB.put(board, "X", [[0, 8], [1, 8], [2, 8], [3, 8]])
 	var events: Array[BoardEvent] = MatchResolver.settle(board)
-	_assert_created_one(events, "rocket_row", "B", Vector2i(0, 8))
+	_assert_created_one(events, "rocket_col", "B", Vector2i(0, 8))
+	assert_eq(board.moves, 10, "cascades use no move")
+
+
+func test_ir42_cascade_vertical_four_makes_a_row_rocket_without_a_move() -> void:
+	var board: BoardModel = BB.blank()
+	board.moves = 10
+	BB.put(board, "B", [[7, 1], [7, 2], [7, 3], [7, 4]])
+	var events: Array[BoardEvent] = MatchResolver.settle(board)
+	_assert_created_one(events, "rocket_row", "B", Vector2i(7, 4))
 	assert_eq(board.moves, 10, "cascades use no move")
 
 
@@ -370,7 +393,7 @@ func test_ir43_one_swap_two_matches_both_clear_and_first_special_on_target() -> 
 	var matched: Dictionary = EV.matched(events)
 	for c in [Vector2i(4, 1), Vector2i(4, 2), Vector2i(4, 3), Vector2i(4, 4), Vector2i(3, 3), Vector2i(3, 4), Vector2i(3, 5)]:
 		assert_true(matched.has(c), "cell %s should be in a match" % c)
-	_assert_created_one(events, "rocket_col", "R", Vector2i(4, 3))
+	_assert_created_one(events, "rocket_row", "R", Vector2i(4, 3))
 	assert_eq(board.moves, 9)
 
 
@@ -383,8 +406,8 @@ func test_ir43_two_four_lines_clear_eight_and_make_two_rockets() -> void:
 	assert_eq(EV.matched(events).size(), 8, "8 pieces in two matches")
 	var made: Dictionary = _created_set(events)
 	assert_eq(_created(events).size(), 2, "exactly two specials")
-	assert_true(made.has("rocket_col||4,3"), "red column Rocket at (4,3)")
-	assert_true(made.has("rocket_col||3,3"), "yellow column Rocket at (3,3): the start cell (IR-40, 28 Nov; not (3,4))")
+	assert_true(made.has("rocket_row||4,3"), "red row Rocket at (4,3)")
+	assert_true(made.has("rocket_row||3,3"), "yellow row Rocket at (3,3): the start cell (IR-40, 28 Nov; not (3,4))")
 	assert_eq(board.moves, 9)
 
 
@@ -398,7 +421,7 @@ func test_ir43_each_match_special_is_on_the_swapped_cell_in_its_own_match_rocket
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(3, 3), Vector2i(4, 3))
 	var made: Dictionary = _created_set(events)
 	assert_eq(_created(events).size(), 2, "exactly two specials")
-	assert_true(made.has("rocket_col||4,3"), "red column Rocket on the target cell (4,3)")
+	assert_true(made.has("rocket_row||4,3"), "red row Rocket on the target cell (4,3)")
 	assert_true(made.has("crane||3,3"), "yellow Crane on the start cell (3,3)")
 	assert_eq(board.moves, 9)
 
@@ -473,7 +496,7 @@ func test_ir50_made_specials_report_no_colour_and_two_cranes_are_the_same_piece(
 	var rocket_board: BoardModel = BB.blank()
 	BB.put(rocket_board, "R", [[1, 4], [2, 4], [3, 4], [4, 4]])
 	var rocket_events: Array[BoardEvent] = MatchResolver.settle(rocket_board)
-	assert_eq(_kinds(rocket_events), ["rocket_row"])
+	assert_eq(_kinds(rocket_events), ["rocket_col"])
 	assert_eq(_colors(rocket_events), [""], "a Rocket made from an R 4 reports no colour")
 
 
@@ -517,6 +540,6 @@ func test_ir40_cascade_special_on_a_covered_cell_appears_there_locked() -> void:
 	for x in [2, 3, 4, 5]:
 		assert_true(cleared.has(Vector2i(x, 6)), "R at (%d,6) cleared" % x)
 	assert_eq(board.overlay_hp(2, 6), 1, "moss hp 2 -> 1")
-	_assert_created_one(events, "rocket_row", "R", Vector2i(2, 6))
-	assert_eq(board.get_kind(2, 6), "rocket_row", "the Rocket sits at (2,6), under the moss")
+	_assert_created_one(events, "rocket_col", "R", Vector2i(2, 6))
+	assert_eq(board.get_kind(2, 6), "rocket_col", "the Rocket sits at (2,6), under the moss")
 	assert_eq(board.get_color(2, 6), "", "IR-50: the Rocket made under the moss has no colour")

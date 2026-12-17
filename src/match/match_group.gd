@@ -25,10 +25,10 @@ func special_kind() -> String:
 		return "firecracker"
 	for run in h_runs:
 		if (run as Array).size() == 4:
-			return "rocket_row"
+			return "rocket_col"   # horizontal 4 fires up and down (OQ-205)
 	for run in v_runs:
 		if (run as Array).size() == 4:
-			return "rocket_col"
+			return "rocket_row"   # vertical 4 fires left and right (OQ-205)
 	if not squares.is_empty():
 		return "crane"
 	return ""
