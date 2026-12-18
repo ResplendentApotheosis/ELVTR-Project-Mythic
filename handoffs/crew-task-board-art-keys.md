@@ -213,3 +213,11 @@ One picture, `assets/villains/creep_wraith.png`, 512 x 512 with a transparent ba
 - Same canvas as the other characters (the lowest point of the smoke tail sits at y = 494). The picture is tall and narrow, so he fills less of the width than the heroes do.
 - Colours: indigo, violet and ash with purple goo, no warm colours. The bandages are cream and tan on purpose.
 - Tests: add one that checks the key loads once the view exists. Nothing to change in current tests.
+
+## 16. Stone Golem (added 18 Dec)
+
+One picture, `assets/villains/stone_golem.png`, 512 x 512 with a transparent background. Suggested key: `VILLAIN_STONE_GOLEM`. It goes in the same `villains` folder as the Creep Wraith (section 15).
+
+- The second villain, first needed at level 40 and again at 45. It stands on the ground, so the feet sit on the baseline (y = 494 of 512) and there is no shadow in the picture.
+- Same chibi style as the Creep Wraith: thin dark outline, big round glowing violet eyes, a pout. Grey-blue slate with violet as the only glow (eyes and chest cracks); no moss, because moss is the friendly obstacle on the board.
+- Tests: add one that checks the key loads once the view exists. Nothing to change in current tests.
