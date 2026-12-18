@@ -29,6 +29,7 @@ static func fire(board: BoardModel, start: Vector2i, target: Vector2i, events: A
 		board.clear_piece(c.x, c.y)
 	var waiting: Array[FireOrder] = []   # specials the combo sets off (IR-41)
 	var hitset: Dictionary = {}
+	BoardDamage.set_dew_start(board, hitset, own)   # either swapped cell may be the dew start (IR-53), measured once
 	match "%s+%s" % [pair[0], pair[1]]:
 		"rocket+rocket":
 			var cells: Array[Vector2i] = _union([SpecialFiring.row_cells(board, target.y), SpecialFiring.col_cells(board, target.x)])
@@ -47,7 +48,7 @@ static func fire(board: BoardModel, start: Vector2i, target: Vector2i, events: A
 			_combo_event(events, target, area, "firecracker_firecracker")
 			SpecialFiring.blast(board, area, target, hitset, "combo", waiting, events, own)
 		"orb+orb":
-			_orb_orb(board, target, own, events)
+			_orb_orb(board, target, own, hitset, events)
 		"orb+rocket", "firecracker+orb":
 			var special_kind: String = k_t if k_t != "orb" else k_s
 			_orb_special(board, target, special_kind, own, waiting, events)
@@ -70,7 +71,7 @@ static func _crane_carries(board: BoardModel, crane_cell: Vector2i, carried_cell
 	var carried_kind: String = board.get_kind(carried_cell.x, carried_cell.y)
 	var carried_color: String = board.get_color(carried_cell.x, carried_cell.y)
 	var hitset: Dictionary = {}
-	BoardDamage.remember_dew_before(board, hitset)   # one "before" for the combo, taken before anything leaves
+	BoardDamage.set_dew_start(board, hitset, [crane_cell] as Array[Vector2i])   # only the Crane's take-off cell counts (IR-53)
 	var waiting: Array[FireOrder] = []   # specials the combo sets off (IR-41)
 	var crane: FireOrder = FireOrder.new("crane", board.get_color(crane_cell.x, crane_cell.y), crane_cell, true)
 	var landing: Vector2i = SpecialFiring.fire_crane(board, crane, waiting, events, hitset, carried_cell, [] as Array[Vector2i], carried_kind)
@@ -120,7 +121,7 @@ static func _orb_makes_cranes(board: BoardModel, own: Array[Vector2i], events: A
 	var waiting: Array[FireOrder] = []   # specials the converted Cranes set off (IR-41)
 	for c in converted:
 		var crane: FireOrder = FireOrder.new("crane", color, c, false)
-		SpecialFiring.fire_crane(board, crane, waiting, events, {})   # fresh hit list: its own special
+		SpecialFiring.fire_crane(board, crane, waiting, events, {})   # fresh hit list and its own dew start (its cell)
 		BoardGravity.apply(board, events)
 	# Owner decision OQ-130 A (GDD row 130, trial, chat 4 Dec 2026): specials set off by any converted Crane
 	# fire only after the last converted Crane has landed.
@@ -157,7 +158,7 @@ static func _clear_cells(events: Array[BoardEvent], cells: Array[Vector2i]) -> v
 ## IR-26: clears every piece, collects every drop item, hits every obstacle once.
 ## Owner decisions: other specials are cleared without firing (OQ-27); only the top layer of each
 ## cell is hit, so goo under moss is untouched (OQ-37).
-static func _orb_orb(board: BoardModel, target: Vector2i, own: Array[Vector2i], events: Array[BoardEvent]) -> void:
+static func _orb_orb(board: BoardModel, target: Vector2i, own: Array[Vector2i], hitset: Dictionary, events: Array[BoardEvent]) -> void:
 	var all_cells: Array[Vector2i] = []
 	for y in range(board.height):
 		for x in range(board.width):
@@ -171,7 +172,7 @@ static func _orb_orb(board: BoardModel, target: Vector2i, own: Array[Vector2i], 
 	for c in all_cells:
 		no_chain[c] = true
 	var none: Array[FireOrder] = []
-	SpecialFiring.cover(board, all_cells, {}, "combo", none, events, own, no_chain)
+	SpecialFiring.cover(board, all_cells, hitset, "combo", none, events, own, no_chain)
 
 
 ## IR-25: every plain piece of the most common colour becomes the swapped special; they fire one
@@ -206,10 +207,10 @@ static func _orb_special(board: BoardModel, target: Vector2i, kind: String, own:
 		var piece_kind: String = kind if kind == "firecracker" else directions[i]
 		var order: FireOrder = FireOrder.new(piece_kind, color, c, false)
 		if kind == "firecracker":
-			SpecialFiring.blast(board, SpecialFiring.rect_cells(board, c, 1), c, {}, "combo", waiting, events, [] as Array[Vector2i])
+			SpecialFiring.blast(board, SpecialFiring.rect_cells(board, c, 1), c, BoardDamage.new_hitset(board, c), "combo", waiting, events, [] as Array[Vector2i])
 		else:
 			var line: Array[Vector2i] = SpecialFiring.row_cells(board, c.y) if piece_kind == "rocket_row" else SpecialFiring.col_cells(board, c.x)
-			SpecialFiring.fire_rocket_line(board, order, line, {}, "combo", waiting, events)
+			SpecialFiring.fire_rocket_line(board, order, line, BoardDamage.new_hitset(board, c), "combo", waiting, events)
 
 
 ## IR-25: one 50/50 row-or-column draw (same expression as the win finale). A stubbed draw skips the rng.

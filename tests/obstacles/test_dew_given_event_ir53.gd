@@ -25,12 +25,12 @@ func test_IR53_T29_match_reports_the_two_new_cells_with_source_match() -> void:
 
 func test_IR53_T30_rocket_reports_the_eight_new_cells_with_source_special() -> void:
 	var board: BoardModel = _board()
-	BB.set_dew(board, 5, 2)
+	BB.set_dew(board, 0, 2)   # CHANGED 18 Dec 2026 (OQ-208): dew under the Rocket's own cell
 	BB.put(board, "R-", [[0, 2]])
 	var before: int = BB.dew_cells(board).size()
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 2))
 	var want: Array = []
-	for x in [0, 1, 2, 3, 4, 6, 7, 8]:
+	for x in [1, 2, 3, 4, 5, 6, 7, 8]:
 		want.append(Vector2i(x, 2))
 	assert_given(events, "special", want, "row Rocket on row 2")
 	assert_eq(EV.count(events, "dew_given"), 8, "8 events in all, none with another source")
@@ -61,15 +61,15 @@ func test_IR53_tail_slam_reports_special_OQ207() -> void:
 
 
 func test_IR53_orb_tap_reports_special() -> void:
-	# IR-53 test 8: the Orb tap uses source "special" (OQ-207 answer). Dew under (4,4) (an R), other R at (4,5) and (7,7).
+	# IR-53 tests 8 and 48 (CHANGED 18 Dec 2026): the Orb tap uses source "special" (OQ-207); dew under the Orb's own cell (0,0).
 	var board: BoardModel = _board()
 	BB.put(board, "O", [[0, 0]])
 	BB.put(board, "R", [[4, 4], [4, 5], [7, 7]])
 	BB.put(board, "Y", [[4, 3], [5, 4]])
-	BB.set_dew(board, 4, 4)
+	BB.set_dew(board, 0, 0)
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 0))
-	assert_given(events, "special", [Vector2i(4, 5), Vector2i(7, 7)], "Orb tap")
-	assert_eq(EV.count(events, "dew_given"), 2)
+	assert_given(events, "special", [Vector2i(4, 4), Vector2i(4, 5), Vector2i(7, 7)], "Orb tap")
+	assert_eq(EV.count(events, "dew_given"), 3, "3 events: (0,0) already had dew")
 
 
 func test_IR53_T26_crane_landing_reports_one_event_at_6_2() -> void:
@@ -122,8 +122,8 @@ func test_IR105_T10_a_later_rocket_reports_four_special_events() -> void:
 	var board: BoardModel = pair[0]
 	BB.put(board, "R-", [[0, 4]])
 	MatchResolver.tap(board, Vector2i(0, 4))
-	board.set_piece(4, 0, "rocket_col", "R")
-	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 0))
+	board.set_piece(4, 3, "rocket_col", "R")   # CHANGED 18 Dec 2026 (OQ-208): starts on (4,3), a cell the gourd dewed
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 3))
 	assert_given(events, "special", [Vector2i(4, 0), Vector2i(4, 1), Vector2i(4, 7), Vector2i(4, 8)], "later column Rocket")
 	assert_eq(EV.count(events, "dew_given"), 4, "the 5 already-dewy cells of the column get none")
 
@@ -153,14 +153,14 @@ func test_IR105_T10_two_gourds_each_event_sits_between_its_opening_and_the_next(
 
 
 func test_IR53_gourd_and_special_in_one_move_gourd_events_first_no_cell_twice() -> void:
-	# Gourd at (4,4) plus dew already under (7,4); the row Rocket at (0,4) clears a piece on a dew cell, so it spreads over the row
-	# too. The gourd's 13 events come first ("gourd"); the row cells the diamond did not reach, (0,4), (1,4), (8,4), follow as "special".
+	# Gourd at (4,4) plus dew already under (0,4), the row Rocket's own cell (CHANGED 18 Dec 2026, OQ-208): the Rocket starts on dew, so it spreads over the row
+	# too. The gourd's 13 events come first ("gourd"); the row cells the diamond did not reach, (1,4), (7,4), (8,4), follow as "special".
 	var board: BoardModel = gourd_board()
-	BB.set_dew(board, 7, 4)
+	BB.set_dew(board, 0, 4)
 	BB.put(board, "R-", [[0, 4]])
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 4))
 	assert_given(events, "gourd", diamond(board, 4, 4), "the gourd's diamond")
-	assert_given(events, "special", [Vector2i(0, 4), Vector2i(1, 4), Vector2i(8, 4)], "the rest of the row")
+	assert_given(events, "special", [Vector2i(1, 4), Vector2i(7, 4), Vector2i(8, 4)], "the rest of the row")
 	var last_gourd: int = -1
 	var first_special: int = 9999
 	for i in range(events.size()):
@@ -299,3 +299,59 @@ func test_IR53_same_seed_same_dew_given_list() -> void:
 	var b: Array = _cascade_run(77)
 	assert_gt(a.size(), 0, "the run gives dew")
 	assert_eq(a, b, "same seed, same resolve: the same dew_given list")
+
+
+# ---------------------------------------------------------------- NEW 18 Dec 2026 (OQ-208): IR-53 tests 33 and 48
+
+func test_IR53_T33_a_rocket_that_starts_on_a_bare_cell_reports_no_dew_given_at_all() -> void:
+	# Dew under (5,2) only (a plain piece there); row Rocket at (0,2) -> row 2 cleared, no new dew, zero dew_given events.
+	var board: BoardModel = _board()
+	BB.set_dew(board, 5, 2)
+	BB.put(board, "R-", [[0, 2]])
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 2))
+	assert_eq(EV.count(events, "rocket_fire"), 1, "the Rocket fired")
+	assert_eq(EV.count(events, "dew_given"), 0, "a special that gives no dew reports none")
+	assert_eq(BB.dew_cells(board).size(), 1, "exactly 1 cell has dew")
+
+
+func test_IR53_T48_orb_plus_orb_on_dew_reports_80_special_events() -> void:
+	# Test 9's board (Orb + Orb, dew under (1,8) only, the dragged-from cell) -> 80 events, all "special".
+	var board: BoardModel = _board()
+	BB.put(board, "O", [[0, 8], [1, 8]])
+	BB.set_dew(board, 1, 8)
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(1, 8), Vector2i(0, 8))
+	assert_eq(EV.count(events, "dew_given"), 80, "80 events: every cell but (1,8)")
+	for e in given(events):
+		assert_eq(String(e.data.get("source", "")), "special", "source stays 'special'")
+	assert_eq(BB.dew_cells(board).size(), 81)
+
+
+func test_IR53_T48_orb_plus_orb_with_dew_under_neither_swapped_cell_reports_nothing() -> void:
+	var board: BoardModel = _board()
+	BB.put(board, "O", [[0, 8], [1, 8]])
+	BB.set_dew(board, 4, 4)
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(1, 8), Vector2i(0, 8))
+	assert_eq(EV.count(events, "dew_given"), 0, "no dew from the combo, so no event")
+
+
+func test_IR53_T48_rocket_plus_rocket_either_swapped_cell_reports_special_events() -> void:
+	# IR-53 tests 10 and 48: dew under the cell moved into, (4,4): 16 new cells (the 17 of row 4 and column 4 minus (4,4)).
+	var board: BoardModel = _board()
+	BB.set_dew(board, 4, 4)
+	BB.put(board, "R-", [[4, 4]])
+	BB.put(board, "R|", [[4, 5]])
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
+	assert_eq(EV.count(events, "dew_given"), 16, "16 events")
+	for e in given(events):
+		assert_eq(String(e.data.get("source", "")), "special")
+
+
+func test_IR53_T48_gourd_then_a_rocket_that_starts_on_a_bare_cell_reports_only_gourd_events() -> void:
+	# IR-53 test 46: the Rocket starts on a bare cell, so only the gourd's 13 events appear.
+	var pair: Array = dew_goal_board()
+	var board: BoardModel = pair[0]
+	BB.put(board, "R-", [[0, 4]])
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 4))
+	assert_eq(EV.count(events, "dew_given"), 13, "13 events, all 'gourd'")
+	for e in given(events):
+		assert_eq(String(e.data.get("source", "")), "gourd")

@@ -1,5 +1,5 @@
-# GUT tests for dew and hero boosters (IR-36 + IR-53, GDD row 162, OQ-162, trial; was one step, row 120): a booster that clears a
-# piece on a dew cell gives dew to every cell it covers; Hoof Tap never adds dew; Feather Fan gives none; goo blocks it.
+# GUT tests for dew and hero boosters (IR-36 + IR-53, GDD row 162; CHANGED 18 Dec 2026, OQ-208): a booster gives dew to every cell it covers
+# only if its starting cell (the tapped cell, Tail Slam centre) had dew; Hoof Tap never adds dew by itself; Feather Fan gives none; goo blocks it.
 # Peach Toss uses the IR-99 form peach_toss(board, cell, line) (API_CONTRACT.md 24). Check: run the GUT suite.
 extends "res://tests/helpers/goal_test_base.gd"
 
@@ -38,7 +38,7 @@ func test_IR53_tail_slam_next_to_dew_not_on_it_gives_no_dew() -> void:
 
 
 func test_IR53_peach_toss_row_gives_the_whole_row() -> void:
-	# IR-53 test 20: dew under (5,2) only (a plain piece there) -> all 9 cells of row 2 have dew.
+	# IR-53 test 20: dew under (5,2) only (a plain piece there), tapped on (5,2) -> all 9 cells of row 2 have dew.
 	var board: BoardModel = _board()
 	BB.set_dew(board, 5, 2)
 	if dash(board, Vector2i(5, 2), "row") == null:
@@ -79,15 +79,78 @@ func test_IR53_hoof_tap_never_gives_new_dew() -> void:
 	_assert_dew_exactly(board, [Vector2i(4, 3)], "Hoof Tap on the dew cell itself")
 
 
-func test_IR53_hoof_tap_that_sets_off_a_rocket_lets_the_rocket_give_its_whole_row_dew() -> void:
-	# IR-53 test 23: dew under (5,2) only; row Rocket at (0,2). The booster gives no dew; the set-off Rocket clears the
-	# piece on (5,2), so all 9 cells of row 2 have dew.
+func test_IR53_hoof_tap_that_sets_off_a_rocket_on_dew_lets_the_rocket_give_its_whole_row_dew() -> void:
+	# IR-53 test 23 (CHANGED 18 Dec 2026, OQ-208): dew under (0,2) only; row Rocket at (0,2). The booster gives no new dew (one
+	# cell, already dewy); the set-off Rocket starts on (0,2), which had dew, so all 9 cells of row 2 have dew.
+	var board: BoardModel = _board()
+	BB.set_dew(board, 0, 2)
+	BB.put(board, "R-", [[0, 2]])
+	if booster("hoof_tap", [board, Vector2i(0, 2)]) == null:
+		return
+	_assert_dew_exactly(board, EV.row_cells(2), "Hoof Tap on a Rocket on dew")
+
+
+func test_IR53_hoof_tap_that_sets_off_a_rocket_not_on_dew_gives_no_dew() -> void:
+	# IR-53 test 23, second half: dew under (5,2) only (not under the Rocket) -> the Rocket gives no dew; no new dew.
 	var board: BoardModel = _board()
 	BB.set_dew(board, 5, 2)
 	BB.put(board, "R-", [[0, 2]])
 	if booster("hoof_tap", [board, Vector2i(0, 2)]) == null:
 		return
-	_assert_dew_exactly(board, EV.row_cells(2), "Hoof Tap on a Rocket")
+	_assert_dew_exactly(board, [Vector2i(5, 2)], "Hoof Tap on a Rocket on a bare cell")
+
+
+func test_IR53_T38_tail_slam_with_dew_in_the_3x3_but_not_at_the_centre_gives_no_dew() -> void:
+	# IR-53 test 38 (NEW 18 Dec 2026): dew under (5,4) only; Tail Slam centred on (4,4) -> no new dew.
+	var board: BoardModel = _board()
+	BB.set_dew(board, 5, 4)
+	if booster("tail_slam", [board, Vector2i(4, 4)]) == null:
+		return
+	_assert_dew_exactly(board, [Vector2i(5, 4)], "Tail Slam, dew not at the centre")
+
+
+func test_IR53_T38_peach_toss_with_dew_on_the_line_but_not_at_the_tapped_cell_gives_no_dew() -> void:
+	# IR-53 tests 20 and 38 (CHANGED 18 Dec 2026): dew under (5,2) only; tapped on (3,2), line row 2 -> no new dew.
+	var board: BoardModel = _board()
+	BB.set_dew(board, 5, 2)
+	if dash(board, Vector2i(3, 2), "row") == null:
+		return
+	_assert_dew_exactly(board, [Vector2i(5, 2)], "Peach Toss tapped on a bare cell")
+
+
+func test_IR53_peach_toss_diagonal_with_dew_on_the_line_but_not_at_the_tapped_cell_gives_no_dew() -> void:
+	# IR-53 test 21, third case (CHANGED 18 Dec 2026): dew under (2,2) only, tapped on (4,4) -> no new dew.
+	var board: BoardModel = _board()
+	BB.set_dew(board, 2, 2)
+	if dash(board, Vector2i(4, 4), "diag_down_right") == null:
+		return
+	_assert_dew_exactly(board, [Vector2i(2, 2)], "Peach Toss diagonal tapped on a bare cell")
+
+
+## IR-53 test 45 board: Orb at `orb`, R (most common) at 4 cells outside column 4 so the Hoof Tap's fall does not move them.
+func _orb_board(orb: Vector2i) -> BoardModel:
+	var board: BoardModel = _board()
+	BB.put(board, "O", [[orb.x, orb.y]])
+	BB.put(board, "R", [[1, 1], [7, 7], [2, 6], [6, 2]])
+	BB.set_dew(board, 4, 4)
+	return board
+
+
+func test_IR53_T45_hoof_tap_on_a_jade_orb_on_dew_gives_every_cleared_cell_dew() -> void:
+	# IR-53 test 45 (NEW 18 Dec 2026): dew under (4,4) only; Orb at (4,4). The Orb's colour clear starts on (4,4) (dew), so every
+	# cell it clears has dew: the 4 R cells and (4,4) = 5 cells.
+	var board: BoardModel = _orb_board(Vector2i(4, 4))
+	if booster("hoof_tap", [board, Vector2i(4, 4)]) == null:
+		return
+	_assert_dew_exactly(board, [Vector2i(4, 4), Vector2i(1, 1), Vector2i(7, 7), Vector2i(2, 6), Vector2i(6, 2)], "Orb clear started on dew")
+
+
+func test_IR53_T45_hoof_tap_on_a_jade_orb_not_on_dew_gives_no_new_dew() -> void:
+	# IR-53 test 45, second half: the Orb at (5,5), no dew under it (dew under (4,4) only) -> no new dew.
+	var board: BoardModel = _orb_board(Vector2i(5, 5))
+	if booster("hoof_tap", [board, Vector2i(5, 5)]) == null:
+		return
+	_assert_dew_exactly(board, [Vector2i(4, 4)], "Orb clear started on a bare cell")
 
 
 func test_IR53_booster_onto_goo_takes_its_hit_first() -> void:

@@ -131,18 +131,29 @@ func test_IR105_T7_two_gourds_in_reading_order_PROVISIONAL_OQ195() -> void:
 	assert_eq(units(t, 0), 25, "goal 25/81 (a cell counts once)")
 
 
-func test_IR105_T8_a_later_special_spreads_the_gourds_dew_on() -> void:
-	# After test 1: a column Rocket at (4,0) tapped in a later move clears pieces on dew cells (4,2)-(4,6), so by IR-53 all
-	# 9 cells of column 4 get dew (4 new: (4,0), (4,1), (4,7), (4,8)) -> 17 cells.
+func test_IR105_T8_a_later_special_on_a_dewed_cell_spreads_the_gourds_dew_on() -> void:
+	# CHANGED 18 Dec 2026 (OQ-208). After test 1: a column Rocket sitting on (4,3), a cell the gourd dewed, tapped in a later move
+	# starts on dew, so by IR-53 all 9 cells of column 4 get dew (4 new: (4,0), (4,1), (4,7), (4,8)) -> 17 cells.
 	var pair: Array = _t1()
 	var board: BoardModel = pair[0]
 	MatchResolver.tap(board, Vector2i(0, 4))
 	assert_eq(BB.dew_cells(board).size(), 13, "13 cells after the opening")
-	board.set_piece(4, 0, "rocket_col", "R")
-	MatchResolver.tap(board, Vector2i(4, 0))
+	assert_true(BB.has_dew(board, 4, 3), "(4,3) was dewed by the gourd")
+	board.set_piece(4, 3, "rocket_col", "R")
+	MatchResolver.tap(board, Vector2i(4, 3))
 	assert_eq(BB.dew_cells(board).size(), 17, "17 cells after the column Rocket")
 	for y in range(9):
 		assert_true(BB.has_dew(board, 4, y), "(4,%d) has dew" % y)
+
+
+func test_IR105_T8_a_later_special_on_a_bare_cell_gives_no_dew() -> void:
+	# IR-105 test 8, second half (CHANGED 18 Dec 2026): a column Rocket on (4,0), a bare cell, gives no dew: still 13 cells.
+	var pair: Array = _t1()
+	var board: BoardModel = pair[0]
+	MatchResolver.tap(board, Vector2i(0, 4))
+	board.set_piece(4, 0, "rocket_col", "R")
+	MatchResolver.tap(board, Vector2i(4, 0))
+	assert_eq(BB.dew_cells(board).size(), 13, "still 13 cells: the Rocket started on a bare cell")
 
 
 func test_IR105_T9_the_opening_finishes_the_dew_goal() -> void:

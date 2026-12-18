@@ -227,15 +227,15 @@ func test_ir61_dew_a_match_over_a_cell_that_already_has_dew_cannot_read_13_of_12
 
 
 func test_ir61_dew_row_rocket_through_dew_gives_the_row_goal_9_of_81_not_a_win() -> void:
-	# IR-53 test 29 (17 Dec 2026). Dew under (1,1), (2,1), (3,1); goal count 81 (3/81 at the start). A row Rocket along
+	# IR-53 test 29 (17 Dec 2026). Dew under (1,1), (2,1), (3,1); goal count 81 (3/81 at the start). A row Rocket on (1,1), a dew cell, along
 	# row 1 clears pieces on dew cells, so all 9 cells of row 1 get dew: 9/81; not done, no win.
 	var board: BoardModel = _seed_board()
-	BB.put(board, "R-", [[0, 1]])
+	BB.put(board, "R-", [[1, 1]])   # CHANGED 18 Dec 2026 (OQ-208): starts on the dew at (1,1)
 	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81)])
 	if t == null:
 		return
 	assert_eq(units(t, 0), 3, "3/81 at the start")
-	var e1: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 1))
+	var e1: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(1, 1))
 	assert_eq(BB.dew_cells(board).size(), 9, "all 9 cells of row 1 have dew")
 	assert_eq(units(t, 0), 9, "9/81")
 	assert_false(t.is_goal_done(0), "not done")

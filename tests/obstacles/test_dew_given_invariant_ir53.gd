@@ -19,10 +19,10 @@ func test_IR53_invariant_gourd_opened_by_a_rocket() -> void:
 
 
 func test_IR53_invariant_gourd_plus_earlier_dew_in_the_line() -> void:
-	# Gourd and a special in one resolve: the gourd's diamond, then the rest of the row (dew already under (7,4)).
+	# Gourd and a special in one resolve: the gourd's diamond, then the rest of the row (dew already under (0,4), the Rocket's own cell).
 	var pair: Array = _level([Vector2i(4, 4)])
 	var board: BoardModel = pair[0]
-	BB.set_dew(board, 7, 4)
+	BB.set_dew(board, 0, 4)   # CHANGED 18 Dec 2026 (OQ-208): the Rocket's own cell
 	BB.put(board, "R-", [[0, 4]])
 	var events: Array = check_resolve(board, func(): return MatchResolver.tap(board, Vector2i(0, 4)), pair[1], "gourd + special")
 	assert_eq(EV.count(events, "dew_given"), 16, "13 gourd + 3 special")
@@ -72,7 +72,7 @@ func test_IR53_invariant_cascade_random_refills_seeded() -> void:
 func test_IR53_invariant_rocket_plus_rocket_combo_with_goo_and_moss() -> void:
 	var pair: Array = _level([])
 	var board: BoardModel = pair[0]
-	BB.set_dew(board, 6, 4)
+	BB.set_dew(board, 4, 5)   # CHANGED 18 Dec 2026: a swapped cell
 	BB.put(board, "R-", [[4, 4]])
 	BB.put(board, "R|", [[4, 5]])
 	board.set_underlay(1, 4, "OB10", 1)
@@ -87,7 +87,7 @@ func test_IR53_invariant_orb_plus_orb_whole_board() -> void:
 	var pair: Array = _level([])
 	var board: BoardModel = pair[0]
 	BB.put(board, "O", [[0, 8], [1, 8]])
-	BB.set_dew(board, 4, 4)
+	BB.set_dew(board, 1, 8)   # CHANGED 18 Dec 2026: a swapped cell
 	var events: Array = check_resolve(board, func(): return MatchResolver.swap(board, Vector2i(1, 8), Vector2i(0, 8)), pair[1], "Orb + Orb")
 	assert_eq(EV.count(events, "dew_given"), 80, "all cells but the one that had dew")
 
@@ -97,7 +97,7 @@ func test_IR53_invariant_firecracker_then_cascade_on_dew() -> void:
 	var pair: Array = _level([])
 	var board: BoardModel = pair[0]
 	board.palette = BB.spread_palette()
-	BB.set_dew(board, 5, 4)
+	BB.set_dew(board, 4, 4)   # CHANGED 18 Dec 2026: the Firecracker's own cell
 	BB.put(board, "RF", [[4, 4]])
 	BB.put(board, "R", [[4, 6], [4, 7], [1, 5]])
 	check_resolve(board, func(): return MatchResolver.tap(board, Vector2i(4, 4)), pair[1], "Firecracker")
@@ -138,7 +138,7 @@ func test_IR53_invariant_crane_on_a_gourd_board() -> void:
 func test_IR53_invariant_goo_and_moss_in_a_rocket_line() -> void:
 	var pair: Array = _level([])
 	var board: BoardModel = pair[0]
-	BB.set_dew(board, 5, 2)
+	BB.set_dew(board, 0, 2)   # CHANGED 18 Dec 2026: the Rocket's own cell
 	BB.put(board, "R-", [[0, 2]])
 	board.set_underlay(1, 2, "OB10", 1)
 	board.set_overlay(2, 2, "OB03", 1)
@@ -147,7 +147,7 @@ func test_IR53_invariant_goo_and_moss_in_a_rocket_line() -> void:
 	board.set_underlay(6, 2, "OB10", 2)
 	board.set_overlay(7, 2, "OB03", 1)
 	var events: Array = check_resolve(board, func(): return MatchResolver.tap(board, Vector2i(0, 2)), pair[1], "goo and moss")
-	assert_eq(EV.count(events, "dew_given"), 6, "7 cells have dew in all, (5,2) already had it")
+	assert_eq(EV.count(events, "dew_given"), 6, "7 cells have dew in all, (0,2) already had it")
 
 
 func test_IR53_invariant_tail_slam_on_goo() -> void:
