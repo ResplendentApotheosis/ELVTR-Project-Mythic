@@ -1,5 +1,5 @@
 # OB04 healing dew (underlay): never damaged. A match that clears a piece on dew gives dew to every cell it
-# clears; a special, combo or booster that clears a piece on dew gives dew to every cell it covers (IR-53, OQ-162).
+# clears; a special, combo or booster that STARTS on a dew cell gives dew to every cell it covers (IR-53, OQ-208).
 # Check: tests/match_resolver/test_dew_and_locked_pieces.gd and tests/boosters/test_dew_boosters_ir53_ir36.gd.
 extends ObstacleBehaviour
 
@@ -10,17 +10,6 @@ func takes_hits() -> bool:
 
 func takes_adjacent_match_hits() -> bool:
 	return false
-
-
-## The cells that have dew right now, as a set (Dictionary of Vector2i -> true). A special, combo or
-## booster takes this once, just before its effect starts (IR-53, owner decision OQ-118 A).
-static func snapshot(board: BoardModel) -> Dictionary:
-	var out: Dictionary = {}
-	for y in range(board.height):
-		for x in range(board.width):
-			if board.has_dew(x, y):
-				out[Vector2i(x, y)] = true
-	return out
 
 
 ## Match clause (IR-53): if any matched cell has dew, every matched cell gets dew.
@@ -37,16 +26,9 @@ static func spread_by_match(board: BoardModel, match_cells: Array[Vector2i], eve
 		_give_unless_goo(board, c, "match", events)
 
 
-## Special / combo / booster clause (IR-53, GDD row 162, trial): if one of `cleared` (cells whose piece it
-## cleared) had dew in `dew_before`, EVERY covered cell gets dew (goo that survived still blocks it).
-static func spread_to_covered(board: BoardModel, cleared: Array[Vector2i], covered: Array[Vector2i], dew_before: Dictionary, events: Array[BoardEvent]) -> void:
-	var any_dew: bool = false
-	for c in cleared:
-		if dew_before.has(c):
-			any_dew = true
-			break
-	if not any_dew:
-		return
+## Special / combo / booster clause (IR-53, GDD row 162 option B): the caller has already checked that the
+## special's starting cell had dew; EVERY covered cell gets dew (goo that survived still blocks it).
+static func spread_to_covered(board: BoardModel, covered: Array[Vector2i], events: Array[BoardEvent]) -> void:
 	for c in covered:
 		_give_unless_goo(board, c, "special", events)
 

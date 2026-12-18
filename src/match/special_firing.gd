@@ -59,7 +59,7 @@ static func fire(board: BoardModel, order: FireOrder, waiting: Array[FireOrder],
 static func _fire_rocket(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent]) -> void:
 	var own: Array[Vector2i] = take_off_board(board, order)
 	var cells: Array[Vector2i] = row_cells(board, order.cell.y) if order.kind == "rocket_row" else col_cells(board, order.cell.x)
-	fire_rocket_line(board, order, cells, {}, "special", waiting, events, own)
+	fire_rocket_line(board, order, cells, BoardDamage.new_hitset(board, order.cell), "special", waiting, events, own)
 
 
 ## One Rocket's fire event and its line (also used for Rockets made by Orb + Rocket).
@@ -76,7 +76,7 @@ static func fire_rocket_line(board: BoardModel, order: FireOrder, cells: Array[V
 
 static func _fire_firecracker(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent]) -> void:
 	var own: Array[Vector2i] = take_off_board(board, order)
-	blast(board, rect_cells(board, order.cell, 1), order.cell, {}, "special", waiting, events, own)
+	blast(board, rect_cells(board, order.cell, 1), order.cell, BoardDamage.new_hitset(board, order.cell), "special", waiting, events, own)
 
 
 ## One blast on `area` around `centre`, once (IR-17, IR-24, OQ-158, OQ-159). Nothing resolves
@@ -102,7 +102,7 @@ static func fire_orb(board: BoardModel, order: FireOrder, color: String, waiting
 	e.color = color
 	e.cells = cells
 	events.append(e)
-	cover(board, cells, {}, "orb", waiting, events, own)
+	cover(board, cells, BoardDamage.new_hitset(board, order.cell), "orb", waiting, events, own)
 
 
 ## Target shown, take-off, landing (IR-48). Owner decision OQ-34: take-off counts as a special
@@ -119,7 +119,7 @@ static func fire_orb(board: BoardModel, order: FireOrder, color: String, waiting
 ## cell is then picked by blast value, once, before take-off (IR-49, IR-20).
 static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent],
 		hitset: Dictionary = {}, pick_up: Vector2i = Vector2i(-1, -1), avoid: Array[Vector2i] = [], carried: String = "") -> Vector2i:
-	BoardDamage.remember_dew_before(board, hitset)   # one "before" for take-off and landing (IR-53)
+	BoardDamage.set_dew_start(board, hitset, [order.cell] as Array[Vector2i])   # the take-off cell is where a Crane starts (IR-53)
 	var target: Vector2i = CraneTargeting.choose(board, order.cell, [order.cell] as Array[Vector2i], avoid, carried)
 	var e_target: BoardEvent = BoardEvent.new("crane_target")
 	e_target.cell = target
@@ -162,7 +162,6 @@ static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireO
 ## `no_chain` = cells whose specials are cleared without firing (Orb + Orb).
 static func cover(board: BoardModel, cells: Array[Vector2i], hitset: Dictionary, source: String,
 		waiting: Array[FireOrder], events: Array[BoardEvent], own: Array[Vector2i] = [], no_chain: Dictionary = {}) -> void:
-	BoardDamage.remember_dew_before(board, hitset)   # once per special / combo / booster use (IR-53, OQ-118 A)
 	var cleared: Array[Vector2i] = own.duplicate()
 	for c in cells:
 		var kind: String = board.get_kind(c.x, c.y)
@@ -180,7 +179,7 @@ static func cover(board: BoardModel, cells: Array[Vector2i], hitset: Dictionary,
 		BoardDamage.hit_top_layer(board, c, hitset, events)
 	GoalHook.release(board, events)
 	var covered: Array[Vector2i] = cells.duplicate()   # only cells the special covers; the Orb's own cell is not one (IR-53)
-	BoardDamage.note_cleared(board, cleared, covered, hitset, events)   # after the hits: goo blocks dew (OQ-56)
+	BoardDamage.give_dew_to_covered(board, covered, hitset, events)   # after the hits: goo blocks dew (OQ-56)
 
 
 ## Removes a special that is still on the board before it fires; returns its cell (or nothing).

@@ -19,13 +19,13 @@ func test_ir61_dew_9x9_count_81_row_rocket_gives_the_5_bare_cells_dew_81_of_81_o
 	board.palette = BB.spread_palette()
 	assert_eq(BB.dew_level(board, bare), 76, "precondition: 76 cells have dew")
 	# Row 4 holds a row Rocket; clearing row 4 drops row 1 onto row 2: the G line (3,2),(4,2),(5,2) is a cascade.
-	BB.put(board, "R-", [[0, 4]])
+	BB.put(board, "R-", [[5, 4]])   # CHANGED 18 Dec 2026 (OQ-208): the Rocket must START on a dew cell, (5,4)
 	BB.put(board, "G", [[3, 1], [4, 1], [5, 1]])
 	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81)])
 	if t == null:
 		return
 	assert_eq(units(t, 0), 76, "76/81 at the start")
-	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 4))
+	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(5, 4))
 	assert_eq(BB.dew_cells(board).size(), 81, "every cell has dew")
 	assert_eq(units(t, 0), 81, "81/81, never more")
 	assert_true(t.is_goal_done(0), "goal done")

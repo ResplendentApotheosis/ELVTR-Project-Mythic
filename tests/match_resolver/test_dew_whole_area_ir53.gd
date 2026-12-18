@@ -1,5 +1,5 @@
-# GUT tests for IR-53 (13 Dec 2026, OQ-162, GDD row 162, trial): a special, combo or booster that clears a piece on a cell
-# that had dew BEFORE it started gives dew to EVERY playable cell it covers (was: one step). Matches are unchanged.
+# GUT tests for IR-53 (13 Dec 2026, OQ-162; CHANGED 18 Dec 2026, OQ-208, GDD row 162 option B): a special, combo or hero booster gives
+# dew only if the cell where it STARTS had dew before it started; then EVERY playable cell it covers gets dew. Matches are unchanged.
 # Test numbers (T3, T4 ...) are the numbered test cases of IR-53 in spec/interaction_rules.md. Boosters: tests/boosters/
 # test_dew_boosters_ir53_ir36.gd. Crane + Crane dew: tests/match_resolver/test_crane_crane_ir27.gd.
 # Pure logic. Check: run the GUT suite; every test here is named after IR-53.
@@ -26,9 +26,11 @@ func _union(lists: Array) -> Array:
 	return EV.union(lists).keys()
 
 
-func test_IR53_T3_a_rocket_gives_its_whole_row_dew() -> void:
+# CHANGED 18 Dec 2026 (OQ-208, GDD row 162 option B): a special, combo or booster gives dew only if the cell where it STARTS had
+# dew before it started; then every playable cell it covers gets dew. Every test below puts dew under the starting cell.
+func test_IR53_T3_a_rocket_that_starts_on_dew_gives_its_whole_row_dew() -> void:
 	var board: BoardModel = _board()
-	BB.set_dew(board, 5, 2)
+	BB.set_dew(board, 0, 2)
 	BB.put(board, "R-", [[0, 2]])
 	MatchResolver.tap(board, Vector2i(0, 2))
 	_assert_dew_exactly(board, EV.row_cells(2), "row 2")
@@ -43,19 +45,30 @@ func test_IR53_T4_dew_next_to_the_line_not_on_it_gives_no_dew() -> void:
 	_assert_dew_exactly(board, [Vector2i(5, 1)], "no new dew")
 
 
-func test_IR53_T5_no_piece_cleared_on_dew_means_no_dew() -> void:
+func test_IR53_T5_starts_on_dew_covered_obstacle_cell_stays_correct() -> void:
+	var board: BoardModel = _board()
+	board.add_content("OB02", 5, 2, 2)
+	BB.set_dew(board, 5, 2)
+	BB.set_dew(board, 0, 2)
+	BB.put(board, "R-", [[0, 2]])
+	MatchResolver.tap(board, Vector2i(0, 2))
+	assert_eq(board.content_hp(5, 2), 1, "bramble 1 layer")
+	_assert_dew_exactly(board, EV.row_cells(2), "starts on dew: all 9 cells of row 2 (the bramble's cell already had it)")
+
+
+func test_IR53_T5_without_dew_under_the_rocket_the_bramble_cells_dew_stays_and_nothing_new() -> void:
 	var board: BoardModel = _board()
 	board.add_content("OB02", 5, 2, 2)
 	BB.set_dew(board, 5, 2)
 	BB.put(board, "R-", [[0, 2]])
 	MatchResolver.tap(board, Vector2i(0, 2))
 	assert_eq(board.content_hp(5, 2), 1, "bramble 1 layer")
-	_assert_dew_exactly(board, [Vector2i(5, 2)], "the Rocket cleared no piece on a dew cell")
+	_assert_dew_exactly(board, [Vector2i(5, 2)], "the Rocket starts on a bare cell: no new dew; (5,2) keeps its dew")
 
 
 func test_IR53_T6_obstacle_and_drop_item_cells_in_the_line_get_dew() -> void:
 	var board: BoardModel = _board()
-	BB.set_dew(board, 5, 2)
+	BB.set_dew(board, 0, 2)
 	BB.put(board, "R-", [[0, 2]])
 	BB.put(board, "H", [[4, 2]])
 	board.add_content("OB02", 6, 2, 2)
@@ -67,7 +80,7 @@ func test_IR53_T6_obstacle_and_drop_item_cells_in_the_line_get_dew() -> void:
 
 func test_IR53_T7_goo_and_moss_in_the_line() -> void:
 	var board: BoardModel = _board()
-	BB.set_dew(board, 5, 2)
+	BB.set_dew(board, 0, 2)
 	BB.put(board, "R-", [[0, 2]])
 	board.set_underlay(1, 2, "OB10", 1)
 	board.set_overlay(2, 2, "OB03", 1)
@@ -85,36 +98,52 @@ func test_IR53_T7_goo_and_moss_in_the_line() -> void:
 	assert_eq(board.overlay_hp(7, 2), 0, "(7,2): moss removed")
 
 
-func test_IR53_T8_jade_orb_tap_gives_dew_to_every_cell_it_clears() -> void:
+func test_IR53_T8_jade_orb_tap_on_dew_gives_dew_to_every_cell_it_clears() -> void:
 	var board: BoardModel = _board()
 	BB.put(board, "O", [[0, 0]])
 	BB.put(board, "R", [[4, 4], [4, 5], [7, 7]])
 	BB.put(board, "Y", [[4, 3], [5, 4]])
-	BB.set_dew(board, 4, 4)
+	BB.set_dew(board, 0, 0)
 	MatchResolver.tap(board, Vector2i(0, 0))
-	_assert_dew_exactly(board, [Vector2i(4, 4), Vector2i(4, 5), Vector2i(7, 7)], "every cell that held an R")
+	_assert_dew_exactly(board, [Vector2i(0, 0), Vector2i(4, 4), Vector2i(4, 5), Vector2i(7, 7)], "the Orb's cell and every cell that held an R")
+	assert_false(BB.has_dew(board, 4, 3) or BB.has_dew(board, 5, 4), "cells that held Y have none")
 
 
-func test_IR53_T9_orb_plus_orb_gives_the_whole_board_dew() -> void:
-	var board: BoardModel = _board()
-	BB.put(board, "O", [[0, 8], [1, 8]])
-	BB.set_dew(board, 4, 4)
-	MatchResolver.swap(board, Vector2i(1, 8), Vector2i(0, 8))
-	assert_eq(BB.dew_cells(board).size(), 81, "all 81 cells have dew")
+func test_IR53_T9_orb_plus_orb_either_swapped_cell_gives_the_whole_board_dew() -> void:
+	# Dew under (1,8) only (dragged from), then (0,8) only (moved into): both give all 81; dew under (4,4) only gives none.
+	for dew_cell in [Vector2i(1, 8), Vector2i(0, 8)]:
+		var board: BoardModel = _board()
+		BB.put(board, "O", [[0, 8], [1, 8]])
+		BB.set_dew(board, dew_cell.x, dew_cell.y)
+		MatchResolver.swap(board, Vector2i(1, 8), Vector2i(0, 8))
+		assert_eq(BB.dew_cells(board).size(), 81, "dew under %s: all 81 cells have dew" % dew_cell)
+	var other: BoardModel = _board()
+	BB.put(other, "O", [[0, 8], [1, 8]])
+	BB.set_dew(other, 4, 4)
+	MatchResolver.swap(other, Vector2i(1, 8), Vector2i(0, 8))
+	_assert_dew_exactly(other, [Vector2i(4, 4)], "dew under a cleared cell that is not a swapped cell: no new dew")
 
 
-func test_IR53_T10_rocket_plus_rocket_gives_row_and_column_dew() -> void:
-	var board: BoardModel = _board()
-	BB.set_dew(board, 6, 4)
-	BB.put(board, "R-", [[4, 4]])
-	BB.put(board, "R|", [[4, 5]])
-	MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
-	_assert_dew_exactly(board, _union([EV.row_cells(4), EV.col_cells(4)]), "the 17 cells of row 4 and column 4")
+func test_IR53_T10_rocket_plus_rocket_either_swapped_cell_gives_row_and_column_dew() -> void:
+	var seventeen: Array = _union([EV.row_cells(4), EV.col_cells(4)])
+	for dew_cell in [Vector2i(4, 5), Vector2i(4, 4)]:
+		var board: BoardModel = _board()
+		BB.set_dew(board, dew_cell.x, dew_cell.y)
+		BB.put(board, "R-", [[4, 4]])
+		BB.put(board, "R|", [[4, 5]])
+		MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
+		_assert_dew_exactly(board, seventeen, "dew under %s: the 17 cells of row 4 and column 4" % dew_cell)
+	var off: BoardModel = _board()
+	BB.set_dew(off, 6, 4)
+	BB.put(off, "R-", [[4, 4]])
+	BB.put(off, "R|", [[4, 5]])
+	MatchResolver.swap(off, Vector2i(4, 5), Vector2i(4, 4))
+	_assert_dew_exactly(off, [Vector2i(6, 4)], "dew under (6,4), on the column but not a swapped cell: no new dew")
 
 
 func test_IR53_T11_chain_the_set_off_special_uses_the_dew_made_before_its_turn() -> void:
 	var board: BoardModel = _board()
-	BB.set_dew(board, 2, 4)
+	BB.set_dew(board, 0, 4)
 	BB.put(board, "R-", [[0, 4]])
 	BB.put(board, "B|", [[3, 4]])
 	MatchResolver.tap(board, Vector2i(0, 4))
@@ -132,7 +161,7 @@ func test_IR53_T12_firecracker_next_to_dew_not_on_it_gives_no_dew() -> void:
 
 func test_IR53_T13_firecracker_on_dew_gives_the_whole_3x3() -> void:
 	var board: BoardModel = _board()
-	BB.set_dew(board, 5, 4)
+	BB.set_dew(board, 4, 4)
 	BB.put(board, "RF", [[4, 4]])
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
 	assert_eq(EV.count(events, "blast"), 1, "one blast")
@@ -143,7 +172,7 @@ func test_IR53_T13_firecracker_on_dew_gives_the_whole_3x3() -> void:
 
 func test_IR53_T14_firecracker_then_a_cascade_match_on_dew() -> void:
 	var board: BoardModel = _board()
-	BB.set_dew(board, 5, 4)
+	BB.set_dew(board, 4, 4)
 	BB.put(board, "RF", [[4, 4]])
 	BB.put(board, "R", [[6, 4], [7, 4], [5, 1]])
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
@@ -155,18 +184,24 @@ func test_IR53_T14_firecracker_then_a_cascade_match_on_dew() -> void:
 		["blast", "fall", "refill", "match", "fall", "refill"], "events: blast, fall, refill, match, fall, refill (clear events not compared)")
 
 
-func test_IR53_T15_firecracker_plus_firecracker_gives_the_whole_5x5() -> void:
-	var board: BoardModel = _board()
-	BB.set_dew(board, 6, 6)
-	BB.put(board, "RF", [[4, 4], [4, 5]])
-	MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
-	_assert_dew_exactly(board, EV.rect_cells(2, 2, 6, 6), "the 25 cells (2-6, 2-6)")
-	assert_false(BB.has_dew(board, 7, 6) or BB.has_dew(board, 6, 7), "(7,6) and (6,7) are not covered")
+func test_IR53_T15_firecracker_plus_firecracker_either_swapped_cell_gives_the_whole_5x5() -> void:
+	for dew_cell in [Vector2i(4, 5), Vector2i(4, 4)]:
+		var board: BoardModel = _board()
+		BB.set_dew(board, dew_cell.x, dew_cell.y)
+		BB.put(board, "RF", [[4, 4], [4, 5]])
+		MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
+		_assert_dew_exactly(board, EV.rect_cells(2, 2, 6, 6), "dew under %s: the 25 cells (2-6, 2-6)" % dew_cell)
+		assert_false(BB.has_dew(board, 7, 6) or BB.has_dew(board, 6, 7), "(7,6) and (6,7) are not covered")
+	var off: BoardModel = _board()
+	BB.set_dew(off, 6, 6)
+	BB.put(off, "RF", [[4, 4], [4, 5]])
+	MatchResolver.swap(off, Vector2i(4, 5), Vector2i(4, 4))
+	_assert_dew_exactly(off, [Vector2i(6, 6)], "dew under (6,6), inside the blast but not a swapped cell: no new dew")
 
 
-func test_IR53_T16_orb_plus_rocket_each_converted_rocket_has_its_own_before() -> void:
+func test_IR53_T16_orb_plus_rocket_each_converted_rocket_has_its_own_start_cell() -> void:
 	var board: BoardModel = _board()
-	BB.set_dew(board, 5, 3)
+	BB.set_dew(board, 0, 3)
 	BB.set_dew(board, 1, 2)
 	BB.put(board, "O", [[8, 0]])
 	BB.put(board, "R-", [[7, 0]])
@@ -174,17 +209,31 @@ func test_IR53_T16_orb_plus_rocket_each_converted_rocket_has_its_own_before() ->
 	# CHANGED 17 Dec 2026 (OQ-202): directions are drawn, not copied; draws stubbed to row for all.
 	assert_true(OR.stub(board, OR.all_of(OR.ROW)), "stub hook exists (API_CONTRACT section 32)")
 	MatchResolver.swap(board, Vector2i(7, 0), Vector2i(8, 0))
-	_assert_dew_exactly(board, _union([EV.row_cells(2), EV.row_cells(3)]), "exactly the 18 cells of rows 2 and 3")
+	# The row 3 Rocket starts on (0,3), a dew cell: row 3 gets dew. The row 2 Rocket starts on (0,2), bare: none, although (1,2) has dew.
+	_assert_dew_exactly(board, _union([EV.row_cells(3), [Vector2i(1, 2)]]), "the 9 cells of row 3 and (1,2): 10 cells")
 
 
-func test_IR53_T17_a_special_set_off_by_a_combo_is_separate() -> void:
+func test_IR53_T16_orb_plus_rocket_dew_under_the_orb_or_the_swapped_rocket_cell_gives_none() -> void:
+	for dew_cell in [Vector2i(8, 0), Vector2i(7, 0)]:
+		var board: BoardModel = _board()
+		BB.set_dew(board, dew_cell.x, dew_cell.y)
+		BB.put(board, "O", [[8, 0]])
+		BB.put(board, "R-", [[7, 0]])
+		BB.put(board, "R", [[2, 0], [0, 2], [0, 3], [1, 5], [3, 5], [5, 6], [7, 6], [2, 7], [4, 8]])
+		assert_true(OR.stub(board, OR.all_of(OR.ROW)), "stub hook exists (API_CONTRACT section 32)")
+		MatchResolver.swap(board, Vector2i(7, 0), Vector2i(8, 0))
+		_assert_dew_exactly(board, [dew_cell], "dew under %s (a used-up cell, not a starting cell): no Rocket gives dew" % dew_cell)
+
+
+func test_IR53_T17_a_special_set_off_by_a_combo_is_separate_and_uses_its_own_start_cell() -> void:
 	var board: BoardModel = _board()
-	BB.set_dew(board, 6, 4)
+	BB.set_dew(board, 4, 5)
 	BB.put(board, "R-", [[4, 4]])
 	BB.put(board, "R|", [[4, 5]])
 	BB.put(board, "B|", [[7, 4]])
 	MatchResolver.swap(board, Vector2i(4, 5), Vector2i(4, 4))
 	_assert_dew_exactly(board, _union([EV.row_cells(4), EV.col_cells(4), EV.col_cells(7)]), "25 cells: row 4, column 4, column 7")
+
 
 
 # ---- dew goal progress, no seed cells (IR-53 tests 28 to 30; rewritten 17 Dec 2026, count = the playable cells)
@@ -217,7 +266,7 @@ func test_IR53_T28_match_on_a_seed_spreads_to_the_match_and_the_goal_counts_each
 	assert_eq(units(t, 0), 5, "goal 5/81")
 
 
-func test_IR53_T29_a_row_rocket_through_a_seed_gives_the_whole_row_dew() -> void:
+func test_IR53_T29_a_row_rocket_on_a_bare_cell_gives_none_and_on_a_dew_cell_gives_the_whole_row() -> void:
 	var pair: Array = _seeded_level()
 	var board: BoardModel = pair[0]
 	var t: Variant = pair[1]
@@ -225,6 +274,18 @@ func test_IR53_T29_a_row_rocket_through_a_seed_gives_the_whole_row_dew() -> void
 		return
 	BB.put(board, "R-", [[8, 1]])
 	MatchResolver.tap(board, Vector2i(8, 1))
+	assert_eq(BB.dew_cells(board).size(), 3, "the Rocket starts on a bare cell (8,1): no dew, although its line crosses (1,1) and (2,1)")
+	assert_eq(units(t, 0), 3, "goal still 3/81")
+
+
+func test_IR53_T29_a_row_rocket_on_a_dew_cell_gives_the_whole_row_dew() -> void:
+	var pair: Array = _seeded_level()
+	var board: BoardModel = pair[0]
+	var t: Variant = pair[1]
+	if t == null:
+		return
+	BB.put(board, "R-", [[3, 1]])
+	MatchResolver.tap(board, Vector2i(3, 1))
 	_assert_dew_exactly(board, EV.row_cells(1), "all 9 cells of row 1")
 	assert_eq(units(t, 0), 9, "goal 9/81")
 

@@ -147,19 +147,56 @@ func test_IR91_special_in_the_blast_is_set_off_after_the_combo() -> void:
 
 # ---------------------------------------------------------------- dew
 
-func test_IR91_IR53_dew_the_whole_area_for_the_whole_combo() -> void:
-	# IR-91 test 7 / IR-53 (13 Dec 2026, OQ-162): the blast clears the piece on (5,5), a cell that had dew before the
-	# combo, so every cell the combo covers gets dew: the 9 cells (5-7, 5-7) and the take-off cell (2,7).
+## IR-91 test 7 board (9x9, dew goal 81, bramble goal at (6,6)); `dew_on` = the only cells that have dew. Returns [board, tracker].
+func _dew_combo_board(dew_on: Array) -> Array:
 	var board: BoardModel = _board(10, "OB04")
 	board.goals = ["OB04", "OB02"]
 	board.add_content("OB02", 6, 6, 1)
 	var bare: Array = []
 	for y in range(9):
 		for x in range(9):
-			if Vector2i(x, y) != Vector2i(5, 5):
+			if not dew_on.has(Vector2i(x, y)):
 				bare.append(Vector2i(x, y))
 	BB.dew_level(board, bare)
 	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81), obstacle_goal("OB02", 1)])
+	return [board, t]
+
+
+func test_IR91_IR53_7b_dew_under_the_pickup_cell_and_inside_the_blast_gives_none() -> void:
+	# IR-91 test 7b (NEW 18 Dec 2026, OQ-208): dew under (2,6) (pick-up cell) and (5,5) (inside the blast) only; the take-off cell
+	# (2,7) has none, so the combo gives none; the landing gives (6,6) dew. Exactly 3 cells: (2,6), (5,5), (6,6); goal 3/81.
+	var pair: Array = _dew_combo_board([Vector2i(2, 6), Vector2i(5, 5)])
+	var board: BoardModel = pair[0]
+	var t: Variant = pair[1]
+	if t == null:
+		return
+	_swap(board)
+	var dew: Array[Vector2i] = BB.dew_cells(board)
+	assert_eq(dew.size(), 3, "3 cells have dew, got %s" % [dew])
+	for c in [Vector2i(2, 6), Vector2i(5, 5), Vector2i(6, 6)]:
+		assert_true(dew.has(c), "dew at %s" % c)
+	assert_eq(units(t, 0), 3, "dew goal 3/81")
+
+
+func test_IR91_IR53_7c_no_dew_at_all_only_the_landing_gives_dew() -> void:
+	# IR-91 test 7c / IR-53 test 49 (NEW 18 Dec 2026): no dew anywhere; the landing on the uncovered dew target (6,6) gives it
+	# dew; the 3x3 and the take-off cell get none: exactly 1 cell.
+	var pair: Array = _dew_combo_board([])
+	var board: BoardModel = pair[0]
+	var t: Variant = pair[1]
+	if t == null:
+		return
+	_swap(board)
+	assert_eq(BB.dew_cells(board), [Vector2i(6, 6)] as Array[Vector2i], "only (6,6) has dew")
+	assert_eq(units(t, 0), 1, "dew goal 1/81")
+
+
+func test_IR91_IR53_dew_the_whole_area_for_the_whole_combo() -> void:
+	# IR-91 test 7 (CHANGED 18 Dec 2026, OQ-208): dew under (2,7) only, the Crane's take-off cell. The combo starts on dew, so
+	# the 9 cells (5-7, 5-7) and the take-off cell (2,7) get dew: exactly 10 cells.
+	var pair: Array = _dew_combo_board([Vector2i(2, 7)])
+	var board: BoardModel = pair[0]
+	var t: Variant = pair[1]
 	if t == null:
 		return
 	var events: Array[BoardEvent] = _swap(board)
