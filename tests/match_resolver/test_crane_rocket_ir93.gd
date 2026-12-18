@@ -180,19 +180,43 @@ func test_IR93_OQ177_provisional_lantern_shrine_landing_fills_one_and_the_line_f
 	assert_eq(EV.count(events, "shrine_lit"), 0, "not lit")
 
 
-func test_IR93_IR53_dew_the_whole_line_for_the_whole_combo() -> void:
-	# IR-93 dew test / IR-53 (13 Dec 2026, OQ-162): row 2 clears the piece on (4,2), a cell that had dew before the combo,
-	# so every cell the combo covers gets dew: the 9 cells of row 2 and the take-off cell (2,7) -> exactly 10 cells.
+## IR-93 dew board (9x9, dew goal 81, bramble at (6,2)); `dew_on` = the only cells that have dew. Returns [board, tracker].
+func _dew_line_board(dew_on: Array) -> Array:
 	var board: BoardModel = _board(10)
 	board.goals = ["OB04", "OB02"]
 	board.add_content("OB02", 6, 2, 1)
 	var bare: Array = []
 	for y in range(9):
 		for x in range(9):
-			if Vector2i(x, y) != Vector2i(4, 2):
+			if not dew_on.has(Vector2i(x, y)):
 				bare.append(Vector2i(x, y))
 	BB.dew_level(board, bare)
 	var t: Variant = track_dew(board, [obstacle_goal("OB04", 81), obstacle_goal("OB02", 1)])
+	return [board, t]
+
+
+func test_IR93_IR53_dew_on_the_line_or_pickup_cell_only_gives_none_but_the_landing_dew() -> void:
+	# IR-93 dew negatives (NEW 18 Dec 2026, OQ-208, owner answer 2): dew under (4,2) only (on the line, not the take-off cell) ->
+	# the combo gives none; only the landing gives (6,2) dew: 2 cells, goal 2/81. Dew under (2,6) only (the pick-up cell) -> same.
+	for dew_cell in [Vector2i(4, 2), Vector2i(2, 6)]:
+		var pair: Array = _dew_line_board([dew_cell])
+		var board: BoardModel = pair[0]
+		var t: Variant = pair[1]
+		if t == null:
+			return
+		_swap(board)
+		var dew: Array[Vector2i] = BB.dew_cells(board)
+		assert_eq(dew.size(), 2, "2 cells have dew with dew under %s, got %s" % [dew_cell, dew])
+		assert_true(dew.has(dew_cell) and dew.has(Vector2i(6, 2)), "the dew cell and the landing cell")
+		assert_eq(units(t, 0), 2, "dew goal 2/81")
+
+
+func test_IR93_IR53_dew_the_whole_line_for_the_whole_combo() -> void:
+	# IR-93 dew test (CHANGED 18 Dec 2026, OQ-208): dew under (2,7) only, the Crane's take-off cell. The combo starts on dew, so
+	# the 9 cells of row 2 and the take-off cell (2,7) get dew: exactly 10 cells.
+	var pair: Array = _dew_line_board([Vector2i(2, 7)])
+	var board: BoardModel = pair[0]
+	var t: Variant = pair[1]
 	if t == null:
 		return
 	var events: Array[BoardEvent] = _swap(board)

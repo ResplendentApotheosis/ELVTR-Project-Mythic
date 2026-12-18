@@ -17,29 +17,32 @@ static func hit_top_layer(board: BoardModel, cell: Vector2i, hitset: Dictionary,
 		hit_underlay(board, cell, hitset, events)
 
 
-## Takes the "dew before it started" snapshot for one special, combo or booster use, once: the
-## first call stores it in the shared hitset, later calls (second blast, converted specials) keep
-## it (IR-53, owner decision OQ-118 A, chat 4 Dec 2026, trial). Call it before the use's effect.
-static func remember_dew_before(board: BoardModel, hitset: Dictionary) -> void:
-	if not hitset.has("dew_before"):
-		hitset["dew_before"] = HealingDew.snapshot(board)
+## Says where one special, combo or booster use STARTS (IR-53, GDD row 162 option B): if any of the
+## `starts` cells has dew right now (before the use does anything), the use gives dew to every cell it
+## covers. Measured once per use: the first call stores the answer in the shared hitset, later calls
+## (a Crane's landing, a second part of a combo) keep it.
+static func set_dew_start(board: BoardModel, hitset: Dictionary, starts: Array[Vector2i]) -> void:
+	if hitset.has("gives_dew"):
+		return
+	var gives: bool = false
+	for c in starts:
+		if board.has_dew(c.x, c.y):
+			gives = true
+	hitset["gives_dew"] = gives
 
 
-## Records the cells one special (or combo, or booster use) has cleared and covered so far in its
-## hitset. If any cleared cell had dew before the use started, every covered cell gets dew
-## (IR-53, GDD row 162, trial).
-static func note_cleared(board: BoardModel, cleared: Array[Vector2i], covered: Array[Vector2i], hitset: Dictionary, events: Array[BoardEvent]) -> void:
-	remember_dew_before(board, hitset)   # safety: normally already taken before the effect
-	if not hitset.has("cleared_cells"):
-		hitset["cleared_cells"] = [] as Array[Vector2i]
-		hitset["covered_cells"] = [] as Array[Vector2i]
-	var all_cleared: Array[Vector2i] = hitset["cleared_cells"]
-	all_cleared.append_array(cleared)
-	var all_covered: Array[Vector2i] = hitset["covered_cells"]
-	for c in covered:
-		if not all_covered.has(c):
-			all_covered.append(c)
-	HealingDew.spread_to_covered(board, all_cleared, all_covered, hitset["dew_before"], events)
+## A fresh hitset for a use that starts on one cell (see set_dew_start).
+static func new_hitset(board: BoardModel, start: Vector2i) -> Dictionary:
+	var hitset: Dictionary = {}
+	set_dew_start(board, hitset, [start] as Array[Vector2i])
+	return hitset
+
+
+## After a use has cleared and hit its cells: if its starting cell had dew, every covered cell gets dew
+## (goo that survived still blocks it, OQ-56). A hitset with no start recorded gives no dew.
+static func give_dew_to_covered(board: BoardModel, covered: Array[Vector2i], hitset: Dictionary, events: Array[BoardEvent]) -> void:
+	if bool(hitset.get("gives_dew", false)):
+		HealingDew.spread_to_covered(board, covered, events)
 	GoalHook.announce(board, events)
 
 
