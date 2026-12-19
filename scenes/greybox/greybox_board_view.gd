@@ -10,7 +10,7 @@ const SELECT_COLOR: Color = Color(1.0, 1.0, 0.3)
 const FLASH_COLOR: Color = Color(1.0, 1.0, 1.0, 0.7)
 const HIGHLIGHT_COLOR: Color = Color(1.0, 0.9, 0.3, 0.35)
 
-@export var cell_size: float = 64.0
+@export var cell_size: float = UiLayout.CELL_SIZE   # set by the screen layout (set_cell_size)
 
 var board: BoardModel = null
 var selected: Vector2i = NO_CELL
@@ -107,6 +107,27 @@ func setup(new_board: BoardModel) -> void:
 		(t as Node).queue_free()
 	_tiles.clear()
 	sync_to_board()
+
+
+## Shows no board at all (e.g. while another level's story card plays before its board is built).
+func clear() -> void:
+	_clear_waiting_effects()
+	for t in _tiles.values():
+		(t as Node).queue_free()
+	_tiles.clear()
+	board = null
+	selected = NO_CELL
+	highlighted = []
+	_redraw_all()
+
+
+## Changes the cell size (the screen layout picks it, UiLayout.board_rect) and rebuilds the tiles at that size.
+func set_cell_size(new_size: float) -> void:
+	if is_equal_approx(new_size, cell_size):
+		return
+	cell_size = new_size
+	if board != null:
+		setup(board)
 
 
 func set_selected(cell: Vector2i) -> void:

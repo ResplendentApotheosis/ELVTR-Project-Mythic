@@ -361,8 +361,12 @@ static func _draw_content_placeholder(canvas: CanvasItem, rect: Rect2, content: 
 		ObstacleArt.draw_content(canvas, rect, content, font)
 
 
-## The Hoof Tap button's picture: a hoof print, rasterised once from HOOF_SVG. Null if the engine can't do it.
+## The Hoof Tap button's picture: the booster PNG (UiArt "booster_hoof_tap", handoff section 9); if that file is
+## missing, a hoof print rasterised once from HOOF_SVG. Null if neither works.
 static func hoof_icon() -> Texture2D:
+	var png: Texture2D = UiArt.texture("booster_hoof_tap")
+	if png != null:
+		return png
 	if _hoof_icon == null:
 		var image: Image = Image.new()
 		if image.load_svg_from_string(HOOF_SVG, 0.75) == OK:
@@ -371,6 +375,11 @@ static func hoof_icon() -> Texture2D:
 
 
 # ---------------------------------------------------------------- helpers
+
+## The image for `key`, or null when there is none. Public, so a goal icon can draw the same board art.
+static func art_texture(key: String) -> Texture2D:
+	return _texture(key)
+
 
 ## The image for `key`, or null when the table has none (or its path doesn't load).
 static func _texture(key: String) -> Texture2D:
