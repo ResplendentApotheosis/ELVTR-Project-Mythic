@@ -221,3 +221,47 @@ One picture, `assets/villains/stone_golem.png`, 512 x 512 with a transparent bac
 - The second villain, first needed at level 40 and again at 45. It stands on the ground, so the feet sit on the baseline (y = 494 of 512) and there is no shadow in the picture.
 - Same chibi style as the Creep Wraith: thin dark outline, big round glowing violet eyes, a pout. Grey-blue slate with violet as the only glow (eyes and chest cracks); no moss, because moss is the friendly obstacle on the board.
 - Tests: add one that checks the key loads once the view exists. Nothing to change in current tests.
+
+## 17. UI kit (added 19 Dec)
+
+18 blank pieces in `assets/ui/kit/` (PNG, transparent background, each trimmed to its edges, about 300 to 530 px wide so they stay sharp on phones; scale them down). **No text is baked in**: all words are added in Godot. Suggested keys: `UI_<name>`, for example `UI_BTN_RED`. The style is locked: rose red and gold (decision row, 19 Dec). Tested on a 1080 x 1920 mock-up with a 9 x 9 board.
+
+| File | Use | Stretch (9-slice margin, in pixels of the picture) |
+|---|---|---|
+| `ui_panel.png` (530 x 425) | Pop-up panel, story panel, long dialogue box | Yes, about 100 on every side (the gold corners stay fixed) |
+| `ui_plate.png` (511 x 304) | Small plain plates: level, moves, goal counts, toast | Yes, about 90 |
+| `ui_btn_red.png` (520 x 305) | Main button; also the four hero booster buttons | Yes, about 110 (the thick bottom edge is part of it) |
+| `ui_btn_red_pressed.png` | Pressed look of the main button | Same margins; it is a little shorter, so align it at the top |
+| `ui_btn_red_disabled.png` | Greyed look (locked booster, cannot afford) | Same margins as `ui_btn_red.png` |
+| `ui_btn_cream.png` (511 x 271) | Second button style (Decline, Check again) | Yes, about 100 |
+| `ui_btn_cream_pressed.png` | Pressed look of the cream button | Same margins; align at the top |
+| `ui_badge.png` (523 x 266) | Price badge under a booster button (coin and number go on it) | Stretch sideways only: about 130 at each end, none up and down, or the rounded ends go pointed |
+| `ui_frame.png` (486 x 485) | Frame around the board; the centre is see-through | Yes, about 60. At 30 px thick it fits a 9 x 9 board of 112 px cells (outer size about 1068 x 1068) |
+| `ui_slot.png` (456 x 462) | Round goal slot: put the goal icon (the board art) in the cream centre | No (scale as a whole, about 170 px) |
+| `ui_pause.png` (454 x 462) | Pause button | No (about 130 px) |
+| `ui_coin.png`, `ui_heart.png`, `ui_lock.png`, `ui_tick.png` | Coin and price icons, lives, locked booster, goal done | No |
+| `ui_hand.png` (367 x 377) | Tutorial hand pointing at the cells to swap | No (about 120 px; nothing draws it yet) |
+| `ui_bubble.png` (524 x 388) | Speech bubble for dialogue and hero quips | **Do not stretch.** Use at a fixed size (about 760 x 495, flattened). Flip sideways for a speaker on the right |
+| `ui_ribbon.png` (528 x 183) | Name plate on the bubble: green for the Monkey; heroes and villains would need their own colours | No (about 300 px) |
+
+The margins are a starting point; tune them by eye in the engine.
+
+**Text colours that worked in the mock-up:** dark brown (about #78461C) on cream and panel pieces; cream text with a dark-red outline on the red buttons; a deeper red (about #BE1E3C) for numbers that matter (moves, prices).
+
+**Phone layout from the mock-up (1080 x 1920):**
+- Board: 9 x 9, 112 px cells, 1008 px wide (about 1068 with the frame), top at about y = 456, so about 430 px is left above and below it.
+- Top strip: the pause button (about 130 px, left), the Level plate and the Moves plate (each about 330 x 120), then the goal slots (about 170 px) with count plates under them. This is tight: the count plates run up to the board frame, so the real layout needs about 30 px more room or slightly smaller slots.
+- Bottom strip: the four booster buttons (about 235 px wide each) with a price badge under each.
+- Keep coins and lives off the top bar during play (decision, 19 Dec); they live on the map and in pop-ups.
+
+**Dialogue layout (bubble, ribbon, speaker):**
+- Bubble about 760 x 495, its left edge about 230 px from the left of the 1080-wide screen, in the middle of the picture, above the speaker.
+- Speaker on the left, about 70 px to the left of the tail, the tail tip about 55 px above the head and not touching it. The ribbon sits on the bubble's top-left edge.
+- A speaker on the right: flip everything sideways.
+- The speaker faces into the screen: the Monkey faces right, so he stands on the left.
+
+**Monkey pose for each moment** (`assets/npcs/mentor_monkey_<pose>.png`): `idle` for the level 30 welcome and general chat; `lecturing` to explain a rule; `pointing` to show something on the board; `reveal` for the level 25 reveal; `surprised` and `approving` for reactions.
+
+**Clean-up:** `assets/ui/booster_hoof_tap.png` replaces the hoof drawn in code on the Hoof Tap button, and `assets/ui/booster_bamboo_dash.png` is retired (the owner can `git rm` it).
+
+**Not made yet (later batches):** the four line arrows for the Peach Toss pop-up, a rounded-rectangle bubble if we need a stretchy one, the combo words (Great, Amazing, Festival), the map pieces (path, level marker, level card) and the poster frames. Goal icons are the board art, not new pictures. Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
