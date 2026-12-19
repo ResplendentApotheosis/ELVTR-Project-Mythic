@@ -571,7 +571,7 @@ The art is 2D storybook chibi with a sense of wonder and innocence, in deep, ric
 | Board pieces | Light board style. 4 icons in bright, cheerful colours, with clean soft two-tone shading and a soft rounded outline: pink peach, golden bell with a red tassel, light-blue folding fan and green peafowl feather (replaces the leaf). They have distinct shapes as well as colours, are readable at 48 px, and sit on a light-green checker floor. Specials are now coloured and have no disc: a bright-orange chunky Rocket (enlarged 13 Dec so it reads at 48 px), a red Firecracker bundle and a white Paper Crane. Watch one risk in playtests: the red Firecracker is close to the peach's red |
 | Obstacles | Creep: purple-grey goo with eyes; wraps: grubby bandage over a peeking creature; stone: carved jade-grey |
 | Backgrounds | One every 10 levels inside the 25-level chapters (5 in the MVP); decayed and restored versions. Unchanged for now; decided after more style tests |
-| UI | Rounded, chunky buttons; rose red and gold accents for the festival feel. Unchanged for now; decided after more style tests |
+| UI | Rounded, chunky buttons; rose red and gold accents for the festival feel. Locked on 19 Dec 2026 after a style test on a phone-shaped mock-up (see the Art change log) |
 | Music | Pentatonic, upbeat loops: map, play, boss, win |
 | SFX | Physical, layered sounds by element family (see Feel, juice & sound) |
 
@@ -583,6 +583,7 @@ The art is 2D storybook chibi with a sense of wonder and innocence, in deep, ric
 
 | Date | Change | Reason |
 | --- | --- | --- |
+| 19 Dec 2026 | The UI style is locked: rose red and gold, chunky rounded shapes, cream panels and a thin soft outline. A kit of 18 blank pieces is made for panels, buttons (normal, pressed, disabled), coin, heart, lock, tick, price badge, board frame, round goal slot, pause button, tutorial hand, speech bubble and name ribbon | The first sheet matched the board art and the festival colours, and a second sheet filled the gaps found in the phone mock-up. The pieces fit the top and bottom strips around a 9 x 9 board on a 1080 x 1920 screen |
 | 18 Dec 2026 | The Stone Golem is drawn: a small chunky chibi creature of cracked slate with big round violet eyes and glowing violet cracks on its chest | It matches the Creep Wraith's chibi style, so the villains read as a pair. This completes the two story villains needed up to level 50 |
 | 18 Dec 2026 | The Creep Wraith is drawn: a small floating hooded ghost of smoke and violet goo in tattered bandages, with big round glowing eyes and a sulky pout | The owner chose the rounder, cuter version over a darker first try, so the villains match the chibi heroes |
 | 17 Dec 2026 | The intro comic's sleeping creature is drawn: the same pangolin as the board art, curled up and wrapped in bandages and purple creep goo | The owner approved a pangolin in place of the hedgehog, and it matches the creature the player frees on the board |
