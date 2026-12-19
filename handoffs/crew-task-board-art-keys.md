@@ -265,3 +265,27 @@ The margins are a starting point; tune them by eye in the engine.
 **Clean-up:** `assets/ui/booster_hoof_tap.png` replaces the hoof drawn in code on the Hoof Tap button, and `assets/ui/booster_bamboo_dash.png` is retired (the owner can `git rm` it).
 
 **Not made yet (later batches):** the four line arrows for the Peach Toss pop-up, a rounded-rectangle bubble if we need a stretchy one, the combo words (Great, Amazing, Festival), the map pieces (path, level marker, level card) and the poster frames. Goal icons are the board art, not new pictures. Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
+
+## 18. Level 1 intro comic (added 19 Dec)
+
+Four pictures, each 1080 x 1920, no transparency, JPEG: `assets/story/comic_01_a.jpg` to `comic_01_d.jpg`. Suggested keys: `STORY_COMIC_01_A` to `STORY_COMIC_01_D`. They match the four panels in `data/story/beat_001.json`, in order. They have no text, box or ribbon: draw those in code from the story file.
+
+| Picture | Speaker (hero pose in the picture) | Text from `beat_001.json` |
+|---|---|---|
+| `comic_01_a.jpg` | Peafowl (surprised) | Our forest is fading! |
+| `comic_01_b.jpg` | Binturong (worried) | Oh no, what do we do? |
+| `comic_01_c.jpg` | Kancil (Hoof Tap pose) | We need to get to the Zodiac guardians. They can stop this! |
+| `comic_01_d.jpg` | Red Panda, already running (peach in paw) | The Jade Temple is upriver. We go now! |
+
+**Dialogue box (this replaces the oval bubble layout in section 17 for story scenes):**
+- Box: `ui_panel.png`, 9-slice with about 100 px margins, drawn about 940 x 320 at x = 70, y = 1490 (the bottom quarter of the picture is left clear for it). Give it a soft dark shadow under it and about 5% see-through.
+- Text: dark brown (about #78461C), bold, about 46 px, centred in the box, wrapped to about 740 px wide. Three lines fit.
+- Name ribbon: `ui_ribbon.png` at about 300 px wide, on the box's top-left corner (about 30 px in from the left, centred on the box's top edge), name in cream with a dark outline. For a speaker on the right, put it on the top-right corner.
+- Ribbon colours used in the mock-up: Peafowl green, Binturong blue, Kancil gold, Red Panda red. Only the green ribbon is a real picture; the others were colour-shifted copies. Tint it in the engine, or ask for four real ribbons.
+- Heroes in the pictures stand in the middle of the screen with their feet about 1395 px down, clear of the box and ribbon.
+- The font is a placeholder (the mock-up used DejaVu Sans Bold); pick the real one when the UI font is chosen.
+
+Notes:
+- The baby pangolin (section 14) is not in the comic. It is kept for later (for example a story card).
+- A Gemini redraw of the forest was tried and not used; it is in `art/source/story/comic/gemini_2026-12-19/` for the record.
+- Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
