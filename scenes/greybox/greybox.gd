@@ -1,7 +1,7 @@
 # Grey-box playable level: loads LEVEL_PATH with the real LevelLoader, lets you click/drag to swap or click a
 # special to tap, plays the events with AnimationQueue, and shows the UI kit HUD (GreyboxHud) and pop-ups
-# (GreyboxPopups). All rules come from LevelSession -> the real modules. The layout follows UiLayout: portrait
-# 1080 x 1920 design, the board square and centred in its frame, the HUD at the top and bottom edges.
+# (GreyboxPopups), and the combo word over the board (ComboCallout). All rules come from LevelSession -> the
+# real modules. The layout follows UiLayout: portrait 1080 x 1920 design, the board square and centred in its frame, the HUD at the top and bottom edges.
 # Hero boosters: tap one, then tap a cell (Peach Toss opens a pop-up of 4 lines). Pause: Resume, Quit (IR-38),
 # sound and music. From level 16 the booster choice is the one pop-up before Play (IR-95). Story beats (IR-87)
 # show in GreyboxStoryView. Debug builds only (DebugGate): F2 shows the debug panel; keys 1-9 set the moves of
@@ -49,6 +49,8 @@ var _story: StoryPlayer = null         # the story beat on screen (null = none)
 var _after_story: Callable = Callable()   # what to do when the story closes (e.g. build the board for level 1 / 15)
 var _paused: bool = false              # the pause pop-up is open
 var _hand_wanted: bool = false         # this attempt shows the tutorial hand until the first move
+var combo_callout: ComboCallout = null   # the "Great!" / "Amazing!" / "Festival!" word over the board (built in _ready)
+var _combo_key: String = ""            # the word the playing move earned ("" = none), shown when it finishes
 ## PROVISIONAL (AI, 19 Dec): sound and music switches. There are no sounds yet: they only mute the "SFX" and
 ## "Music" audio buses if those exist, and are not saved. Wire them to the save when the sound library lands.
 var _sound_on: bool = true
@@ -77,6 +79,7 @@ func _ready() -> void:
 	hud.pause_pressed.connect(_on_pause)
 	hud.booster_pressed.connect(_on_hero_button)
 	_build_story_view()
+	_build_combo_callout()
 	_connect_popups()
 	debug_panel.visible = false   # F2 shows it (debug builds only)
 	debug_moves_box.value_changed.connect(_on_debug_moves_changed)
@@ -269,6 +272,7 @@ func _open_level(path: String, debug_jump: bool) -> void:
 	var next: LevelSession = LevelSession.new(path, save)
 	next.set_debug_moves(session.debug_moves)
 	session = next
+	combo_callout.clear()   # no word left over from the last level
 	_level_path = path
 	if debug_jump:
 		var data: Variant = LevelLoader.read_level_file(path)
@@ -336,7 +340,7 @@ func _use_hero_booster(cell: Vector2i) -> void:
 	var before: Dictionary = BoardSnapshot.piece_grid(session.board())
 	var result: Dictionary = session.use_hero_booster(cell)
 	if bool(result.get("ok", false)):
-		_play(result.events, before)
+		_play(result.events, before, false)   # hero booster: no combo word
 	elif String(result.get("reason", "")) == "line_choice":
 		_note = "Pick a line for Peach Toss (tap anywhere else to cancel)"
 	else:
@@ -370,9 +374,12 @@ func _session_message() -> String:
 
 
 ## The logic has already resolved the move; now the queue plays it. The HUD updates when it finishes.
-func _play(events: Array[BoardEvent], before: Dictionary) -> void:
+## `combo_word`: false for hero boosters, whose events never show a combo word.
+func _play(events: Array[BoardEvent], before: Dictionary, combo_word: bool = true) -> void:
 	if events.is_empty():
 		return
+	# Only the highest word of the move, shown once its cascades have played (see _on_queue_finished).
+	_combo_key = ComboCallout.word_key(ComboCallout.cascade_count(events)) if combo_word else ""
 	_note = ""
 	_done_now.clear()
 	_hand_wanted = false   # the tutorial hand goes away after the first move
@@ -425,7 +432,7 @@ func _on_pick_line(line: String) -> void:
 	board_view.set_highlight([] as Array[Vector2i])
 	board_view.set_selected(GreyboxBoardView.NO_CELL)
 	if bool(result.get("ok", false)):
-		_play(result.events, before)
+		_play(result.events, before, false)   # hero booster: no combo word
 	else:
 		_note = _refusal_text("peach_toss", String(result.get("reason", "")))
 	_refresh()
@@ -456,7 +463,7 @@ func _use_feather_fan() -> void:
 	var before: Dictionary = BoardSnapshot.piece_grid(session.board())
 	var result: Dictionary = session.use_feather_fan()
 	if bool(result.get("ok", false)):
-		_play(result.events, before)
+		_play(result.events, before, false)   # hero booster: no combo word
 	elif String(result.get("reason", "")) == "no_arrangement":
 		_note = "No shuffle can give a possible move"
 	elif String(result.get("reason", "")) == "not_enough_coins":
@@ -547,6 +554,26 @@ func _build_story_view() -> void:
 	story_view.name = "StoryView"
 	add_child(story_view)
 	move_child(story_view, debug_panel.get_index())
+
+
+## Makes the combo word layer: above the board and HUD, below the pop-ups, story and debug panel.
+func _build_combo_callout() -> void:
+	combo_callout = ComboCallout.new()
+	combo_callout.name = "ComboCallout"
+	combo_callout.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(combo_callout)
+	move_child(combo_callout, popups.get_index())
+
+
+## PROVISIONAL (AI, 20 Dec): the move's word shows once its animation ends (the steps don't say which event
+## they came from, so the exact wave moment isn't known), and only if the level is still being played: a
+## winning or failing move shows its result screen instead, and the win finale never counts.
+func _show_combo_word() -> void:
+	var key: String = _combo_key
+	_combo_key = ""
+	if key == "" or session.state != LevelSession.PLAYING or _story != null or _paused:
+		return
+	combo_callout.show_word(key, board_view.position + board_view.board_pixel_size() / 2.0)
 
 
 ## Shows beat `level`; `then` runs when it closes (an empty Callable = just go back to the board).
@@ -813,6 +840,7 @@ func _show_goals() -> void:
 func _on_queue_finished() -> void:
 	session.set_busy(false)
 	_refresh()
+	_show_combo_word()
 	# Levels 25 and 50: the poster plays after the win finale, before the win result screen (IR-87).
 	var beat: int = session.play_story_beat("after_win")
 	if beat > 0:

@@ -10,11 +10,6 @@ const PANEL_WIDTH: float = 820.0
 const PRE_ITEMS: Array[String] = ["rocket", "crane", "firecracker"]
 const PRE_LOOKS: Dictionary = {"rocket": "rocket_row", "crane": "crane", "firecracker": "firecracker"}
 const PRE_TILE: float = 190.0
-## Peach Toss lines (IR-99) -> the arrow picture on each pop-up button (handoff section 19).
-const LINE_ARROWS: Dictionary = {
-	"row": "UI_ARROW_ROW", "col": "UI_ARROW_COL",
-	"diag_down_right": "UI_ARROW_DIAG_DOWN", "diag_down_left": "UI_ARROW_DIAG_UP",
-}
 const LINE_BUTTON: float = 120.0
 
 var _dim: ColorRect
@@ -276,9 +271,9 @@ func _build_line_popup() -> void:
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	line_popup.add_child(grid)
-	for line in LINE_ARROWS:
+	for line in BoosterService.PEACH_LINES:   # the arrow for each line: UiArt.arrow_key (section 19)
 		var b: Button = UiKit.button("", true, Vector2(LINE_BUTTON, LINE_BUTTON))
-		b.icon = UiKit.icon(String(LINE_ARROWS[line]), 84)
+		b.icon = UiKit.icon(UiArt.arrow_key(line), 84)
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.add_theme_constant_override("icon_max_width", 84)
 		b.tooltip_text = line
