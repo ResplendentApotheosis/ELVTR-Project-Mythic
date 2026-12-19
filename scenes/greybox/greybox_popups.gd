@@ -1,12 +1,10 @@
 # The grey box's pop-ups, built from the UI kit and centred in the view over a dark see-through layer: win,
-# continue offer, retry, booster choice (level 16+), story card and pause. Also the Peach Toss line pop-up, which
+# continue offer, retry, booster choice (level 16+) and pause (stories: GreyboxStoryView). Also the Peach Toss pop-up, which
 # sits next to the tapped cell with no dark layer. It only builds and shows them; greybox.gd fills in the text
 # and connects the buttons. No X close buttons (owner, 19 Dec). Check: F5 the greybox scene, run out of moves
 # (press 1 then Retry) and tap pause.
 class_name GreyboxPopups
 extends Control
-
-signal story_tapped
 
 const PANEL_WIDTH: float = 820.0
 const PRE_ITEMS: Array[String] = ["rocket", "crane", "firecracker"]
@@ -50,11 +48,6 @@ var pre_tiles: Dictionary = {}    # item -> {"button", "tick", "price"}
 var pre_total: HBoxContainer
 var pre_message: Label
 var pre_start_button: Button
-# story
-var story_title: Label
-var story_text: Label
-var story_hint: Label
-var story_skip_button: Button
 # pause
 var sound_button: Button
 var music_button: Button
@@ -73,7 +66,6 @@ func _ready() -> void:
 	_dim.color = Color(0.03, 0.02, 0.05, 0.55)
 	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dim.mouse_filter = Control.MOUSE_FILTER_STOP   # nothing under a pop-up can be tapped
-	_dim.gui_input.connect(_on_dim_input)
 	_dim.visible = false
 	add_child(_dim)
 	var center: CenterContainer = CenterContainer.new()
@@ -83,23 +75,21 @@ func _ready() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme_type_variation = "KitPanel"
 	_panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
-	_panel.gui_input.connect(_on_dim_input)
 	_panel.visible = false
 	center.add_child(_panel)
 	_build_win()
 	_build_offer()
 	_build_retry()
 	_build_pre()
-	_build_story()
 	_build_pause()
 
 
-## Shows the pop-up `name` ("win", "offer", "retry", "pre", "story", "pause"), or hides them all with "".
+## Shows the pop-up `name` ("win", "offer", "retry", "pre", "pause"), or hides them all with "" (or an unknown name).
 func show_page(page: String) -> void:
 	for key in _pages:
 		(_pages[key] as Control).visible = key == page
-	_panel.visible = page != ""
-	_dim.visible = page != ""
+	_panel.visible = _pages.has(page)
+	_dim.visible = _pages.has(page)
 
 
 func current_page() -> String:
@@ -107,14 +97,6 @@ func current_page() -> String:
 		if (_pages[key] as Control).visible and _panel.visible:
 			return key
 	return ""
-
-
-func _on_dim_input(event: InputEvent) -> void:
-	if current_page() != "story" or not event is InputEventMouseButton:
-		return
-	var click: InputEventMouseButton = event
-	if click.button_index == MOUSE_BUTTON_LEFT and click.pressed:
-		story_tapped.emit()
 
 
 func _page(page: String) -> VBoxContainer:
@@ -267,18 +249,6 @@ func _pre_tile(item: String) -> Control:
 	col.add_child(price)
 	pre_tiles[item] = {"button": b, "tick": tick, "price": price}
 	return col
-
-
-func _build_story() -> void:
-	var box: VBoxContainer = _page("story")
-	story_title = UiKit.label("Story", UiKit.FONT_BODY, "NumberLabel")
-	box.add_child(story_title)
-	story_text = _wrap(UiKit.label("", UiKit.FONT_BODY))
-	box.add_child(story_text)
-	story_hint = UiKit.label("", UiKit.FONT_SMALL)
-	box.add_child(story_hint)
-	story_skip_button = UiKit.button("Skip", true, Vector2(300, 110))
-	box.add_child(_centred(story_skip_button))
 
 
 func _build_pause() -> void:

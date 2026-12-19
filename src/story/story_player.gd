@@ -1,6 +1,6 @@
 # Plays one story beat (IR-98): reads res://data/story/beat_NNN.json and steps through its text panels.
 # tap() shows the next panel and closes after the last one; skip() closes at once. Either way the beat is
-# marked seen in the save (IR-87). Pure logic: the grey box draws the panel text itself.
+# marked seen in the save (IR-87). Pure logic: the grey box's story view draws the dialogue box.
 # Check: tests/story/test_story_player_ir98.gd; in the grey box, start level 15 and the card shows first.
 class_name StoryPlayer
 extends RefCounted
@@ -10,6 +10,7 @@ const FOLDER: String = "res://data/story/"
 var _level: int = 0
 var _delivered_as: String = ""
 var _texts: Array[String] = []
+var _panels: Array[Dictionary] = []   # the whole panel of each text (e.g. its "side")
 var _index: int = 0
 var _open: bool = false
 var _loaded: bool = false
@@ -39,6 +40,7 @@ func _load() -> void:
 			var text: String = String((panel as Dictionary).get("text", ""))
 			if text.strip_edges() != "":
 				_texts.append(text)
+				_panels.append(panel as Dictionary)
 	if _texts.is_empty():
 		return
 	_delivered_as = String((data as Dictionary).get("delivered_as", ""))
@@ -70,6 +72,11 @@ func current_index() -> int:
 
 func current_text() -> String:
 	return _texts[_index] if _loaded else ""
+
+
+## The whole current panel from the data file (e.g. {"text": ..., "side": "right"}); {} when nothing loaded.
+func current_panel() -> Dictionary:
+	return _panels[_index] if _loaded else {}
 
 
 ## True from a good load until the last panel is tapped past or Skip is pressed.
