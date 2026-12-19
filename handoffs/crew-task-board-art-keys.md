@@ -289,3 +289,23 @@ Notes:
 - The baby pangolin (section 14) is not in the comic. It is kept for later (for example a story card).
 - A Gemini redraw of the forest was tried and not used; it is in `art/source/story/comic/gemini_2026-12-19/` for the record.
 - Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
+
+## 19. Peach Toss arrows and combo words (added 19 Dec)
+
+Seven pictures in `assets/ui/kit/`, all with transparent backgrounds. Suggested keys: `UI_ARROW_ROW`, `UI_ARROW_COL`, `UI_ARROW_DIAG_UP`, `UI_ARROW_DIAG_DOWN`, `UI_COMBO_GREAT`, `UI_COMBO_AMAZING`, `UI_COMBO_FESTIVAL`.
+
+| File | Size | Use |
+|---|---|---|
+| `ui_arrow_row.png` | 480 x 246 | Peach Toss pop-up: clears the whole row (left and right) |
+| `ui_arrow_col.png` | 237 x 481 | Peach Toss pop-up: clears the whole column (up and down) |
+| `ui_arrow_diag_up.png` | 339 x 345 | Peach Toss pop-up: the diagonal running bottom-left to top-right |
+| `ui_arrow_diag_down.png` | 339 x 346 | Peach Toss pop-up: the diagonal running top-left to bottom-right |
+| `ui_combo_great.png` | 716 x 295 | Combo callout at 3 cascades |
+| `ui_combo_amazing.png` | 1012 x 356 | Combo callout at 5 cascades (two stars are part of the picture) |
+| `ui_combo_festival.png` | 1024 x 470 | Combo callout at 8 cascades (lantern and stars are part of the picture) |
+
+- The four arrows are the same length and the same style. Draw them at about 100 to 120 px on the pop-up buttons (the cream button or the round slot works behind them); use a tint or a small scale change for hover and pressed, there are no pressed pictures.
+- The words were all scaled by the same amount, so scale each to the same height on screen (not the same width) and the letters look equally big. About 150 to 200 px tall is a starting point on the 1080 wide phone screen. Pop them in with a quick scale and fade; keep them centred over the board, not over the goal slots.
+- The words have English baked into the picture. If the game is translated later, swap them for a styled font.
+- Correction: the sleeping pangolin (section 14) is for in-game use only. It is not in the intro comic, and earlier notes that say it is "for the intro comic" are out of date.
+- Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
