@@ -1,7 +1,7 @@
-# The one place the screen asks "what does this look like?": pieces, floor, obstacles, the Hoof Tap icon and the
-# background colour. Pieces and specials use the owner's final art; everything else is placeholder vector art
-# (PieceArt, ObstacleArt). To add art, put a key -> image entry in TEXTURES; anything without art keeps its placeholder.
-# Check: F5 the greybox scene; tests/greybox/test_obstacle_theme.gd and test_theme_art_slots.gd check the lookups.
+# The one place the screen asks "what does this look like?": pieces, floor, obstacles, drop items, the Hoof Tap icon
+# and the background colour. Pieces, specials, obstacles (bramble, moss, dew, shrine, pillar, cocoon, lantern, goo,
+# hatchling, frozen idol) and the soul fragment use final art; the floor and anything without an image keep the
+# placeholder vector art (PieceArt, ObstacleArt). Check: F5 the greybox scene; run tests/greybox/test_board_art_keys.gd.
 class_name ObstacleTheme
 extends RefCounted
 
@@ -13,7 +13,8 @@ const ART_SCALE: float = 0.86
 
 ## Final art goes here: key -> "res://..." image path. Anything not listed keeps its placeholder.
 ## Today: board pieces and specials use the owner's art (made in Scenario with GPT Image 2.5, "Sunburst" style;
-## source files in art/source/board/, logged in ASSET_LOG.md). Obstacles, floor and drop items still use placeholders.
+## source files in art/source/board/, logged in ASSET_LOG.md). Obstacles, the hatchling and the soul fragment use art
+## from assets/board/ (handoffs/crew-task-board-art-keys.md); the floor still uses placeholders.
 ## Key names:
 ##   Pieces: "R", "Y", "B", "G" = a plain piece of that colour. Specials have no colour (OQ-131): one image each,
 ##   "rocket_row", "rocket_col" (optional: without it the row image is turned sideways), "firecracker", "crane",
@@ -21,8 +22,11 @@ const ART_SCALE: float = 0.86
 ##   Obstacles: the OB id ("OB02"). Add "_<hp>" for one hit-point level ("OB02_3" = bramble with 3 layers left);
 ##   the plain id is used when that level has no image. Pillar (OB06) is built from blocks: "OB06_cap" (top),
 ##   "OB06_mid" (middle), "OB06_base" (bottom); a sideways pillar shows them turned on their side.
+##   Paper-screen lantern (OB08) is named by its look, not its hp: "OB08_closed", "OB08_torn", "OB08_open" (lantern_key).
+##   Drop items: "OB11" = the hatchling; "FRAGMENT" = the soul fragment, as a drop item and inside a cocoon alike.
 ##   Floor: "floor_light" and "floor_dark" make a checkerboard; "floor" is used for any square without its own.
 const TEXTURES: Dictionary = {
+	# pieces and specials
 	"R": "res://assets/board/piece_r.png",
 	"Y": "res://assets/board/piece_y.png",
 	"B": "res://assets/board/piece_b.png",
@@ -32,7 +36,44 @@ const TEXTURES: Dictionary = {
 	"rocket_row": "res://assets/board/special_rocket_row.png",
 	"rocket_col": "res://assets/board/special_rocket_col.png",
 	"orb": "res://assets/board/special_orb.png",
+	# bramble (content) and moss (overlay), by layers left
+	"OB02_3": "res://assets/board/obstacle_ob02_3.png",
+	"OB02_2": "res://assets/board/obstacle_ob02_2.png",
+	"OB02_1": "res://assets/board/obstacle_ob02_1.png",
+	"OB03_3": "res://assets/board/overlay_ob03_3.png",
+	"OB03_2": "res://assets/board/overlay_ob03_2.png",
+	"OB03_1": "res://assets/board/overlay_ob03_1.png",
+	# pillar blocks and lantern shrine
+	"OB06_cap": "res://assets/board/obstacle_ob06_cap.png",
+	"OB06_mid": "res://assets/board/obstacle_ob06_mid.png",
+	"OB06_base": "res://assets/board/obstacle_ob06_base.png",
+	"OB05": "res://assets/board/obstacle_ob05.png",
+	# mummified creature / cocoon, by layers left
+	"OB07_3": "res://assets/board/obstacle_ob07_3.png",
+	"OB07_2": "res://assets/board/obstacle_ob07_2.png",
+	"OB07_1": "res://assets/board/obstacle_ob07_1.png",
+	# underlays: dew and goo
+	"OB04": "res://assets/board/underlay_ob04.png",
+	"OB10": "res://assets/board/underlay_ob10.png",
+	# paper-screen lantern, by look (see lantern_key)
+	"OB08_closed": "res://assets/board/obstacle_ob08_closed.png",
+	"OB08_torn": "res://assets/board/obstacle_ob08_torn.png",
+	"OB08_open": "res://assets/board/obstacle_ob08_open.png",
+	# hatchling (drop item), frozen idol by hits left, soul fragment
+	"OB11": "res://assets/board/obstacle_ob11.png",
+	"OB12_2": "res://assets/board/obstacle_ob12_2.png",
+	"OB12_1": "res://assets/board/obstacle_ob12_1.png",
+	"FRAGMENT": "res://assets/board/item_soul_fragment.png",
 }
+
+## Moss wash: a see-through rounded square drawn under the moss frame, so the piece below looks locked (section 2).
+const MOSS_WASH: Color = Color(0.69, 0.67, 0.80)
+const MOSS_WASH_INSET: float = 0.12   # share of the cell left clear at each edge (the frame covers it)
+
+## Soul fragment glow: a soft pink-white halo drawn in code behind the fragment image, pulsing slowly.
+const FRAGMENT_GLOW: Color = Color(1.0, 0.86, 0.95)
+const FRAGMENT_PULSE_SECONDS: float = 2.0   # one slow breath in, one out (provisional look, not a rule)
+const FRAGMENT_BADGE: float = 0.5           # a fragment in a cocoon: badge size as a share of the cell
 
 const HOOF_SVG: String = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">' \
 	+ '<path d="M9 40 C6 27 11 12 22 7 C25 16 25 28 24 40 Z" fill="#f4e9d0" stroke="#3b2a1a" stroke-width="3" stroke-linejoin="round"/>' \
@@ -68,6 +109,37 @@ static func art_key(base: String, hp: int) -> String:
 	return ""
 
 
+## How see-through the moss wash is, by moss layers left: 3 -> 0.62, 2 -> 0.42, 1 -> 0.22, anything else 0.
+static func moss_wash_alpha(hp: int) -> float:
+	match hp:
+		3:
+			return 0.62
+		2:
+			return 0.42
+		1:
+			return 0.22
+	return 0.0
+
+
+## The paper-screen lantern's image key by screen hits left: 2 or 3 = closed, 1 = torn, 0 = open (screen gone).
+static func lantern_key(screen_hp: int) -> String:
+	if screen_hp >= 2:
+		return "OB08_closed"
+	if screen_hp == 1:
+		return "OB08_torn"
+	return "OB08_open"
+
+
+## The soul fragment's image key, used for a fragment drop item and a fragment inside a cocoon.
+static func fragment_key() -> String:
+	return "FRAGMENT"
+
+
+## The fragment glow's pulse, 0..1, at `seconds` since the view started. Looks only; the board view calls it.
+static func fragment_pulse(seconds: float) -> float:
+	return 0.5 + 0.5 * sin(seconds * TAU / FRAGMENT_PULSE_SECONDS)
+
+
 ## The images that make up one piece, bottom first: [{"key", "rotate"}]. Empty = draw the placeholder piece.
 static func piece_plan(look: Dictionary) -> Array[Dictionary]:
 	var plan: Array[Dictionary] = []
@@ -90,9 +162,14 @@ static func piece_plan(look: Dictionary) -> Array[Dictionary]:
 			if has_art("orb"):
 				plan.append({"key": "orb", "rotate": false})
 		"drop":
-			var item_key: String = "drop_%s" % String(look.get("item", ""))
-			if has_art(item_key):
+			var item: String = String(look.get("item", ""))
+			var item_key: String = "drop_%s" % item
+			if item == "fragment" and has_art(fragment_key()):
+				plan.append({"key": fragment_key(), "rotate": false})
+			elif has_art(item_key):
 				plan.append({"key": item_key, "rotate": false})
+			elif item == "OB11" and has_art("OB11"):   # the hatchling image
+				plan.append({"key": "OB11", "rotate": false})
 			elif has_art("drop"):
 				plan.append({"key": "drop", "rotate": false})
 	return plan
@@ -147,12 +224,18 @@ static func art_rect(size: float) -> Rect2:
 ## Final art is drawn a little smaller (art_rect); placeholder pieces keep their full size.
 ## `facing` (from RocketFacing) turns a Rocket's image: the row image points right and the column image points up,
 ## so "left" and "down" turn it half a circle. Other kinds ignore it.
-static func draw_piece(canvas: CanvasItem, look: Dictionary, size: float, facing: String = "") -> void:
+## Drop-item images (hatchling, fragment) already leave a margin in the picture, so they fill the whole square.
+## `pulse` (0..1, from fragment_pulse) sizes the glow behind a fragment.
+static func draw_piece(canvas: CanvasItem, look: Dictionary, size: float, facing: String = "", pulse: float = 0.5) -> void:
 	var plan: Array[Dictionary] = piece_plan(look)
 	if plan.is_empty():
 		PieceArt.draw(canvas, look, size)
 		return
 	var square: Rect2 = art_rect(size)
+	if String(look.get("kind", "")) == "drop":
+		square = Rect2(-size / 2.0, -size / 2.0, size, size)
+	if String(plan[0]["key"]) == fragment_key():
+		draw_fragment_glow(canvas, Vector2.ZERO, size * 0.5, pulse)
 	var extra: float = PI if facing == "left" or facing == "down" else 0.0
 	for layer in plan:
 		_draw_art(canvas, String(layer["key"]), square, bool(layer["rotate"]), extra)
@@ -174,34 +257,108 @@ static func draw_underlay(canvas: CanvasItem, rect: Rect2, id: String, hp: int) 
 		_draw_art(canvas, key, rect, false)
 
 
-static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, font: Font) -> void:
+## Draws a content blocker filling `rect`. A blocker holding a fragment (a cocoon) also shows the fragment image as
+## a glowing badge in its top-right corner; `pulse` (0..1, from fragment_pulse) sizes that glow.
+static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, font: Font, pulse: float = 0.5) -> void:
 	var id: String = String(content.get("id", ""))
 	var hp: int = int(content.get("hp", 1))
+	var fragment_art: bool = bool(content.get("fragment", false)) and has_art(fragment_key())
 	if id == "OB06":
 		var plan: Array[Dictionary] = pillar_plan(rect, hp)
 		if plan.is_empty():
-			ObstacleArt.draw_content(canvas, rect, content, font)
-			return
-		for block in plan:
-			_draw_art(canvas, String(block["key"]), block["rect"] as Rect2, bool(block["rotate"]))
+			_draw_content_placeholder(canvas, rect, content, font, fragment_art)
+		else:
+			for block in plan:
+				_draw_art(canvas, String(block["key"]), block["rect"] as Rect2, bool(block["rotate"]))
+	elif id == "OB08":
+		var lantern: String = lantern_key(hp)
+		if has_art(lantern):
+			_draw_art(canvas, lantern, rect, false)
+			draw_lantern_marker(canvas, rect, String(content.get("color", "")))
+		else:
+			_draw_content_placeholder(canvas, rect, content, font, fragment_art)
 	else:
 		var key: String = art_key(id, hp)
 		if key == "":
-			ObstacleArt.draw_content(canvas, rect, content, font)   # placeholder draws its own marks
-			return
-		_draw_art(canvas, key, rect, false)
-		if id == "OB05":
-			ObstacleArt.draw_shrine_needs(canvas, rect, content, hp, font)
-	if bool(content.get("fragment", false)):
-		ObstacleArt.draw_fragment_marker(canvas, rect)
+			_draw_content_placeholder(canvas, rect, content, font, fragment_art)
+		else:
+			_draw_art(canvas, key, rect, false)
+			if id == "OB05":
+				_draw_needs_backing(canvas, rect)
+				ObstacleArt.draw_shrine_needs(canvas, rect, content, hp, font)
+			elif bool(content.get("fragment", false)) and not fragment_art:
+				ObstacleArt.draw_fragment_marker(canvas, rect)
+	if fragment_art:
+		draw_fragment_badge(canvas, rect, pulse)
 
 
+## The lantern's colour marker: one colour shape (the same shapes as the pieces, so it reads in greyscale) on a
+## dark disc with a white ring, in the middle of the lantern body, clear of its top and bottom bands. Shown on
+## all three looks, because the art itself has no colour.
+static func draw_lantern_marker(canvas: CanvasItem, rect: Rect2, color: String) -> void:
+	var side: float = minf(rect.size.x, rect.size.y)
+	var center: Vector2 = rect.get_center()
+	var r: float = side * 0.17
+	canvas.draw_circle(center, r, Color(0.10, 0.10, 0.12, 0.85))
+	canvas.draw_arc(center, r, 0.0, TAU, 32, Color(1, 1, 1, 0.95), maxf(1.5, side * 0.03), true)
+	if PieceArt.COLORS.has(color):
+		PieceArt.draw_shape(canvas, color, center, r * 0.62, 1.5, false)
+	else:
+		canvas.draw_circle(center, r * 0.45, ObstacleArt.WINDOW_GLOW)
+
+
+## The soft pink-white glow behind a fragment: a few see-through circles around `center`; `pulse` 0..1 makes it
+## breathe a little in size and strength.
+static func draw_fragment_glow(canvas: CanvasItem, center: Vector2, radius: float, pulse: float) -> void:
+	var p: float = clampf(pulse, 0.0, 1.0)
+	var outer: float = radius * (0.92 + 0.14 * p)
+	for i in range(4):
+		var t: float = float(i) / 4.0
+		canvas.draw_circle(center, outer * (1.0 - 0.22 * i), Color(FRAGMENT_GLOW, (0.14 + 0.10 * p) * (0.6 + t)))
+
+
+## A fragment inside a cocoon: the fragment image with its glow, as a badge in the top-right corner of `rect`.
+static func draw_fragment_badge(canvas: CanvasItem, rect: Rect2, pulse: float) -> void:
+	var side: float = minf(rect.size.x, rect.size.y) * FRAGMENT_BADGE
+	var badge: Rect2 = Rect2(Vector2(rect.end.x - side, rect.position.y), Vector2(side, side))
+	draw_fragment_glow(canvas, badge.get_center(), side * 0.5, pulse)
+	_draw_art(canvas, fragment_key(), badge, false)
+
+
+## The overlay over a piece. Moss (OB03) with art: the see-through wash first (moss_wash_alpha), then the frame.
 static func draw_overlay(canvas: CanvasItem, rect: Rect2, id: String, hp: int, font: Font) -> void:
 	var key: String = art_key(id, hp)
 	if key == "":
 		ObstacleArt.draw_overlay(canvas, rect, id, hp, font)
+		return
+	if id == "OB03":
+		var box: StyleBoxFlat = StyleBoxFlat.new()
+		box.bg_color = Color(MOSS_WASH, moss_wash_alpha(hp))
+		box.set_corner_radius_all(int(rect.size.x * 0.12))
+		canvas.draw_style_box(box, rect.grow(-rect.size.x * MOSS_WASH_INSET))
+	_draw_art(canvas, key, rect, false)
+
+
+## A see-through dark strip under the shrine's needs row (the bottom third, as in ObstacleArt.draw_shrine_needs),
+## so the colour shapes and counts stay readable over the stone lantern's base.
+static func _draw_needs_backing(canvas: CanvasItem, rect: Rect2) -> void:
+	var a: Rect2 = rect.grow(-4.0)
+	var row: Rect2 = Rect2(a.position.x, a.position.y + a.size.y * 0.68, a.size.x, a.size.y * 0.30)
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = Color(0.10, 0.10, 0.12, 0.55)
+	box.set_corner_radius_all(int(row.size.y * 0.3))
+	canvas.draw_style_box(box, row)
+
+
+## The placeholder blocker; when the fragment has art, the placeholder's own small gem is left out (the badge
+## is drawn instead).
+static func _draw_content_placeholder(canvas: CanvasItem, rect: Rect2, content: Dictionary, font: Font, fragment_art: bool) -> void:
+	if fragment_art:
+		var plain: Dictionary = content.duplicate()
+		plain["fragment"] = false
+		ObstacleArt.draw_content(canvas, rect, plain, font)
 	else:
-		_draw_art(canvas, key, rect, false)
+		ObstacleArt.draw_content(canvas, rect, content, font)
 
 
 ## The Hoof Tap button's picture: a hoof print, rasterised once from HOOF_SVG. Null if the engine can't do it.

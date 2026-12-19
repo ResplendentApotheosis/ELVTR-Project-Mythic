@@ -24,6 +24,7 @@ var _ghosts: Dictionary = {}       # cell -> GreyboxPieceTile of a lifted specia
 var _ghost_layer: Node2D
 var _target_marker: Control = null # the Crane's target while it is in the air
 var _flyer: GreyboxPieceTile = null
+var _glow_time: float = 0.0        # seconds the view has run, for the fragment glow pulse
 
 
 func _ready() -> void:
@@ -44,13 +45,32 @@ func _ready() -> void:
 
 ## Every frame, each Rocket icon is turned to face the way it should from where it is now (IR-106), so it
 ## flips when it falls or moves. Looks only; uses the level's declared width and height.
-func _process(_delta: float) -> void:
+## It also makes every soul fragment's glow pulse slowly (looks only; the logic never animates).
+func _process(delta: float) -> void:
 	if board == null:
 		return
 	for t in _tiles.values():
 		face_rocket(t as GreyboxPieceTile)
 	for g in _ghosts.values():
 		face_rocket(g as GreyboxPieceTile)
+	_pulse_fragments(delta)
+
+
+## Moves the fragment glow on: fragment drop tiles get the new pulse, and the blocker layer is redrawn only
+## while a cocoon on it still holds a fragment.
+func _pulse_fragments(delta: float) -> void:
+	_glow_time += delta
+	var pulse: float = ObstacleTheme.fragment_pulse(_glow_time)
+	for t in _tiles.values():
+		var tile: GreyboxPieceTile = t as GreyboxPieceTile
+		if String(tile.look.get("item", "")) == "fragment":
+			tile.pulse = pulse
+			tile.queue_redraw()
+	if _obstacles.has("content"):
+		for key in _obstacles.content:
+			if bool((_obstacles.content[key] as Dictionary).get("fragment", false)):
+				queue_redraw()
+				return
 
 
 ## Turns a resting Rocket tile to its facing (IR-106). A moving tile keeps the facing it has; other kinds are ignored.
@@ -472,7 +492,7 @@ func _draw() -> void:
 		var c: Dictionary = _obstacles.content[key]
 		var rect: Rect2i = c.rect
 		var r: Rect2 = Rect2(Vector2(rect.position) * cell_size, Vector2(rect.size) * cell_size).grow(-3.0)
-		ObstacleTheme.draw_content(self, r, c, font)
+		ObstacleTheme.draw_content(self, r, c, font, ObstacleTheme.fragment_pulse(_glow_time))
 
 
 ## Overlays (moss over a piece) and the selected cell, drawn above the pieces.

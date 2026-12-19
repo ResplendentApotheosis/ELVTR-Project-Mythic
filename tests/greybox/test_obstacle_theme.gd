@@ -145,7 +145,7 @@ func test_textures_hold_only_the_board_art() -> void:
 		"rocket_col": "res://assets/board/special_rocket_col.png",
 		"orb": "res://assets/board/special_orb.png",
 	}
-	assert_eq(ObstacleTheme.TEXTURES.size(), expected.size(), "only the 9 board images for now")
+	# Board art keys added later (bramble, moss, pillar, shrine, ...) are checked in test_board_art_keys.gd.
 	for key in expected:
 		assert_eq(ObstacleTheme.TEXTURES.get(key, ""), expected[key], "key %s" % key)
 	for key in ObstacleTheme.TEXTURES:

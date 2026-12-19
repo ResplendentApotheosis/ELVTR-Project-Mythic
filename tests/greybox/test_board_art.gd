@@ -5,7 +5,7 @@ extends GutTest
 
 const BOARD_KEYS: Array[String] = ["R", "Y", "B", "G", "crane", "firecracker", "rocket_row", "rocket_col", "orb"]
 const FIXED_KEYS: Array[String] = ["R", "Y", "B", "G", "rocket_row", "rocket_col", "firecracker", "crane", "orb",
-	"drop", "OB06_cap", "OB06_mid", "OB06_base", "floor", "floor_light", "floor_dark"]
+	"drop", "FRAGMENT", "OB06_cap", "OB06_mid", "OB06_base", "floor", "floor_light", "floor_dark"]
 
 var _saved: Dictionary = {}
 
@@ -24,7 +24,7 @@ func _key_is_known(key: String) -> bool:
 	if key in FIXED_KEYS or key.begins_with("drop_"):
 		return true
 	var re: RegEx = RegEx.new()
-	re.compile("^OB\\d{2}(_\\d+)?$")
+	re.compile("^OB\\d{2}(_\\d+|_closed|_torn|_open)?$")
 	return re.search(key) != null
 
 
@@ -81,6 +81,6 @@ func test_crane_art_ignores_any_colour() -> void:
 
 
 func test_pieces_without_art_stay_placeholder() -> void:
-	assert_eq(ObstacleTheme.piece_plan({"kind": "drop", "color": "", "item": "fragment"}).size(), 0)
+	assert_eq(ObstacleTheme.piece_plan({"kind": "drop", "color": "", "item": "nope"}).size(), 0)
 	assert_eq(ObstacleTheme.floor_key(0, 0), "")
-	assert_eq(ObstacleTheme.art_key("OB02", 2), "")
+	assert_eq(ObstacleTheme.art_key("OB99", 2), "")
