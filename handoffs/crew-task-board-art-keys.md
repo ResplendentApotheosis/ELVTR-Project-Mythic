@@ -309,3 +309,32 @@ Seven pictures in `assets/ui/kit/`, all with transparent backgrounds. Suggested 
 - The words have English baked into the picture. If the game is translated later, swap them for a styled font.
 - Correction: the sleeping pangolin (section 14) is for in-game use only. It is not in the intro comic, and earlier notes that say it is "for the intro comic" are out of date.
 - Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
+
+## 20. Map markers and reward badges (added 19 Dec)
+
+Eleven pictures in `assets/ui/kit/`, all with transparent backgrounds. Suggested keys: `UI_MARKER_LOCKED`, `UI_MARKER_NEXT`, `UI_MARKER_WON`, `UI_MARKER_HARD`, `UI_MARKER_FINALE`, `UI_PATH_DOTS`, `UI_REWARD_LIVES`, `UI_REWARD_UNLOCK`, `UI_REWARD_GIFT`, `UI_REWARD_FRAGMENT`, `UI_REWARD_RESTORED`.
+
+The markers were made for a scrolling path of level markers. The map layout (your question 3) is not decided yet; they also work on a simpler screen.
+
+| File | Use |
+|---|---|
+| `ui_marker_locked.png` (290 x 326) | Level not reached yet. Padlock at the bottom edge |
+| `ui_marker_next.png` (392 x 396) | The level to play next. Larger than the others; red with a gold rim |
+| `ui_marker_won.png` (292 x 331) | A level already won. Gold, with a tick at the bottom edge |
+| `ui_marker_hard.png` (292 x 349) | A hard level. Red, with a lantern at the top |
+| `ui_marker_finale.png` (343 x 398) | A chapter finale. Larger, gold, with a lotus crown |
+| `ui_path_dots.png` (295 x 233) | Three small gold dots in a gentle curve, to link markers; repeat and rotate them along the path |
+| `ui_reward_lives.png` (268 x 268) | Unlimited lives badge |
+| `ui_reward_unlock.png` (268 x 268) | Unlock badge |
+| `ui_reward_gift.png` (268 x 268) | Gift badge |
+| `ui_reward_fragment.png` (268 x 268) | Soul fragment badge (the petal glows); also use it as the glowing fragment mark on fragment levels from 26 |
+| `ui_reward_restored.png` (268 x 268) | Guardian restored badge (level 50) |
+
+- The numbers are not in the pictures: draw the level number in the centre (dark brown on locked, won and finale; cream on next and hard), in the same font as the rest of the UI.
+- Scale all six marker pieces by the same factor (about 0.45 puts an ordinary marker at about 130 px wide) so the next level and the finale stay larger than the rest. Do not fit each to the same size.
+- The hard marker's lantern covers the top of the number, so draw the number about 10% of the marker height lower on that marker.
+- The next marker has only a faint glow in the picture. Add a soft pulsing glow in code.
+- Reward badges: about 100 px on the map; they have no text, so add a tooltip or label in code.
+- The level card needs no new art. Build it from the kit's panel, red button (normal, pressed, disabled), heart and lock, with the fragment badge on fragment levels.
+- The map background can reuse the five level backgrounds (open question).
+- Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
