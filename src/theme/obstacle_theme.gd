@@ -6,6 +6,8 @@ class_name ObstacleTheme
 extends RefCounted
 
 const BACKGROUND: Color = Color(0.06, 0.16, 0.20)   # deep indigo-teal dusk forest, darker than the floor squares
+## Owner decision, 20 Dec 2026: every level screen is plain light beige behind the board (no painted picture).
+const LEVEL_BACKGROUND: Color = Color8(236, 224, 200)
 
 ## Breathing room: final piece art is drawn at 86% of its square, so neighbouring pieces don't touch.
 ## Placeholder pieces and obstacle/floor art are not scaled.

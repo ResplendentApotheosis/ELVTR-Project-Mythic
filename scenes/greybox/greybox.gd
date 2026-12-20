@@ -30,8 +30,6 @@ const MILESTONE_LEVELS: Array[int] = [20, 50]
 @onready var debug_load_button: Button = $DebugPanel/Box/LevelRow/LoadButton
 @onready var forget_story_button: Button = $DebugPanel/Box/ForgetStoryButton
 
-## Short booster names for messages.
-const HERO_NAMES: Dictionary = {"hoof_tap": "Hoof Tap", "tail_slam": "Tail Slam", "peach_toss": "Peach Toss", "feather_fan": "Feather Fan"}
 
 var save: SaveService
 var session: LevelSession
@@ -65,7 +63,7 @@ func _ready() -> void:
 	queue.stage = board_view
 	queue.finished.connect(_on_queue_finished)
 	queue.goal_reached.connect(_on_goal_reached)
-	$Background.color = ObstacleTheme.BACKGROUND   # shows only where there is no picture
+	$Background.color = ObstacleTheme.LEVEL_BACKGROUND   # owner decision, 20 Dec 2026: plain beige, no painted picture
 	board_frame.texture = UiKit.scaled("UI_FRAME", UiKit.scale_of("UI_FRAME"))
 	var m: Array = UiArt.NINE_SLICE["UI_FRAME"]
 	var k: float = UiKit.scale_of("UI_FRAME")
@@ -187,11 +185,10 @@ func _dev_make_level_playable() -> void:
 		session.debug_jump_to_level(id)
 
 
-## Shows the level's background picture behind the board, covering the view (UiLayout.cover_rect).
-## Provisional (AI, waits on the owner): always the decayed picture while playing. With no picture, the plain
-## Background colour shows instead.
+## Owner decision, 20 Dec 2026: no painted picture behind the board on any level screen; the plain beige
+## Background colour (ObstacleTheme.LEVEL_BACKGROUND) shows. The bg_* pictures are kept for story scenes.
 func _show_background() -> void:
-	background_art.texture = CharacterArt.texture(CharacterArt.background_key(_level_number(), false))
+	background_art.texture = null
 
 
 func _show_board() -> void:
@@ -325,7 +322,7 @@ func _hero_click(event: InputEvent) -> bool:
 			cell = BoardInput.pixel_to_cell(board_view.to_local(click.position), board_view.cell_size, board.width, board.height)
 		if cell == BoardInput.NO_CELL:
 			if session.line_choice_cell() != LevelSession.NO_CELL:
-				_note = "Peach Toss cancelled"
+				_note = "%s cancelled" % UiKit.booster_label("peach_toss")
 			else:
 				_note = ""
 			session.cancel_hero_booster()
@@ -342,7 +339,7 @@ func _use_hero_booster(cell: Vector2i) -> void:
 	if bool(result.get("ok", false)):
 		_play(result.events, before, false)   # hero booster: no combo word
 	elif String(result.get("reason", "")) == "line_choice":
-		_note = "Pick a line for Peach Toss (tap anywhere else to cancel)"
+		_note = "Pick a line for %s (tap anywhere else to cancel)" % UiKit.booster_label("peach_toss")
 	else:
 		_note = _refusal_text(booster, String(result.get("reason", "")))
 
@@ -442,7 +439,7 @@ func _on_pick_line(line: String) -> void:
 
 ## What the player reads when a hero booster is refused (IR-90, IR-97).
 func _refusal_text(booster: String, reason: String) -> String:
-	var booster_name: String = HERO_NAMES.get(booster, "The booster")
+	var booster_name: String = UiKit.booster_label(booster) if UiKit.booster_label(booster) != "" else "The booster"
 	match reason:
 		"not_enough_coins":
 			var again: String = "Pick a line" if booster == "peach_toss" else "Tap a cell"
@@ -467,9 +464,9 @@ func _use_feather_fan() -> void:
 	elif String(result.get("reason", "")) == "no_arrangement":
 		_note = "No shuffle can give a possible move"
 	elif String(result.get("reason", "")) == "not_enough_coins":
-		_note = "Not enough coins (Feather Fan costs %d)" % LevelSession.hero_price("feather_fan")
+		_note = "Not enough coins (%s costs %d)" % [UiKit.booster_label("feather_fan"), LevelSession.hero_price("feather_fan")]
 	else:
-		_note = "Feather Fan can't be used now"
+		_note = "%s can't be used now" % UiKit.booster_label("feather_fan")
 	_refresh()
 
 
@@ -482,7 +479,7 @@ func _on_hero_button(booster: String) -> void:
 	if session.armed_hero_booster() == booster:
 		session.cancel_hero_booster()
 	elif not session.arm_hero_booster(booster):
-		_note = "%s can't be used now" % HERO_NAMES[booster]
+		_note = "%s can't be used now" % UiKit.booster_label(booster)
 	_refresh()
 
 
@@ -563,6 +560,7 @@ func _build_combo_callout() -> void:
 	combo_callout.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(combo_callout)
 	move_child(combo_callout, popups.get_index())
+	combo_callout.word_hidden.connect(_update_hand)
 
 
 ## PROVISIONAL (AI, 20 Dec): the move's word shows once its animation ends (the steps don't say which event
@@ -574,6 +572,7 @@ func _show_combo_word() -> void:
 	if key == "" or session.state != LevelSession.PLAYING or _story != null or _paused:
 		return
 	combo_callout.show_word(key, board_view.position + board_view.board_pixel_size() / 2.0)
+	_update_hand()   # the hand hides while the word shows
 
 
 ## Shows beat `level`; `then` runs when it closes (an empty Callable = just go back to the board).
@@ -589,7 +588,7 @@ func _show_story(level: int, then: Callable) -> void:
 
 func _show_story_panel() -> void:
 	story_view.show_panel(_story.level(), _story.delivered_as(), _story.current_index(), _story.panel_count(),
-		_story.current_panel())
+		_story.current_panel(), _story.background_key())
 
 
 func _on_story_tap() -> void:
@@ -871,6 +870,7 @@ func _refresh() -> void:
 	_show_line_popup()
 	hud.set_level(_level_number())
 	hud.set_moves(session.moves_left())
+	hud.set_coins(session.coins())
 	_show_goals()
 	var page: String = _current_page()
 	hud.set_note(_note if page == "" else "")   # a pop-up shows its own message
@@ -888,10 +888,17 @@ func _refresh() -> void:
 	popups.show_page(page)   # "story" is not a pop-up: the story view shows it
 	if page != "story":
 		story_view.hide_story()
-	_show_hand(page == "" and _hand_wanted and session.state == LevelSession.PLAYING)
+	_update_hand()
 	if input != null and session.state != LevelSession.PLAYING:
 		input.cancel()
 		board_view.set_selected(GreyboxBoardView.NO_CELL)
+
+
+## The tutorial hand shows when it is due and nothing covers the board: no pop-up and (owner decision, 20 Dec
+## 2026) no combo word. Runs again when the word fades, so a hand still due comes back.
+func _update_hand() -> void:
+	var due: bool = _current_page() == "" and _hand_wanted and session.state == LevelSession.PLAYING
+	_show_hand(due and not combo_callout.is_showing())
 
 
 ## Starts or stops the tutorial hand (first hint cell sliding toward the second).

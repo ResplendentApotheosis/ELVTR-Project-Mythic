@@ -51,8 +51,27 @@ func test_parse_beat_001_panels() -> void:
 func test_parse_colon_without_quotes_is_narration() -> void:
 	var t: String = "Jade Temple. Proboscis Monkey: the Nian defeated all 12 guardians; their bodies are stone."
 	_check_parse(t, "", t)
-	var real: String = _story_text("beat_025", 0)
-	_check_parse(real, "", real)
+	# Owner decision 20 Dec 2026: beat 25 is a scene with a "speaker" field; panel_line uses it as it is.
+	var r: Dictionary = StoryLine.panel_line({"speaker": "Red Panda", "text": "The Jade Temple... but it's so quiet."})
+	assert_eq(r.get("speaker", "?"), "Red Panda")
+	assert_eq(r.get("words", "?"), "The Jade Temple... but it's so quiet.")
+
+
+func test_panel_line_speaker_field_wins_and_text_is_unchanged() -> void:
+	var r: Dictionary = StoryLine.panel_line({"speaker": "Kancil", "text": "Binturong,"})
+	assert_eq(r.get("speaker", "?"), "Kancil")
+	assert_eq(r.get("words", "?"), "Binturong,")
+	var q: Dictionary = StoryLine.panel_line({"speaker": "Kancil", "text": "Peafowl: \"hi\""})
+	assert_eq(q.get("words", "?"), "Peafowl: \"hi\"", "text is not parsed when a speaker is given")
+
+
+func test_panel_line_without_speaker_parses_the_text() -> void:
+	var a: Dictionary = StoryLine.panel_line({"text": "Peafowl: \"Our forest is fading!\""})
+	assert_eq(a.get("speaker", "?"), "Peafowl")
+	assert_eq(a.get("words", "?"), "Our forest is fading!")
+	var b: Dictionary = StoryLine.panel_line({"speaker": "", "text": "Plain narration."})
+	assert_eq(b.get("speaker", "?"), "")
+	assert_eq(b.get("words", "?"), "Plain narration.")
 
 
 func test_parse_plain_narration() -> void:
@@ -87,8 +106,8 @@ func test_ribbon_tint_unknown_is_white() -> void:
 func test_ribbon_rect_left() -> void:
 	var box := Rect2(40, 1400, 1000, 400)
 	var r: Rect2 = StoryLine.ribbon_rect(box, false)
-	var h: float = 300.0 * 183.0 / 528.0
-	assert_almost_eq(r.size.x, 300.0, 0.01)
+	var h: float = 380.0 * 183.0 / 528.0
+	assert_almost_eq(r.size.x, 380.0, 0.01)
 	assert_almost_eq(r.size.y, h, 0.01)
 	assert_almost_eq(r.position.x, 70.0, 0.01)
 	assert_almost_eq(r.position.y, 1400.0 - h / 2.0, 0.01)
@@ -97,16 +116,54 @@ func test_ribbon_rect_left() -> void:
 func test_ribbon_rect_right() -> void:
 	var box := Rect2(40, 1400, 1000, 400)
 	var r: Rect2 = StoryLine.ribbon_rect(box, true)
-	var h: float = 300.0 * 183.0 / 528.0
-	assert_almost_eq(r.size.x, 300.0, 0.01)
+	var h: float = 380.0 * 183.0 / 528.0
+	assert_almost_eq(r.size.x, 380.0, 0.01)
 	assert_almost_eq(r.size.y, h, 0.01)
-	assert_almost_eq(r.position.x, 1040.0 - 30.0 - 300.0, 0.01)
+	assert_almost_eq(r.position.x, 1040.0 - 30.0 - 380.0, 0.01)
 	assert_almost_eq(r.position.y, 1400.0 - h / 2.0, 0.01)
 
 
-func test_text_constants() -> void:
+func test_text_width_still_740() -> void:
 	assert_eq(StoryLine.text_width(), 740.0)
-	assert_eq(StoryLine.TEXT_SIZE, 46)
+
+
+func test_max_and_min_text_size() -> void:
+	assert_eq(StoryLine.max_text_size(940.0), 43)
+	assert_eq(StoryLine.min_text_size(940.0), 32)
+	assert_eq(StoryLine.MAX_LINE_CHARS, 140)
+
+
+func test_text_rect_is_centred_in_lower_part_of_box() -> void:
+	var box := Rect2(70, 1000, 940, 500)
+	var t: Rect2 = StoryLine.text_rect(box)
+	assert_almost_eq(t.size.x, 740.0, 0.01)
+	assert_almost_eq(t.position.x, 170.0, 0.01)
+	assert_almost_eq(t.position.y, 1085.0, 0.01)
+	assert_almost_eq(t.size.y, 365.0, 0.01)
+
+
+func test_fit_text_size_short_line_fits_at_max() -> void:
+	var box: Rect2 = UiLayout.scene_box_rect(Vector2(1080, 1920))
+	assert_eq(StoryLine.fit_text_size("Hello? Is anybody here?", box), 43)
+
+
+func test_fit_text_size_very_long_text_returns_zero() -> void:
+	var box: Rect2 = UiLayout.scene_box_rect(Vector2(1080, 1920))
+	var words: String = ""
+	while words.length() < 600:
+		words += "forest "
+	assert_eq(StoryLine.fit_text_size(words, box), 0)
+
+
+func test_fit_text_size_stays_in_range() -> void:
+	var box: Rect2 = UiLayout.dialogue_box_rect(Vector2(1080, 1920))
+	var words: String = ""
+	for n in range(1, 40):
+		words += "word%d " % n
+		var s: int = StoryLine.fit_text_size(words, box)
+		if s != 0:
+			assert_lte(s, 43)
+			assert_gte(s, 32)
 
 
 func test_is_right_side() -> void:

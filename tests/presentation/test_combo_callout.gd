@@ -110,8 +110,8 @@ func test_word_keys_exist_in_ui_art() -> void:
 
 # --- display_size ---
 
-func test_default_height_is_170() -> void:
-	assert_eq(_height(), 170.0)
+func test_default_height_is_204() -> void:   # was 170; owner decision 20 Dec 2026 (20% bigger)
+	assert_eq(_height(), 204.0)
 
 
 func test_display_size_keeps_the_aspect_at_the_given_height() -> void:

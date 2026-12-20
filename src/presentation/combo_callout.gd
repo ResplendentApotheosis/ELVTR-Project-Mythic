@@ -5,8 +5,11 @@
 class_name ComboCallout
 extends Control
 
+signal word_hidden   # the word has faded out (or was cleared)
+
 ## Every word is drawn this tall in design pixels (1080 wide screen), so the letters look equally big.
-const HEIGHT: float = 170.0
+## Owner decision, 20 Dec 2026: 20% bigger than the first 170.
+const HEIGHT: float = 204.0
 ## Cascades needed for each word, highest first.
 const WORDS: Array[Dictionary] = [
 	{"at": 8, "key": "UI_COMBO_FESTIVAL"},
@@ -86,7 +89,12 @@ func show_word(key: String, centre: Vector2) -> void:
 	_tween.parallel().tween_property(_picture, "modulate:a", 1.0, POP_IN)
 	_tween.tween_interval(HOLD)
 	_tween.tween_property(_picture, "modulate:a", 0.0, FADE_OUT)
-	_tween.tween_callback(_picture.hide)
+	_tween.tween_callback(_on_faded)
+
+
+func _on_faded() -> void:
+	_picture.hide()
+	word_hidden.emit()
 
 
 ## Hides the word at once (a new level, a pop-up).
@@ -94,8 +102,9 @@ func clear() -> void:
 	if _tween != null:
 		_tween.kill()
 		_tween = null
-	if _picture != null:
+	if _picture != null and _picture.visible:
 		_picture.visible = false
+		word_hidden.emit()
 
 
 func is_showing() -> bool:
