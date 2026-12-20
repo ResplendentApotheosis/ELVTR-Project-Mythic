@@ -10,12 +10,11 @@ const SIZES: Dictionary = {
 	"UI_ARROW_ROW": Vector2i(480, 246), "UI_ARROW_COL": Vector2i(237, 481),
 	"UI_ARROW_DIAG_UP": Vector2i(339, 345), "UI_ARROW_DIAG_DOWN": Vector2i(339, 346),
 	"UI_COMBO_GREAT": Vector2i(716, 295), "UI_COMBO_AMAZING": Vector2i(1012, 356),
-	"UI_COMBO_FESTIVAL": Vector2i(1024, 470),
 }
 const PATHS: Dictionary = {
 	"UI_COMBO_GREAT": "res://assets/ui/kit/ui_combo_great.png",
 	"UI_COMBO_AMAZING": "res://assets/ui/kit/ui_combo_amazing.png",
-	"UI_COMBO_FESTIVAL": "res://assets/ui/kit/ui_combo_festival.png",
+	"UI_COMBO_LEGENDARY": "res://assets/ui/kit/ui_combo_legendary.png",
 }
 
 
@@ -87,3 +86,11 @@ func _arrow_key(line: String) -> String:
 		fail_test("UiArt.arrow_key does not exist yet")
 		return "<missing>"
 	return String(sc.call("arrow_key", line))
+
+
+func test_legendary_replaces_festival_and_loads_when_it_arrives() -> void:
+	assert_false(UiArt.TEXTURES.has("UI_COMBO_FESTIVAL"), "no Festival key remains")
+	if not ResourceLoader.exists("res://assets/ui/kit/ui_combo_legendary.png"):
+		pending("waiting for ui_combo_legendary.png from the art branch")
+		return
+	assert_true(UiArt.has_art("UI_COMBO_LEGENDARY"))

@@ -24,7 +24,7 @@ func _key_is_known(key: String) -> bool:
 	if key in FIXED_KEYS or key.begins_with("drop_"):
 		return true
 	var re: RegEx = RegEx.new()
-	re.compile("^OB\\d{2}(_\\d+|_closed|_torn|_open)?$")
+	re.compile("^OB\\d{2}(_\\d+|_closed|_torn|_open|_sealed)?$")
 	return re.search(key) != null
 
 

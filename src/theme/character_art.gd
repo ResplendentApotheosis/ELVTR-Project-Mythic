@@ -131,7 +131,13 @@ static func texture(key: String) -> Texture2D:
 	return tex
 
 
-## The background key for a level: "BG_01_10_restored" for level 1-10 restored, ... "BG_41_50_decayed".
+## The picture drawn faintly over the beige level screen (owner decision 20 Dec 2026, second round): the
+## world's RESTORED background, on every level. "" outside levels 1-50.
+static func level_background_key(level: int) -> String:
+	return background_key(level, true)
+
+
+## The background key for a level:"BG_01_10_restored" for level 1-10 restored, ... "BG_41_50_decayed".
 ## "" outside levels 1-50 (no background yet).
 static func background_key(level: int, restored: bool) -> String:
 	if level < 1 or level > BACKGROUND_RANGES.size() * 10:
