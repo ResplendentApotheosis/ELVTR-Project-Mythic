@@ -1,4 +1,4 @@
-# GUT tests for StoryScene (full-screen story scene, owner decision 20 Dec 2026) and the data of beat 25.
+# GUT tests for the data of beat 25 (full-screen story scene). Sprite placement is tested in test_story_scene_sprites.gd.
 # Pure logic. Check: run the GUT suite; this file is tests/story/test_story_scene_beat25.gd.
 extends GutTest
 
@@ -23,34 +23,6 @@ func _beat() -> Dictionary:
 
 func _panels() -> Array:
 	return _beat().get("panels", [])
-
-
-func test_constants() -> void:
-	assert_eq(StoryScene.SPRITE_SCALE, 1.3)
-	assert_eq(StoryScene.FEET_ABOVE_BOX, 95.0)
-	assert_eq(StoryScene.CANVAS, 512.0)
-	assert_eq(StoryScene.BASELINE, 494.0)
-
-
-func test_sprite_rect_phone_left() -> void:
-	var r: Rect2 = StoryScene.sprite_rect(300.0, Vector2(1080, 1920), Rect2(70, 1440, 940, 420))
-	assert_almost_eq(r.size.x, 665.6, 0.01)
-	assert_almost_eq(r.size.y, 665.6, 0.01)
-	assert_almost_eq(r.position.x, 300.0 - 332.8, 0.01)
-	assert_almost_eq(r.position.y, 1345.0 - 642.2, 0.01)
-
-
-func test_sprite_rect_feet_sit_95_above_the_box() -> void:
-	var box: Rect2 = Rect2(250, 1460, 940, 420)
-	var r: Rect2 = StoryScene.sprite_rect(780.0, Vector2(1440, 1920), box)
-	assert_almost_eq(r.position.y + 494.0 * 1.3, box.position.y - 95.0, 0.01)
-
-
-func test_sprite_rect_x_is_relative_to_the_screen_centre() -> void:
-	var a: Rect2 = StoryScene.sprite_rect(540.0, Vector2(1080, 1920), Rect2(70, 1440, 940, 420))
-	assert_almost_eq(a.position.x + a.size.x / 2.0, 540.0, 0.01, "540 alone is the centre")
-	var b: Rect2 = StoryScene.sprite_rect(780.0, Vector2(1440, 1920), Rect2(250, 1460, 940, 420))
-	assert_almost_eq(b.position.x + b.size.x / 2.0, 720.0 + 240.0, 0.01, "wide view: centre + (x - 540)")
 
 
 func test_beat_25_shape() -> void:

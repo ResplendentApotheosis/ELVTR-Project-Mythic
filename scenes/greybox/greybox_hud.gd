@@ -8,6 +8,7 @@ extends Control
 
 signal pause_pressed
 signal booster_pressed(booster: String)
+signal strips_moved   # the top strip or the booster row changed place or size (the board band follows them)
 
 const EDGE: float = 24.0             # gap between the strips and the view's edge (plus any safe area)
 const BAR_FONT: int = 40             # the biggest text size of the top bar; one size for all its plates
@@ -33,6 +34,7 @@ const BOOSTERS: Array[String] = ["hoof_tap", "tail_slam", "peach_toss", "feather
 var _top: VBoxContainer
 var _bar: Control
 var _bottom: VBoxContainer
+var _booster_row: HBoxContainer         # the four booster buttons (the board sits between the goals and this)
 var _pause: TextureButton
 var _level_plate: PanelContainer
 var _moves_plate: PanelContainer
@@ -72,6 +74,7 @@ func _build_top() -> void:
 	_top.add_theme_constant_override("separation", 16)
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_top)
+	_top.item_rect_changed.connect(func() -> void: strips_moved.emit())
 	# row 1: the bar. Its pieces are placed by hand from UiLayout.top_bar whenever the width changes.
 	_bar = Control.new()
 	_bar.name = "TopBar"
@@ -260,6 +263,8 @@ func _build_bottom() -> void:
 	_toast.visible = false
 	_bottom.add_child(_toast)
 	var row: HBoxContainer = HBoxContainer.new()
+	_booster_row = row
+	row.item_rect_changed.connect(func() -> void: strips_moved.emit())
 	row.name = "Boosters"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 18)
@@ -376,3 +381,14 @@ func top_strip_rect() -> Rect2:
 
 func bottom_strip_rect() -> Rect2:
 	return _bottom.get_global_rect()
+
+
+## The y of the bottom of the goal row (the top strip's bottom edge), in view pixels.
+func goal_row_bottom() -> float:
+	return _top.get_global_rect().end.y
+
+
+## The y of the top of the booster bar, in view pixels (the toast above it is left out, so the board does not
+## move when a message shows).
+func booster_bar_top() -> float:
+	return _booster_row.get_global_rect().position.y

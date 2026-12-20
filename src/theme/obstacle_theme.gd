@@ -5,9 +5,18 @@
 class_name ObstacleTheme
 extends RefCounted
 
+const WaterGourd: GDScript = preload("res://src/obstacles/ob17_water_gourd.gd")
+
 const BACKGROUND: Color = Color(0.06, 0.16, 0.20)   # deep indigo-teal dusk forest, darker than the floor squares
-## Owner decision, 20 Dec 2026: every level screen is plain light beige behind the board (no painted picture).
+## Owner decision, 20 Dec 2026: every level screen is light beige behind the board, with the world's restored
+## picture (CharacterArt.level_background_key) drawn over it at LEVEL_BG_PICTURE_STRENGTH (second round).
 const LEVEL_BACKGROUND: Color = Color8(236, 224, 200)
+const LEVEL_BG_PICTURE_STRENGTH: float = 0.30
+## Water gourd (OB17): when a special opens it, the open picture shows at the cell and fades out over this
+## many seconds (owner decision 20 Dec 2026; looks only, the board view plays it).
+const GOURD_OPEN_FADE: float = 0.3
+const GOURD_SEALED_KEY: String = "OB17_sealed"
+const GOURD_OPEN_KEY: String = "OB17_open"
 
 ## Breathing room: final piece art is drawn at 86% of its square, so neighbouring pieces don't touch.
 ## Placeholder pieces and obstacle/floor art are not scaled.
@@ -66,6 +75,10 @@ const TEXTURES: Dictionary = {
 	"OB12_2": "res://assets/board/obstacle_ob12_2.png",
 	"OB12_1": "res://assets/board/obstacle_ob12_1.png",
 	"FRAGMENT": "res://assets/board/item_soul_fragment.png",
+	# water gourd: sealed (on the board) and open (the short fade when a special opens it). Not in the repo
+	# yet: until they arrive has_art is false and the placeholder bulbs stay.
+	"OB17_sealed": "res://assets/board/obstacle_ob17_sealed.png",
+	"OB17_open": "res://assets/board/obstacle_ob17_open.png",
 }
 
 ## Moss wash: a see-through rounded square drawn under the moss frame, so the piece below looks locked (section 2).
@@ -279,6 +292,8 @@ static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, f
 			draw_lantern_marker(canvas, rect, String(content.get("color", "")))
 		else:
 			_draw_content_placeholder(canvas, rect, content, font, fragment_art)
+	elif id == WaterGourd.WATER_GOURD_ID and has_art(GOURD_SEALED_KEY):
+		_draw_art(canvas, GOURD_SEALED_KEY, rect, false)
 	else:
 		var key: String = art_key(id, hp)
 		if key == "":

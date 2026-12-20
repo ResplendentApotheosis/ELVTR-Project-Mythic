@@ -1,7 +1,7 @@
 # Grey-box playable level: loads LEVEL_PATH with the real LevelLoader, lets you click/drag to swap or click a
 # special to tap, plays the events with AnimationQueue, and shows the UI kit HUD (GreyboxHud) and pop-ups
 # (GreyboxPopups), and the combo word over the board (ComboCallout). All rules come from LevelSession -> the
-# real modules. The layout follows UiLayout: portrait 1080 x 1920 design, the board square and centred in its frame, the HUD at the top and bottom edges.
+# real modules. The layout follows UiLayout: portrait 1080 x 1920 design, the board centred between the goal row and the boosters, the HUD at the top and bottom edges.
 # Hero boosters: tap one, then tap a cell (Peach Toss opens a pop-up of 4 lines). Pause: Resume, Quit (IR-38),
 # sound and music. From level 16 the booster choice is the one pop-up before Play (IR-95). Story beats (IR-87)
 # show in GreyboxStoryView. Debug builds only (DebugGate): F2 shows the debug panel; keys 1-9 set the moves of
@@ -47,10 +47,11 @@ var _story: StoryPlayer = null         # the story beat on screen (null = none)
 var _after_story: Callable = Callable()   # what to do when the story closes (e.g. build the board for level 1 / 15)
 var _paused: bool = false              # the pause pop-up is open
 var _hand_wanted: bool = false         # this attempt shows the tutorial hand until the first move
-var combo_callout: ComboCallout = null   # the "Great!" / "Amazing!" / "Festival!" word over the board (built in _ready)
+var combo_callout: ComboCallout = null   # the "Great!" / "Amazing!" / "Legendary!" word over the board (built in _ready)
 var _combo_key: String = ""            # the word the playing move earned ("" = none), shown when it finishes
 ## PROVISIONAL (AI, 19 Dec): sound and music switches. There are no sounds yet: they only mute the "SFX" and
 ## "Music" audio buses if those exist, and are not saved. Wire them to the save when the sound library lands.
+var _layout_queued: bool = false       # a _layout call is waiting for the end of the frame (_queue_layout)
 var _sound_on: bool = true
 var _music_on: bool = true
 
@@ -63,7 +64,7 @@ func _ready() -> void:
 	queue.stage = board_view
 	queue.finished.connect(_on_queue_finished)
 	queue.goal_reached.connect(_on_goal_reached)
-	$Background.color = ObstacleTheme.LEVEL_BACKGROUND   # owner decision, 20 Dec 2026: plain beige, no painted picture
+	$Background.color = ObstacleTheme.LEVEL_BACKGROUND   # owner decision, 20 Dec 2026: beige; the faint picture goes over it
 	board_frame.texture = UiKit.scaled("UI_FRAME", UiKit.scale_of("UI_FRAME"))
 	var m: Array = UiArt.NINE_SLICE["UI_FRAME"]
 	var k: float = UiKit.scale_of("UI_FRAME")
@@ -85,6 +86,7 @@ func _ready() -> void:
 	debug_level_box.get_line_edit().text_submitted.connect(_on_debug_level_submitted)
 	forget_story_button.pressed.connect(_on_forget_story)
 	resized.connect(_layout)
+	hud.strips_moved.connect(_queue_layout)   # the HUD's containers settle a frame later; the board follows them
 	_show_debug_moves()
 	_start_fresh()
 	_layout()
@@ -137,7 +139,8 @@ func _layout() -> void:
 	var board: BoardModel = session.board() if session != null else null
 	var w: int = board.width if board != null else UiLayout.BOARD_CELLS
 	var h: int = board.height if board != null else UiLayout.BOARD_CELLS
-	var rect: Rect2 = UiLayout.board_rect(view, w, h)
+	# owner decision 20 Dec 2026 (second round): the board is centred up-down between the goal row and the boosters
+	var rect: Rect2 = UiLayout.board_rect_between(view, hud.goal_row_bottom(), hud.booster_bar_top(), w, h)
 	board_view.position = rect.position
 	board_view.set_cell_size(rect.size.x / float(w))
 	var frame: Rect2 = rect.grow(UiLayout.FRAME_THICKNESS)
@@ -151,6 +154,17 @@ func _layout() -> void:
 	if story_view != null:
 		story_view.set_safe_top(safe.x)
 	_show_line_popup()
+
+
+## Runs _layout once at the end of this frame, however many times it is asked (the HUD strips can move
+## several times while their containers sort themselves).
+func _queue_layout() -> void:
+	if _layout_queued:
+		return
+	_layout_queued = true
+	(func() -> void:
+		_layout_queued = false
+		_layout()).call_deferred()
 
 
 ## Top and bottom safe-area margins (notch, gesture bar) in view pixels. Phones only: on a desktop the "safe
@@ -185,10 +199,12 @@ func _dev_make_level_playable() -> void:
 		session.debug_jump_to_level(id)
 
 
-## Owner decision, 20 Dec 2026: no painted picture behind the board on any level screen; the plain beige
-## Background colour (ObstacleTheme.LEVEL_BACKGROUND) shows. The bg_* pictures are kept for story scenes.
+## Owner decision, 20 Dec 2026 (second round): the beige Background colour (ObstacleTheme.LEVEL_BACKGROUND)
+## with the world's restored picture over it, covering the view, at LEVEL_BG_PICTURE_STRENGTH, on every level.
+## Holes in the board shape show this background too (the board view draws no floor there).
 func _show_background() -> void:
-	background_art.texture = null
+	background_art.texture = CharacterArt.texture(CharacterArt.level_background_key(_level_number()))
+	background_art.modulate = Color(1, 1, 1, ObstacleTheme.LEVEL_BG_PICTURE_STRENGTH)
 
 
 func _show_board() -> void:

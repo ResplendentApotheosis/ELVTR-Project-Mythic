@@ -18,6 +18,7 @@ const WRAP_FLAGS: int = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND
 const RIBBON_SHARE: float = 0.38     # ribbon width = 38% of the box width
 const RIBBON_PICTURE: Vector2 = Vector2(528, 183)   # ui_ribbon.png, used to keep the ribbon's shape
 const RIBBON_INSET: float = 30.0   # from the box's left (or right) edge
+const SKIP_ABOVE: float = 20.0     # the Skip button's bottom edge sits this far above the box's top edge
 
 ## PROVISIONAL (AI, 19 Dec): ribbon colours from the mock-up. Only the green ribbon is a real picture; the
 ## others are hue-shifted in the engine. WHITE = the picture as it is (green).
@@ -68,6 +69,14 @@ static func ribbon_rect(box: Rect2, right_side: bool) -> Rect2:
 	var size: Vector2 = Vector2(w, w * RIBBON_PICTURE.y / RIBBON_PICTURE.x)
 	var x: float = box.end.x - RIBBON_INSET - size.x if right_side else box.position.x + RIBBON_INSET
 	return Rect2(Vector2(x, box.position.y - size.y / 2.0), size)
+
+
+## Where the Skip button goes (owner decision 20 Dec 2026, second round): above the box, its bottom edge
+## SKIP_ABOVE px over the box's top edge, at the corner opposite the ribbon, RIBBON_INSET px in from that corner.
+## `right_side_ribbon` true = the ribbon is on the right, so Skip sits on the left.
+static func skip_rect(box: Rect2, size: Vector2, right_side_ribbon: bool) -> Rect2:
+	var x: float = box.position.x + RIBBON_INSET if right_side_ribbon else box.end.x - RIBBON_INSET - size.x
+	return Rect2(Vector2(x, box.position.y - SKIP_ABOVE - size.y), size)
 
 
 ## The width the words wrap at on the 940-wide box.

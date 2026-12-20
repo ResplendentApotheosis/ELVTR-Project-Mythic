@@ -33,6 +33,15 @@ static func board_rect(view: Vector2, width: int, height: int) -> Rect2:
 	return Rect2((view - size) / 2.0, size)
 
 
+## The board's rectangle on the level screen (owner decision 20 Dec 2026, second round): the same size as
+## board_rect, centred sideways, and centred up-down in the band from `top_y` (bottom of the goal row) to
+## `bottom_y` (top of the booster bar).
+static func board_rect_between(view: Vector2, top_y: float, bottom_y: float, width: int, height: int) -> Rect2:
+	var r: Rect2 = board_rect(view, width, height)
+	r.position.y = top_y + (bottom_y - top_y - r.size.y) / 2.0
+	return r
+
+
 ## Where a full-screen picture of size `picture` goes so it covers the whole view, keeping its shape:
 ## on a wider view the top and bottom are cut off, on a taller view the sides.
 static func cover_rect(picture: Vector2, view: Vector2) -> Rect2:
