@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://csb7n285t3daj"
-path="res://.godot/imported/ui_combo_festival.png-c0cddb3eeb2279232e748fb38b0b9199.ctex"
+uid="uid://ntyjabnycdlq"
+path="res://.godot/imported/ui_marker_finale.png-6dd91e1acfd5adc2a255186a279bcb1a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/kit/ui_combo_festival.png"
-dest_files=["res://.godot/imported/ui_combo_festival.png-c0cddb3eeb2279232e748fb38b0b9199.ctex"]
+source_file="res://assets/ui/kit/ui_marker_finale.png"
+dest_files=["res://.godot/imported/ui_marker_finale.png-6dd91e1acfd5adc2a255186a279bcb1a.ctex"]
 
 [params]
 

@@ -1,8 +1,9 @@
 # The story dialogue box (handoff section 18) for every story beat: a UI_PANEL box at the bottom of the view,
-# the words in brown, a name ribbon (hue-shifted per speaker) when someone speaks, and a Skip button on the box's
-# top edge, opposite the ribbon. Level 1's comic panels show their full-screen picture behind the box; a story
-# scene (level 25) shows its background picture (darkened per panel) and the characters' sprites standing above a
-# box (StoryScene); other beats show the box over a light dark wash. Tap anywhere = next panel, Skip = close.
+# the words in brown, a name ribbon (hue-shifted per speaker) when someone speaks, and a Skip button with the
+# "n / N" page count just above the box, opposite the ribbon. Level 1's comic panels show their full-screen picture
+# behind the box; a story scene (level 25) shows its background picture
+# (darkened per panel) and the characters' sprites standing above the box (StoryScene.page_sprite_rects); other
+# beats show the box over a light dark wash. Tap anywhere = next panel, Skip = close.
 # Check: F5 the greybox scene, F2, "Forget seen story beats", press L, type 1, Enter.
 class_name GreyboxStoryView
 extends Control
@@ -23,8 +24,8 @@ const NAME_OUTLINE_SIZE: int = 10
 const RIBBON_GREEN: Color = Color("38A36B")
 const SKIP_SIZE: Vector2 = Vector2(200, 92)
 const SKIP_FONT: int = 34
-## PROVISIONAL (AI, 20 Dec): owner asked for Skip on the box's top edge, opposite the ribbon; it sits the same
-## RIBBON_INSET in from the box's corner, and the page hint ("3 / 12") just inside it on the same edge.
+## Owner decision 20 Dec 2026 (second round): Skip sits above the box, opposite the ribbon (StoryLine.skip_rect).
+## PROVISIONAL (AI, 20 Dec): the page hint ("3 / 12") sits next to Skip, toward the middle, on the same line.
 const PAGE_SIZE: Vector2 = Vector2(150, 92)
 const PAGE_GAP: float = 14.0
 
@@ -34,6 +35,7 @@ var _darken: ColorRect               # a scene panel's "darken": black at that s
 var _sprites: Control                # a scene panel's character sprites
 var _scene: bool = false             # the beat is a full-screen story scene (StoryScene)
 var _scene_sprites: Array = []       # the current panel's "sprites" entries
+var _sprite_keys: Array[String] = [] # their picture keys, in the same order as the _sprites children
 var _shadow: Panel
 var _box: Panel
 var _words: Control                  # draws the words itself (_draw_words), so they wrap exactly like StoryLine measures
@@ -161,16 +163,20 @@ func _make_sprites() -> void:
 	for c in _sprites.get_children():
 		c.queue_free()
 		_sprites.remove_child(c)
+	_sprite_keys.clear()
 	for s in _scene_sprites:
 		if not s is Dictionary:
 			continue
+		var key: String = String((s as Dictionary).get("key", ""))
+		if CharacterArt.texture(key) == null:
+			continue   # a missing picture is left out, so the others keep their places
+		_sprite_keys.append(key)
 		var r: TextureRect = TextureRect.new()
-		r.texture = CharacterArt.texture(String((s as Dictionary).get("key", "")))
+		r.texture = CharacterArt.texture(key)
 		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		r.stretch_mode = TextureRect.STRETCH_SCALE
 		r.flip_h = bool((s as Dictionary).get("mirror", false))
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		r.set_meta("x", float((s as Dictionary).get("x", UiLayout.DESIGN_SIZE.x / 2.0)))
 		_sprites.add_child(r)
 
 
@@ -205,10 +211,13 @@ func _layout() -> void:
 	_words.position = area.position
 	_words.size = area.size
 	_words.queue_redraw()
-	# scene sprites stand on a line above the box (StoryScene)
-	for c in _sprites.get_children():
-		var r: TextureRect = c as TextureRect
-		var at: Rect2 = StoryScene.sprite_rect(float(r.get_meta("x")), view, box)
+	# scene sprites stand on a line above the box (StoryScene); a mirrored one is shifted so its visible part
+	# still lands where page_sprite_rects means it to
+	var rects: Array[Rect2] = StoryScene.page_sprite_rects(_sprite_keys, view, box)
+	var kids: Array[Node] = _sprites.get_children()
+	for i in mini(kids.size(), rects.size()):
+		var r: TextureRect = kids[i] as TextureRect
+		var at: Rect2 = StoryScene.mirrored_rect(_sprite_keys[i], rects[i]) if r.flip_h else rects[i]
 		r.position = at.position
 		r.size = at.size
 	# the name ribbon, only when someone speaks
@@ -223,11 +232,11 @@ func _layout() -> void:
 		_name.add_theme_font_size_override("font_size", _fit_name(r.size.x * NAME_BAND))
 		_name.position = r.position
 		_name.size = Vector2(r.size.x, r.size.y * 0.84)   # the front band sits a little above the tails
-	# Skip on the box's top edge, at the corner opposite the ribbon; the page hint next to it, toward the middle
-	_skip.size = SKIP_SIZE
+	# Skip above the box, at the corner opposite the ribbon; the page hint next to it, toward the middle
+	var skip: Rect2 = StoryLine.skip_rect(box, SKIP_SIZE, _right_side)
 	var skip_left: bool = _right_side
-	var skip_x: float = box.position.x + StoryLine.RIBBON_INSET if skip_left else box.end.x - StoryLine.RIBBON_INSET - SKIP_SIZE.x
-	_skip.position = Vector2(skip_x, box.position.y - SKIP_SIZE.y / 2.0)
+	_skip.size = skip.size
+	_skip.position = skip.position
 	_page.size = PAGE_SIZE
 	_page.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if skip_left else HORIZONTAL_ALIGNMENT_RIGHT
 	var page_x: float = _skip.position.x + SKIP_SIZE.x + PAGE_GAP if skip_left else _skip.position.x - PAGE_GAP - PAGE_SIZE.x

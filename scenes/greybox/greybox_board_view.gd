@@ -25,6 +25,7 @@ var _ghost_layer: Node2D
 var _target_marker: Control = null # the Crane's target while it is in the air
 var _flyer: GreyboxPieceTile = null
 var _glow_time: float = 0.0        # seconds the view has run, for the fragment glow pulse
+var _opened_gourds: Dictionary = {}   # cell -> true: gourds opened this move, no longer drawn (cleared on sync)
 
 
 func _ready() -> void:
@@ -170,6 +171,7 @@ func sync_to_board() -> void:
 		else:
 			_add_tile(cell, look)
 	_obstacles = BoardSnapshot.obstacle_grid(board)
+	_opened_gourds.clear()
 	queue_redraw()
 	_overlay_layer.queue_redraw()
 
@@ -253,11 +255,27 @@ func _dew_splash(cell: Vector2i, d: float) -> void:
 	tw.chain().tween_callback(splash.queue_free)
 
 
-## Placeholder: a brief white pulse on the gourd's cell while it opens.
+## A water gourd opens. With the gourd art: the sealed picture stops being drawn at that cell and the open
+## picture shows there, fading out over ObstacleTheme.GOURD_OPEN_FADE seconds (looks only; the obstacle copy is
+## not touched, the "sync" step makes it match the board). Without the art: a brief white pulse (placeholder).
 func _gourd_pulse(cell: Vector2i, d: float) -> void:
 	if _fx_layer == null:
 		return
-	_flash([cell], d)
+	if not ObstacleTheme.has_art(ObstacleTheme.GOURD_OPEN_KEY):
+		_flash([cell], d)
+		return
+	_opened_gourds[cell] = true
+	queue_redraw()
+	var open: Node2D = Node2D.new()
+	open.position = _center(cell)
+	open.draw.connect(func() -> void:
+		var side: float = cell_size - 6.0   # the same size the blocker layer draws a one-cell obstacle
+		open.draw_texture_rect(ObstacleTheme.art_texture(ObstacleTheme.GOURD_OPEN_KEY),
+			Rect2(-side / 2.0, -side / 2.0, side, side), false))
+	_fx_layer.add_child(open)
+	var tw: Tween = open.create_tween()
+	tw.tween_property(open, "modulate:a", 0.0, ObstacleTheme.GOURD_OPEN_FADE)
+	tw.tween_callback(open.queue_free)
 
 
 func _play_fire(step: Dictionary, d: float) -> void:
@@ -512,6 +530,8 @@ func _draw() -> void:
 	for key in _obstacles.content:
 		var c: Dictionary = _obstacles.content[key]
 		var rect: Rect2i = c.rect
+		if _opened_gourds.has(rect.position):
+			continue   # its open picture is fading out on the effects layer
 		var r: Rect2 = Rect2(Vector2(rect.position) * cell_size, Vector2(rect.size) * cell_size).grow(-3.0)
 		ObstacleTheme.draw_content(self, r, c, font, ObstacleTheme.fragment_pulse(_glow_time))
 

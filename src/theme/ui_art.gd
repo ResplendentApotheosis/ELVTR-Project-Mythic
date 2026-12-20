@@ -33,7 +33,7 @@ const TEXTURES: Dictionary = {
 	# combo callout words over the board (section 19); drawn whole, all at one height (ComboCallout)
 	"UI_COMBO_GREAT": "res://assets/ui/kit/ui_combo_great.png",
 	"UI_COMBO_AMAZING": "res://assets/ui/kit/ui_combo_amazing.png",
-	"UI_COMBO_FESTIVAL": "res://assets/ui/kit/ui_combo_festival.png",
+	"UI_COMBO_LEGENDARY": "res://assets/ui/kit/ui_combo_legendary.png",   # not in the repo yet: ComboCallout shows text
 	# hero booster button icons (section 9); the gold ring is part of the picture
 	"booster_hoof_tap": "res://assets/ui/booster_hoof_tap.png",
 	"booster_tail_slam": "res://assets/ui/booster_tail_slam.png",
