@@ -46,6 +46,7 @@ var story_view: GreyboxStoryView = null   # the dialogue box and comic picture o
 var _story: StoryPlayer = null         # the story beat on screen (null = none)
 var _after_story: Callable = Callable()   # what to do when the story closes (e.g. build the board for level 1 / 15)
 var _paused: bool = false              # the pause pop-up is open
+var _celebrating: bool = false         # the level 50 celebration is playing (the result screen waits)
 var _hand_wanted: bool = false         # this attempt shows the tutorial hand until the first move
 var combo_callout: ComboCallout = null   # the "Great!" / "Amazing!" / "Legendary!" word over the board (built in _ready)
 var _combo_key: String = ""            # the word the playing move earned ("" = none), shown when it finishes
@@ -856,14 +857,17 @@ func _on_queue_finished() -> void:
 	session.set_busy(false)
 	_refresh()
 	_show_combo_word()
-	# Levels 25 and 50: the poster plays after the win finale, before the win result screen (IR-87).
+	# Levels 25 and 50: the scene plays after the win finale, before the win result screen (IR-87); after 50 the
+	# celebration plays first (PROVISIONAL placeholder).
 	var beat: int = session.play_story_beat("after_win")
 	if beat > 0:
-		_show_story(beat, Callable())
+		_show_story(beat, _celebrate if StoryScene.celebration_after(beat) else Callable())
 
 
 ## Which pop-up is up now ("" = none): the story and pause cards first, nothing while a move plays.
 func _current_page() -> String:
+	if _celebrating:
+		return "celebrate"   # no pop-up while the confetti plays
 	if _story != null:
 		return "story"
 	if _paused:
@@ -965,3 +969,22 @@ func _fill_retry() -> void:
 		lines.append(_note)
 	popups.retry_text.text = "\n".join(lines)
 	popups.retry_text.visible = not lines.is_empty()
+
+
+## PROVISIONAL (AI, 20 Dec 2026): after the level 50 scene, confetti and sparkles for about 2.5 s, then the
+## result screen. Drawn in code (Celebration); the real effect pictures come in a later PR. No sound.
+func _celebrate() -> void:
+	var fx: Celebration = Celebration.new()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 50
+	add_child(fx)
+	move_child(fx, popups.get_index() + 1)   # above the board and HUD; the story view and debug panel stay above
+	fx.start(rng)
+	_celebrating = true
+	fx.finished.connect(_on_celebration_done)
+	_refresh()
+
+
+func _on_celebration_done() -> void:
+	_celebrating = false
+	_refresh()

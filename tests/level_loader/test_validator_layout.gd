@@ -67,7 +67,7 @@ func test_IR63_level_17_takes_mini_and_nothing_else() -> void:
 
 
 func test_IR63_mini_rejected_on_levels_16_and_18_and_other_non_hard_levels() -> void:
-	for id in [16, 18, 2, 12, 14, 19, 21, 24, 26, 29, 31, 44, 49]:
+	for id in [4, 16, 18, 2, 12, 14, 19, 21, 24, 26, 29, 31, 44, 49]:
 		expect_rejected(LF.valid(id, {"story_beat": "mini"}), "IR-63", "level %d mini" % id)
 		expect_valid(LF.valid(id, {"story_beat": null}), "level %d null" % id)
 

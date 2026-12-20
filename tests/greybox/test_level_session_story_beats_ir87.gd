@@ -99,7 +99,7 @@ func test_IR87_story_moment_table() -> void:
 		var want: String = ""
 		if lv == 1 or lv == 15:
 			want = "before_board"
-		elif [17, 20, 30, 35, 40, 45].has(lv):
+		elif [4, 17, 20, 30, 35, 40, 45].has(lv):
 			want = "after_play"
 		elif lv == 25 or lv == 50:
 			want = "after_win"

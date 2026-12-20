@@ -11,7 +11,7 @@ extends RefCounted
 ##   try_again / surprised / booster (512 x 512, feet on one baseline).
 ##   "MENTOR_MONKEY_<pose>": the Jade Temple guide (not the zodiac Monkey guardian).
 ##   "BG_<range>_<state>": level backgrounds, 1080 x 1920; range 01_10 ... 41_50, state restored / decayed.
-##   Single pictures: STORY_SLEEPING_PANGOLIN, VILLAIN_CREEP_WRAITH, VILLAIN_STONE_GOLEM, PANGOLIN_BALL, PANGOLIN_FREED.
+##   Single pictures: STORY_SLEEPING_PANGOLIN, VILLAIN_CREEP_WRAITH, VILLAIN_STONE_GOLEM, PANGOLIN_BALL, PANGOLIN_freed.
 const TEXTURES: Dictionary = {
 	# zodiac guardians
 	"GUARDIAN_rat_statue": "res://assets/guardians/guardian_rat_statue.png",
@@ -65,6 +65,7 @@ const TEXTURES: Dictionary = {
 	"HERO_binturong_try_again": "res://assets/heroes/binturong_try_again.png",
 	"HERO_binturong_surprised": "res://assets/heroes/binturong_surprised.png",
 	"HERO_binturong_booster": "res://assets/heroes/binturong_booster.png",
+	"HERO_binturong_gourd": "res://assets/heroes/binturong_gourd.png",   # holding the water gourd (levels 4, 30)
 	"HERO_red_panda_idle": "res://assets/heroes/red_panda_idle.png",
 	"HERO_red_panda_ready": "res://assets/heroes/red_panda_ready.png",
 	"HERO_red_panda_cheer": "res://assets/heroes/red_panda_cheer.png",
@@ -102,7 +103,7 @@ const TEXTURES: Dictionary = {
 	"VILLAIN_CREEP_WRAITH": "res://assets/villains/creep_wraith.png",
 	"VILLAIN_STONE_GOLEM": "res://assets/villains/stone_golem.png",
 	"PANGOLIN_BALL": "res://assets/board/pangolin_ball.png",
-	"PANGOLIN_FREED": "res://assets/board/pangolin_freed.png",
+	"PANGOLIN_freed": "res://assets/board/pangolin_freed.png",
 }
 
 ## The ten-level background ranges (a proposal in the handoff; it may move). Each range covers 10 levels.

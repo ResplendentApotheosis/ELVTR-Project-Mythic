@@ -2,7 +2,7 @@
 # Written BEFORE the code (API: tests/API_CONTRACT.md section 21): src/story/story_player.gd, data/story/beat_NNN.json.
 extends GutTest
 
-const REQUIRED: Array[int] = [1, 15, 17, 20, 25]
+const REQUIRED: Array[int] = [1, 4, 15, 17, 20, 25, 30, 35, 40, 45, 50]
 const SCRIPT: String = "res://src/story/story_player.gd"
 
 class FakeClock:
@@ -51,11 +51,11 @@ func _texts(d: Dictionary) -> Array:
 	return out
 
 
-func test_IR98_every_chapter_1_beat_has_a_file_with_nonempty_panels() -> void:
+func test_IR98_every_beat_level_has_a_file_with_nonempty_panels() -> void:
 	for lv in REQUIRED:
 		var d: Dictionary = _beat(lv)
 		assert_eq(int(d.get("level", -1)), lv, "level number in beat_%03d" % lv)
-		assert_true(["comic", "card", "dialogue", "poster", "scene"].has(String(d.get("delivered_as", ""))), "delivered_as of %d" % lv)
+		assert_eq(String(d.get("delivered_as", "")), "comic" if lv == 1 else "scene", "delivered_as of %d" % lv)
 		var texts: Array = _texts(d)
 		assert_gte(texts.size(), 1, "at least one panel in %d" % lv)
 		for t in texts:
@@ -77,9 +77,9 @@ func test_IR98_delivery_kinds_of_25_15_20_17() -> void:
 	# Owner decision 20 Dec 2026: level 25 is a 12-panel story scene, not a poster (timing rules unchanged).
 	assert_eq(d25.get("delivered_as", ""), "scene")
 	assert_eq(_texts(d25).size(), 12)
-	assert_eq(_beat(15).get("delivered_as", ""), "card")
-	assert_eq(_beat(20).get("delivered_as", ""), "card")
-	assert_eq(_beat(17).get("delivered_as", ""), "dialogue")
+	assert_eq(_beat(15).get("delivered_as", ""), "scene")
+	assert_eq(_beat(20).get("delivered_as", ""), "scene")
+	assert_eq(_beat(17).get("delivered_as", ""), "scene")
 
 
 func test_IR98_no_file_for_non_beat_levels_and_every_file_names_a_beat_level() -> void:
@@ -104,7 +104,7 @@ func test_IR98_story_player_loads_a_beat_and_reports_its_panels() -> void:
 	var p: Variant = sc.new(15, _save)
 	assert_true(p.is_loaded())
 	assert_eq(p.level(), 15)
-	assert_eq(p.delivered_as(), "card")
+	assert_eq(p.delivered_as(), "scene")
 	assert_gte(p.panel_count(), 1)
 	assert_ne(p.current_text().strip_edges(), "")
 	assert_true(p.is_open())

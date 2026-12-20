@@ -29,11 +29,11 @@ const PRE_BOOSTER_PRICE: int = 150
 const CHEST_SPECIALS: Array[String] = ["rocket", "crane"]   # the streak chest's gift (IR-84)
 
 # Levels with a story beat (IR-87).
-const STORY_BEAT_LEVELS: Array[int] = [1, 15, 17, 20, 25, 30, 35, 40, 45, 50]
+const STORY_BEAT_LEVELS: Array[int] = [1, 4, 15, 17, 20, 25, 30, 35, 40, 45, 50]
 
 # When each beat plays (IR-87, OQ-145 B, OQ-148 A): before the board, right after Play on the board, or after the win.
 const STORY_BEFORE_BOARD: Array[int] = [1, 15]
-const STORY_AFTER_PLAY: Array[int] = [17, 20, 30, 35, 40, 45]
+const STORY_AFTER_PLAY: Array[int] = [4, 17, 20, 30, 35, 40, 45]
 const STORY_AFTER_WIN: Array[int] = [25, 50]
 
 

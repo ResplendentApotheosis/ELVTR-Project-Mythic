@@ -11,7 +11,7 @@ const START_COINS: int = 500
 const MAX_LIVES: int = 5
 const BUY_LIVES_PRICE: int = 150
 const FRAGMENT_LEVELS: Array = [26, 30, 33, 35, 38, 40, 45, 50]
-const BEAT_LEVELS: Array = [1, 15, 17, 20, 25, 30, 35, 40, 45, 50]
+const BEAT_LEVELS: Array = [1, 4, 15, 17, 20, 25, 30, 35, 40, 45, 50]
 # Hero boosters (IR-82, OQ-146): unlock level (= the tutorial level, which holds the one free use) and price.
 const HERO: Dictionary = {
 	"hoof_tap": {"level": 11, "price": 100},
