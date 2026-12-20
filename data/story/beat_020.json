@@ -1,9 +1,30 @@
 {
   "level": 20,
-  "delivered_as": "card",
+  "delivered_as": "scene",
+  "background": "BG_11_20_decayed",
   "panels": [
     {
-      "text": "The Creep Wraith, the first mid-boss, guards the temple road; the party breaks through."
+      "speaker": "Peafowl",
+      "sprites": [
+        {"key": "HERO_peafowl_surprised", "x": 300},
+        {"key": "HERO_binturong_worried", "x": 780}
+      ],
+      "text": "The road to the Jade Temple! But the Wraith is back, and it is bigger!"
+    },
+    {
+      "speaker": "Creep Wraith",
+      "sprites": [
+        {"key": "VILLAIN_CREEP_WRAITH", "x": 540}
+      ],
+      "text": "None shall pass..."
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_ready", "x": 300},
+        {"key": "HERO_red_panda_ready", "x": 780}
+      ],
+      "text": "Together, now! We are breaking through!"
     }
   ]
 }

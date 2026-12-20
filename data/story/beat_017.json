@@ -1,9 +1,29 @@
 {
   "level": 17,
-  "delivered_as": "dialogue",
+  "delivered_as": "scene",
+  "background": "BG_11_20_decayed",
   "panels": [
     {
-      "text": "The first freed creature tells of a dark beast at the river."
+      "speaker": "Pangolin",
+      "sprites": [
+        {"key": "PANGOLIN_freed", "x": 540}
+      ],
+      "text": "Thank you for waking me! I was wrapped up for so long."
+    },
+    {
+      "speaker": "Pangolin",
+      "sprites": [
+        {"key": "PANGOLIN_freed", "x": 540}
+      ],
+      "text": "Be careful. The dark beast of the river took our village, and its master is worse."
+    },
+    {
+      "speaker": "Red Panda",
+      "sprites": [
+        {"key": "HERO_red_panda_ready", "x": 300},
+        {"key": "HERO_kancil_idle", "x": 780}
+      ],
+      "text": "We will be careful. Thank you for the warning!"
     }
   ]
 }

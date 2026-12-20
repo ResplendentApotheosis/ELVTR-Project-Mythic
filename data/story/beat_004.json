@@ -1,0 +1,30 @@
+{
+  "level": 4,
+  "delivered_as": "scene",
+  "background": "BG_01_10_decayed",
+  "panels": [
+    {
+      "speaker": "Binturong",
+      "sprites": [
+        {"key": "HERO_binturong_gourd", "x": 300},
+        {"key": "HERO_kancil_idle", "x": 780}
+      ],
+      "text": "Look what I found on the road! These gourds are full of water."
+    },
+    {
+      "speaker": "Binturong",
+      "sprites": [
+        {"key": "HERO_binturong_gourd", "x": 540}
+      ],
+      "text": "The water makes the ground glow where it spills. Maybe it can heal the forest!"
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_ready", "x": 300},
+        {"key": "HERO_peafowl_surprised", "x": 780, "mirror": true}
+      ],
+      "text": "Then let's try it! Open a gourd and see what happens!"
+    }
+  ]
+}

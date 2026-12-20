@@ -1,9 +1,44 @@
 {
   "level": 15,
-  "delivered_as": "card",
+  "delivered_as": "scene",
+  "background": "BG_11_20_decayed",
   "panels": [
     {
-      "text": "A Creep Wraith blocks the river crossing. Binturong asks how to get past; Kancil tricks it into chasing its own shadow."
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_surprised", "x": 300},
+        {"key": "HERO_red_panda_worried", "x": 780}
+      ],
+      "text": "The river crossing! But what is that dark shape floating over the bridge?"
+    },
+    {
+      "speaker": "Creep Wraith",
+      "sprites": [
+        {"key": "VILLAIN_CREEP_WRAITH", "x": 540}
+      ],
+      "text": "Nobody crosses... nobody..."
+    },
+    {
+      "speaker": "Binturong",
+      "sprites": [
+        {"key": "HERO_binturong_worried", "x": 300},
+        {"key": "HERO_peafowl_surprised", "x": 780, "mirror": true}
+      ],
+      "text": "It is huge! How do we ever get past it?"
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_ready", "x": 540}
+      ],
+      "text": "Leave it to me. It chases anything that moves, so let's give it something to chase."
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_booster", "x": 540}
+      ],
+      "text": "Hey, shadow-eater! Come and catch your own shadow!"
     }
   ]
 }
