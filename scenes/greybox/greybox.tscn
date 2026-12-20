@@ -1,10 +1,13 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/greybox/greybox.gd" id="1_main"]
 [ext_resource type="Script" path="res://scenes/greybox/greybox_board_view.gd" id="2_view"]
 [ext_resource type="Script" path="res://src/presentation/animation_queue.gd" id="3_queue"]
+[ext_resource type="Script" path="res://scenes/greybox/greybox_hud.gd" id="4_hud"]
+[ext_resource type="Script" path="res://scenes/greybox/greybox_popups.gd" id="5_popups"]
 
 [node name="Greybox" type="Control"]
+texture_filter = 4
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -25,6 +28,22 @@ mouse_filter = 2
 color = Color(0.11, 0.12, 0.14, 1)
 
 [node name="BackgroundArt" type="TextureRect" parent="."]
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="BoardFrame" type="NinePatchRect" parent="."]
+layout_mode = 0
+mouse_filter = 2
+draw_center = false
+
+[node name="BoardView" type="Node2D" parent="."]
+script = ExtResource("2_view")
+
+[node name="AnimationQueue" type="Node" parent="."]
+script = ExtResource("3_queue")
+
+[node name="Hud" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -32,332 +51,78 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-expand_mode = 1
-stretch_mode = 6
+script = ExtResource("4_hud")
 
-[node name="HudBacking" type="ColorRect" parent="."]
-layout_mode = 0
-offset_left = 628.0
-offset_top = 12.0
-offset_right = 1132.0
-offset_bottom = 432.0
+[node name="Popups" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-color = Color(0.04, 0.06, 0.08, 0.6)
+script = ExtResource("5_popups")
 
-[node name="BoardView" type="Node2D" parent="."]
-position = Vector2(24, 24)
-script = ExtResource("2_view")
-
-[node name="AnimationQueue" type="Node" parent="."]
-script = ExtResource("3_queue")
-
-[node name="Hud" type="VBoxContainer" parent="."]
-layout_mode = 0
-offset_left = 640.0
-offset_top = 24.0
-offset_right = 1120.0
-offset_bottom = 420.0
-mouse_filter = 2
-theme_override_constants/separation = 12
-
-[node name="LevelLabel" type="Label" parent="Hud"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "Level"
-
-[node name="MovesLabel" type="Label" parent="Hud"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "Moves left:"
-
-[node name="GoalsLabel" type="Label" parent="Hud"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Goals:"
-
-[node name="WalletLabel" type="Label" parent="Hud"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Coins:     Lives:"
-
-[node name="HoofRow" type="HBoxContainer" parent="Hud"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="HoofButton" type="Button" parent="Hud/HoofRow"]
-layout_mode = 2
-text = "Kancil: Hoof Tap"
-
-[node name="HoofStatus" type="Label" parent="Hud/HoofRow"]
-layout_mode = 2
-text = ""
-
-[node name="TailRow" type="HBoxContainer" parent="Hud"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="TailButton" type="Button" parent="Hud/TailRow"]
-layout_mode = 2
-text = "Binturong: Tail Slam"
-
-[node name="TailStatus" type="Label" parent="Hud/TailRow"]
-layout_mode = 2
-text = ""
-
-[node name="DashRow" type="HBoxContainer" parent="Hud"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="DashButton" type="Button" parent="Hud/DashRow"]
-layout_mode = 2
-text = "Red Panda: Peach Toss"
-
-[node name="DashStatus" type="Label" parent="Hud/DashRow"]
-layout_mode = 2
-text = ""
-
-[node name="FanRow" type="HBoxContainer" parent="Hud"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="FanButton" type="Button" parent="Hud/FanRow"]
-layout_mode = 2
-text = "Peafowl: Feather Fan"
-
-[node name="FanStatus" type="Label" parent="Hud/FanRow"]
-layout_mode = 2
-text = ""
-
-[node name="NoteLabel" type="Label" parent="Hud"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
-autowrap_mode = 3
-text = ""
-
-[node name="HelpLabel" type="Label" parent="Hud"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
-autowrap_mode = 3
-text = "Click a piece then a neighbour, or drag a piece toward a neighbour, to swap. Click a special to fire it.
-Rings, moss layers and stone blocks show the hits left."
-
-[node name="DebugPanel" type="VBoxContainer" parent="."]
+[node name="DebugPanel" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 0
-offset_left = 640.0
-offset_top = 500.0
-offset_right = 1120.0
-offset_bottom = 680.0
-theme_override_constants/separation = 6
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 760.0
+offset_bottom = 500.0
 
-[node name="Title" type="Label" parent="DebugPanel"]
+[node name="Box" type="VBoxContainer" parent="DebugPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="DebugPanel/Box"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.85, 1, 1)
-text = "DEBUG (editor builds only) - keys 1-9 set the moves, L picks a level"
+text = "DEBUG (editor builds only). F2 hides this. Keys 1-9 set the moves, L picks a level"
+autowrap_mode = 3
 
-[node name="LevelRow" type="HBoxContainer" parent="DebugPanel"]
+[node name="LevelRow" type="HBoxContainer" parent="DebugPanel/Box"]
 layout_mode = 2
 
-[node name="LevelCaption" type="Label" parent="DebugPanel/LevelRow"]
+[node name="LevelCaption" type="Label" parent="DebugPanel/Box/LevelRow"]
 layout_mode = 2
 text = "Level (1-50)"
 
-[node name="LevelBox" type="SpinBox" parent="DebugPanel/LevelRow"]
+[node name="LevelBox" type="SpinBox" parent="DebugPanel/Box/LevelRow"]
 layout_mode = 2
 min_value = 1.0
 max_value = 50.0
 value = 1.0
 rounded = true
 
-[node name="LoadButton" type="Button" parent="DebugPanel/LevelRow"]
+[node name="LoadButton" type="Button" parent="DebugPanel/Box/LevelRow"]
 layout_mode = 2
 text = "Load"
 
-[node name="Row" type="HBoxContainer" parent="DebugPanel"]
+[node name="Row" type="HBoxContainer" parent="DebugPanel/Box"]
 layout_mode = 2
 
-[node name="MovesCaption" type="Label" parent="DebugPanel/Row"]
+[node name="MovesCaption" type="Label" parent="DebugPanel/Box/Row"]
 layout_mode = 2
 text = "Moves next attempt (0 = file)"
 
-[node name="MovesBox" type="SpinBox" parent="DebugPanel/Row"]
+[node name="MovesBox" type="SpinBox" parent="DebugPanel/Box/Row"]
 layout_mode = 2
 max_value = 99.0
 rounded = true
 
-[node name="Status" type="Label" parent="DebugPanel"]
+[node name="Status" type="Label" parent="DebugPanel/Box"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.85, 1, 1)
 text = "Debug moves: off"
 
-[node name="ForgetStoryButton" type="Button" parent="DebugPanel"]
+[node name="ForgetStoryButton" type="Button" parent="DebugPanel/Box"]
 layout_mode = 2
 text = "Forget seen story beats"
 
-[node name="WinPanel" type="PanelContainer" parent="."]
-visible = false
-layout_mode = 0
-offset_left = 140.0
-offset_top = 220.0
-offset_right = 500.0
-offset_bottom = 400.0
-
-[node name="Box" type="VBoxContainer" parent="WinPanel"]
+[node name="HelpLabel" type="Label" parent="DebugPanel/Box"]
 layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Text" type="Label" parent="WinPanel/Box"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-horizontal_alignment = 1
-text = "Level won!"
-
-[node name="PlayAgainButton" type="Button" parent="WinPanel/Box"]
-layout_mode = 2
-text = "Play again (grey box only)"
-
-[node name="OfferPanel" type="PanelContainer" parent="."]
-visible = false
-layout_mode = 0
-offset_left = 120.0
-offset_top = 200.0
-offset_right = 520.0
-offset_bottom = 420.0
-
-[node name="Box" type="VBoxContainer" parent="OfferPanel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Text" type="Label" parent="OfferPanel/Box"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-horizontal_alignment = 1
-text = "Out of moves."
-
-[node name="Warning" type="Label" parent="OfferPanel/Box"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.5, 0.4, 1)
-horizontal_alignment = 1
-text = ""
-
-[node name="AcceptButton" type="Button" parent="OfferPanel/Box"]
-layout_mode = 2
-text = "Accept (+5 moves)"
-
-[node name="DeclineButton" type="Button" parent="OfferPanel/Box"]
-layout_mode = 2
-text = "Decline"
-
-[node name="RetryPanel" type="PanelContainer" parent="."]
-visible = false
-layout_mode = 0
-offset_left = 120.0
-offset_top = 200.0
-offset_right = 520.0
-offset_bottom = 420.0
-
-[node name="Box" type="VBoxContainer" parent="RetryPanel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Text" type="Label" parent="RetryPanel/Box"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-horizontal_alignment = 1
-text = "Level failed."
-
-[node name="RetryButton" type="Button" parent="RetryPanel/Box"]
-layout_mode = 2
-text = "Retry"
-
-[node name="BuyLivesButton" type="Button" parent="RetryPanel/Box"]
-layout_mode = 2
-text = "Buy all 5 lives (150 coins)"
-
-[node name="CheckAgainButton" type="Button" parent="RetryPanel/Box"]
-layout_mode = 2
-text = "Check lives again"
-
-[node name="PrePanel" type="PanelContainer" parent="."]
-visible = false
-layout_mode = 0
-offset_left = 120.0
-offset_top = 200.0
-offset_right = 520.0
-offset_bottom = 480.0
-
-[node name="Box" type="VBoxContainer" parent="PrePanel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Text" type="Label" parent="PrePanel/Box"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-horizontal_alignment = 1
-text = "Start with a booster?"
-
-[node name="RocketButton" type="Button" parent="PrePanel/Box"]
-layout_mode = 2
-toggle_mode = true
-text = "Rocket"
-
-[node name="CraneButton" type="Button" parent="PrePanel/Box"]
-layout_mode = 2
-toggle_mode = true
-text = "Crane"
-
-[node name="FirecrackerButton" type="Button" parent="PrePanel/Box"]
-layout_mode = 2
-toggle_mode = true
-text = "Firecracker"
-
-[node name="Total" type="Label" parent="PrePanel/Box"]
-layout_mode = 2
-horizontal_alignment = 1
-text = "Total: 0 coins"
-
-[node name="Message" type="Label" parent="PrePanel/Box"]
-layout_mode = 2
-horizontal_alignment = 1
-
-[node name="StartButton" type="Button" parent="PrePanel/Box"]
-layout_mode = 2
-text = "Start"
-
-[node name="StoryPanel" type="PanelContainer" parent="."]
-visible = false
-layout_mode = 0
-offset_left = 60.0
-offset_top = 140.0
-offset_right = 580.0
-offset_bottom = 480.0
-
-[node name="Box" type="VBoxContainer" parent="StoryPanel"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 14
-
-[node name="Title" type="Label" parent="StoryPanel/Box"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.85, 1, 1)
-horizontal_alignment = 1
-text = "Story"
-
-[node name="Text" type="Label" parent="StoryPanel/Box"]
-custom_minimum_size = Vector2(480, 0)
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.85, 0.85, 0.85, 1)
 autowrap_mode = 3
-text = ""
-
-[node name="Hint" type="Label" parent="StoryPanel/Box"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
-horizontal_alignment = 1
-text = ""
-
-[node name="SkipButton" type="Button" parent="StoryPanel/Box"]
-layout_mode = 2
-size_flags_horizontal = 4
-text = "Skip"
+text = "Click a piece then a neighbour, or drag a piece toward a neighbour, to swap. Click a special to fire it.
+Rings, moss layers and stone blocks show the hits left."

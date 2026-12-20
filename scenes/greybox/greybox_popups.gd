@@ -1,0 +1,317 @@
+# The grey box's pop-ups, built from the UI kit and centred in the view over a dark see-through layer: win,
+# continue offer, retry, booster choice (level 16+), story card and pause. Also the Peach Toss line pop-up, which
+# sits next to the tapped cell with no dark layer. It only builds and shows them; greybox.gd fills in the text
+# and connects the buttons. No X close buttons (owner, 19 Dec). Check: F5 the greybox scene, run out of moves
+# (press 1 then Retry) and tap pause.
+class_name GreyboxPopups
+extends Control
+
+signal story_tapped
+
+const PANEL_WIDTH: float = 820.0
+const PRE_ITEMS: Array[String] = ["rocket", "crane", "firecracker"]
+const PRE_LOOKS: Dictionary = {"rocket": "rocket_row", "crane": "crane", "firecracker": "firecracker"}
+const PRE_TILE: float = 190.0
+## Peach Toss lines (IR-99) -> the arrow picture on each pop-up button (handoff section 19).
+const LINE_ARROWS: Dictionary = {
+	"row": "UI_ARROW_ROW", "col": "UI_ARROW_COL",
+	"diag_down_right": "UI_ARROW_DIAG_DOWN", "diag_down_left": "UI_ARROW_DIAG_UP",
+}
+const LINE_BUTTON: float = 120.0
+
+var _dim: ColorRect
+var _panel: PanelContainer
+var _pages: Dictionary = {}   # pop-up name -> its VBoxContainer inside the panel
+
+# win
+var win_coins: HBoxContainer
+var win_rockets: Label
+var win_milestone: Label
+var win_hero: TextureRect
+var next_button: Button
+var play_again_button: Button
+# continue offer
+var offer_price: HBoxContainer
+var offer_held: HBoxContainer
+var offer_warning: Label
+var accept_button: Button
+var decline_button: Button
+# retry
+var retry_title: Label
+var retry_lives: Label
+var retry_text: Label
+var retry_held: HBoxContainer
+var retry_button: Button
+var buy_lives_button: Button
+var check_again_button: Button
+# booster choice
+var pre_held: HBoxContainer
+var pre_tiles: Dictionary = {}    # item -> {"button", "tick", "price"}
+var pre_total: HBoxContainer
+var pre_message: Label
+var pre_start_button: Button
+# story
+var story_title: Label
+var story_text: Label
+var story_hint: Label
+var story_skip_button: Button
+# pause
+var sound_button: Button
+var music_button: Button
+var resume_button: Button
+var quit_button: Button
+# Peach Toss line pop-up
+var line_popup: PanelContainer
+var line_buttons: Dictionary = {}   # line -> Button
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_line_popup()
+	_dim = ColorRect.new()
+	_dim.color = Color(0.03, 0.02, 0.05, 0.55)
+	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dim.mouse_filter = Control.MOUSE_FILTER_STOP   # nothing under a pop-up can be tapped
+	_dim.gui_input.connect(_on_dim_input)
+	_dim.visible = false
+	add_child(_dim)
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	_panel = PanelContainer.new()
+	_panel.theme_type_variation = "KitPanel"
+	_panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
+	_panel.gui_input.connect(_on_dim_input)
+	_panel.visible = false
+	center.add_child(_panel)
+	_build_win()
+	_build_offer()
+	_build_retry()
+	_build_pre()
+	_build_story()
+	_build_pause()
+
+
+## Shows the pop-up `name` ("win", "offer", "retry", "pre", "story", "pause"), or hides them all with "".
+func show_page(page: String) -> void:
+	for key in _pages:
+		(_pages[key] as Control).visible = key == page
+	_panel.visible = page != ""
+	_dim.visible = page != ""
+
+
+func current_page() -> String:
+	for key in _pages:
+		if (_pages[key] as Control).visible and _panel.visible:
+			return key
+	return ""
+
+
+func _on_dim_input(event: InputEvent) -> void:
+	if current_page() != "story" or not event is InputEventMouseButton:
+		return
+	var click: InputEventMouseButton = event
+	if click.button_index == MOUSE_BUTTON_LEFT and click.pressed:
+		story_tapped.emit()
+
+
+func _page(page: String) -> VBoxContainer:
+	var box: VBoxContainer = VBoxContainer.new()
+	box.name = page.capitalize()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 22)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.visible = false
+	_panel.add_child(box)
+	_pages[page] = box
+	return box
+
+
+func _centred(c: Control) -> Control:
+	c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return c
+
+
+func _wrap(l: Label) -> Label:
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(PANEL_WIDTH - 160, 0)
+	return l
+
+
+## A "You have [coin] N" row; the number is the row's "Value" label.
+func _held_row() -> HBoxContainer:
+	var row: HBoxContainer = UiKit.coin_row("0", UiKit.FONT_BODY, "")
+	var caption: Label = UiKit.label("You have", UiKit.FONT_BODY)
+	row.add_child(caption)
+	row.move_child(caption, 0)
+	return row
+
+
+static func set_row_value(row: HBoxContainer, text: String) -> void:
+	(row.get_node("Value") as Label).text = text
+
+
+# ---------------------------------------------------------------- the pop-ups
+
+func _build_win() -> void:
+	var box: VBoxContainer = _page("win")
+	box.add_child(UiKit.label("Level won!", 0, "TitleLabel"))
+	# Provisional (AI, 19 Dec): Kancil's cheer pose until the owner picks a hero per level or chapter.
+	win_hero = TextureRect.new()
+	win_hero.texture = CharacterArt.texture("HERO_kancil_cheer")
+	win_hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	win_hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	win_hero.custom_minimum_size = Vector2(0, 360)
+	win_hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(win_hero)
+	win_coins = UiKit.coin_row("+0", UiKit.FONT_TITLE)
+	box.add_child(win_coins)
+	win_rockets = UiKit.label("", UiKit.FONT_SMALL)
+	box.add_child(win_rockets)
+	win_milestone = UiKit.label("Milestone reached!", UiKit.FONT_BODY, "NumberLabel")   # placeholder text
+	box.add_child(win_milestone)
+	next_button = UiKit.button("Next level")
+	box.add_child(_centred(next_button))
+	# Back to map: not built yet (there is no map). When the map exists, add a cream "Back to map" button here.
+	play_again_button = UiKit.button("Play again (debug)", true)
+	box.add_child(_centred(play_again_button))
+
+
+func _build_offer() -> void:
+	var box: VBoxContainer = _page("offer")
+	box.add_child(UiKit.label("Out of moves!", 0, "TitleLabel"))
+	box.add_child(UiKit.label("+5 moves", 72, "NumberLabel"))
+	offer_price = UiKit.coin_row("300", UiKit.FONT_TITLE)
+	box.add_child(offer_price)
+	offer_held = _held_row()
+	box.add_child(offer_held)
+	offer_warning = _wrap(UiKit.label("", UiKit.FONT_SMALL, "NumberLabel"))
+	box.add_child(offer_warning)
+	accept_button = UiKit.button("Accept")
+	box.add_child(_centred(accept_button))
+	decline_button = UiKit.button("Decline", true)
+	box.add_child(_centred(decline_button))
+
+
+func _build_retry() -> void:
+	var box: VBoxContainer = _page("retry")
+	retry_title = UiKit.label("Level failed", 0, "TitleLabel")
+	box.add_child(retry_title)
+	var lives_row: HBoxContainer = HBoxContainer.new()
+	lives_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	lives_row.add_theme_constant_override("separation", 14)
+	lives_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lives_row.add_child(UiKit.picture("UI_HEART", 84))
+	retry_lives = UiKit.label("Lives: 5", UiKit.FONT_TITLE)
+	lives_row.add_child(retry_lives)
+	box.add_child(lives_row)
+	retry_text = _wrap(UiKit.label("", UiKit.FONT_BODY))
+	box.add_child(retry_text)
+	retry_held = _held_row()
+	box.add_child(retry_held)
+	retry_button = UiKit.button("Retry")
+	box.add_child(_centred(retry_button))
+	buy_lives_button = UiKit.button("Buy all 5 lives  %d" % MetaRules.BUY_LIVES_PRICE, false, Vector2(560, 120))
+	buy_lives_button.icon = UiKit.icon("UI_COIN", 64)
+	buy_lives_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	box.add_child(_centred(buy_lives_button))
+	check_again_button = UiKit.button("Check lives again", true, Vector2(560, 120))
+	box.add_child(_centred(check_again_button))
+
+
+func _build_pre() -> void:
+	var box: VBoxContainer = _page("pre")
+	box.add_child(UiKit.label("Start with a booster?", UiKit.FONT_BUTTON + 6, ""))
+	pre_held = _held_row()
+	box.add_child(pre_held)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 26)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(row)
+	for item in PRE_ITEMS:
+		row.add_child(_pre_tile(item))
+	pre_total = UiKit.coin_row("Total 0", UiKit.FONT_BODY)
+	box.add_child(pre_total)
+	pre_message = _wrap(UiKit.label("", UiKit.FONT_SMALL, "NumberLabel"))
+	box.add_child(pre_message)
+	pre_start_button = UiKit.button("Start")
+	box.add_child(_centred(pre_start_button))
+
+
+## One pre-level item: a cream tile with the special's board picture (a tick over it when on) and its price under it.
+func _pre_tile(item: String) -> Control:
+	var col: VBoxContainer = VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var b: Button = UiKit.button("", true, Vector2(PRE_TILE, PRE_TILE))
+	b.toggle_mode = true
+	var look: Dictionary = {"kind": PRE_LOOKS[item], "color": "", "item": ""}
+	var art: Control = Control.new()
+	art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.draw.connect(func() -> void:
+		art.draw_set_transform(art.size / 2.0 - Vector2(0, 6))
+		ObstacleTheme.draw_piece(art, look, minf(art.size.x, art.size.y) * 0.7, "right")
+		art.draw_set_transform(Vector2.ZERO))
+	b.add_child(art)
+	var tick: TextureRect = UiKit.picture("UI_TICK", 76)
+	tick.position = Vector2(PRE_TILE - 70, -14)
+	tick.size = Vector2(76, 76)
+	tick.visible = false
+	b.add_child(tick)
+	col.add_child(b)
+	var price: HBoxContainer = UiKit.coin_row("150", UiKit.FONT_SMALL)
+	col.add_child(price)
+	pre_tiles[item] = {"button": b, "tick": tick, "price": price}
+	return col
+
+
+func _build_story() -> void:
+	var box: VBoxContainer = _page("story")
+	story_title = UiKit.label("Story", UiKit.FONT_BODY, "NumberLabel")
+	box.add_child(story_title)
+	story_text = _wrap(UiKit.label("", UiKit.FONT_BODY))
+	box.add_child(story_text)
+	story_hint = UiKit.label("", UiKit.FONT_SMALL)
+	box.add_child(story_hint)
+	story_skip_button = UiKit.button("Skip", true, Vector2(300, 110))
+	box.add_child(_centred(story_skip_button))
+
+
+func _build_pause() -> void:
+	var box: VBoxContainer = _page("pause")
+	box.add_child(UiKit.label("Paused", 0, "TitleLabel"))
+	sound_button = UiKit.button("Sound: on", true, Vector2(460, 110))
+	box.add_child(_centred(sound_button))
+	music_button = UiKit.button("Music: on", true, Vector2(460, 110))
+	box.add_child(_centred(music_button))
+	resume_button = UiKit.button("Resume", true)
+	box.add_child(_centred(resume_button))
+	quit_button = UiKit.button("Quit level")
+	box.add_child(_centred(quit_button))
+
+
+# ---------------------------------------------------------------- Peach Toss line pop-up (IR-99)
+
+func _build_line_popup() -> void:
+	line_popup = PanelContainer.new()
+	line_popup.name = "LinePopup"
+	line_popup.add_theme_stylebox_override("panel", UiKit.box("UI_PANEL", Vector2(36, 36)))
+	line_popup.visible = false
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	line_popup.add_child(grid)
+	for line in LINE_ARROWS:
+		var b: Button = UiKit.button("", true, Vector2(LINE_BUTTON, LINE_BUTTON))
+		b.icon = UiKit.icon(String(LINE_ARROWS[line]), 84)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_theme_constant_override("icon_max_width", 84)
+		b.tooltip_text = line
+		grid.add_child(b)
+		line_buttons[line] = b
+	add_child(line_popup)
