@@ -29,6 +29,7 @@ const MILESTONE_LEVELS: Array[int] = [20, 50]
 @onready var debug_level_box: SpinBox = $DebugPanel/Box/LevelRow/LevelBox
 @onready var debug_load_button: Button = $DebugPanel/Box/LevelRow/LoadButton
 @onready var forget_story_button: Button = $DebugPanel/Box/ForgetStoryButton
+@onready var reset_progress_button: Button = $DebugPanel/Box/ResetProgressButton
 
 
 var save: SaveService
@@ -86,6 +87,7 @@ func _ready() -> void:
 	debug_load_button.pressed.connect(_on_debug_load)
 	debug_level_box.get_line_edit().text_submitted.connect(_on_debug_level_submitted)
 	forget_story_button.pressed.connect(_on_forget_story)
+	reset_progress_button.pressed.connect(_on_reset_progress)
 	resized.connect(_layout)
 	hud.strips_moved.connect(_queue_layout)   # the HUD's containers settle a frame later; the board follows them
 	_show_debug_moves()
@@ -641,6 +643,33 @@ func _on_forget_story() -> void:
 	save.debug_set({"seen_beats": []})
 	_note = "Story beats will play again"
 	_refresh()
+
+
+## DEBUG BUILDS ONLY: makes the save a new player's and restarts at level 1 (the level 1 comic shows first).
+## Does nothing unless session.debug_enabled. Only this scene's own save object is written.
+func _on_reset_progress() -> void:
+	if not session.debug_enabled:
+		return
+	save.debug_reset()
+	_story = null
+	_after_story = Callable()
+	story_view.hide_story()
+	_paused = false
+	_note = ""
+	_choosing = false
+	_hand_wanted = false
+	_combo_key = ""
+	_was_done.clear()
+	_done_now.clear()
+	hand.stop()
+	combo_callout.clear()
+	board_view.clear()
+	input = null
+	var next: LevelSession = LevelSession.new("res://levels/level_001.json", save)
+	next.set_debug_moves(session.debug_moves)
+	session = next
+	_level_path = "res://levels/level_001.json"
+	_begin_attempt(false)
 
 
 # ---------------------------------------------------------------- pause (owner decision, 19 Dec)

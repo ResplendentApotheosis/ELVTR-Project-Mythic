@@ -120,6 +120,10 @@ text = "Debug moves: off"
 layout_mode = 2
 text = "Forget seen story beats"
 
+[node name="ResetProgressButton" type="Button" parent="DebugPanel/Box"]
+layout_mode = 2
+text = "Reset progress (new player)"
+
 [node name="HelpLabel" type="Label" parent="DebugPanel/Box"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.85, 0.85, 1)

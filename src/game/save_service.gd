@@ -280,6 +280,17 @@ func debug_set(values: Dictionary) -> void:
 	_save()
 
 
+## DEBUG BUILDS ONLY (owner request, 20 Dec 2026): makes this save a brand-new player's and writes it to
+## this service's own path. An open attempt is dropped (not logged as a quit); the free-use memory is cleared.
+func debug_reset() -> void:
+	_data = SaveFile.new_save()
+	_tracker = null
+	_before_start = {}
+	_free_spent = {}
+	_free_spent_before_start = {}
+	_save()
+
+
 # ---------------------------------------------------------------- helpers
 
 func _now() -> int:
