@@ -2,7 +2,7 @@
 # the words in brown, a name ribbon (hue-shifted per speaker) when someone speaks, and a Skip button on the box's
 # top edge, opposite the ribbon. Level 1's comic panels show their full-screen picture behind the box; a story
 # scene (level 25) shows its background picture (darkened per panel) and the characters' sprites standing above a
-# bigger box (StoryScene); other beats show the box over a light dark wash. Tap anywhere = next panel, Skip = close.
+# box (StoryScene); other beats show the box over a light dark wash. Tap anywhere = next panel, Skip = close.
 # Check: F5 the greybox scene, F2, "Forget seen story beats", press L, type 1, Enter.
 class_name GreyboxStoryView
 extends Control
@@ -12,12 +12,10 @@ signal skip_pressed
 
 const WASH: Color = Color(0.03, 0.02, 0.05, 0.35)   # behind the box when there is no picture
 const BOX_ALPHA: float = 0.95        # the box is about 5% see-through
-const MIN_TEXT_SIZE: int = 34        # long narration shrinks down to this size...
-const MAX_BOX_HEIGHT: float = 660.0  # ...and the box grows upward to at most this height
-const PAD_TOP_SPEAKER: float = 60.0  # more room under the name ribbon
-const PAD_BOTTOM: float = 44.0
-const NAME_SIZE: int = 40
-const NAME_MIN_SIZE: int = 26
+## PROVISIONAL (AI, 20 Dec): the speaker name starts at 48 (the ribbon is now 38% of the box) and shrinks
+## in 1 px steps to 28 until it fits the ribbon's front band.
+const NAME_SIZE: int = 48
+const NAME_MIN_SIZE: int = 28
 const NAME_BAND: float = 0.68        # the ribbon's flat front band is about 68% of its width
 const NAME_OUTLINE: Color = Color("2E1A0A")
 const NAME_OUTLINE_SIZE: int = 10
@@ -25,7 +23,6 @@ const NAME_OUTLINE_SIZE: int = 10
 const RIBBON_GREEN: Color = Color("38A36B")
 const SKIP_SIZE: Vector2 = Vector2(200, 92)
 const SKIP_FONT: int = 34
-const EDGE: float = 28.0             # the box never grows closer than this to the view's top (plus the notch)
 ## PROVISIONAL (AI, 20 Dec): owner asked for Skip on the box's top edge, opposite the ribbon; it sits the same
 ## RIBBON_INSET in from the box's corner, and the page hint ("3 / 12") just inside it on the same edge.
 const PAGE_SIZE: Vector2 = Vector2(150, 92)
@@ -39,7 +36,9 @@ var _scene: bool = false             # the beat is a full-screen story scene (St
 var _scene_sprites: Array = []       # the current panel's "sprites" entries
 var _shadow: Panel
 var _box: Panel
-var _words: Label
+var _words: Control                  # draws the words itself (_draw_words), so they wrap exactly like StoryLine measures
+var _words_text: String = ""
+var _words_size: int = 0             # StoryLine.fit_text_size for the current box
 var _ribbon: TextureRect
 var _ribbon_material: ShaderMaterial
 var _name: Label
@@ -83,10 +82,9 @@ func _ready() -> void:
 	_box.add_theme_stylebox_override("panel", panel_box if panel_box != null else StyleBoxEmpty.new())
 	_box.self_modulate = Color(1, 1, 1, BOX_ALPHA)
 	add_child(_box)
-	_words = UiKit.label("", StoryLine.TEXT_SIZE)
-	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_words.add_theme_color_override("font_color", UiKit.BROWN)
-	_words.size = Vector2(StoryLine.text_width(), 10)   # wrap at the right width from the start, or its first height is huge
+	_words = Control.new()
+	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_words.draw.connect(_draw_words)
 	add_child(_words)
 	_ribbon = TextureRect.new()
 	_ribbon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -119,7 +117,7 @@ func show_panel(level: int, delivered_as: String, index: int, count: int, panel:
 	var speaker: String = String(line.speaker)
 	_has_speaker = speaker != ""
 	_right_side = StoryLine.is_right_side(panel)
-	_words.text = String(line.words)
+	_words_text = String(line.words)
 	_name.text = speaker
 	_set_ribbon_tint(StoryLine.ribbon_tint(speaker))
 	_scene = delivered_as == "scene"
@@ -143,7 +141,8 @@ func hide_story() -> void:
 	visible = false
 
 
-## Top safe-area margin (notch) in view pixels; the box never grows up under it.
+## Top safe-area margin (notch) in view pixels. Kept for the caller; the box no longer grows upward, so the
+## layout does not need it today.
 func set_safe_top(top: float) -> void:
 	_safe_top = top
 	_layout()
@@ -192,22 +191,20 @@ func _layout() -> void:
 		_comic.position = cover.position
 		_comic.size = cover.size
 	_darken.visible = _scene
-	# the box: UiLayout's place at the bottom; long narration uses smaller words and a taller box
-	var base: Rect2 = UiLayout.scene_box_rect(view) if _scene else UiLayout.dialogue_box_rect(view)
-	var pad_top: float = PAD_TOP_SPEAKER   # the ribbon and Skip both sit on the top edge
-	var fit: Vector2 = _fit_words(pad_top, minf(MAX_BOX_HEIGHT, base.end.y - _safe_top - SKIP_SIZE.y - EDGE), base.size.y)
-	var font_size: int = int(fit.x)
-	var box_h: float = fit.y
-	var box: Rect2 = Rect2(Vector2(base.position.x, base.end.y - box_h), Vector2(base.size.x, box_h))
+	# the box: UiLayout's fixed place at the bottom; the words get the biggest size that fits (StoryLine)
+	var box: Rect2 = UiLayout.scene_box_rect(view) if _scene else UiLayout.dialogue_box_rect(view)
 	_box.position = box.position
 	_box.size = box.size
 	var shade: Rect2 = box.grow(-22.0)
 	_shadow.position = shade.position
 	_shadow.size = shade.size
-	_words.add_theme_font_size_override("font_size", font_size)
-	var text_w: float = StoryLine.text_width()
-	_words.position = Vector2(box.position.x + (box.size.x - text_w) / 2.0, box.position.y + pad_top)
-	_words.size = Vector2(text_w, box.size.y - pad_top - PAD_BOTTOM)
+	_words_size = StoryLine.fit_text_size(_words_text, box)
+	if _words_size == 0:   # too long even at the smallest size; tests/story/test_story_lines_fit.gd catches this
+		_words_size = StoryLine.min_text_size(box.size.x)
+	var area: Rect2 = StoryLine.text_rect(box)
+	_words.position = area.position
+	_words.size = area.size
+	_words.queue_redraw()
 	# scene sprites stand on a line above the box (StoryScene)
 	for c in _sprites.get_children():
 		var r: TextureRect = c as TextureRect
@@ -237,35 +234,26 @@ func _layout() -> void:
 	_page.position = Vector2(page_x, _skip.position.y)
 
 
-## Picks the words' font size and the box height: the biggest size (46 down to 34) whose wrapped text fits a box
-## no taller than `max_h`; the box is at least `min_h` tall. Returns Vector2(font size, box height).
-func _fit_words(pad_top: float, max_h: float, min_h: float) -> Vector2:
-	var size_now: int = StoryLine.TEXT_SIZE
-	var box_h: float = min_h
-	while true:
-		var text_h: float = _text_height(size_now)
-		box_h = maxf(min_h, ceilf(text_h + pad_top + PAD_BOTTOM))
-		if box_h <= max_h or size_now <= MIN_TEXT_SIZE:
-			break
-		size_now -= 2
-	return Vector2(size_now, box_h)
+## Draws the words at _words_size, wrapped and measured exactly as StoryLine.fit_text_size does, the block
+## centred up-down and each line centred sideways in the text area.
+func _draw_words() -> void:
+	if _words_text == "" or _words_size <= 0:
+		return
+	var font: Font = UiKit.font()
+	var w: float = _words.size.x
+	var need: Vector2 = StoryLine.text_size(_words_text, w, _words_size)
+	var top: float = (_words.size.y - need.y) / 2.0
+	var at: Vector2 = Vector2(0.0, top + font.get_ascent(_words_size))   # the first line's baseline
+	_words.draw_multiline_string(font, at, _words_text, HORIZONTAL_ALIGNMENT_CENTER, w, _words_size, -1,
+		UiKit.BROWN, StoryLine.WRAP_FLAGS)
 
 
-## How tall the words are at `font_size` when wrapped to StoryLine.text_width(). Asks the Label itself, so the
-## count of lines is exactly what it will draw.
-func _text_height(font_size: int) -> float:
-	_words.add_theme_font_size_override("font_size", font_size)
-	_words.size = Vector2(StoryLine.text_width(), _words.size.y)
-	var gap: int = _words.get_theme_constant("line_spacing")
-	return _words.get_line_count() * (_words.get_line_height() + gap)
-
-
-## The biggest name size (40 down to 26) that fits `width`.
+## The biggest name size (NAME_SIZE down to NAME_MIN_SIZE, 1 px steps) that fits `width`.
 func _fit_name(width: float) -> int:
 	var font: Font = UiKit.font()
 	var s: int = NAME_SIZE
 	while s > NAME_MIN_SIZE and font.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > width:
-		s -= 2
+		s -= 1
 	return s
 
 

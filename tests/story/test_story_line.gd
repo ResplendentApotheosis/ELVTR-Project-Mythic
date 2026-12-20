@@ -106,8 +106,8 @@ func test_ribbon_tint_unknown_is_white() -> void:
 func test_ribbon_rect_left() -> void:
 	var box := Rect2(40, 1400, 1000, 400)
 	var r: Rect2 = StoryLine.ribbon_rect(box, false)
-	var h: float = 300.0 * 183.0 / 528.0
-	assert_almost_eq(r.size.x, 300.0, 0.01)
+	var h: float = 380.0 * 183.0 / 528.0
+	assert_almost_eq(r.size.x, 380.0, 0.01)
 	assert_almost_eq(r.size.y, h, 0.01)
 	assert_almost_eq(r.position.x, 70.0, 0.01)
 	assert_almost_eq(r.position.y, 1400.0 - h / 2.0, 0.01)
@@ -116,16 +116,54 @@ func test_ribbon_rect_left() -> void:
 func test_ribbon_rect_right() -> void:
 	var box := Rect2(40, 1400, 1000, 400)
 	var r: Rect2 = StoryLine.ribbon_rect(box, true)
-	var h: float = 300.0 * 183.0 / 528.0
-	assert_almost_eq(r.size.x, 300.0, 0.01)
+	var h: float = 380.0 * 183.0 / 528.0
+	assert_almost_eq(r.size.x, 380.0, 0.01)
 	assert_almost_eq(r.size.y, h, 0.01)
-	assert_almost_eq(r.position.x, 1040.0 - 30.0 - 300.0, 0.01)
+	assert_almost_eq(r.position.x, 1040.0 - 30.0 - 380.0, 0.01)
 	assert_almost_eq(r.position.y, 1400.0 - h / 2.0, 0.01)
 
 
-func test_text_constants() -> void:
+func test_text_width_still_740() -> void:
 	assert_eq(StoryLine.text_width(), 740.0)
-	assert_eq(StoryLine.TEXT_SIZE, 46)
+
+
+func test_max_and_min_text_size() -> void:
+	assert_eq(StoryLine.max_text_size(940.0), 43)
+	assert_eq(StoryLine.min_text_size(940.0), 32)
+	assert_eq(StoryLine.MAX_LINE_CHARS, 140)
+
+
+func test_text_rect_is_centred_in_lower_part_of_box() -> void:
+	var box := Rect2(70, 1000, 940, 500)
+	var t: Rect2 = StoryLine.text_rect(box)
+	assert_almost_eq(t.size.x, 740.0, 0.01)
+	assert_almost_eq(t.position.x, 170.0, 0.01)
+	assert_almost_eq(t.position.y, 1085.0, 0.01)
+	assert_almost_eq(t.size.y, 365.0, 0.01)
+
+
+func test_fit_text_size_short_line_fits_at_max() -> void:
+	var box: Rect2 = UiLayout.scene_box_rect(Vector2(1080, 1920))
+	assert_eq(StoryLine.fit_text_size("Hello? Is anybody here?", box), 43)
+
+
+func test_fit_text_size_very_long_text_returns_zero() -> void:
+	var box: Rect2 = UiLayout.scene_box_rect(Vector2(1080, 1920))
+	var words: String = ""
+	while words.length() < 600:
+		words += "forest "
+	assert_eq(StoryLine.fit_text_size(words, box), 0)
+
+
+func test_fit_text_size_stays_in_range() -> void:
+	var box: Rect2 = UiLayout.dialogue_box_rect(Vector2(1080, 1920))
+	var words: String = ""
+	for n in range(1, 40):
+		words += "word%d " % n
+		var s: int = StoryLine.fit_text_size(words, box)
+		if s != 0:
+			assert_lte(s, 43)
+			assert_gte(s, 32)
 
 
 func test_is_right_side() -> void:

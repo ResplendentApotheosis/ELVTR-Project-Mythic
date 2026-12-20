@@ -9,10 +9,10 @@ const BOARD_CELLS: int = 9            # the widest board the layout is made for
 const CELL_SIZE: float = 112.0        # 9 x 112 = 1008 px, about 1068 with the frame
 const FRAME_THICKNESS: float = 30.0   # UI_FRAME's 60 px margin drawn at half size
 
-const DIALOGUE_SIZE: Vector2 = Vector2(940, 320)   # handoff section 18
+const BOX_WIDTH: float = 940.0            # every story box (handoff section 18)
+const BOX_HEIGHT_SHARE: float = 0.26      # story box height = 26% of the view height (owner decision 20 Dec 2026)
 const DIALOGUE_BOTTOM: float = 110.0      # gap under the box on the 1080 x 1920 picture
 const DIALOGUE_MIN_BOTTOM: float = 40.0   # never closer to the view's bottom edge than this
-const SCENE_BOX_SIZE: Vector2 = Vector2(940, 420)   # story scenes (level 25), owner decision 20 Dec 2026
 const SCENE_BOX_BOTTOM: float = 60.0      # gap under the scene box on the 1080 x 1920 picture
 
 ## PROVISIONAL (AI, 20 Dec): top bar sizes. Each text plate gets 29% of the room left after the pause button
@@ -41,24 +41,28 @@ static func cover_rect(picture: Vector2, view: Vector2) -> Rect2:
 	return Rect2((view - size) / 2.0, size)
 
 
-## The story dialogue box: 940 x 320, centred sideways, 110 px above the bottom of the background picture,
+## The story dialogue box: 940 wide and 26% of the view tall, centred sideways, 110 px above the bottom of the background picture,
 ## but never closer than 40 px to the bottom of the view (on an iPad the picture's bottom is cut off).
 static func dialogue_box_rect(view: Vector2) -> Rect2:
 	var picture: Rect2 = cover_rect(DESIGN_SIZE, view)
 	var cut_off: float = maxf(picture.end.y - view.y, 0.0)
 	var gap: float = maxf(DIALOGUE_BOTTOM - cut_off, DIALOGUE_MIN_BOTTOM)
-	var x: float = (view.x - DIALOGUE_SIZE.x) / 2.0
-	return Rect2(Vector2(x, view.y - gap - DIALOGUE_SIZE.y), DIALOGUE_SIZE)
+	return _story_box(view, gap)
 
 
-## The box of a full-screen story scene (level 25, owner decision 20 Dec 2026): 940 x 420, centred sideways,
+## The box of a full-screen story scene (level 25, owner decision 20 Dec 2026): 940 wide and 26% of the view tall, centred sideways,
 ## 60 px above the bottom of the background picture, never closer than 40 px to the view's bottom edge.
 static func scene_box_rect(view: Vector2) -> Rect2:
 	var picture: Rect2 = cover_rect(DESIGN_SIZE, view)
 	var cut_off: float = maxf(picture.end.y - view.y, 0.0)
 	var gap: float = maxf(SCENE_BOX_BOTTOM - cut_off, DIALOGUE_MIN_BOTTOM)
-	var x: float = (view.x - SCENE_BOX_SIZE.x) / 2.0
-	return Rect2(Vector2(x, view.y - gap - SCENE_BOX_SIZE.y), SCENE_BOX_SIZE)
+	return _story_box(view, gap)
+
+
+## A story box `gap` px above the view's bottom edge: BOX_WIDTH wide, centred, BOX_HEIGHT_SHARE of the view tall.
+static func _story_box(view: Vector2, gap: float) -> Rect2:
+	var size: Vector2 = Vector2(BOX_WIDTH, view.y * BOX_HEIGHT_SHARE)
+	return Rect2(Vector2((view.x - size.x) / 2.0, view.y - gap - size.y), size)
 
 
 ## The one-line top bar (owner decision, 20 Dec 2026), left to right: "pause" (square), "level" and "moves"

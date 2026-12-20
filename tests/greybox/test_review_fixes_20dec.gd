@@ -83,19 +83,22 @@ func test_booster_label_unknown_is_empty() -> void:
 
 
 func test_scene_box_rect_phone() -> void:
-	assert_eq(UiLayout.scene_box_rect(Vector2(1080, 1920)), Rect2(70, 1440, 940, 420))
+	assert_eq(UiLayout.scene_box_rect(Vector2(1080, 1920)), Rect2(70, 1920.0 - 60.0 - 499.2, 940, 499.2))
 
 
 func test_scene_box_rect_taller_than_9_16_keeps_60_gap() -> void:
 	var r: Rect2 = UiLayout.scene_box_rect(Vector2(1080, 2400))
 	assert_almost_eq(r.end.y, 2400.0 - 60.0, 0.001)
-	assert_eq(r.size, Vector2(940, 420))
+	assert_almost_eq(r.size.x, 940.0, 0.001)
+	assert_almost_eq(r.size.y, 2400.0 * 0.26, 0.001)
 	assert_almost_eq(r.position.x, 70.0, 0.001)
 
 
 func test_scene_box_rect_ipad_wide_view_gap_is_40() -> void:
-	assert_eq(UiLayout.scene_box_rect(Vector2(1440, 1920)), Rect2(250, 1460, 940, 420))
+	assert_eq(UiLayout.scene_box_rect(Vector2(1440, 1920)), Rect2(250, 1920.0 - 40.0 - 499.2, 940, 499.2))
 
 
-func test_level_1_comic_box_unchanged() -> void:
-	assert_eq(UiLayout.dialogue_box_rect(Vector2(1080, 1920)).size, Vector2(940, 320))
+func test_dialogue_box_height_is_26_percent_of_view() -> void:
+	var s: Vector2 = UiLayout.dialogue_box_rect(Vector2(1080, 1920)).size
+	assert_almost_eq(s.x, 940.0, 0.001)
+	assert_almost_eq(s.y, 499.2, 0.001)

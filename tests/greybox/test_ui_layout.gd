@@ -75,12 +75,12 @@ func test_cover_rect_always_covers_the_view() -> void:
 
 
 func test_dialogue_box_phone() -> void:
-	_assert_rect(UiLayout.dialogue_box_rect(Vector2(1080, 1920)), Rect2(70, 1490, 940, 320), "phone")
+	_assert_rect(UiLayout.dialogue_box_rect(Vector2(1080, 1920)), Rect2(70, 1920.0 - 110.0 - 499.2, 940, 499.2), "phone")
 
 
 func test_dialogue_box_ipad_sits_40_above_the_bottom() -> void:
-	_assert_rect(UiLayout.dialogue_box_rect(Vector2(1440, 1920)), Rect2(250, 1560, 940, 320), "ipad")
+	_assert_rect(UiLayout.dialogue_box_rect(Vector2(1440, 1920)), Rect2(250, 1920.0 - 40.0 - 499.2, 940, 499.2), "ipad")
 
 
 func test_dialogue_box_tall_phone_is_anchored_to_the_view_bottom() -> void:
-	_assert_rect(UiLayout.dialogue_box_rect(Vector2(1080, 2340)), Rect2(70, 1910, 940, 320), "tall")
+	_assert_rect(UiLayout.dialogue_box_rect(Vector2(1080, 2340)), Rect2(70, 2340.0 - 110.0 - 608.4, 940, 608.4), "tall")
