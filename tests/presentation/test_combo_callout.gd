@@ -217,5 +217,8 @@ func test_legendary_picture_loads_when_it_arrives() -> void:
 		pending(WAIT)
 		return
 	assert_true(UiArt.has_art("UI_COMBO_LEGENDARY"))
+	var tex: Texture2D = load("res://assets/ui/kit/ui_combo_legendary.png") as Texture2D
+	assert_eq(tex.get_width(), 1024, "legendary width")
+	assert_eq(tex.get_height(), 318, "legendary height")
 	var s: Vector2 = _cc3("display_size", "UI_COMBO_LEGENDARY", 204.0, 1080.0)
 	assert_true(s.x <= 1080.0 * 0.85 + 0.01)

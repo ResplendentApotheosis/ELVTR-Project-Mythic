@@ -89,6 +89,10 @@ func test_gourd_art_follows_the_files() -> void:
 			continue
 		if ResourceLoader.exists(path):
 			assert_true(ObstacleTheme.has_art(key), "%s loads" % key)
+			var tex: Texture2D = load(path) as Texture2D
+			if tex != null:
+				assert_eq(tex.get_width(), 256, "%s width" % key)
+				assert_eq(tex.get_height(), 256, "%s height" % key)
 		else:
 			assert_false(ObstacleTheme.has_art(key), "%s missing: placeholder kept, no error" % key)
 	if not ResourceLoader.exists("res://assets/board/obstacle_ob17_sealed.png"):

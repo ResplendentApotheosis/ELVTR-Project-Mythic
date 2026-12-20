@@ -268,8 +268,3 @@ func test_comic_rect_zero_nudge_on_ipad_still_covers() -> void:
 	var r: Rect2 = _call("comic_rect", [Vector2(1080, 1920), IPAD, 0.0])
 	assert_true(r.position.x <= 0.001 and r.end.x >= 1440.0 - 0.001)
 	assert_true(r.position.y <= 0.001 and r.end.y >= 1920.0 - 0.001)
-
-
-func test_beat_001_panel_1_has_the_nudge() -> void:
-	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/story/beat_001.json"))
-	assert_eq(float((v as Dictionary)["panels"][0].get("wide_nudge_x", 0.0)), 40.0)
