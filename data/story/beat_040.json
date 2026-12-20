@@ -1,9 +1,37 @@
 {
   "level": 40,
-  "delivered_as": "card",
+  "delivered_as": "scene",
+  "background": "BG_31_40_decayed",
   "panels": [
     {
-      "text": "Nian's Stone Golem tries to smash the Rat's statue in the bamboo grove; Kancil tricks it into smashing a boulder instead."
+      "speaker": "Binturong",
+      "sprites": [
+        {"key": "HERO_binturong_surprised", "x": 300},
+        {"key": "HERO_peafowl_worried", "x": 780, "mirror": true}
+      ],
+      "text": "Something huge is coming through the bamboo!"
+    },
+    {
+      "speaker": "Stone Golem",
+      "sprites": [
+        {"key": "VILLAIN_STONE_GOLEM", "x": 540}
+      ],
+      "text": "Smash... the Rat's statue..."
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_ready", "x": 300},
+        {"key": "HERO_red_panda_ready", "x": 780}
+      ],
+      "text": "It wants to smash the Rat's statue! Quick, we have to trick it!"
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_booster", "x": 540}
+      ],
+      "text": "Hey, big rock! The statue is over here, smash THAT boulder instead!"
     }
   ]
 }

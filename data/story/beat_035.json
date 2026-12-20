@@ -1,9 +1,30 @@
 {
   "level": 35,
-  "delivered_as": "card",
+  "delivered_as": "scene",
+  "background": "BG_31_40_decayed",
   "panels": [
     {
-      "text": "The Creep Wraith returns to snatch the next Rat fragment; Red Panda spots it from the treetops."
+      "speaker": "Red Panda",
+      "sprites": [
+        {"key": "HERO_red_panda_surprised", "x": 300},
+        {"key": "HERO_peafowl_worried", "x": 780, "mirror": true}
+      ],
+      "text": "Look up in the treetops! The Wraith is back, and it is after the next fragment!"
+    },
+    {
+      "speaker": "Creep Wraith",
+      "sprites": [
+        {"key": "VILLAIN_CREEP_WRAITH", "x": 540}
+      ],
+      "text": "The glow... give me the glow..."
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_ready", "x": 300},
+        {"key": "HERO_red_panda_ready", "x": 780}
+      ],
+      "text": "Don't let it take the fragment! Match fast!"
     }
   ]
 }

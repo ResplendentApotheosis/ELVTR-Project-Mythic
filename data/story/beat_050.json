@@ -1,0 +1,37 @@
+{
+  "level": 50,
+  "delivered_as": "scene",
+  "background": "BG_41_50_restored",
+  "panels": [
+    {
+      "speaker": "Proboscis Monkey",
+      "sprites": [
+        {"key": "MENTOR_MONKEY_surprised", "x": 300},
+        {"key": "GUARDIAN_rat_cracked", "x": 780}
+      ],
+      "text": "Look! The statue is cracking!"
+    },
+    {
+      "speaker": "Rat",
+      "sprites": [
+        {"key": "GUARDIAN_rat_restored", "x": 540}
+      ],
+      "text": "Thank you, little ones. I am awake again."
+    },
+    {
+      "speaker": "Rat",
+      "sprites": [
+        {"key": "GUARDIAN_rat_restored", "x": 540}
+      ],
+      "text": "My blessing is yours. I can smell the wind from the Ox's valley."
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_cheer", "x": 300},
+        {"key": "HERO_red_panda_cheer", "x": 780}
+      ],
+      "text": "One guardian down. Eleven to go!"
+    }
+  ]
+}

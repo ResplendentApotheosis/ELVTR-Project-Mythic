@@ -355,3 +355,24 @@ Decisions to apply (owner, 20 Dec):
 - **Booster buttons:** cream, not red (owner; see `DECISION_LOG.md`).
 - **Level 25 is a story scene** (12 pages, `data/story/beat_025.json`). Story pages: two characters stand at 19% and 81% of the screen width on iPad (24% and 76% on phones), sprite height at most 34% (iPad) or 30% (phone) of the screen height, width at most 36% of the screen width, same scale for both, at least 10% of the screen width between them, feet about 5% of the screen height above the box. One character stands centred. The Monkey is scaled by body height so all his poses look equally big. Skip and the "n / N" counter sit above the box.
 - **Not decided yet:** a styled font for the story text; real ribbon colours for each hero (they are still tinted copies of the green ribbon).
+
+## 22. Story scenes for levels 4 to 50 (added 20 Dec)
+
+Nine new beat files, all in the same `scene` format as `data/story/beat_025.json`: `beat_004`, `015`, `017`, `020`, `030`, `035`, `040`, `045`, `050`. They replace the old one-page card and dialogue files for 15, 17, 20, 30, 35 and 40. The same layout rules as section 21 apply (every line is 140 characters or less; two characters per page at 19% / 81% on iPad and 24% / 76% on phones, one character centred). `x` is 300 / 780 for two characters and 540 for one, as in level 25; there is no `darken` field in these files (add it if the pages look too bright).
+
+When each scene plays: level 15 before Play; levels 4, 17, 20, 30, 35, 40 and 45 right after Play on the board; levels 25 and 50 after the win. After the level 50 scene the celebration plays (confetti and sparkles; effect pictures come in a later branch).
+
+Answer to open question 8 in `handoffs/ui-art-inventory.md`: use the scene format for every remaining story beat, and "chapter story card" and "poster" mean the same thing: no separate card or poster pictures are needed. Milestones at 20 and 50 are shown in their story scene, plus a badge on the map.
+
+| File or key | Used for |
+|---|---|
+| `assets/heroes/binturong_gourd.png` (key `HERO_binturong_gourd`) | New Binturong pose holding the water gourd. 512 x 512, same size and feet line as his other poses. Levels 4 and 30 |
+| `VILLAIN_CREEP_WRAITH`, `VILLAIN_STONE_GOLEM` | Levels 15, 20, 35 (Wraith) and 40, 45 (Golem), one character, centred, speaking one short line |
+| `GUARDIAN_rat_cracked`, `GUARDIAN_rat_restored` | Level 50: the statue cracking, then the awake Rat (512 x 512, drawn like a hero sprite) |
+| `PANGOLIN_freed` (`assets/board/pangolin_freed.png`, a new key) | Level 17: the freed pangolin speaks. It is a 256 x 256 board picture, so draw it at the normal sprite height |
+| `FRAGMENT` (`assets/board/item_soul_fragment.png`) | Level 30 page 3, next to the Monkey. Optional field `"scale": 0.5` on this one sprite means half the normal sprite height. If the story player does not read `scale` yet, please add it (default 1) |
+
+- **Mirror:** the Peafowl is mirrored when she stands on the right so she faces the other character (`"mirror": true`), as in level 25.
+- **Speaker ribbons:** four new speaker names need ribbon colours: Pangolin (warm amber), Creep Wraith (dark purple), Stone Golem (grey brown), Rat (warm sand). The owner has accepted the current hero ribbon colours as final, so this replaces the "real ribbon colours not decided" note in section 21.
+- **Purifying Water:** the water in the water gourds is called "Purifying Water". Use that name anywhere the player reads it (tutorial text, tooltips). The level 30 page 4 line uses it.
+- **Level 4:** the first scene that shows the water gourd. The tutorial for opening a gourd with a special is yours; the scene only introduces the idea.

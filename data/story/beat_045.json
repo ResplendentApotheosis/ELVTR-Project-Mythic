@@ -1,0 +1,30 @@
+{
+  "level": 45,
+  "delivered_as": "scene",
+  "background": "BG_41_50_decayed",
+  "panels": [
+    {
+      "speaker": "Peafowl",
+      "sprites": [
+        {"key": "HERO_peafowl_surprised", "x": 300},
+        {"key": "HERO_red_panda_worried", "x": 780}
+      ],
+      "text": "I hear stone grinding! The Golem is waking up again!"
+    },
+    {
+      "speaker": "Stone Golem",
+      "sprites": [
+        {"key": "VILLAIN_STONE_GOLEM", "x": 540}
+      ],
+      "text": "Rumble... smash..."
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_ready", "x": 300},
+        {"key": "HERO_peafowl_cheer", "x": 780, "mirror": true}
+      ],
+      "text": "Thank you, Peafowl! Your call came just in time. Get ready!"
+    }
+  ]
+}
