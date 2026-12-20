@@ -30,6 +30,10 @@ const TEXTURES: Dictionary = {
 	"UI_ARROW_COL": "res://assets/ui/kit/ui_arrow_col.png",
 	"UI_ARROW_DIAG_UP": "res://assets/ui/kit/ui_arrow_diag_up.png",
 	"UI_ARROW_DIAG_DOWN": "res://assets/ui/kit/ui_arrow_diag_down.png",
+	# combo callout words over the board (section 19); drawn whole, all at one height (ComboCallout)
+	"UI_COMBO_GREAT": "res://assets/ui/kit/ui_combo_great.png",
+	"UI_COMBO_AMAZING": "res://assets/ui/kit/ui_combo_amazing.png",
+	"UI_COMBO_FESTIVAL": "res://assets/ui/kit/ui_combo_festival.png",
 	# hero booster button icons (section 9); the gold ring is part of the picture
 	"booster_hoof_tap": "res://assets/ui/booster_hoof_tap.png",
 	"booster_tail_slam": "res://assets/ui/booster_tail_slam.png",
@@ -51,11 +55,23 @@ const NINE_SLICE: Dictionary = {
 	"UI_FRAME": [60, 60, 60, 60],
 }
 
+## Peach Toss line (BoosterService.PEACH_LINES, IR-99) -> the arrow that points along it. "diag_down_right"
+## runs top-left to bottom-right; "diag_down_left" runs top-right to bottom-left (= bottom-left to top-right).
+const LINE_ARROWS: Dictionary = {
+	"row": "UI_ARROW_ROW", "col": "UI_ARROW_COL",
+	"diag_down_right": "UI_ARROW_DIAG_DOWN", "diag_down_left": "UI_ARROW_DIAG_UP",
+}
+
 static var _loaded: Dictionary = {}   # key -> Texture2D, so each file is loaded once
 
 
 static func has_art(key: String) -> bool:
 	return texture(key) != null
+
+
+## The arrow key for a Peach Toss line, or "" for an unknown line.
+static func arrow_key(line: String) -> String:
+	return String(LINE_ARROWS.get(line, ""))
 
 
 ## The picture for `key`, or null for an unknown key or a missing file.
