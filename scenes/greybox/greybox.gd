@@ -3,9 +3,9 @@
 # (GreyboxPopups). All rules come from LevelSession -> the real modules. The layout follows UiLayout: portrait
 # 1080 x 1920 design, the board square and centred in its frame, the HUD at the top and bottom edges.
 # Hero boosters: tap one, then tap a cell (Peach Toss opens a pop-up of 4 lines). Pause: Resume, Quit (IR-38),
-# sound and music. From level 16 the booster choice is the one pop-up before Play (IR-95). Story beats (IR-87).
-# Debug builds only (DebugGate): F2 shows the debug panel; keys 1-9 set the moves of the next attempt; L picks a
-# level (type 1-50, Enter); "Play again" on the win screen.
+# sound and music. From level 16 the booster choice is the one pop-up before Play (IR-95). Story beats (IR-87)
+# show in GreyboxStoryView. Debug builds only (DebugGate): F2 shows the debug panel; keys 1-9 set the moves of
+# the next attempt; L picks a level (type 1-50, Enter); "Play again" on the win screen.
 # Check: press F5 (this is the main scene) and make a match; press L, type 2, Enter: the tutorial hand shows;
 # press L, type 30, Enter: four goal slots; tap pause, then Quit: the retry screen shows one life fewer.
 extends Control
@@ -44,6 +44,7 @@ var _pre_selected: Array = []          # the items switched on in the pop-up (th
 var _level_path: String = LEVEL_PATH   # the level file being played now
 var _was_done: Dictionary = {}         # goal index -> true, goals that showed DONE before this move started
 var _done_now: Dictionary = {}         # goal index -> true, for goals announced by goal_done during this move's animation
+var story_view: GreyboxStoryView = null   # the dialogue box and comic picture of a story beat (built in _ready)
 var _story: StoryPlayer = null         # the story beat on screen (null = none)
 var _after_story: Callable = Callable()   # what to do when the story closes (e.g. build the board for level 1 / 15)
 var _paused: bool = false              # the pause pop-up is open
@@ -75,6 +76,7 @@ func _ready() -> void:
 	board_view.add_child(hand)
 	hud.pause_pressed.connect(_on_pause)
 	hud.booster_pressed.connect(_on_hero_button)
+	_build_story_view()
 	_connect_popups()
 	debug_panel.visible = false   # F2 shows it (debug builds only)
 	debug_moves_box.value_changed.connect(_on_debug_moves_changed)
@@ -98,8 +100,8 @@ func _connect_popups() -> void:
 	for pre_name in popups.pre_tiles:
 		((popups.pre_tiles[pre_name] as Dictionary).button as Button).pressed.connect(_on_pre_toggle.bind(pre_name))
 	popups.pre_start_button.pressed.connect(_on_pre_start)
-	popups.story_tapped.connect(_on_story_tap)
-	popups.story_skip_button.pressed.connect(_on_story_skip)
+	story_view.tapped.connect(_on_story_tap)
+	story_view.skip_pressed.connect(_on_story_skip)
 	popups.resume_button.pressed.connect(_on_resume)
 	popups.quit_button.pressed.connect(_on_quit)
 	popups.sound_button.pressed.connect(_on_sound_toggle)
@@ -145,6 +147,8 @@ func _layout() -> void:
 		input = BoardInput.new(board.width, board.height, board_view.cell_size)   # touches map to the new cells
 	var safe: Vector2 = _safe_margins()
 	hud.set_safe_margins(safe.x, safe.y)
+	if story_view != null:
+		story_view.set_safe_top(safe.x)
 	_show_line_popup()
 
 
@@ -534,8 +538,16 @@ func _on_pre_start() -> void:
 
 
 # ---------------------------------------------------------------- story beats (IR-87, IR-98)
-# The UI_PANEL pop-up with the beat's text (a later PR replaces it with the dialogue box). A tap shows the next
-# panel; Skip closes it at once. LevelSession.play_story_beat has already marked the beat seen.
+# GreyboxStoryView: the dialogue box for every beat, over level 1's comic pictures or a light dark wash. A tap
+# shows the next panel; Skip closes it at once. LevelSession.play_story_beat has already marked the beat seen.
+
+## Makes the story view and puts it over the board, HUD and pop-ups (only the debug panel is above it).
+func _build_story_view() -> void:
+	story_view = GreyboxStoryView.new()
+	story_view.name = "StoryView"
+	add_child(story_view)
+	move_child(story_view, debug_panel.get_index())
+
 
 ## Shows beat `level`; `then` runs when it closes (an empty Callable = just go back to the board).
 func _show_story(level: int, then: Callable) -> void:
@@ -549,10 +561,8 @@ func _show_story(level: int, then: Callable) -> void:
 
 
 func _show_story_panel() -> void:
-	popups.story_title.text = "Story: level %d (%s)" % [_story.level(), _story.delivered_as()]
-	popups.story_text.text = _story.current_text()
-	var last: bool = _story.current_index() == _story.panel_count() - 1
-	popups.story_hint.text = "%d / %d    Tap to %s" % [_story.current_index() + 1, _story.panel_count(), "close" if last else "continue"]
+	story_view.show_panel(_story.level(), _story.delivered_as(), _story.current_index(), _story.panel_count(),
+		_story.current_panel())
 
 
 func _on_story_tap() -> void:
@@ -574,6 +584,7 @@ func _on_story_skip() -> void:
 
 func _close_story() -> void:
 	_story = null
+	story_view.hide_story()
 	var then: Callable = _after_story
 	_after_story = Callable()
 	if then.is_valid():
@@ -846,7 +857,9 @@ func _refresh() -> void:
 		"pause":
 			popups.sound_button.text = "Sound: %s" % ("on" if _sound_on else "off")
 			popups.music_button.text = "Music: %s" % ("on" if _music_on else "off")
-	popups.show_page(page)
+	popups.show_page(page)   # "story" is not a pop-up: the story view shows it
+	if page != "story":
+		story_view.hide_story()
 	_show_hand(page == "" and _hand_wanted and session.state == LevelSession.PLAYING)
 	if input != null and session.state != LevelSession.PLAYING:
 		input.cancel()

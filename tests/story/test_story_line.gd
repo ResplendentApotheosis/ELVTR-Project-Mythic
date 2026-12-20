@@ -1,0 +1,115 @@
+# Checks StoryLine (handoff section 18): splitting a story line into speaker and words, ribbon colours, ribbon and
+# text placement. Pure logic. Check: run the GUT suite; this file is tests/story/test_story_line.gd.
+extends GutTest
+
+
+func _story_text(beat: String, index: int) -> String:
+	var file := FileAccess.open("res://data/story/%s.json" % beat, FileAccess.READ)
+	assert_not_null(file, "open %s" % beat)
+	if file == null:
+		return ""
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	var panels: Array = []
+	if data is Dictionary:
+		panels = (data as Dictionary).get("panels", [])
+	elif data is Array:
+		panels = data
+	assert_gt(panels.size(), index, "%s has panel %d" % [beat, index])
+	if panels.size() <= index:
+		return ""
+	return str((panels[index] as Dictionary).get("text", ""))
+
+
+func _check_parse(text: String, speaker: String, words: String) -> void:
+	var r: Dictionary = StoryLine.parse(text)
+	assert_eq(r.get("speaker", "?"), speaker, "speaker of: %s" % text)
+	assert_eq(r.get("words", "?"), words, "words of: %s" % text)
+
+
+func test_parse_simple_quote() -> void:
+	_check_parse("Peafowl: \"Our forest is fading!\"", "Peafowl", "Our forest is fading!")
+
+
+func test_parse_stage_direction() -> void:
+	_check_parse("Red Panda, already running: \"The Jade Temple is upriver. We go now!\"", "Red Panda",
+		"The Jade Temple is upriver. We go now!")
+
+
+func test_parse_beat_001_panels() -> void:
+	var expected: Array = [
+		["Peafowl", "Our forest is fading!"],
+		["Binturong", "Oh no, what do we do?"],
+		["Kancil", "We need to get to the Zodiac guardians. They can stop this!"],
+		["Red Panda", "The Jade Temple is upriver. We go now!"],
+	]
+	for i in 4:
+		var r: Dictionary = StoryLine.parse(_story_text("beat_001", i))
+		assert_eq(r.get("speaker", "?"), expected[i][0])
+		assert_eq(r.get("words", "?"), expected[i][1])
+
+
+func test_parse_colon_without_quotes_is_narration() -> void:
+	var t: String = "Jade Temple. Proboscis Monkey: the Nian defeated all 12 guardians; their bodies are stone."
+	_check_parse(t, "", t)
+	var real: String = _story_text("beat_025", 0)
+	_check_parse(real, "", real)
+
+
+func test_parse_plain_narration() -> void:
+	var t: String = _story_text("beat_030", 0)
+	_check_parse(t, "", t)
+	_check_parse("The first freed creature tells of a dark beast at the river.", "",
+		"The first freed creature tells of a dark beast at the river.")
+
+
+func test_ribbon_tint_green_speakers_are_white() -> void:
+	assert_eq(StoryLine.ribbon_tint("Peafowl"), Color.WHITE)
+	assert_eq(StoryLine.ribbon_tint("Monkey"), Color.WHITE)
+	assert_eq(StoryLine.ribbon_tint("Proboscis Monkey"), Color.WHITE)
+
+
+func test_ribbon_tint_other_heroes_differ() -> void:
+	var b: Color = StoryLine.ribbon_tint("Binturong")
+	var k: Color = StoryLine.ribbon_tint("Kancil")
+	var r: Color = StoryLine.ribbon_tint("Red Panda")
+	for c in [b, k, r]:
+		assert_ne(c, Color.WHITE)
+	assert_ne(b, k)
+	assert_ne(b, r)
+	assert_ne(k, r)
+
+
+func test_ribbon_tint_unknown_is_white() -> void:
+	assert_eq(StoryLine.ribbon_tint("Somebody"), Color.WHITE)
+	assert_eq(StoryLine.ribbon_tint(""), Color.WHITE)
+
+
+func test_ribbon_rect_left() -> void:
+	var box := Rect2(40, 1400, 1000, 400)
+	var r: Rect2 = StoryLine.ribbon_rect(box, false)
+	var h: float = 300.0 * 183.0 / 528.0
+	assert_almost_eq(r.size.x, 300.0, 0.01)
+	assert_almost_eq(r.size.y, h, 0.01)
+	assert_almost_eq(r.position.x, 70.0, 0.01)
+	assert_almost_eq(r.position.y, 1400.0 - h / 2.0, 0.01)
+
+
+func test_ribbon_rect_right() -> void:
+	var box := Rect2(40, 1400, 1000, 400)
+	var r: Rect2 = StoryLine.ribbon_rect(box, true)
+	var h: float = 300.0 * 183.0 / 528.0
+	assert_almost_eq(r.size.x, 300.0, 0.01)
+	assert_almost_eq(r.size.y, h, 0.01)
+	assert_almost_eq(r.position.x, 1040.0 - 30.0 - 300.0, 0.01)
+	assert_almost_eq(r.position.y, 1400.0 - h / 2.0, 0.01)
+
+
+func test_text_constants() -> void:
+	assert_eq(StoryLine.text_width(), 740.0)
+	assert_eq(StoryLine.TEXT_SIZE, 46)
+
+
+func test_is_right_side() -> void:
+	assert_false(StoryLine.is_right_side({"text": "x"}))
+	assert_true(StoryLine.is_right_side({"text": "x", "side": "right"}))
+	assert_false(StoryLine.is_right_side({"text": "x", "side": "left"}))
