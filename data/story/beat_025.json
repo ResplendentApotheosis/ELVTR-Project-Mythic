@@ -1,9 +1,98 @@
 {
   "level": 25,
-  "delivered_as": "poster",
+  "delivered_as": "scene",
+  "background": "BG_21_30_decayed",
   "panels": [
     {
-      "text": "Jade Temple. Proboscis Monkey: the Nian defeated all 12 guardians; their bodies are stone, their souls scattered. He survived only because the temple's red lanterns kept the Nian out; the guardians fell because the Nian caught them away from the temple. But a soul can be gathered again, and a guardian whose soul is whole will wake."
+      "speaker": "Red Panda",
+      "darken": 0.07,
+      "sprites": [
+        {"key": "HERO_kancil_surprised", "x": 300},
+        {"key": "HERO_red_panda_worried", "x": 780}
+      ],
+      "text": "The Jade Temple... but it's so quiet. The lanterns are dark, and the roof is falling in."
+    },
+    {
+      "speaker": "Binturong",
+      "darken": 0.07,
+      "sprites": [
+        {"key": "HERO_binturong_surprised", "x": 300},
+        {"key": "HERO_peafowl_worried", "x": 780, "mirror": true}
+      ],
+      "text": "Hello? Is anybody here?"
+    },
+    {
+      "speaker": "Proboscis Monkey",
+      "sprites": [
+        {"key": "MENTOR_MONKEY_surprised", "x": 540}
+      ],
+      "text": "Oh my! Who are you? Come in."
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_idle", "x": 540}
+      ],
+      "text": "We come from the village below. I am Kancil, and these are my friends:"
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_idle", "x": 300},
+        {"key": "HERO_binturong_idle", "x": 780}
+      ],
+      "text": "Binturong,"
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_idle", "x": 300},
+        {"key": "HERO_red_panda_idle", "x": 780}
+      ],
+      "text": "Red Panda,"
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_idle", "x": 300},
+        {"key": "HERO_peafowl_idle", "x": 780, "mirror": true}
+      ],
+      "text": "and Peafowl."
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_worried", "x": 540}
+      ],
+      "text": "The Creep has attacked our village, and our friends have all gone to sleep."
+    },
+    {
+      "speaker": "Proboscis Monkey",
+      "sprites": [
+        {"key": "MENTOR_MONKEY_idle", "x": 540}
+      ],
+      "text": "I am the Proboscis Monkey, keeper of this temple. And the news is not good."
+    },
+    {
+      "speaker": "Proboscis Monkey",
+      "sprites": [
+        {"key": "MENTOR_MONKEY_approving", "x": 540}
+      ],
+      "text": "The Nian has unleashed his forces and defeated all 12 guardians. Their bodies are now stone, and their souls are scattered."
+    },
+    {
+      "speaker": "Proboscis Monkey",
+      "sprites": [
+        {"key": "MENTOR_MONKEY_pointing", "x": 540}
+      ],
+      "text": "I survived only because the temple's red lanterns kept the Nian out. The guardians fell because he caught them away from the temple."
+    },
+    {
+      "speaker": "Proboscis Monkey",
+      "sprites": [
+        {"key": "MENTOR_MONKEY_reveal", "x": 540}
+      ],
+      "text": "But a soul can be gathered again, and a guardian whose soul is whole will wake."
     }
   ]
 }

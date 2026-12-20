@@ -6,6 +6,8 @@ class_name ObstacleTheme
 extends RefCounted
 
 const BACKGROUND: Color = Color(0.06, 0.16, 0.20)   # deep indigo-teal dusk forest, darker than the floor squares
+## Owner decision, 20 Dec 2026: every level screen is plain light beige behind the board (no painted picture).
+const LEVEL_BACKGROUND: Color = Color8(236, 224, 200)
 
 ## Breathing room: final piece art is drawn at 86% of its square, so neighbouring pieces don't touch.
 ## Placeholder pieces and obstacle/floor art are not scaled.
@@ -361,8 +363,12 @@ static func _draw_content_placeholder(canvas: CanvasItem, rect: Rect2, content: 
 		ObstacleArt.draw_content(canvas, rect, content, font)
 
 
-## The Hoof Tap button's picture: a hoof print, rasterised once from HOOF_SVG. Null if the engine can't do it.
+## The Hoof Tap button's picture: the booster PNG (UiArt "booster_hoof_tap", handoff section 9); if that file is
+## missing, a hoof print rasterised once from HOOF_SVG. Null if neither works.
 static func hoof_icon() -> Texture2D:
+	var png: Texture2D = UiArt.texture("booster_hoof_tap")
+	if png != null:
+		return png
 	if _hoof_icon == null:
 		var image: Image = Image.new()
 		if image.load_svg_from_string(HOOF_SVG, 0.75) == OK:
@@ -371,6 +377,11 @@ static func hoof_icon() -> Texture2D:
 
 
 # ---------------------------------------------------------------- helpers
+
+## The image for `key`, or null when there is none. Public, so a goal icon can draw the same board art.
+static func art_texture(key: String) -> Texture2D:
+	return _texture(key)
+
 
 ## The image for `key`, or null when the table has none (or its path doesn't load).
 static func _texture(key: String) -> Texture2D:

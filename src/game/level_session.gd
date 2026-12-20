@@ -395,6 +395,19 @@ func accept_offer() -> bool:
 	return true
 
 
+## IR-38: the player quits mid-level (the pause pop-up's Quit). A fail with no continue offer: a life lost
+## (not on finales or while unlimited lives run, IR-60), streak reset, logged as a quit; then the retry screen.
+## Refused (false, nothing changes) unless an attempt is PLAYING and no move is playing.
+func quit() -> bool:
+	if state != PLAYING or _busy:
+		return false
+	_disarm()
+	attempt.tracker.quit()
+	_save.end_attempt("quit")
+	state = RETRY
+	return true
+
+
 ## Ends the attempt as a fail (a life lost, IR-60) and goes to the retry screen.
 func decline_offer() -> void:
 	if state != OFFER:
