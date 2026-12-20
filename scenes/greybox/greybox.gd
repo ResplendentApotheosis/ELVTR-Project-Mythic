@@ -6,8 +6,10 @@
 # sound and music. From level 16 the booster choice is the one pop-up before Play (IR-95). Story beats (IR-87)
 # show in GreyboxStoryView. Debug builds only (DebugGate): F2 shows the debug panel; keys 1-9 set the moves of
 # the next attempt; L picks a level (type 1-50, Enter); "Play again" on the win screen.
-# Check: press F5 (this is the main scene) and make a match; press L, type 2, Enter: the tutorial hand shows;
-# press L, type 30, Enter: four goal slots; tap pause, then Quit: the retry screen shows one life fewer.
+# The scene opens on the home screen (GreyboxHomeView, IR-107): Play starts the next level, and a win, quit or
+# failed attempt returns to it. No attempt is open on the home screen.
+# Check: press F5 (this is the main scene): the home screen shows; press Play and make a match; press L, type 2,
+# Enter: the tutorial hand shows; tap pause, then Quit: you land on the home screen with one life fewer.
 extends Control
 
 ## The level this scene starts with. The debug "Level" box (key L) switches to res://levels/level_NNN.json.
@@ -17,7 +19,8 @@ const SAVE_PATH: String = "user://greybox_save.json"
 ## Upgrade milestones (owner decision, 26 Nov 2026): the win screen adds one line.
 const MILESTONE_LEVELS: Array[int] = [20, 50]
 
-@onready var board_view: GreyboxBoardView = $BoardView
+@onready var board_view: Control = $BoardHost            # holds the board grid; shown and hidden as one (home screen vs level)
+@onready var board_grid: GreyboxBoardView = $BoardHost/BoardView
 @onready var background_art: TextureRect = $BackgroundArt
 @onready var board_frame: NinePatchRect = $BoardFrame
 @onready var queue: AnimationQueue = $AnimationQueue
@@ -50,6 +53,8 @@ var _paused: bool = false              # the pause pop-up is open
 var _celebrating: bool = false         # the level 50 celebration is playing (the result screen waits)
 var _hand_wanted: bool = false         # this attempt shows the tutorial hand until the first move
 var combo_callout: ComboCallout = null   # the "Great!" / "Amazing!" / "Legendary!" word over the board (built in _ready)
+var home_view: GreyboxHomeView = null   # the home screen (built in _ready); shown at launch and after a win, quit or fail
+var _refill_open: bool = false         # the life refill offer is open (Play or Next at 0 lives)
 var _combo_key: String = ""            # the word the playing move earned ("" = none), shown when it finishes
 ## PROVISIONAL (AI, 19 Dec): sound and music switches. There are no sounds yet: they only mute the "SFX" and
 ## "Music" audio buses if those exist, and are not saved. Wire them to the save when the sound library lands.
@@ -63,7 +68,7 @@ func _ready() -> void:
 	_style_debug_panel()
 	save = SaveService.new(SAVE_PATH, Callable(self, "_now"))
 	session = LevelSession.new(LEVEL_PATH, save)
-	queue.stage = board_view
+	queue.stage = board_grid
 	queue.finished.connect(_on_queue_finished)
 	queue.goal_reached.connect(_on_goal_reached)
 	$Background.color = ObstacleTheme.LEVEL_BACKGROUND   # owner decision, 20 Dec 2026: beige; the faint picture goes over it
@@ -76,9 +81,10 @@ func _ready() -> void:
 	board_frame.patch_margin_bottom = roundi(float(m[3]) * k)
 	hand = TutorialHand.new()
 	hand.name = "TutorialHand"
-	board_view.add_child(hand)
+	board_grid.add_child(hand)
 	hud.pause_pressed.connect(_on_pause)
 	hud.booster_pressed.connect(_on_hero_button)
+	_build_home_view()
 	_build_story_view()
 	_build_combo_callout()
 	_connect_popups()
@@ -91,12 +97,16 @@ func _ready() -> void:
 	resized.connect(_layout)
 	hud.strips_moved.connect(_queue_layout)   # the HUD's containers settle a frame later; the board follows them
 	_show_debug_moves()
-	_start_fresh()
+	show_home()   # IR-107: the game opens on the home screen; no attempt starts until Play
 	_layout()
 
 
 func _connect_popups() -> void:
 	popups.next_button.pressed.connect(_on_next_level)
+	popups.win_home_button.pressed.connect(show_home)
+	popups.retry_home_button.pressed.connect(show_home)
+	popups.refill_buy_button.pressed.connect(_on_refill_buy)
+	popups.refill_wait_button.pressed.connect(show_home)
 	popups.play_again_button.pressed.connect(_on_play_again)
 	popups.accept_button.pressed.connect(_on_accept)
 	popups.decline_button.pressed.connect(_on_decline)
@@ -129,7 +139,7 @@ func _now() -> int:
 ## Places the background, board and frame for the current view size, and keeps the HUD clear of a notch.
 ## Runs at start, on every resize and whenever a new board is shown.
 func _layout() -> void:
-	if board_view == null:
+	if board_grid == null:
 		return
 	var view: Vector2 = size
 	if view.x <= 0.0 or view.y <= 0.0:
@@ -144,18 +154,20 @@ func _layout() -> void:
 	var h: int = board.height if board != null else UiLayout.BOARD_CELLS
 	# owner decision 20 Dec 2026 (second round): the board is centred up-down between the goal row and the boosters
 	var rect: Rect2 = UiLayout.board_rect_between(view, hud.goal_row_bottom(), hud.booster_bar_top(), w, h)
-	board_view.position = rect.position
-	board_view.set_cell_size(rect.size.x / float(w))
+	board_grid.position = rect.position
+	board_grid.set_cell_size(rect.size.x / float(w))
 	var frame: Rect2 = rect.grow(UiLayout.FRAME_THICKNESS)
 	board_frame.position = frame.position
 	board_frame.size = frame.size
-	board_frame.visible = board != null
-	if board != null and (input == null or not is_equal_approx(input.cell_size, board_view.cell_size)):
-		input = BoardInput.new(board.width, board.height, board_view.cell_size)   # touches map to the new cells
+	board_frame.visible = board != null and (home_view == null or not home_view.visible)
+	if board != null and (input == null or not is_equal_approx(input.cell_size, board_grid.cell_size)):
+		input = BoardInput.new(board.width, board.height, board_grid.cell_size)   # touches map to the new cells
 	var safe: Vector2 = _safe_margins()
 	hud.set_safe_margins(safe.x, safe.y)
 	if story_view != null:
 		story_view.set_safe_top(safe.x)
+	if home_view != null:
+		home_view.set_safe_margins(safe.x, safe.y)
 	_show_line_popup()
 
 
@@ -185,21 +197,68 @@ func _safe_margins() -> Vector2:
 
 # ---------------------------------------------------------------- starting a level
 
-func _start_fresh() -> void:
-	_dev_make_level_playable()
-	_begin_attempt(false)
+## The home screen (IR-107): shows the save's coins, lives, progress and areas, and hides the board, HUD,
+## pop-ups and story. It opens no attempt and writes nothing to the save. Also the way back after a win, a
+## quit or a failed attempt, and what "Wait" and "Home" do.
+func show_home() -> void:
+	_story = null
+	_after_story = Callable()
+	story_view.hide_story()
+	_paused = false
+	_choosing = false
+	_refill_open = false
+	_note = ""
+	_hand_wanted = false
+	_combo_key = ""
+	hand.stop()
+	combo_callout.clear()
+	board_view.visible = false
+	board_frame.visible = false
+	hud.visible = false
+	background_art.visible = false
+	popups.show_page("")
+	home_view.show_home(save)
+	_layout()
 
 
-## DEBUG BUILDS ONLY: SaveService only starts the next level in order (IR-79), and a won level can't be
-## played again. So that this test level can always be played, the grey-box save is moved to it through
-## LevelSession's debug shortcut. With the debug gate off (a release build) this does nothing.
-func _dev_make_level_playable() -> void:
-	var data: Variant = LevelLoader.read_level_file(_level_path)
-	if not data is Dictionary:
+## What Play (and the win screen's Next) does: the next level through the usual path (the level 1 / 15 scene,
+## the booster choice from level 16, or the board), the refill offer at 0 lives, nothing once level 50 is won.
+## `path` "" = the next level's file; a path = that file is used for the level (tests, tools).
+func play_next(path: String = "") -> void:
+	var target: Dictionary = HomeScreen.play_target(save)
+	if not bool(target.allowed):
+		if String(target.reason) == "no_lives":
+			_show_refill()
 		return
-	var id: int = LevelLoader.as_int((data as Dictionary).get("id"), 0)
-	if save.next_level() != id:
-		session.debug_jump_to_level(id)
+	if path == "":
+		path = LevelLoader.level_path(int(target.level))
+	_open_level(path, false)
+
+
+## Level screens on, home screen off (the board shows once a board is built).
+func _enter_level() -> void:
+	home_view.visible = false
+	board_view.visible = true
+	hud.visible = true
+	background_art.visible = true
+
+
+# ---------------------------------------------------------------- life refill offer (IR-81, IR-107)
+
+func _show_refill() -> void:
+	_refill_open = true
+	popups.refill_message.text = ""
+	popups.refill_lives.text = "%d / %d" % [save.lives(), MetaRules.MAX_LIVES]
+	GreyboxPopups.set_row_value(popups.refill_held, str(save.coins()))
+	_refresh()
+
+
+func _on_refill_buy() -> void:
+	var result: Dictionary = HomeScreen.buy_refill(save)
+	if bool(result.get("ok", false)):
+		show_home()   # five lives again: the player presses Play
+	else:
+		popups.refill_message.text = String(result.get("message", "Not enough coins"))
 
 
 ## Owner decision, 20 Dec 2026 (second round): the beige Background colour (ObstacleTheme.LEVEL_BACKGROUND)
@@ -214,7 +273,7 @@ func _show_board() -> void:
 	var board: BoardModel = session.board()
 	if board == null:
 		return
-	board_view.setup(board)
+	board_grid.setup(board)
 	_show_background()
 	input = null   # _layout makes a new one for this board's size
 	_layout()
@@ -223,6 +282,7 @@ func _show_board() -> void:
 ## Starts (or retries) the attempt. Levels 1 and 15 first show their story card (IR-87); from level 16 it
 ## first opens the booster pop-up and waits for a pick.
 func _begin_attempt(is_retry: bool) -> void:
+	_enter_level()
 	_show_background()   # the picture shows even before the board exists (story card, booster choice)
 	_layout()
 	var beat: int = session.play_story_beat("before_board")
@@ -256,6 +316,11 @@ func _level_number() -> int:
 func _start_with(pre_boosters: Array, is_retry: bool) -> void:
 	var options: Dictionary = {"pre_boosters": pre_boosters}
 	var started: bool = session.retry(options) if is_retry else session.start(options)
+	if not started and session.notice != "":
+		# IR-88 / IR-107: the board could not be built: back to the home screen with the player's message
+		show_home()
+		home_view.set_message(session.notice)
+		return
 	_note = "" if started else _session_message()
 	_was_done.clear()
 	_done_now.clear()
@@ -298,7 +363,7 @@ func _open_level(path: String, debug_jump: bool) -> void:
 	_paused = false
 	_hand_wanted = false
 	_was_done.clear()
-	board_view.clear()   # the old level's board goes away at once
+	board_grid.clear()   # the old level's board goes away at once
 	input = null
 	_begin_attempt(false)
 
@@ -318,13 +383,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var button: InputEventMouseButton = event
-		var local: Vector2 = board_view.to_local(button.position)
+		var local: Vector2 = board_grid.to_local(button.position)
 		if button.pressed:
 			input.press(local)
 		else:
 			_do(input.release(local, session.board()))
 	elif event is InputEventMouseMotion and ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-		_do(input.move(board_view.to_local((event as InputEventMouseMotion).position)))
+		_do(input.move(board_grid.to_local((event as InputEventMouseMotion).position)))
 
 
 ## While a hero booster is armed, the next left click is the cell to hit: a cell uses it, anything else cancels it.
@@ -338,7 +403,7 @@ func _hero_click(event: InputEvent) -> bool:
 		var board: BoardModel = session.board()
 		var cell: Vector2i = BoardInput.NO_CELL
 		if board != null:
-			cell = BoardInput.pixel_to_cell(board_view.to_local(click.position), board_view.cell_size, board.width, board.height)
+			cell = BoardInput.pixel_to_cell(board_grid.to_local(click.position), board_grid.cell_size, board.width, board.height)
 		if cell == BoardInput.NO_CELL:
 			if session.line_choice_cell() != LevelSession.NO_CELL:
 				_note = "%s cancelled" % UiKit.booster_label("peach_toss")
@@ -364,21 +429,21 @@ func _use_hero_booster(cell: Vector2i) -> void:
 
 
 func _can_play() -> bool:
-	return input != null and session.state == LevelSession.PLAYING and not queue.is_playing() and _story == null and not _paused
+	return not home_view.visible and input != null and session.state == LevelSession.PLAYING and not queue.is_playing() and _story == null and not _paused
 
 
 func _do(intent: Dictionary) -> void:
 	match String(intent.get("action", "none")):
 		"select":
-			board_view.set_selected(intent.cell)
+			board_grid.set_selected(intent.cell)
 		"deselect":
-			board_view.set_selected(GreyboxBoardView.NO_CELL)
+			board_grid.set_selected(GreyboxBoardView.NO_CELL)
 		"swap":
-			board_view.set_selected(GreyboxBoardView.NO_CELL)
+			board_grid.set_selected(GreyboxBoardView.NO_CELL)
 			var before: Dictionary = BoardSnapshot.piece_grid(session.board())
 			_play(session.swap(intent.from, intent.to), before)
 		"tap":
-			board_view.set_selected(GreyboxBoardView.NO_CELL)
+			board_grid.set_selected(GreyboxBoardView.NO_CELL)
 			var before_tap: Dictionary = BoardSnapshot.piece_grid(session.board())
 			_play(session.tap(intent.cell), before_tap)
 
@@ -418,35 +483,35 @@ func _show_line_popup() -> void:
 	var open: bool = cell != LevelSession.NO_CELL and _story == null and session.board() != null and not _paused
 	if not open:
 		if line_popup.visible:
-			board_view.set_highlight([] as Array[Vector2i])
-			board_view.set_selected(GreyboxBoardView.NO_CELL)
+			board_grid.set_highlight([] as Array[Vector2i])
+			board_grid.set_selected(GreyboxBoardView.NO_CELL)
 		line_popup.visible = false
 		return
 	var size_px: Vector2 = line_popup.get_combined_minimum_size()
-	var cell_px: float = board_view.cell_size
-	var pos: Vector2 = board_view.position + Vector2(cell.x + 1, cell.y) * cell_px
-	if pos.x + size_px.x > board_view.position.x + board_view.board_pixel_size().x:
-		pos.x = board_view.position.x + cell.x * cell_px - size_px.x
-	pos.y = clampf(pos.y - (size_px.y - cell_px) / 2.0, board_view.position.y, board_view.position.y + board_view.board_pixel_size().y - size_px.y)
+	var cell_px: float = board_grid.cell_size
+	var pos: Vector2 = board_grid.position + Vector2(cell.x + 1, cell.y) * cell_px
+	if pos.x + size_px.x > board_grid.position.x + board_grid.board_pixel_size().x:
+		pos.x = board_grid.position.x + cell.x * cell_px - size_px.x
+	pos.y = clampf(pos.y - (size_px.y - cell_px) / 2.0, board_grid.position.y, board_grid.position.y + board_grid.board_pixel_size().y - size_px.y)
 	line_popup.position = pos
 	line_popup.size = size_px
 	line_popup.visible = true
-	board_view.set_selected(cell)
+	board_grid.set_selected(cell)
 
 
 func _on_line_hover(line: String) -> void:
 	var cell: Vector2i = session.line_choice_cell()
 	if line == "" or cell == LevelSession.NO_CELL:
-		board_view.set_highlight([] as Array[Vector2i])
+		board_grid.set_highlight([] as Array[Vector2i])
 		return
-	board_view.set_highlight(BoosterService.peach_line_cells(session.board(), cell, line))
+	board_grid.set_highlight(BoosterService.peach_line_cells(session.board(), cell, line))
 
 
 func _on_pick_line(line: String) -> void:
 	var before: Dictionary = BoardSnapshot.piece_grid(session.board())
 	var result: Dictionary = session.pick_line(line)
-	board_view.set_highlight([] as Array[Vector2i])
-	board_view.set_selected(GreyboxBoardView.NO_CELL)
+	board_grid.set_highlight([] as Array[Vector2i])
+	board_grid.set_selected(GreyboxBoardView.NO_CELL)
 	if bool(result.get("ok", false)):
 		_play(result.events, before, false)   # hero booster: no combo word
 	else:
@@ -572,6 +637,16 @@ func _build_story_view() -> void:
 	move_child(story_view, debug_panel.get_index())
 
 
+## Makes the home screen and puts it over the board and HUD, under the pop-ups (the refill offer shows over it).
+func _build_home_view() -> void:
+	home_view = GreyboxHomeView.new()
+	home_view.name = "HomeView"
+	add_child(home_view)
+	move_child(home_view, popups.get_index())
+	home_view.play_pressed.connect(play_next)
+	home_view.second_passed.connect(func() -> void: home_view.refresh(save))
+
+
 ## Makes the combo word layer: above the board and HUD, below the pop-ups, story and debug panel.
 func _build_combo_callout() -> void:
 	combo_callout = ComboCallout.new()
@@ -590,7 +665,7 @@ func _show_combo_word() -> void:
 	_combo_key = ""
 	if key == "" or session.state != LevelSession.PLAYING or _story != null or _paused:
 		return
-	combo_callout.show_word(key, board_view.position + board_view.board_pixel_size() / 2.0)
+	combo_callout.show_word(key, board_grid.position + board_grid.board_pixel_size() / 2.0)
 	_update_hand()   # the hand hides while the word shows
 
 
@@ -663,7 +738,7 @@ func _on_reset_progress() -> void:
 	_done_now.clear()
 	hand.stop()
 	combo_callout.clear()
-	board_view.clear()
+	board_grid.clear()
 	input = null
 	var next: LevelSession = LevelSession.new("res://levels/level_001.json", save)
 	next.set_debug_moves(session.debug_moves)
@@ -687,13 +762,13 @@ func _on_resume() -> void:
 	_refresh()
 
 
-## IR-38: quitting is a fail with no continue offer; the retry screen follows.
+## IR-38 / IR-107: quitting is a fail with no continue offer and no retry screen; the fail is applied at once
+## and the player lands on the home screen.
 func _on_quit() -> void:
 	if session.quit():
-		_note = ""
-		_hand_wanted = false
-	else:
-		_note = "Wait for the move to finish"
+		show_home()
+		return
+	_note = "Wait for the move to finish"
 	_paused = false
 	_refresh()
 
@@ -741,11 +816,9 @@ func _on_buy_lives() -> void:
 	_refresh()
 
 
-## Win screen: plays the next level file, as a normal start (the save already points at it after the win).
+## Win screen: starts the next level by the same path as Play (the refill offer shows at 0 lives).
 func _on_next_level() -> void:
-	var path: String = LevelLoader.level_path(session.level_id() + 1)
-	if FileAccess.file_exists(path):
-		_open_level(path, false)
+	play_next()
 
 
 ## DEBUG BUILDS ONLY (the button is hidden otherwise): moves the save back to this level and starts it again.
@@ -895,6 +968,10 @@ func _on_queue_finished() -> void:
 
 ## Which pop-up is up now ("" = none): the story and pause cards first, nothing while a move plays.
 func _current_page() -> String:
+	if _refill_open:
+		return "refill"
+	if home_view.visible:
+		return ""   # the home screen shows no level pop-up
 	if _celebrating:
 		return "celebrate"   # no pop-up while the confetti plays
 	if _story != null:
@@ -915,6 +992,9 @@ func _current_page() -> String:
 
 
 func _refresh() -> void:
+	if not home_view.visible and session.state == LevelSession.RETRY and _last_attempt_was_a_quit():
+		show_home()   # a quit (even one made straight through the session) lands home, with no retry screen
+		return
 	_show_hero_buttons()
 	_show_line_popup()
 	hud.set_level(_level_number())
@@ -940,7 +1020,13 @@ func _refresh() -> void:
 	_update_hand()
 	if input != null and session.state != LevelSession.PLAYING:
 		input.cancel()
-		board_view.set_selected(GreyboxBoardView.NO_CELL)
+		board_grid.set_selected(GreyboxBoardView.NO_CELL)
+
+
+## True when the newest entry of the attempt log is a quit (IR-38).
+func _last_attempt_was_a_quit() -> bool:
+	var log: Array = save.attempt_log()
+	return not log.is_empty() and bool((log[log.size() - 1] as Dictionary).get("quit", false))
 
 
 ## The tutorial hand shows when it is due and nothing covers the board: no pop-up and (owner decision, 20 Dec
@@ -960,7 +1046,7 @@ func _show_hand(wanted: bool) -> void:
 		return
 	var cells: Array[Vector2i] = _tutorial_cells()
 	if cells.size() == 2:
-		hand.point(BoardInput.cell_center(cells[0], board_view.cell_size), BoardInput.cell_center(cells[1], board_view.cell_size))
+		hand.point(BoardInput.cell_center(cells[0], board_grid.cell_size), BoardInput.cell_center(cells[1], board_grid.cell_size))
 
 
 func _fill_win() -> void:

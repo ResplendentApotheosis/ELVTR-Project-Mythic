@@ -23,6 +23,7 @@ var win_milestone: Label
 var win_hero: TextureRect
 var next_button: Button
 var play_again_button: Button
+var win_home_button: Button
 # continue offer
 var offer_price: HBoxContainer
 var offer_held: HBoxContainer
@@ -37,6 +38,13 @@ var retry_held: HBoxContainer
 var retry_button: Button
 var buy_lives_button: Button
 var check_again_button: Button
+var retry_home_button: Button
+# life refill offer (IR-107): shown when Play or Next is pressed at 0 lives
+var refill_lives: Label
+var refill_held: HBoxContainer
+var refill_message: Label
+var refill_buy_button: Button
+var refill_wait_button: Button
 # booster choice
 var pre_held: HBoxContainer
 var pre_tiles: Dictionary = {}    # item -> {"button", "tick", "price"}
@@ -75,11 +83,12 @@ func _ready() -> void:
 	_build_win()
 	_build_offer()
 	_build_retry()
+	_build_refill()
 	_build_pre()
 	_build_pause()
 
 
-## Shows the pop-up `name` ("win", "offer", "retry", "pre", "pause"), or hides them all with "" (or an unknown name).
+## Shows the pop-up `name` ("win", "offer", "retry", "refill", "pre", "pause"), or hides them all with "" (or an unknown name).
 func show_page(page: String) -> void:
 	for key in _pages:
 		(_pages[key] as Control).visible = key == page
@@ -151,7 +160,8 @@ func _build_win() -> void:
 	box.add_child(win_milestone)
 	next_button = UiKit.button("Next level")
 	box.add_child(_centred(next_button))
-	# Back to map: not built yet (there is no map). When the map exists, add a cream "Back to map" button here.
+	win_home_button = UiKit.button("Home", true)   # IR-107: back to the home screen
+	box.add_child(_centred(win_home_button))
 	play_again_button = UiKit.button("Play again (debug)", true)
 	box.add_child(_centred(play_again_button))
 
@@ -196,6 +206,31 @@ func _build_retry() -> void:
 	box.add_child(_centred(buy_lives_button))
 	check_again_button = UiKit.button("Check lives again", true, Vector2(560, 120))
 	box.add_child(_centred(check_again_button))
+	retry_home_button = UiKit.button("Home", true)   # IR-107: waiting at 0 lives means going home
+	box.add_child(_centred(retry_home_button))
+
+
+## The refill offer (IR-81, IR-107): buy all 5 lives for 150 coins, or wait.
+func _build_refill() -> void:
+	var box: VBoxContainer = _page("refill")
+	box.add_child(UiKit.label("No lives left", 0, "TitleLabel"))
+	var lives_row: HBoxContainer = HBoxContainer.new()
+	lives_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	lives_row.add_theme_constant_override("separation", 14)
+	lives_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lives_row.add_child(UiKit.picture("UI_HEART", 84))
+	refill_lives = UiKit.label("0 / 5", UiKit.FONT_TITLE)
+	lives_row.add_child(refill_lives)
+	box.add_child(lives_row)
+	box.add_child(_wrap(UiKit.label("Wait for a life to come back, or buy all 5.", UiKit.FONT_BODY)))
+	refill_held = _held_row()
+	box.add_child(refill_held)
+	refill_message = _wrap(UiKit.label("", UiKit.FONT_SMALL, "NumberLabel"))
+	box.add_child(refill_message)
+	refill_buy_button = UiKit.button("Buy 5 lives (%d coins)" % MetaRules.BUY_LIVES_PRICE, false, Vector2(620, 120))
+	box.add_child(_centred(refill_buy_button))
+	refill_wait_button = UiKit.button("Wait", true)
+	box.add_child(_centred(refill_wait_button))
 
 
 func _build_pre() -> void:

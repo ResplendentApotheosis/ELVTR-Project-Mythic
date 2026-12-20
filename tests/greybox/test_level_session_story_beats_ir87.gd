@@ -164,7 +164,7 @@ func test_IR87_level_16_no_beat_at_any_moment_and_seen_list_unchanged() -> void:
 
 func test_IR87_level_20_after_play_not_before_moves_unchanged_retry_none() -> void:
 	var s: LevelSession = _session(20)
-	assert_eq(s.story_beat_due("before_board"), 0, "never between the map and Play")
+	assert_eq(s.story_beat_due("before_board"), 0, "never between the home screen and Play")
 	assert_true(s.start({"seed": 7}), s.last_error)
 	var moves: int = s.moves_left()
 	assert_eq(s.story_beat_due("after_play"), 20)

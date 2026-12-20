@@ -92,7 +92,7 @@ func _fail_attempt(s: LevelSession) -> void:
 
 func test_IR87_level_4_nothing_before_the_board_scene_due_right_after_play() -> void:
 	var s: LevelSession = _session(4)
-	assert_eq(s.story_beat_due("before_board"), 0, "no screen between the map and the board")
+	assert_eq(s.story_beat_due("before_board"), 0, "no screen between the home screen and the board")
 	assert_eq(s.story_beat_due("after_win"), 0)
 	assert_eq(s.story_beat_due("after_play"), 0, "no board yet")
 	assert_true(s.start({"seed": 7}), s.last_error)

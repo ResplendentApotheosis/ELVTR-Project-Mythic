@@ -158,6 +158,17 @@ func unlimited_lives_active() -> bool:
 	return _now() < int(_data.unlimited_until)
 
 
+## Seconds until the next life comes back (1 to 1200); 0 at 5 lives or while unlimited lives run.
+## Read only (the home screen shows it, IR-107).
+func seconds_to_next_life() -> int:
+	if lives() >= MetaRules.MAX_LIVES or unlimited_lives_active():
+		return 0
+	var started: int = int(_data.refill_started_at)
+	if started <= 0:
+		return 0
+	return clampi(MetaRules.REFILL_SECONDS - (_now() - started), 0, MetaRules.REFILL_SECONDS)
+
+
 # ---------------------------------------------------------------- hero and pre-level boosters (IR-82, IR-83)
 
 func hero_unlocked(booster: String) -> bool:

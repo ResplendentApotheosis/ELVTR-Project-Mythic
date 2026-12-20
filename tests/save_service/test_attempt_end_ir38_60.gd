@@ -68,7 +68,7 @@ func test_ir38_app_killed_after_a_continue_is_a_quit_on_next_launch() -> void:
 	var s2: Variant = reopen()
 	if s2 == null:
 		return
-	assert_eq(int(s2.next_level()), 12, "the map is shown, level 12 not resumed")
+	assert_eq(int(s2.next_level()), 12, "the home screen is shown (IR-107), level 12 not resumed")
 	assert_true(s2.can_start(12))
 	assert_eq(int(s2.lives()), 4)
 	assert_eq(int(s2.streak()), 0)
