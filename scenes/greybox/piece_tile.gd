@@ -1,6 +1,6 @@
-# Drawing of one piece on the board: a coloured shape, a special's symbol or a drop item, all drawn by
-# ObstacleTheme (placeholder art today, final art later). Drawn around its own centre so it can scale in place.
-# Rocket icons also carry a facing (up/down/left/right) that the board view refreshes from the tile's position.
+# Drawing of one piece on the board (shape, special or drop item), all drawn by ObstacleTheme, around its own
+# centre so it can scale in place. Rocket icons carry a facing (up/down/left/right) that the board view refreshes
+# from the tile's position; a soul fragment drop item glows with a pulse the board view sets each frame.
 # Check: F5 the greybox scene; every piece on the board is one of these.
 class_name GreyboxPieceTile
 extends Node2D
@@ -10,6 +10,7 @@ var size: float = 56.0
 var facing: String = ""
 var moving: bool = false          # true while a tween moves this tile; a moving Rocket keeps its facing (IR-106)
 var move_tween: Tween = null      # the newest tween that moves this tile (set by the board view)
+var pulse: float = 0.5            # fragment glow strength 0..1, set every frame by the board view (looks only)
 
 
 func set_moving(value: bool) -> void:
@@ -34,4 +35,4 @@ func set_facing(new_facing: String) -> void:
 
 
 func _draw() -> void:
-	ObstacleTheme.draw_piece(self, look, size, facing)
+	ObstacleTheme.draw_piece(self, look, size, facing, pulse)

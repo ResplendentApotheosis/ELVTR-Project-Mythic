@@ -19,6 +19,9 @@ const LEVEL_PATH: String = "res://tests/level_loader/fixtures/level_fixture_012.
 const SAVE_PATH: String = "user://greybox_save.json"
 
 @onready var board_view: GreyboxBoardView = $BoardView
+@onready var background_art: TextureRect = $BackgroundArt
+@onready var hud: VBoxContainer = $Hud
+@onready var hud_backing: ColorRect = $HudBacking
 @onready var queue: AnimationQueue = $AnimationQueue
 @onready var level_label: Label = $Hud/LevelLabel
 @onready var moves_label: Label = $Hud/MovesLabel
@@ -112,6 +115,8 @@ func _ready() -> void:
 	queue.stage = board_view
 	queue.finished.connect(_on_queue_finished)
 	$Background.color = ObstacleTheme.BACKGROUND   # plain forest green; the placeholder skin lives in src/theme/
+	hud.item_rect_changed.connect(_fit_hud_backing)
+	_fit_hud_backing()
 	hoof_button.icon = ObstacleTheme.hoof_icon()
 	hoof_button.expand_icon = false
 	for booster in hero_buttons:
@@ -163,11 +168,25 @@ func _dev_make_level_playable() -> void:
 		session.debug_jump_to_level(id)
 
 
+## Shows the level's background picture behind the board, scaled to cover the window (the TextureRect's
+## "keep aspect covered" mode, centred). Provisional (AI, waits on the owner): always the decayed picture while
+## playing. With no picture, the plain Background colour shows instead.
+func _show_background() -> void:
+	background_art.texture = CharacterArt.texture(CharacterArt.background_key(_level_number(), false))
+
+
+## Keeps the dark backing just behind the HUD column, a little larger, so the text reads over the picture.
+func _fit_hud_backing() -> void:
+	hud_backing.position = hud.position - Vector2(12, 12)
+	hud_backing.size = hud.size + Vector2(24, 24)
+
+
 func _show_board() -> void:
 	var board: BoardModel = session.board()
 	if board == null:
 		return
 	board_view.setup(board)
+	_show_background()
 	input = BoardInput.new(board.width, board.height, board_view.cell_size)
 
 
