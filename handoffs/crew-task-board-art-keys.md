@@ -338,3 +338,20 @@ The markers were made for a scrolling path of level markers. The map layout (you
 - The level card needs no new art. Build it from the kit's panel, red button (normal, pressed, disabled), heart and lock, with the fragment badge on fragment levels.
 - The map background can reuse the five level backgrounds (open question).
 - Tests: add one that checks each key loads once the view exists. Nothing to change in current tests.
+
+## 21. Second review round: Legendary word, water gourd, comic rebuild (added 20 Dec)
+
+New and changed pictures, all in this branch:
+
+| File | What |
+|---|---|
+| `assets/ui/kit/ui_combo_legendary.png` (1024 x 318) | The top combo word (8 cascades) replaces `ui_combo_festival.png`. Rename the key `UI_COMBO_FESTIVAL` to `UI_COMBO_LEGENDARY` everywhere. It is wider than the other words (about 3.2 times wider than tall): draw it at the same height as the others but never wider than 85% of the screen width. Once the rename is in, remove `ui_combo_festival.png` and its `.import` file. Spare words if a fourth tier is added later: "Spectacular!", "Lucky Star!" |
+| `assets/board/obstacle_ob17_sealed.png` (256 x 256) | The water gourd on the board until a special opens it. Suggested key `OB17_SEALED` |
+| `assets/board/obstacle_ob17_open.png` (256 x 256) | The opened gourd, tipped on its side, spilling water. Show it only for the moment of opening (a fade out of about 0.3 s); after that the cell is a normal playable cell with dew (GDD rows 170 and 171). Suggested key `OB17_OPEN`. Bottom aligned like the other obstacle pictures; its tipped shape is wider, so nudge it up a few px if its top touches the cell edge. Replace the code-drawn placeholder with these |
+| `assets/story/comic_01_a.jpg` to `comic_01_d.jpg` | Rebuilt without blur, dimming or dark edges. Same names and size. The heroes are now placed higher: feet about 1190 px down the 1080 x 1920 picture (they were 1395), so they clear the 26%-tall dialogue box on every screen shape. The Peafowl is 56 px in from the left edge, so it is no longer cut on iPad. This replaces the feet position in section 18 and the "nudge the Peafowl" request |
+
+Decisions to apply (owner, 20 Dec):
+- **Level background:** plain beige RGB 236,224,200 with that world's RESTORED background picture (`bg_*_restored`) washed out over it at 30% picture strength, on every level; one constant for the strength; holes show it. This replaces the plain-beige-only choice and the earlier "decayed picture" provisional choice.
+- **Booster buttons:** cream, not red (owner; see `DECISION_LOG.md`).
+- **Level 25 is a story scene** (12 pages, `data/story/beat_025.json`). Story pages: two characters stand at 19% and 81% of the screen width on iPad (24% and 76% on phones), sprite height at most 34% (iPad) or 30% (phone) of the screen height, width at most 36% of the screen width, same scale for both, at least 10% of the screen width between them, feet about 5% of the screen height above the box. One character stands centred. The Monkey is scaled by body height so all his poses look equally big. Skip and the "n / N" counter sit above the box.
+- **Not decided yet:** a styled font for the story text; real ribbon colours for each hero (they are still tinted copies of the green ribbon).
