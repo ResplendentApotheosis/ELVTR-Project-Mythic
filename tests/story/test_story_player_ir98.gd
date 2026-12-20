@@ -55,7 +55,7 @@ func test_IR98_every_chapter_1_beat_has_a_file_with_nonempty_panels() -> void:
 	for lv in REQUIRED:
 		var d: Dictionary = _beat(lv)
 		assert_eq(int(d.get("level", -1)), lv, "level number in beat_%03d" % lv)
-		assert_true(["comic", "card", "dialogue", "poster"].has(String(d.get("delivered_as", ""))), "delivered_as of %d" % lv)
+		assert_true(["comic", "card", "dialogue", "poster", "scene"].has(String(d.get("delivered_as", ""))), "delivered_as of %d" % lv)
 		var texts: Array = _texts(d)
 		assert_gte(texts.size(), 1, "at least one panel in %d" % lv)
 		for t in texts:
@@ -74,10 +74,9 @@ func test_IR98_beat_1_is_a_comic_of_four_panels_from_the_gdd_lines() -> void:
 
 func test_IR98_delivery_kinds_of_25_15_20_17() -> void:
 	var d25: Dictionary = _beat(25)
-	assert_eq(d25.get("delivered_as", ""), "poster")
-	assert_eq(_texts(d25).size(), 1)
-	if _texts(d25).size() == 1:
-		assert_true(String(_texts(d25)[0]).begins_with("Jade Temple. Proboscis Monkey"), "GDD level 25 text")
+	# Owner decision 20 Dec 2026: level 25 is a 12-panel story scene, not a poster (timing rules unchanged).
+	assert_eq(d25.get("delivered_as", ""), "scene")
+	assert_eq(_texts(d25).size(), 12)
 	assert_eq(_beat(15).get("delivered_as", ""), "card")
 	assert_eq(_beat(20).get("delivered_as", ""), "card")
 	assert_eq(_beat(17).get("delivered_as", ""), "dialogue")

@@ -236,6 +236,17 @@ static func coin_row(text: String, size: int = FONT_BODY, variation: String = "N
 	return row
 
 
+## Owner decision, 20 Dec 2026: hero boosters are named by the booster, never by the hero.
+const BOOSTER_LABELS: Dictionary = {
+	"hoof_tap": "Hoof Tap", "tail_slam": "Tail Slam", "peach_toss": "Peach Toss", "feather_fan": "Feather Fan",
+}
+
+
+## The name a hero booster shows everywhere ("hoof_tap" -> "Hoof Tap"); "" for anything else.
+static func booster_label(booster: String) -> String:
+	return String(BOOSTER_LABELS.get(booster, ""))
+
+
 ## A main (red) or second (cream) button with `text`, at least `min_size` big.
 static func button(text: String, cream: bool = false, min_size: Vector2 = Vector2(420, 120)) -> Button:
 	var b: Button = Button.new()

@@ -1,7 +1,9 @@
 # The story dialogue box (handoff section 18) for every story beat: a UI_PANEL box at the bottom of the view,
-# the words in brown, and a name ribbon (hue-shifted per speaker) when someone speaks. Level 1's comic panels
-# show their full-screen picture behind the box; other beats show the box over a light dark wash. Tap anywhere
-# = next panel, Skip = close. Check: F5 the greybox scene, F2, "Forget seen story beats", press L, type 1, Enter.
+# the words in brown, a name ribbon (hue-shifted per speaker) when someone speaks, and a Skip button on the box's
+# top edge, opposite the ribbon. Level 1's comic panels show their full-screen picture behind the box; a story
+# scene (level 25) shows its background picture (darkened per panel) and the characters' sprites standing above a
+# bigger box (StoryScene); other beats show the box over a light dark wash. Tap anywhere = next panel, Skip = close.
+# Check: F5 the greybox scene, F2, "Forget seen story beats", press L, type 1, Enter.
 class_name GreyboxStoryView
 extends Control
 
@@ -12,7 +14,6 @@ const WASH: Color = Color(0.03, 0.02, 0.05, 0.35)   # behind the box when there 
 const BOX_ALPHA: float = 0.95        # the box is about 5% see-through
 const MIN_TEXT_SIZE: int = 34        # long narration shrinks down to this size...
 const MAX_BOX_HEIGHT: float = 660.0  # ...and the box grows upward to at most this height
-const PAD_TOP: float = 44.0          # room between the box's top edge and the words
 const PAD_TOP_SPEAKER: float = 60.0  # more room under the name ribbon
 const PAD_BOTTOM: float = 44.0
 const NAME_SIZE: int = 40
@@ -24,10 +25,18 @@ const NAME_OUTLINE_SIZE: int = 10
 const RIBBON_GREEN: Color = Color("38A36B")
 const SKIP_SIZE: Vector2 = Vector2(200, 92)
 const SKIP_FONT: int = 34
-const EDGE: float = 28.0             # gap between the Skip button and the view's top-right corner
+const EDGE: float = 28.0             # the box never grows closer than this to the view's top (plus the notch)
+## PROVISIONAL (AI, 20 Dec): owner asked for Skip on the box's top edge, opposite the ribbon; it sits the same
+## RIBBON_INSET in from the box's corner, and the page hint ("3 / 12") just inside it on the same edge.
+const PAGE_SIZE: Vector2 = Vector2(150, 92)
+const PAGE_GAP: float = 14.0
 
 var _wash: ColorRect
-var _comic: TextureRect
+var _comic: TextureRect              # the comic picture or the scene's background, covering the view
+var _darken: ColorRect               # a scene panel's "darken": black at that see-through amount
+var _sprites: Control                # a scene panel's character sprites
+var _scene: bool = false             # the beat is a full-screen story scene (StoryScene)
+var _scene_sprites: Array = []       # the current panel's "sprites" entries
 var _shadow: Panel
 var _box: Panel
 var _words: Label
@@ -55,6 +64,15 @@ func _ready() -> void:
 	_comic.stretch_mode = TextureRect.STRETCH_SCALE
 	_comic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_comic)
+	_darken = ColorRect.new()
+	_darken.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_darken.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_darken.color = Color(0, 0, 0, 0)
+	add_child(_darken)
+	_sprites = Control.new()
+	_sprites.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sprites.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_sprites)
 	_shadow = Panel.new()
 	_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shadow.add_theme_stylebox_override("panel", _shadow_box())
@@ -94,17 +112,28 @@ func _ready() -> void:
 
 
 ## Shows one story panel. `index` 0 = first of `count`; `panel` is the panel from the data file;
-## `delivered_as` "comic" shows the comic picture for that panel (if there is one) behind the box.
-func show_panel(level: int, delivered_as: String, index: int, count: int, panel: Dictionary) -> void:
-	var line: Dictionary = StoryLine.parse(String(panel.get("text", "")))
+## `delivered_as` "comic" shows the comic picture for that panel (if there is one) behind the box; "scene" shows
+## picture `background` (a CharacterArt key), the panel's "darken" and its "sprites".
+func show_panel(level: int, delivered_as: String, index: int, count: int, panel: Dictionary, background: String = "") -> void:
+	var line: Dictionary = StoryLine.panel_line(panel)
 	var speaker: String = String(line.speaker)
 	_has_speaker = speaker != ""
 	_right_side = StoryLine.is_right_side(panel)
 	_words.text = String(line.words)
 	_name.text = speaker
 	_set_ribbon_tint(StoryLine.ribbon_tint(speaker))
-	var key: String = StoryArt.comic_key(level, index) if delivered_as == "comic" else ""
-	_comic.texture = StoryArt.texture(key)
+	_scene = delivered_as == "scene"
+	if _scene:
+		_comic.texture = CharacterArt.texture(background)
+		_darken.color = Color(0, 0, 0, clampf(float(panel.get("darken", 0.0)), 0.0, 1.0))
+		var sprites: Variant = panel.get("sprites", [])
+		_scene_sprites = sprites as Array if sprites is Array else []
+	else:
+		var key: String = StoryArt.comic_key(level, index) if delivered_as == "comic" else ""
+		_comic.texture = StoryArt.texture(key)
+		_darken.color = Color(0, 0, 0, 0)
+		_scene_sprites = []
+	_make_sprites()
 	_page.text = "%d / %d" % [index + 1, count] if count > 1 else ""
 	visible = true
 	_layout()
@@ -114,7 +143,7 @@ func hide_story() -> void:
 	visible = false
 
 
-## Top safe-area margin (notch) in view pixels; the Skip button stays below it.
+## Top safe-area margin (notch) in view pixels; the box never grows up under it.
 func set_safe_top(top: float) -> void:
 	_safe_top = top
 	_layout()
@@ -128,6 +157,24 @@ func _on_input(event: InputEvent) -> void:
 		tapped.emit()
 
 
+## One TextureRect per sprite of the current scene panel (flipped sideways when "mirror" is true); placed in _layout.
+func _make_sprites() -> void:
+	for c in _sprites.get_children():
+		c.queue_free()
+		_sprites.remove_child(c)
+	for s in _scene_sprites:
+		if not s is Dictionary:
+			continue
+		var r: TextureRect = TextureRect.new()
+		r.texture = CharacterArt.texture(String((s as Dictionary).get("key", "")))
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r.stretch_mode = TextureRect.STRETCH_SCALE
+		r.flip_h = bool((s as Dictionary).get("mirror", false))
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.set_meta("x", float((s as Dictionary).get("x", UiLayout.DESIGN_SIZE.x / 2.0)))
+		_sprites.add_child(r)
+
+
 # ---------------------------------------------------------------- layout
 
 func _layout() -> void:
@@ -136,18 +183,19 @@ func _layout() -> void:
 	var view: Vector2 = size
 	if view.x <= 0.0 or view.y <= 0.0:
 		return
-	# the comic picture covers the whole view (top and bottom cut off on wider screens); black behind it
+	# the comic picture or scene background covers the whole view (top and bottom cut off on wider screens)
 	var tex: Texture2D = _comic.texture
 	_comic.visible = tex != null
-	_wash.color = Color.BLACK if tex != null else WASH
+	_wash.color = Color.BLACK if tex != null or _scene else WASH
 	if tex != null:
 		var cover: Rect2 = UiLayout.cover_rect(tex.get_size(), view)
 		_comic.position = cover.position
 		_comic.size = cover.size
+	_darken.visible = _scene
 	# the box: UiLayout's place at the bottom; long narration uses smaller words and a taller box
-	var base: Rect2 = UiLayout.dialogue_box_rect(view)
-	var pad_top: float = PAD_TOP_SPEAKER if _has_speaker else PAD_TOP
-	var fit: Vector2 = _fit_words(pad_top, minf(MAX_BOX_HEIGHT, base.end.y - _safe_top - SKIP_SIZE.y - 2.0 * EDGE), base.size.y)
+	var base: Rect2 = UiLayout.scene_box_rect(view) if _scene else UiLayout.dialogue_box_rect(view)
+	var pad_top: float = PAD_TOP_SPEAKER   # the ribbon and Skip both sit on the top edge
+	var fit: Vector2 = _fit_words(pad_top, minf(MAX_BOX_HEIGHT, base.end.y - _safe_top - SKIP_SIZE.y - EDGE), base.size.y)
 	var font_size: int = int(fit.x)
 	var box_h: float = fit.y
 	var box: Rect2 = Rect2(Vector2(base.position.x, base.end.y - box_h), Vector2(base.size.x, box_h))
@@ -160,6 +208,12 @@ func _layout() -> void:
 	var text_w: float = StoryLine.text_width()
 	_words.position = Vector2(box.position.x + (box.size.x - text_w) / 2.0, box.position.y + pad_top)
 	_words.size = Vector2(text_w, box.size.y - pad_top - PAD_BOTTOM)
+	# scene sprites stand on a line above the box (StoryScene)
+	for c in _sprites.get_children():
+		var r: TextureRect = c as TextureRect
+		var at: Rect2 = StoryScene.sprite_rect(float(r.get_meta("x")), view, box)
+		r.position = at.position
+		r.size = at.size
 	# the name ribbon, only when someone speaks
 	_ribbon.visible = _has_speaker
 	_name.visible = _has_speaker
@@ -172,11 +226,15 @@ func _layout() -> void:
 		_name.add_theme_font_size_override("font_size", _fit_name(r.size.x * NAME_BAND))
 		_name.position = r.position
 		_name.size = Vector2(r.size.x, r.size.y * 0.84)   # the front band sits a little above the tails
-	# Skip in the top-right corner, below the notch; the page hint to its left
+	# Skip on the box's top edge, at the corner opposite the ribbon; the page hint next to it, toward the middle
 	_skip.size = SKIP_SIZE
-	_skip.position = Vector2(view.x - EDGE - SKIP_SIZE.x, _safe_top + EDGE)
-	_page.size = Vector2(160, SKIP_SIZE.y)
-	_page.position = _skip.position - Vector2(_page.size.x + 18.0, 0)
+	var skip_left: bool = _right_side
+	var skip_x: float = box.position.x + StoryLine.RIBBON_INSET if skip_left else box.end.x - StoryLine.RIBBON_INSET - SKIP_SIZE.x
+	_skip.position = Vector2(skip_x, box.position.y - SKIP_SIZE.y / 2.0)
+	_page.size = PAGE_SIZE
+	_page.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if skip_left else HORIZONTAL_ALIGNMENT_RIGHT
+	var page_x: float = _skip.position.x + SKIP_SIZE.x + PAGE_GAP if skip_left else _skip.position.x - PAGE_GAP - PAGE_SIZE.x
+	_page.position = Vector2(page_x, _skip.position.y)
 
 
 ## Picks the words' font size and the box height: the biggest size (46 down to 34) whose wrapped text fits a box

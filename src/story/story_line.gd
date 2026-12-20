@@ -1,6 +1,6 @@
 # One story line for the dialogue box (handoff section 18): splits `Name: "words"` into speaker and words
 # (anything else is narration, speaker ""), picks the name ribbon's colour, and places the ribbon and the text.
-# Pure logic, no nodes. Check: run tests/story/test_story_line.gd.
+# panel_line() uses a panel's own "speaker" field when it has one. Pure logic, no nodes. Check: run tests/story/test_story_line.gd.
 class_name StoryLine
 extends RefCounted
 
@@ -35,6 +35,16 @@ static func parse(text: String) -> Dictionary:
 		return {"speaker": "", "words": text}
 	var speaker: String = m.get_string(1).split(",")[0].strip_edges()   # drop a stage direction after a comma
 	return {"speaker": speaker, "words": m.get_string(2)}
+
+
+## The speaker and words of one story panel. A panel with a "speaker" field (story scenes, e.g. level 25) uses
+## it and its "text" as they are; otherwise the text is split by parse().
+static func panel_line(panel: Dictionary) -> Dictionary:
+	var text: String = String(panel.get("text", ""))
+	var speaker: String = String(panel.get("speaker", "")).strip_edges()
+	if speaker != "":
+		return {"speaker": speaker, "words": text}
+	return parse(text)
 
 
 ## The colour the green ribbon is shifted to for `speaker` (WHITE = no change, also for unknown speakers).

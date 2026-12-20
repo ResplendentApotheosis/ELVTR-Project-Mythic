@@ -1,6 +1,6 @@
-# Plays one story beat (IR-98): reads res://data/story/beat_NNN.json and steps through its text panels.
+# Plays one story beat (IR-98): reads res://data/story/beat_NNN.json and steps through its panels.
 # tap() shows the next panel and closes after the last one; skip() closes at once. Either way the beat is
-# marked seen in the save (IR-87). Pure logic: the grey box's story view draws the dialogue box.
+# marked seen in the save (IR-87). Pure logic: the grey box's story view draws the box (and a scene's picture).
 # Check: tests/story/test_story_player_ir98.gd; in the grey box, start level 15 and the card shows first.
 class_name StoryPlayer
 extends RefCounted
@@ -9,8 +9,9 @@ const FOLDER: String = "res://data/story/"
 
 var _level: int = 0
 var _delivered_as: String = ""
+var _background: String = ""          # a story scene's background picture key ("" = none)
 var _texts: Array[String] = []
-var _panels: Array[Dictionary] = []   # the whole panel of each text (e.g. its "side")
+var _panels: Array[Dictionary] = []   # the whole panel (text, side, speaker, sprites, darken...)
 var _index: int = 0
 var _open: bool = false
 var _loaded: bool = false
@@ -28,6 +29,7 @@ static func path_for(level: int) -> String:
 	return FOLDER + "beat_%03d.json" % level
 
 
+## A panel is kept when it has words or something to show (sprites); a fully empty one is skipped.
 func _load() -> void:
 	var path: String = path_for(_level)
 	if not FileAccess.file_exists(path):
@@ -36,14 +38,19 @@ func _load() -> void:
 	if not data is Dictionary:
 		return
 	for panel in (data as Dictionary).get("panels", []):
-		if panel is Dictionary:
-			var text: String = String((panel as Dictionary).get("text", ""))
-			if text.strip_edges() != "":
-				_texts.append(text)
-				_panels.append(panel as Dictionary)
+		if not panel is Dictionary:
+			continue
+		var p: Dictionary = panel
+		var text: String = String(p.get("text", ""))
+		var sprites: Variant = p.get("sprites", [])
+		var has_sprites: bool = sprites is Array and not (sprites as Array).is_empty()
+		if text.strip_edges() != "" or has_sprites:
+			_texts.append(text)
+			_panels.append(p)
 	if _texts.is_empty():
 		return
 	_delivered_as = String((data as Dictionary).get("delivered_as", ""))
+	_background = String((data as Dictionary).get("background", ""))
 	_loaded = true
 	_open = true
 
@@ -56,9 +63,14 @@ func level() -> int:
 	return _level
 
 
-## "comic", "card", "dialogue" or "poster".
+## "comic", "card", "dialogue", "poster" or "scene".
 func delivered_as() -> String:
 	return _delivered_as
+
+
+## A story scene's background picture key (a CharacterArt key, e.g. "BG_21_30_decayed"); "" when none.
+func background_key() -> String:
+	return _background
 
 
 func panel_count() -> int:

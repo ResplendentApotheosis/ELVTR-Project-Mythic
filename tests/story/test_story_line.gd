@@ -51,8 +51,27 @@ func test_parse_beat_001_panels() -> void:
 func test_parse_colon_without_quotes_is_narration() -> void:
 	var t: String = "Jade Temple. Proboscis Monkey: the Nian defeated all 12 guardians; their bodies are stone."
 	_check_parse(t, "", t)
-	var real: String = _story_text("beat_025", 0)
-	_check_parse(real, "", real)
+	# Owner decision 20 Dec 2026: beat 25 is a scene with a "speaker" field; panel_line uses it as it is.
+	var r: Dictionary = StoryLine.panel_line({"speaker": "Red Panda", "text": "The Jade Temple... but it's so quiet."})
+	assert_eq(r.get("speaker", "?"), "Red Panda")
+	assert_eq(r.get("words", "?"), "The Jade Temple... but it's so quiet.")
+
+
+func test_panel_line_speaker_field_wins_and_text_is_unchanged() -> void:
+	var r: Dictionary = StoryLine.panel_line({"speaker": "Kancil", "text": "Binturong,"})
+	assert_eq(r.get("speaker", "?"), "Kancil")
+	assert_eq(r.get("words", "?"), "Binturong,")
+	var q: Dictionary = StoryLine.panel_line({"speaker": "Kancil", "text": "Peafowl: \"hi\""})
+	assert_eq(q.get("words", "?"), "Peafowl: \"hi\"", "text is not parsed when a speaker is given")
+
+
+func test_panel_line_without_speaker_parses_the_text() -> void:
+	var a: Dictionary = StoryLine.panel_line({"text": "Peafowl: \"Our forest is fading!\""})
+	assert_eq(a.get("speaker", "?"), "Peafowl")
+	assert_eq(a.get("words", "?"), "Our forest is fading!")
+	var b: Dictionary = StoryLine.panel_line({"speaker": "", "text": "Plain narration."})
+	assert_eq(b.get("speaker", "?"), "")
+	assert_eq(b.get("words", "?"), "Plain narration.")
 
 
 func test_parse_plain_narration() -> void:

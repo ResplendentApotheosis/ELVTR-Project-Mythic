@@ -1,8 +1,8 @@
-# The in-level HUD built from the UI kit: the top strip (pause button, Level and Moves plates, up to 4 goal slots
-# with a count plate and a tick when done) anchored to the top of the view, and the bottom strip (the message
-# toast and the four hero booster buttons with price badges) anchored to the bottom. It only shows what greybox.gd
-# tells it and sends button presses back as signals. Check: F5 the greybox scene; resize the window to iPad and
-# tall-phone shapes: the strips stay at the top and bottom edges.
+# The in-level HUD built from the UI kit: the one-line top bar (pause button, Level, Moves and coin plates, placed
+# by UiLayout.top_bar), a row of up to 4 goal slots under it (count plate, tick when done), and the bottom strip
+# (the message toast and the four hero booster buttons with price badges). It only shows what greybox.gd tells it
+# and sends button presses back as signals. Check: F5 the greybox scene; resize the window to iPad and
+# tall-phone shapes: the bar stays on one line at the top, the boosters at the bottom.
 class_name GreyboxHud
 extends Control
 
@@ -10,28 +10,43 @@ signal pause_pressed
 signal booster_pressed(booster: String)
 
 const EDGE: float = 24.0             # gap between the strips and the view's edge (plus any safe area)
-const PAUSE_SIZE: float = 130.0
-const PLATE_SIZE: Vector2 = Vector2(330, 120)
+const BAR_FONT: int = 40             # the biggest text size of the top bar; one size for all its plates
+const BAR_FONT_MIN: int = 28
+## PROVISIONAL (AI, 20 Dec): the widest texts each plate must fit, used to pick the one bar text size.
+const BAR_WIDEST: Dictionary = {"level": "Level 50", "moves": "Moves 99", "coins": "999999"}
 const SLOT_SIZE: float = 150.0       # owner, 19 Dec: a little smaller than the mock-up's 170 so nothing touches the frame
 const COUNT_PLATE: Vector2 = Vector2(136, 58)
 const BOOSTER_SIZE: Vector2 = Vector2(235, 180)
 const BOOSTER_ICON: float = 104.0    # never below 48 px (handoff section 9)
 const BADGE_SIZE: Vector2 = Vector2(200, 64)
 const MAX_GOALS: int = 4
+const PLATE_PAD: float = 26.0        # the plate's own left/right padding (UiKit PlatePanel)
+const MOVES_GAP: int = 10            # between "Moves" and its number
+const COIN_GAP: int = 10             # between the coin picture and the balance
+## PROVISIONAL (AI, 20 Dec): the armed booster's soft gold glow, and how grey a locked booster is.
+const GLOW_COLOR: Color = Color(1.0, 0.82, 0.3, 0.75)
+const LOCKED_TINT: Color = Color(0.66, 0.66, 0.66)
 
-## Booster order on the bar (the order they unlock) and the short hero name under each icon.
+## Booster order on the bar (the order they unlock). Their names come from UiKit.booster_label.
 const BOOSTERS: Array[String] = ["hoof_tap", "tail_slam", "peach_toss", "feather_fan"]
-const HERO_SHORT: Dictionary = {"hoof_tap": "Kancil", "tail_slam": "Binturong", "peach_toss": "Red Panda", "feather_fan": "Peafowl"}
 
 var _top: VBoxContainer
+var _bar: Control
 var _bottom: VBoxContainer
 var _pause: TextureButton
+var _level_plate: PanelContainer
+var _moves_plate: PanelContainer
+var _coin_plate: PanelContainer
 var _level_label: Label
+var _moves_word: Label
 var _moves_value: Label
+var _coin_icon: TextureRect
+var _coin_value: Label
 var _slots: Array[Dictionary] = []      # one per goal slot: {"root", "icon", "count", "tick"}
 var _boosters: Dictionary = {}          # booster -> {"button", "glow", "icon", "lock", "badge_text", "coin"}
 var _toast: PanelContainer
 var _toast_label: Label
+var _armed_box: StyleBoxTexture = null   # the cream button's pressed look, made once
 
 
 func _ready() -> void:
@@ -48,7 +63,7 @@ func set_safe_margins(top: float, bottom: float) -> void:
 	_bottom.offset_bottom = -(EDGE + bottom)
 
 
-# ---------------------------------------------------------------- top strip
+# ---------------------------------------------------------------- top bar and goals
 
 func _build_top() -> void:
 	_top = VBoxContainer.new()
@@ -57,44 +72,50 @@ func _build_top() -> void:
 	_top.add_theme_constant_override("separation", 16)
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_top)
-	# row 1: pause on the left, Level and Moves plates centred
-	var row: Control = Control.new()
-	row.custom_minimum_size = Vector2(0, PAUSE_SIZE)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_top.add_child(row)
+	# row 1: the bar. Its pieces are placed by hand from UiLayout.top_bar whenever the width changes.
+	_bar = Control.new()
+	_bar.name = "TopBar"
+	_bar.custom_minimum_size = Vector2(0, UiLayout.BAR_HEIGHT)
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top.add_child(_bar)
 	_pause = TextureButton.new()
 	_pause.name = "PauseButton"
-	_pause.texture_normal = UiKit.icon("UI_PAUSE", PAUSE_SIZE)
+	_pause.texture_normal = UiKit.icon("UI_PAUSE", UiLayout.BAR_HEIGHT)
 	_pause.ignore_texture_size = true
 	_pause.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	_pause.position = Vector2(EDGE + 6, 0)
-	_pause.size = Vector2(PAUSE_SIZE, PAUSE_SIZE)
 	_pause.focus_mode = Control.FOCUS_NONE
 	_pause.pressed.connect(func() -> void: pause_pressed.emit())
-	row.add_child(_pause)
-	var plates: HBoxContainer = HBoxContainer.new()
-	plates.add_theme_constant_override("separation", 24)
-	plates.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plates.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	plates.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	plates.offset_left = -(PLATE_SIZE.x + 12)
-	plates.offset_right = PLATE_SIZE.x + 12
-	plates.offset_top = (PAUSE_SIZE - PLATE_SIZE.y) / 2.0
-	row.add_child(plates)
-	var level_plate: PanelContainer = _plate(PLATE_SIZE)
-	_level_label = UiKit.label("Level", UiKit.FONT_BUTTON)
-	level_plate.add_child(_level_label)
-	plates.add_child(level_plate)
-	var moves_plate: PanelContainer = _plate(PLATE_SIZE)
+	_bar.add_child(_pause)
+	_level_plate = _plate(Vector2.ZERO)
+	_level_plate.name = "LevelPlate"
+	_level_label = UiKit.label("Level", BAR_FONT)
+	_level_plate.add_child(_level_label)
+	_bar.add_child(_level_plate)
+	_moves_plate = _plate(Vector2.ZERO)
+	_moves_plate.name = "MovesPlate"
 	var moves_row: HBoxContainer = HBoxContainer.new()
 	moves_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	moves_row.add_theme_constant_override("separation", 14)
+	moves_row.add_theme_constant_override("separation", MOVES_GAP)
 	moves_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	moves_row.add_child(UiKit.label("Moves", UiKit.FONT_BODY))
-	_moves_value = UiKit.label("0", UiKit.FONT_TITLE, "NumberLabel")
+	_moves_word = UiKit.label("Moves", BAR_FONT)
+	moves_row.add_child(_moves_word)
+	_moves_value = UiKit.label("0", BAR_FONT, "NumberLabel")   # only the number is red
 	moves_row.add_child(_moves_value)
-	moves_plate.add_child(moves_row)
-	plates.add_child(moves_plate)
+	_moves_plate.add_child(moves_row)
+	_bar.add_child(_moves_plate)
+	_coin_plate = _plate(Vector2.ZERO)
+	_coin_plate.name = "CoinPlate"
+	var coin_row: HBoxContainer = HBoxContainer.new()
+	coin_row.add_theme_constant_override("separation", COIN_GAP)
+	coin_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_coin_icon = UiKit.picture("UI_COIN", BAR_FONT * 1.3)
+	coin_row.add_child(_coin_icon)
+	_coin_value = UiKit.label("0", BAR_FONT)
+	_coin_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # the balance is centred in the room right of the coin
+	coin_row.add_child(_coin_value)
+	_coin_plate.add_child(coin_row)
+	_bar.add_child(_coin_plate)
+	_bar.resized.connect(_place_bar)   # connected once every piece exists
 	# row 2: goal slots, centred
 	var goals: HBoxContainer = HBoxContainer.new()
 	goals.name = "Goals"
@@ -106,6 +127,48 @@ func _build_top() -> void:
 		var slot: Dictionary = _goal_slot()
 		goals.add_child(slot.root)
 		_slots.append(slot)
+
+
+## Puts the pause button and the three plates where UiLayout.top_bar says, with one text size that fits them all.
+func _place_bar() -> void:
+	var rects: Dictionary = UiLayout.top_bar(_bar.size.x)
+	_set_rect(_pause, rects["pause"])
+	_set_rect(_level_plate, rects["level"])
+	_set_rect(_moves_plate, rects["moves"])
+	_set_rect(_coin_plate, rects["coins"])
+	var font_size: int = _bar_font_size(rects)
+	for l in [_level_label, _moves_word, _moves_value, _coin_value]:
+		(l as Label).add_theme_font_size_override("font_size", font_size)
+	var coin_px: float = roundf(font_size * 1.3)
+	_coin_icon.texture = UiKit.icon("UI_COIN", coin_px)
+	_coin_icon.custom_minimum_size = Vector2(coin_px, coin_px)
+
+
+func _set_rect(c: Control, r: Rect2) -> void:
+	c.custom_minimum_size = r.size
+	c.position = r.position
+	c.size = r.size
+
+
+## The biggest size (BAR_FONT down to BAR_FONT_MIN) at which the widest text of every plate fits inside it.
+func _bar_font_size(rects: Dictionary) -> int:
+	var font: Font = UiKit.font()
+	var s: int = BAR_FONT
+	while s > BAR_FONT_MIN:
+		var fits: bool = true
+		for k in BAR_WIDEST:
+			var room: float = (rects[k] as Rect2).size.x - 2.0 * PLATE_PAD
+			var need: float = font.get_string_size(String(BAR_WIDEST[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
+			if k == "moves":
+				need += MOVES_GAP
+			elif k == "coins":
+				need += COIN_GAP + s * 1.3
+			if need > room:
+				fits = false
+		if fits:
+			break
+		s -= 2
+	return s
 
 
 func _plate(min_size: Vector2) -> PanelContainer:
@@ -150,6 +213,11 @@ func set_level(level: int) -> void:
 
 func set_moves(moves: int) -> void:
 	_moves_value.text = str(moves)
+
+
+## The live coin balance on the right of the bar.
+func set_coins(coins: int) -> void:
+	_coin_value.text = str(coins)
 
 
 ## `rows`: one per goal, {"id", "fragment", "shown", "total", "done"} (shown/done from GoalHud). Extra slots hide.
@@ -201,26 +269,23 @@ func _build_bottom() -> void:
 		row.add_child(_booster_cell(booster))
 
 
-## One booster: a red kit button holding the booster icon (its ring is part of the picture) and the hero's name,
-## a gold glow behind it shown while armed, a lock over the icon while locked, and a price badge underneath.
+## One booster (owner decision, 20 Dec 2026): a cream kit button holding the booster icon (its ring is part of
+## the picture) and the booster's name in brown, a soft gold glow behind it while armed (the button then shows its
+## pressed picture), a lock over the icon while locked (the button greyed out), and a price badge underneath.
 func _booster_cell(booster: String) -> Control:
 	var cell: Control = Control.new()
 	cell.name = booster
 	cell.custom_minimum_size = Vector2(BOOSTER_SIZE.x, BOOSTER_SIZE.y + BADGE_SIZE.y - 16)
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var glow: Panel = Panel.new()
-	var gold: StyleBoxFlat = StyleBoxFlat.new()
-	gold.bg_color = Color(1.0, 0.84, 0.25, 0.95)
-	gold.set_corner_radius_all(48)
-	gold.shadow_color = Color(1.0, 0.85, 0.3, 0.8)
-	gold.shadow_size = 26
-	glow.add_theme_stylebox_override("panel", gold)
-	glow.position = Vector2(-8, -8)
-	glow.size = BOOSTER_SIZE + Vector2(16, 12)
+	glow.add_theme_stylebox_override("panel", _glow_box())
+	glow.position = Vector2(10, 10)
+	glow.size = BOOSTER_SIZE - Vector2(20, 30)
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	glow.visible = false
 	cell.add_child(glow)
 	var button: Button = Button.new()
+	button.theme_type_variation = "CreamButton"
 	button.size = BOOSTER_SIZE
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(func() -> void: booster_pressed.emit(booster))
@@ -242,7 +307,9 @@ func _booster_cell(booster: String) -> Control:
 	lock.position = Vector2((BOOSTER_ICON - 64) / 2.0, (BOOSTER_ICON - 64) / 2.0)
 	lock.size = Vector2(64, 64)
 	icon.add_child(lock)
-	box.add_child(UiKit.label(HERO_SHORT[booster], UiKit.FONT_SMALL, "RedLabel"))
+	var booster_name: Label = UiKit.label(UiKit.booster_label(booster), UiKit.FONT_SMALL)
+	booster_name.name = "BoosterName"
+	box.add_child(booster_name)
 	var badge: PanelContainer = PanelContainer.new()
 	badge.theme_type_variation = "BadgePanel"
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -259,19 +326,41 @@ func _booster_cell(booster: String) -> Control:
 	return cell
 
 
+## The soft gold glow behind an armed booster: a see-through gold body with a wide gold blur around it.
+func _glow_box() -> StyleBoxFlat:
+	var gold: StyleBoxFlat = StyleBoxFlat.new()
+	gold.bg_color = Color(GLOW_COLOR, 0.5)
+	gold.set_corner_radius_all(40)
+	gold.shadow_color = GLOW_COLOR
+	gold.shadow_size = 34
+	return gold
+
+
 ## How one booster looks. `view`: {"unlocked", "armed", "enabled", "badge", "coin"}: badge is the badge text
 ## ("100", "Free", "Lv 11", "Tap a cell"), coin says whether the coin picture shows next to it.
 func set_booster(booster: String, view: Dictionary) -> void:
 	var b: Dictionary = _boosters[booster]
 	var button: Button = b.button
 	var armed: bool = bool(view.get("armed", false))
+	var unlocked: bool = bool(view.get("unlocked", false))
 	button.disabled = not bool(view.get("enabled", false))
-	button.modulate = Color(1.15, 1.05, 0.75) if armed else Color.WHITE
+	_show_pressed(button, armed)
+	button.modulate = Color.WHITE if unlocked else LOCKED_TINT
 	(b.glow as Panel).visible = armed
-	(b.lock as TextureRect).visible = not bool(view.get("unlocked", false))
-	(b.icon as TextureRect).modulate = Color(1, 1, 1, 0.6) if not bool(view.get("unlocked", false)) else Color.WHITE
+	(b.lock as TextureRect).visible = not unlocked
 	(b.badge_text as Label).text = String(view.get("badge", ""))
 	(b.coin as Control).visible = bool(view.get("coin", false))
+
+
+## The armed booster keeps the cream button's pressed picture (in every state); otherwise the theme's look.
+func _show_pressed(button: Button, on: bool) -> void:
+	if on and _armed_box == null:
+		_armed_box = UiKit.pressed_box("UI_BTN_CREAM_PRESSED", "UI_BTN_CREAM", Vector2(36, 18))   # UiKit's button padding
+	for state in ["normal", "hover", "disabled"]:
+		if on and _armed_box != null:
+			button.add_theme_stylebox_override(state, _armed_box)
+		else:
+			button.remove_theme_stylebox_override(state)
 
 
 ## The message line: a small plate just above the booster row, hidden when empty.
