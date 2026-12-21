@@ -104,9 +104,9 @@ func test_hit_and_obstacle_cleared_and_collected_steps() -> void:
 	assert_eq(steps[2].item, "OB11")
 
 
-func test_shrine_lit_becomes_obstacle_cleared() -> void:
-	var s: BoardEvent = _ev("shrine_lit", [], Vector2i(1, 1))
-	assert_eq(_types(_build([s] as Array[BoardEvent])), ["obstacle_cleared", "sync"])
+func test_IR121_shrine_lit_becomes_one_light_up_step_not_a_plain_obstacle_cleared() -> void:
+	var s: BoardEvent = _ev("shrine_lit", [Vector2i(1, 1)], Vector2i(1, 1))
+	assert_eq(_types(_build([s] as Array[BoardEvent])), ["light_up", "sync"])
 
 
 func test_fire_events_make_fire_steps() -> void:

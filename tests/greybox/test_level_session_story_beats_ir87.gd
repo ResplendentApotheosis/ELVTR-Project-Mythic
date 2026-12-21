@@ -97,7 +97,9 @@ func _moments() -> Array[String]:
 func test_IR87_story_moment_table() -> void:
 	for lv in range(1, 51):
 		var want: String = ""
-		if lv == 1 or lv == 15:
+		if lv == 1:
+			want = "launch"   # CHANGED 21 Dec 2026 (IR-127): the level 1 comic plays at launch, before the home page
+		elif lv == 15:
 			want = "before_board"
 		elif [4, 17, 20, 30, 35, 40, 45].has(lv):
 			want = "after_play"
@@ -109,8 +111,17 @@ func test_IR87_story_moment_table() -> void:
 
 # ---------------------------------------------------------------- levels 1 and 15: before the board (OQ-145 B, OQ-150 A)
 
-func test_IR87_level_1_and_15_first_attempt_play_before_the_board_and_not_after_play() -> void:
-	for lv in [1, 15]:
+func test_IR127_level_1_has_no_story_between_play_and_the_board() -> void:
+	var s: LevelSession = _session(1)
+	for m in _moments():
+		assert_eq(s.story_beat_due(m), 0, "level 1: the comic belongs to the launch, not to Play (moment %s)" % m)
+	assert_true(s.start({"seed": 7}), s.last_error)
+	for m in _moments():
+		assert_eq(s.story_beat_due(m), 0, "level 1 on the board (moment %s)" % m)
+
+
+func test_IR87_level_15_first_attempt_plays_before_the_board_and_not_after_play() -> void:
+	for lv in [15]:
 		var s: LevelSession = _session(lv)
 		assert_eq(s.story_beat_due("before_board"), lv, "level %d: the card is the pop-up before the board" % lv)
 		assert_eq(s.story_beat_due("after_play"), 0)

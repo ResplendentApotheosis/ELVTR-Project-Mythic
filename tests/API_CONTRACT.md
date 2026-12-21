@@ -1184,3 +1184,82 @@ func hero_booster_state(id) -> Dictionary   # CHANGED: exactly 5 keys: unlocked,
 - While `booster_tutorial_pending() != ""`: `swap` and `tap` return `[]` with board, moves and coins untouched; `arm_hero_booster(other)` returns false; the pending booster can be armed, cancelled and re-armed. A refused use (hole, busy, no coins can't happen, Fan with no arrangement) leaves it pending (OQ-221 A).
 - The use that goes through (Hoof Tap / Tail Slam: the cell tap; Peach Toss: the pick, not the cell tap; Fan: the one button tap) spends a stored use via the save, calls `mark_booster_tutorial_done`, costs no move, and the session returns to normal at once.
 - `tutorial` data (IR-89 / IR-111) for a level with a pending booster step is not shown until the step is done (OQ-221 A, not tested here).
+
+## 39. IR-109 to IR-127 second round (owner decisions 21 Dec 2026): light-up, ally bubble, prompts file, triggers, tutorial_seen, idle lines, welcome page, tap hint, Skip - assumed API
+Tests: tests/presentation/test_light_up_ir121.gd, test_ally_free_ir122.gd, test_shrine_pips_ir112.gd (rewritten), test_finale_plan_ir109.gd (+2);
+tests/tutorial/test_prompts_file_ir123.gd, test_prompt_triggers_ir124.gd; tests/save_service/test_tutorial_seen_ir125.gd;
+tests/game/test_idle_hint_lines_ir126.gd, test_welcome_ir127.gd, test_hint_finder_ir111.gd (changed); tests/greybox/test_level_session_booster_tutorial_ir119.gd (+5, Skip);
+tests/level_loader/test_tutorial_tap_special_ir111.gd. Helpers: tests/helpers/tutorial_api.gd (moment table, valid data builder, temp prompt files).
+Changed existing tests: test_animation_steps (shrine_lit -> light_up), test_level_session_story_beats_ir87 (level 1 is now "launch"), test_home_screen_ir107,
+test_debug_reset_progress (level 1 comic at launch), save_test_base.write_old_save (writes schema_version 1 and no tutorial_seen).
+
+### 39.1 AnimationSteps light-up (IR-121)
+```
+shrine_lit / lantern_lit events now carry `cells` = the whole footprint (cell stays the top-left cell).
+AnimationSteps.build turns each into ONE step (it REPLACES the old "obstacle_cleared" step for these two events):
+ {"type": "light_up", "id": "OB05"|"OB08", "cell": Vector2i, "cells": Array[Vector2i], "duration": 0.55..0.65,
+  "glow": f, "sparkles": f, "fade": f (sum == duration, each > 0), "sparkle_count": 3..8, "blocks": false}
+"blocks": false = the next step (the fall) starts at the same time as it would have after the old obstacle_cleared step (start_times must ignore this step for the next start).
+```
+### 39.2 Ally freed (IR-122)
+```
+AnimationSteps.build(events, before, after, allies_freed_before: int = 0)   # 4th parameter is new
+ per OB07 creature freed (event obstacle_cleared, data.id "OB07"; a fragment cocoon = `collected` with carrier "OB07" gets NO step):
+ {"type": "ally_free", "cell": Vector2i, "line": String (TutorialPrompts.ally_lines()[(allies_freed_before + k) % 2]), "bubble": 0.7..0.9,
+  "roll_to": "left"|"right" (column 0..3 and the middle column of an odd width -> left, nearer-right columns -> right), "roll_seconds": <= 1.0, "blocks": false}
+GoalHud.progress_text(obstacle: String, done: int, total: int) -> String   # static; "OB07" -> "3 / 24 freed", "OB11" -> "2 / 5 saved"
+```
+### 39.3 TutorialPrompts (IR-123) - src/game/tutorial_prompts.gd, class_name TutorialPrompts, all static; data/tutorial/prompts.json already exists
+```
+const PATH = "res://data/tutorial/prompts.json"     ("" as a path argument = PATH)
+check(data: Dictionary, hoof_tap_level: int) -> Array[String]      problems ([] = fine): version 1; exactly the 18 level keys with exactly the IR-124 moments
+   (the Hoof Tap block key == str(hoof_tap_level)); speaker in Kancil/Binturong/Red Panda/Peafowl/Monkey, Monkey only on "26" and "38"; every text 1..140 chars;
+   ally_lines exactly ["Thank you!", "Yay!"] order; idle_hints exactly 3 {"text"}; home exactly first_visit / welcome_back / no_lives
+check_file(path: String, hoof_tap_level: int = -1) -> Array[String]   missing file or bad JSON = a problem; -1 = MetaRules.booster_unlock_level("hoof_tap")
+prompt(level: int, moment: String, path: String = "") -> Dictionary    {"speaker", "text"} or {}
+moments(level: int, path = "") -> Array[String]  (file order);  ally_lines(path = "") -> Array[String];  idle_hints(path = "") -> Array[String]
+home_line(kind: String, path = "") -> Dictionary
+```
+The release build should run check_file(PATH) (the same kind of check as the story beats, IR-98); no shipped line may be written in src/.
+### 39.4 ShrinePips (IR-112, CHANGED) - src/presentation/shrine_pips.gd
+```
+entries(content: BoardContent) -> Array[Dictionary]   one per needed colour, in needs_total order:
+   {"color": "R", "count": still needed, "total": needed at the start, "done": count == 0 or content.lit, "look": {"kind": "plain", "color": "R", "item": ""}}   (lit -> every entry done)
+layout_entries(entry_count: int, shrine: Rect2, cell: float) -> Dictionary
+   {"strip": bool (true for a 1-cell shrine), "area": Rect2 (the strip starts at shrine.end.y, inside the board width), "entries": [{"picture": Rect2 (>= 24x24 when cell = 40), "count": Rect2 (to the right of the picture, same height)}]}
+   entries never overlap; for a larger shrine everything lies inside `shrine`.
+The old pips() and layout() (12 px dots) are removed.
+```
+### 39.5 SaveService tutorial_seen (IR-125)
+```
+is_tutorial_seen(id: String) -> bool;  mark_tutorial_seen(id: String) -> void (saved at once, never twice);  tutorial_seen_ids() -> Array (copy)
+file key "tutorial_seen": Array of String; schema_version = IR-120's + 1 (3 today); migration of a save below it: IR-120 as before, then tutorial_seen = every IR-124 id of a level below next_level,
+plus "home.first_visit" when next_level > 1; a save already at the new version is not changed; ids outside the IR-124 table + "home.first_visit" are ignored on load.
+debug_set key "tutorial_seen": Array;  debug_reset() empties it;  cancel_attempt() restores it (the whole save snapshot is restored, like the beats).
+```
+### 39.6 IdleHint lines (IR-126) - src/game/idle_hint.gd (additions)
+```
+set_level(level: int), set_prompts_path(path: String), set_prompt_showing(v: bool), current_line() -> Dictionary {"speaker", "text"} | {}
+showing n (from 0, per instance) -> idle_hints[n mod 3]; speaker = distinct speakers of that level's prompts in file order, [n mod count]; none -> "Kancil"; no line while set_prompt_showing(true).
+```
+### 39.7 HomeScreen (IR-127) - src/game/home_screen.gd (additions, static)
+```
+launch_plan(save) -> {"comic": bool, "beat": 1}      comic = beat 1 not seen; marks beat 1 seen when it returns true
+welcome(save, prompts_path: String = "", mark: bool = true) -> {"kind": "first_visit"|"welcome_back"|"no_lives", "speaker", "text", "hand_on_play": bool, "next_level": int, "next_level_text": String}
+   priority no_lives (lives 0, no unlimited running) > first_visit ("home.first_visit" unseen) > welcome_back; only first_visit marks (when mark)
+MetaRules.story_moment(1) == "launch" (was "before_board"); HomeScreen.play_target(save).flow for level 1 is "board"; LevelSession.story_beat_due(any moment) == 0 on level 1.
+```
+### 39.8 LevelSession prompts (IR-124) - see the header of tests/tutorial/test_prompt_triggers_ir124.gd
+```
+set_story_scene_open(v), set_popup_open(v), tutorial_prompt_due() -> Dictionary, show_tutorial_prompt() -> Dictionary, tutorial_prompt_showing() -> Dictionary,
+dismiss_tutorial_prompt(), notify_hint_shown()
+due = {"id": "<level>.<moment>", "level", "moment", "speaker", "text", "target": {"kind": "cell"|"swap"|"tap"|"button"|"needs_row"|"none", "cells": Array[Vector2i], "button": String}}
+```
+### 39.9 Skip, tap hint, finale origin
+```
+LevelSession.booster_tutorial_skippable() -> bool   true when the pending step cannot be done (the Fan could change nothing) or its use was refused for a reason other than a cancel
+LevelSession.skip_booster_tutorial() -> bool        when skippable: marks the tutorial done, spends no use, true; else false and nothing changes
+HintFinder.find(board, level) -> Dictionary         CHANGED: {"kind": "swap"|"tap"|"none", "cells": Array[Vector2i]}; "tap" only for a tutorial {"teach": "tap_special", "hint_cells": [one cell]} while that cell holds a special
+LevelTutorialChecks / validator: "teach": "tap_special" needs ONE hint cell, playable, a pinned special in fixed_tiles (line_h, line_v, firecracker, crane), not under OB03 moss; swap names still need two cells
+FinalePlan.build(n) gains "from": "moves_counter" (n > 0) and "counter_after_each": Array[int] ([3, 2, 1, 0] for n = 4; [] for 0)
+```

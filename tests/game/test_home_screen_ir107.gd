@@ -87,7 +87,7 @@ func test_IR107_new_save_shows_coins_500_lives_5_no_countdown() -> void:
 	assert_eq(_open_attempt(), {}, "no attempt is open on the home screen")
 
 
-func test_IR107_play_on_a_new_save_shows_the_level_1_comic_then_opens_the_attempt() -> void:
+func test_IR127_play_on_a_new_save_opens_the_board_at_once_the_comic_played_at_launch() -> void:
 	var hs: Variant = _hs()
 	if hs == null:
 		return
@@ -95,10 +95,10 @@ func test_IR107_play_on_a_new_save_shows_the_level_1_comic_then_opens_the_attemp
 	var t: Dictionary = hs.play_target(s)
 	assert_eq(int(t.level), 1)
 	assert_true(bool(t.allowed))
-	assert_eq(String(t.flow), "before_board_story")
+	assert_eq(String(t.flow), "board", "CHANGED 21 Dec 2026 (IR-127): level 1 shows the board at once")
 	assert_eq(_open_attempt(), {}, "choosing the target opens nothing")
 	var session: LevelSession = _session(1, s)
-	assert_eq(session.play_story_beat("before_board"), 1, "the comic plays before the board")
+	assert_eq(session.story_beat_due("before_board"), 0, "no comic between Play and the board")
 	assert_true(session.start({"seed": 7}), session.last_error)
 	assert_eq(int(_open_attempt().get("level", 0)), 1, "the save has an attempt open on level 1")
 

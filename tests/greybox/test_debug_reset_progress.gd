@@ -150,9 +150,11 @@ func test_debug_reset_makes_level_1_story_beat_due_and_level_1_the_highest_unloc
 	assert_true(s.should_play_story_beat(1))
 	assert_eq(s.next_level(), 1)
 	var session: LevelSession = LevelSession.new("res://levels/level_001.json", s)
-	assert_eq(session.story_beat_due("before_board"), 1, "the level 1 comic is due again")
-	assert_eq(session.play_story_beat("before_board"), 1)
-	assert_eq(session.story_beat_due("before_board"), 0, "and plays only once")
+	assert_eq(session.story_beat_due("before_board"), 0, "IR-127: the comic is not a Play pop-up any more")
+	var home: Script = load("res://src/game/home_screen.gd")
+	var plan: Dictionary = home.call("launch_plan", s) if home.has_method("launch_plan") else {}   # IR-127: the comic plays at launch
+	assert_true(bool(plan.get("comic", false)), "the level 1 comic is due again at the next launch")
+	assert_false(bool((home.call("launch_plan", s) as Dictionary).get("comic", true)) if home.has_method("launch_plan") else true, "and plays only once")
 
 
 func test_debug_reset_clears_the_stored_uses_and_tutorial_marks_too() -> void:

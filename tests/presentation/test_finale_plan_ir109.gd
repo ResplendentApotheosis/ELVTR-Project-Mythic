@@ -113,3 +113,23 @@ func test_IR109_the_logic_still_fires_one_rocket_per_leftover_move_with_the_same
 	var p: Dictionary = _plan(4)
 	if not p.is_empty():
 		assert_eq(int(p.coins), GoalTracker.win_coins(4), "the plan's coins are the tracker's coins")
+
+
+# ---------------------------------------------------------------- CHANGED 21 Dec 2026 (second owner decision): flights leave the moves counter
+
+func test_IR109_every_flight_leaves_from_the_moves_counter_never_the_top_bar() -> void:
+	var p: Dictionary = _plan(4)
+	if p.is_empty():
+		return
+	assert_eq(String(p.get("from", "")), "moves_counter", "the point kind every flight starts from")
+	assert_ne(String(p.get("from", "")), "top_bar")
+	var nums: Array = p.get("counter_after_each", [])
+	assert_eq(nums, [3, 2, 1, 0], "the counter shows 4 at the start, then 3, 2, 1, 0 as each one leaves")
+
+
+func test_IR109_with_no_moves_left_there_is_no_flight_origin() -> void:
+	var p: Dictionary = _plan(0)
+	if p.is_empty():
+		return
+	assert_false(bool(p.has_finale))
+	assert_eq((p.get("counter_after_each", []) as Array).size(), 0)

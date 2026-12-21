@@ -201,8 +201,28 @@ func write_old_save(next_level: int, boosters: Variant, coins: int = 500) -> int
 	var new_version: int = int(d.get("schema_version", 0))
 	d.erase("booster_uses")
 	d.erase("booster_tutorial_done")
-	d["schema_version"] = new_version - 1
+	d.erase("tutorial_seen")   # IR-125: the oldest format has none of the newer fields
+	d["schema_version"] = 1        # one migration run covers IR-120 and IR-125
 	d["boosters"] = boosters
+	var f: FileAccess = FileAccess.open(_file, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+	return new_version
+
+
+## Writes a save as the version just BEFORE IR-125 wrote it (IR-120 fields present, no `tutorial_seen`, schema_version one lower).
+## Returns the NEW schema_version the code writes.
+func write_pre_ir125_save(next_level: int) -> int:
+	var s: Variant = save_with({"next_level": next_level, "coins": 500})
+	if s == null:
+		return -1
+	var data: Variant = read_file_json()
+	if not (data is Dictionary):
+		return -1
+	var d: Dictionary = data
+	var new_version: int = int(d.get("schema_version", 0))
+	d.erase("tutorial_seen")
+	d["schema_version"] = new_version - 1
 	var f: FileAccess = FileAccess.open(_file, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d))
 	f.close()

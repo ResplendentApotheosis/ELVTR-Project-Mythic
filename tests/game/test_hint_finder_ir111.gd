@@ -32,9 +32,15 @@ func _goal(board: BoardModel, n: int = 6) -> void:
 	track(board, [obstacle_goal("OB02", n)])
 
 
-func _find(board: BoardModel, level: Dictionary = {}) -> Array:
+## CHANGED 21 Dec 2026: HintFinder.find returns {"kind": "swap"|"tap"|"none", "cells": [...]}. _find gives the cells of a swap hint.
+func _find_full(board: BoardModel, level: Dictionary = {}) -> Dictionary:
 	var r: Variant = NA.call_static(self, PATH, "find", [board, level])
-	return r if r is Array else []
+	return r if r is Dictionary else {}
+
+
+func _find(board: BoardModel, level: Dictionary = {}) -> Array:
+	var r: Dictionary = _find_full(board, level)
+	return r.get("cells", []) if r.get("kind", "") == "swap" else []
 
 
 func _same_pair(got: Array, want: Array) -> bool:
@@ -224,16 +230,58 @@ func test_IR111_level_1_finder_alone_also_picks_a_bramble_swap() -> void:
 		assert_gte(_count(ev, "hit", "OB02") + _count(ev, "obstacle_cleared", "OB02"), 1)
 
 
-func test_IR111_level_4_hint_is_the_file_cells_and_opens_a_gourd() -> void:
+# ---------------------------------------------------------------- level 4: a tap hint (CHANGED 21 Dec 2026, IR-111 "Tap hint")
+
+func _tap_level(cells: Array = [[4, 4]]) -> Dictionary:
+	return {"tutorial": {"teach": "tap_special", "hint_cells": cells}}
+
+
+func test_IR111_level_4_file_gives_a_tap_hint_on_the_pinned_rocket() -> void:
 	var a: LevelAttempt = _attempt(4)
 	if a == null:
 		return
-	var got: Array = _find(a.board, a.level)
-	_expect(got, _hint_pair(a.level), "the file's cells are legal on the fresh board")
-	assert_gte(_count(_events_of(a.board, got), "gourd_opened"), 1, "the shown swap opens a gourd")
+	var r: Dictionary = _find_full(a.board, a.level)
+	assert_eq(String(r.get("kind", "")), "tap", "level 4 teaches a tap (the file's teach is tap_special)")
+	assert_eq(r.get("cells", []), [Vector2i(4, 4)], "one cell: the pinned Rocket")
+	var copy: BoardModel = a.board.copy()
+	var ev: Array = MatchResolver.tap(copy, Vector2i(4, 4))
+	assert_gte(_count(ev, "gourd_opened"), 1, "tapping it opens a gourd")
+	assert_eq(a.board.moves, 32, "the finder spent no move on the real board")
 
 
-func test_IR111_level_4_without_usable_cells_the_finder_picks_a_swap_that_opens_a_gourd() -> void:
+func test_IR111_tap_hint_while_the_cell_holds_a_special_on_a_synthetic_board() -> void:
+	var board: BoardModel = _board()
+	BB.put(board, "R", [[4, 4]])
+	board.set_piece(4, 4, "line_h", "R")
+	_match_at(board, 1, 6, "Y")
+	var r: Dictionary = _find_full(board, _tap_level())
+	assert_eq(String(r.get("kind", "")), "tap")
+	assert_eq(r.get("cells", []), [Vector2i(4, 4)])
+
+
+func test_IR111_tap_hint_falls_back_to_the_swap_finder_when_the_cell_no_longer_holds_a_special() -> void:
+	var board: BoardModel = _board()
+	var swap: Array = _match_at(board, 1, 6, "Y")   # (4,4) is a plain filler here
+	var r: Dictionary = _find_full(board, _tap_level())
+	assert_eq(String(r.get("kind", "")), "swap", "no special at (4,4): a swap hint")
+	_expect(r.get("cells", []), swap, "the finder's swap")
+
+
+func test_IR111_a_swap_hint_result_has_kind_swap_and_two_cells() -> void:
+	var board: BoardModel = _board()
+	var swap: Array = _match_at(board, 1, 6, "Y")
+	var r: Dictionary = _find_full(board)
+	assert_eq(String(r.get("kind", "")), "swap")
+	_expect(r.get("cells", []), swap, "the only legal swap")
+
+
+func test_IR111_no_legal_swap_gives_kind_none_with_no_cells() -> void:
+	var r: Dictionary = _find_full(_board())
+	assert_eq(String(r.get("kind", "")), "none")
+	assert_eq((r.get("cells", []) as Array).size(), 0)
+
+
+func test_IR111_level_4_without_usable_tap_cell_the_finder_picks_a_swap_that_opens_a_gourd() -> void:
 	var a: LevelAttempt = _attempt(4)
 	if a == null:
 		return

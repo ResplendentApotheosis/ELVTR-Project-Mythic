@@ -324,3 +324,91 @@ func test_IR118_win_with_stored_uses_left_keeps_them_for_the_next_level() -> voi
 	var next: Variant = _start(BA.lv(self, "hoof_tap") + 1)
 	assert_eq(BA.btn_stored(self, next, "hoof_tap"), 2)
 	assert_eq(BA.pending(self, next), "")
+
+
+# ---------------------------------------------------------------- IR-119 Skip (NEW 21 Dec 2026, second owner decision; API: tests/API_CONTRACT.md 39.9)
+# LevelSession.booster_tutorial_skippable() -> bool, LevelSession.skip_booster_tutorial() -> bool
+
+func _need_skip(s: Object) -> bool:
+	for fn in ["booster_tutorial_skippable", "skip_booster_tutorial"]:
+		if not s.has_method(fn):
+			fail_test("missing API: LevelSession.%s() (API_CONTRACT.md section 39.9)" % fn)
+			return false
+	return true
+
+
+## The Fan can change nothing: every cell but two is a bramble (as test_level_session_feather_fan_ir101, OQ-171).
+func _fan_cannot_change_anything(s: Variant) -> void:
+	var b: BoardModel = s.board()
+	for y in range(9):
+		for x in range(9):
+			if (x == 0 and y == 0) or (x == 1 and y == 0):
+				b.set_piece(x, y, "plain", "R" if x == 0 else "Y")
+			else:
+				b.add_content("OB02", x, y, 3)
+
+
+func test_IR119_skip_when_the_fan_can_change_nothing_clears_the_step_without_spending_a_use() -> void:
+	var s: Variant = _session_at("feather_fan", 500, false)
+	if not _need_skip(s):
+		return
+	_fan_cannot_change_anything(s)
+	assert_true(bool(s.booster_tutorial_skippable()), "the step 'cannot be done' is known before the button is tapped")
+	var r: Dictionary = s.use_feather_fan()
+	assert_false(bool(r.get("ok", true)), "the use is refused")
+	assert_eq(BA.pending(self, s), "feather_fan", "until Skip is tapped the step stays pending")
+	assert_true(bool(s.booster_tutorial_skippable()), "and the Skip link stays visible")
+	assert_true(bool(s.skip_booster_tutorial()))
+	assert_eq(BA.pending(self, s), "")
+	assert_eq(BA.btn_stored(self, s, "feather_fan"), 3, "stored stays 3")
+	assert_eq(s.coins(), 500, "coins unchanged")
+	assert_true(BA.done(self, _save, "feather_fan"), "marked done in the save")
+	assert_false(bool(s.booster_tutorial_skippable()), "nothing left to skip")
+	var again: SaveService = SaveService.new(_file, Callable(_clock, "read"))
+	assert_true(BA.done(self, again, "feather_fan"), "written to the file")
+	assert_eq(BA.stored(self, again, "feather_fan"), 3)
+
+
+func test_IR119_after_a_skip_a_swap_is_accepted_at_once_and_a_retry_has_no_step() -> void:
+	var s: Variant = _session_at("feather_fan", 500, false)
+	if not _need_skip(s):
+		return
+	_fan_cannot_change_anything(s)
+	assert_true(bool(s.skip_booster_tutorial()))
+	for c in (s.board().all_contents() as Array):
+		s.board().remove_content(c)
+	_freeze(s)
+	assert_true(_swap_accepted(s), "back to normal")
+	_fail_offer(s)
+	assert_true(s.retry({"seed": 8}), s.last_error)
+	assert_eq(BA.pending(self, s), "", "a retry of the level: no step")
+
+
+func test_IR119_skip_is_not_offered_when_the_step_is_possible_and_nothing_was_refused() -> void:
+	var s: Variant = _session_at("hoof_tap")
+	if not _need_skip(s):
+		return
+	assert_false(bool(s.booster_tutorial_skippable()))
+	assert_false(bool(s.skip_booster_tutorial()), "refused")
+	assert_eq(BA.pending(self, s), "hoof_tap", "the step stays pending")
+	assert_eq(BA.btn_stored(self, s, "hoof_tap"), 3)
+
+
+func test_IR119_cancelling_an_armed_booster_is_not_a_refusal_and_shows_no_skip() -> void:
+	var s: Variant = _session_at("hoof_tap")
+	if not _need_skip(s):
+		return
+	assert_true(s.arm_hero_booster("hoof_tap"))
+	s.cancel_hero_booster()
+	assert_false(bool(s.booster_tutorial_skippable()))
+	assert_eq(BA.pending(self, s), "hoof_tap")
+
+
+func test_IR119_skip_with_no_pending_step_does_nothing() -> void:
+	var s: Variant = _session_at("hoof_tap")
+	if not _need_skip(s):
+		return
+	assert_true(s.arm_hero_booster("hoof_tap"))
+	assert_true(bool(s.use_hero_booster(CELL).get("ok", false)))
+	assert_false(bool(s.skip_booster_tutorial()), "the step is already taken")
+	assert_eq(BA.btn_stored(self, s, "hoof_tap"), 2)
