@@ -23,21 +23,30 @@ Obstacle names are the GDD names. In playtest the owner called the Lantern shrin
 | 1 | At the start | Red Panda | The path is covered in withered brambles! Match three pieces next to them to clear the way. |
 | 1 | First move, pointing at the two cells | Kancil | Swap these two pieces to line up three of the same kind! |
 | 1 | After the first match | Kancil | Well done! Keep matching next to the brambles until the path is clear. |
+| 2 | At the start | Kancil | Match four in a row to make a Bamboo Rocket. Swap it to clear a whole line! |
+| 3 | At the start | Red Panda | Match five in an L or T shape to make a Firecracker. It blasts a 3 by 3 square! |
 | 4 | At the start | Binturong | Look, a water gourd! Only a special can break it. Tap the Rocket to break it. |
 | 4 | After it opens | Binturong | Purifying Water! It heals the ground it touches. Match on the glowing ground to spread it. |
-| 5 | Hint points at the special and the gourd | Kancil | Swap the Rocket along the gourd's row or column to break it open. |
+| 5 | Hint points at the 2×2 square | Kancil | Match a 2×2 square to make a Paper Crane. Swap it to send it flying; the dotted line shows where it lands. |
+| 6 | At the start | Peafowl | Match five in a line to make a Jade Orb. Swap it with any piece to clear every piece of that colour! |
 | 7 | At the start | Peafowl | Creep moss locks the pieces under it. Match next to it to peel a layer. Thin moss takes one match, thick moss takes more. |
+| 8 | At the start | Kancil | Swap two Rockets side by side: they fire a row and a column together! |
 | 10 | At the start | Peafowl | The Lantern shrine needs these colours. Match them next to it and it will light up! |
 | 11 | When Hoof Tap unlocks (you have 3 free taps; the first move must be one) | Kancil | This is my Hoof Tap! Tap the button, then tap a piece to clear it. Try one now! |
 | 11 | After the first tap | Kancil | Great! Use this whenever you are stuck! |
-| 13 | At the start | Red Panda | A petrified pillar! Match next to it to grind it down, one layer at a time. |
+| 12 | At the start | Red Panda | A Rocket and a Firecracker together make a huge blast. Try these two! |
+| 13 | At the start | Red Panda | A fallen pillar! Match next to it to grind it down, one layer at a time. |
 | 16 | At the start | Peafowl | Swap two specials together for a much bigger effect. Try these two! |
 | 17 | At the start | Red Panda | The pangolins are wrapped in bandages. Match next to them to unwrap and free them. |
+| 17 | Each time one is freed (it rolls off the board) | The freed pangolin | Thank you! (or) Yay! |
 | 22 | At the start | Binturong | Paper-screen lanterns: first open the screen with any match beside it, then match its colour to light it. |
+| 26 | At the start | Monkey | The Rat's soul fragment is sealed in a creep cocoon. Match next to it to break the cocoon and free it! |
+| 34 | At the start | Red Panda | A lost hatchling! Bring it down to the bottom row to save it. |
+| 38 | At the start | Monkey | This soul fragment is riding on a piece. Bring it down to the bottom row to collect it! |
 
-(Level 11 or 12: the Hoof Tap unlock level is the crew's to confirm.)
+(Hoof Tap unlocks on level 11. Which special each level teaches follows the level files: Rocket 2 and 4, Firecracker 3, Paper Crane 5, Jade Orb 6, Rocket + Rocket 8, Rocket + Firecracker 12.)
 
-## 3. Idle hint (no move for 10 seconds)
+## 3. Idle hint (no move for 5 seconds, as built)
 
 The hint wiggles a valid swap, plus a short line from a hero that changes each time, in this order:
 
@@ -47,8 +56,8 @@ The hint wiggles a valid swap, plus a short line from a hero that changes each t
 
 ## 4. Where hints must point (owner, 21 Dec)
 
-- Levels 1, 4 and 5: the hint must show the move that teaches the level (clear a bramble, make or use the Rocket on the gourd), not the middle of the board.
-- Level 11 or 12: the first move must be a Hoof Tap, forced by the tutorial.
+- Levels 1, 4 and 5: the hint must show the move that teaches the level, not the middle of the board. Level 1: a swap beside the brambles. Level 4: the Rocket on the gourd. Level 5: making the Paper Crane (the 2×2 square).
+- Level 11: the first move must be a Hoof Tap, forced by the tutorial. Prompts show whenever a level needs them; the one-pop-up limit no longer applies (owner, 21 Dec).
 
 ## 5. Notes for the crew (owner, 21 Dec)
 
