@@ -22,7 +22,7 @@
       "speaker": "Kancil",
       "sprites": [
         {"key": "HERO_kancil_ready", "x": 300},
-        {"key": "HERO_peafowl_cheer", "x": 780, "mirror": true}
+        {"key": "HERO_peafowl_cheer", "x": 780}
       ],
       "text": "Thank you, Peafowl! Your call came just in time. Get ready!"
     }

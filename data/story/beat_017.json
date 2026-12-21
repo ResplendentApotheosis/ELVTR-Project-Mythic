@@ -21,7 +21,7 @@
       "speaker": "Red Panda",
       "sprites": [
         {"key": "HERO_red_panda_ready", "x": 300},
-        {"key": "HERO_kancil_idle", "x": 780}
+        {"key": "HERO_kancil_idle", "x": 780, "mirror": true}
       ],
       "text": "We will be careful. Thank you for the warning!"
     }

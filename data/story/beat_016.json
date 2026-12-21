@@ -1,0 +1,38 @@
+{
+  "level": 16,
+  "delivered_as": "scene",
+  "background": "BG_11_20_decayed",
+  "panels": [
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_surprised", "x": 300},
+        {"key": "HERO_red_panda_surprised", "x": 780}
+      ],
+      "text": "Look, what have we here? Something small is lying in the grass!"
+    },
+    {
+      "speaker": "Red Panda",
+      "sprites": [
+        {"key": "STORY_SLEEPING_PANGOLIN", "x": 540}
+      ],
+      "text": "A baby pangolin, fast asleep! The Creep has wrapped it in bandages and goo."
+    },
+    {
+      "speaker": "Binturong",
+      "sprites": [
+        {"key": "HERO_binturong_worried", "x": 300},
+        {"key": "HERO_peafowl_worried", "x": 780, "mirror": true}
+      ],
+      "text": "Poor little thing! Is it hurt? Can we wake it up?"
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_ready", "x": 300},
+        {"key": "HERO_red_panda_ready", "x": 780, "mirror": true}
+      ],
+      "text": "Match the bandages away, one layer at a time, and our new friend will wake up!"
+    }
+  ]
+}

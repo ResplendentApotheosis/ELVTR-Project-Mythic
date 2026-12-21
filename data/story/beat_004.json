@@ -7,7 +7,7 @@
       "speaker": "Binturong",
       "sprites": [
         {"key": "HERO_binturong_gourd", "x": 300},
-        {"key": "HERO_kancil_idle", "x": 780}
+        {"key": "HERO_kancil_idle", "x": 780, "mirror": true}
       ],
       "text": "Look what I found on the road! These gourds are full of water."
     },

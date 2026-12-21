@@ -6,8 +6,8 @@
     {
       "speaker": "Proboscis Monkey",
       "sprites": [
-        {"key": "MENTOR_MONKEY_surprised", "x": 300},
-        {"key": "GUARDIAN_rat_cracked", "x": 780}
+        {"key": "MENTOR_MONKEY_surprised", "x": 300, "mirror": true},
+        {"key": "GUARDIAN_rat_cracked", "x": 780, "mirror": true}
       ],
       "text": "Look! The statue is cracking!"
     },
