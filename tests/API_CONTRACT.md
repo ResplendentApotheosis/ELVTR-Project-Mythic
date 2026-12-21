@@ -1263,3 +1263,57 @@ HintFinder.find(board, level) -> Dictionary         CHANGED: {"kind": "swap"|"ta
 LevelTutorialChecks / validator: "teach": "tap_special" needs ONE hint cell, playable, a pinned special in fixed_tiles (line_h, line_v, firecracker, crane), not under OB03 moss; swap names still need two cells
 FinalePlan.build(n) gains "from": "moves_counter" (n > 0) and "counter_after_each": Array[int] ([3, 2, 1, 0] for n = 4; [] for 0)
 ```
+
+## 40. Juice pass (IR-128 to IR-134; 21 Dec 2026) - presentation only, assumed API
+Tests: tests/presentation/test_combo_cap_ir128.gd, test_orb_orb_wave_ir129.gd, test_move_feel_ir130.gd, test_fall_overlap_ir131.gd,
+test_crane_flights_ir132.gd, test_beams_debris_ir133.gd, test_coin_tally_ir134.gd. Helper: tests/helpers/juice_moves.gd (the timing tool's boards, event fingerprint, idle finder).
+RULE FOR ALL: MatchResolver events and the final board must not change. Every test compares the event list with a logic-only run of the same seeded board, and checks that AnimationSteps.build does not change the events. Only AnimationSteps (and new presentation classes) may change.
+Time model: steps keep using start_times (an "at" or "with" start, "blocks": false, "lead"). Overlap = steps that start before the one before ends (use "with" / "at"). Tests read start_times, durations and total_duration only.
+
+### 40.1 Combos (IR-128)
+```
+AnimationSteps.is_combo(steps: Array[Dictionary]) -> bool    true when the plan holds a combo (a "combo" fire or an Orb convert): the Skip button shows
+AnimationSteps.skip_at(steps: Array[Dictionary], t: float) -> Dictionary    {"result_at": t, "applied": steps.size(), ...}  jump to the finished board
+```
+- Orb combos: "convert" step <= 0.30 s; each rocket_fire / blast / crane_takeoff starts <= 0.10 s after the previous one (start gap); all of them kept; total_duration <= 3.0 s even for 12+ Cranes (gaps shrink).
+- Cranes of one combo (Orb + Crane, Crane + Crane) overlap: flight k+1 starts before flight k lands. Falls between flights in the events do not block the next take-off.
+- Crane + Crane worst of seeds 1..15 <= 3.0 s. Rocket + Rocket, Firecracker + Firecracker, Crane + Rocket/Firecracker also <= 3.0 s.
+### 40.2 Orb + Orb wave (IR-129)
+```
+{"type": "wave", "origin": Vector2i (the Orb cell), "cells": Array[Vector2i] (exactly the cells the clear events list),
+ "delays": Array[float] (parallel; seconds after the step starts; non-decreasing with ring), "ring_of": Array[int] (parallel;
+ Chebyshev distance from origin), "pop": float <= 0.12, "duration": float}
+```
+Total plan 0.8 to 3.0 s; last pop start (step start + max delay) <= 2.8 s; Orbs in the corner (0,0),(0,1): (8,8) pops last. Falls follow the wave, never before their column is clear on screen.
+### 40.3 Move feel (IR-130)
+```
+swap step <= 0.15; clear (pop) step <= 0.12; first fall start - end of the clear <= 0.05 and >= the clear's start
+fall step: "duration" 0.25..0.35 (moves of 1 to 3 cells), "ease": "in", optional "column_delays": {x: seconds <= 0.05}
+AnimationSteps.fall_ease(t: float) -> float   0 at 0, 1 at 1, never decreasing, fall_ease(0.5) < 0.5
+{"type": "squash", "cells": Array[Vector2i] (landed cells), "scale": 0.8..0.95, "duration": 0.04..0.12}   starts within 0.05 s of the fall's end
+```
+Plain 3-match <= 1.0 s; one cascade step adds 0.30..0.45 s (total <= 1.5 s); the next clear starts 0.25..0.40 s after the previous one; invalid_swap stays 0.2 s; no idle stretch > 0.05 s (nothing moving; "wait" steps do not count as moving); tools/timing/measure_moves.gd const IDLE_LIMIT <= 0.05.
+### 40.4 Crane flights (IR-132)
+```
+"crane_takeoff" fire step gains: "curve": Array[Vector2] (>= 3 positions in cell units, first = from, last = to; some position >= 0.25 cell off the straight line when the flight is longer than 1 cell),
+  "trail": float seconds >= 0.15; "duration" 0.40..0.80.   (the old "path": Array[Vector2i] stays)
+AnimationSteps.flight_curve(from: Vector2i, to: Vector2i) -> Array[Vector2]   same rules, also for a 1-cell flight (>= 3 positions)
+```
+Flight starts <= 0.10 s apart; flight k+1 starts before flight k ends; 4 Cranes are in the air together at some moment; landing times (start + duration) in logic order; two flights to the same cell are both planned; "crane_target" previews of a combo start together and last <= 0.3 s each.
+### 40.5 Beams and debris (IR-133)
+```
+rocket_fire step gains "beam": {"from": Vector2, "to": Vector2}   cell centres at integers: column x=4 -> (4,-0.5) to (4,8.5); row y=5 -> (-0.5,5) to (8.5,5); "cells" stays the whole line (9), empty cells included
+{"type": "debris", "particles": Array[Dictionary], "duration": <= 0.8 + largest particle delay, "blocks": false, "lead": 0.0}
+  particle: {"origin": Vector2, "velocity": Vector2, "gravity": float, "life": 0.4..0.8, "delay": float, "source": String (obstacle id for obstacle chunks, e.g. "OB02", else "")}
+AnimationSteps.debris_position(p: Dictionary, t: float) -> Vector2    origin + velocity * t + 0.5 * (0, gravity) * t^2 (y grows down)
+AnimationSteps.still_time(steps: Array[Dictionary]) -> float          end of the last NON-debris step; the queue accepts the next swap then; total_duration <= still_time + 0.8
+```
+A Firecracker blast at (7,4) throws some particle past x = 8.5; a bramble (OB02) cleared by a Rocket throws chunks tagged "OB02". Debris steps are never in the events and start times of all other steps do not change when they are removed.
+### 40.6 Coin tally (IR-134) - src/presentation/coin_tally.gd, class_name CoinTally, all static
+```
+duration(coins: int) -> float          <= 1.2 (a small amount may be quicker; > 0 for coins > 0)
+value_at(coins: int, t: float) -> int  0 at t = 0, never decreasing, never above coins, == coins from duration(coins) on
+tap(coins: int, t: float) -> Dictionary   {"value": coins, "screen_open": true, "button_pressed": false, "coins_change": 0}
+visible_for(outcome: String) -> bool   "win" true, "fail" false
+```
+Saving is untouched: SaveService.end_attempt("win", n) already adds GoalTracker.win_coins(n) at once; the tally never writes to the save.

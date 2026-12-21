@@ -21,6 +21,9 @@ var radius: float = 150.0
 var path_px: Array[Vector2] = []
 var flyer: GreyboxPieceTile = null
 var carried: GreyboxPieceTile = null
+var trail_share: float = 0.0   # IR-132: how much of the flight the trail covers (0 = the old short trail)
+var smooth: bool = false       # the path is already a smooth curve: no extra lift
+var wave_rings: int = 0        # IR-129: how many rings the Orb + Orb wave runs through
 
 
 func _set_progress(value: float) -> void:
@@ -151,6 +154,8 @@ func _flight_point(t: float) -> Vector2:
 	var f: float = tt * float(count - 1)
 	var i: int = mini(int(f), count - 2)
 	var base: Vector2 = path_px[i].lerp(path_px[i + 1], f - float(i))
+	if smooth:
+		return base
 	return base + Vector2(0.0, -sin(tt * PI) * cell_px * 0.9)
 
 
@@ -178,6 +183,8 @@ func _draw() -> void:
 			_draw_ring()
 		"crane":
 			_draw_trail()
+		"wave":
+			_draw_wave()
 
 
 func _draw_rocket() -> void:
@@ -218,8 +225,30 @@ func _draw_ring() -> void:
 ## A fading line of dots behind the flying Crane.
 func _draw_trail() -> void:
 	for i in range(1, 9):
-		var t: float = progress - float(i) * 0.04
+		var step: float = trail_share / 9.0 if trail_share > 0.0 else 0.04
+		var t: float = progress - float(i) * step
 		if t <= 0.0:
 			break
 		var a: float = 0.6 * (1.0 - float(i) / 9.0)
 		draw_circle(_flight_point(t), cell_px * 0.22 * (1.0 - float(i) / 12.0), Color(0.9, 0.97, 1.0, a))
+
+
+## IR-129: Jade Orb + Jade Orb. A bright ring runs out from `center` through `rings` cells in `seconds`.
+static func wave(parent: Node, center: Vector2, cell: float, seconds: float, rings: int) -> FireFx:
+	var fx: FireFx = FireFx.new()
+	fx.kind = "wave"
+	fx.cell_px = cell
+	fx.position = center
+	fx.wave_rings = rings
+	fx.z_index = 5
+	parent.add_child(fx)
+	fx._run(maxf(seconds, 0.3), 0.05)
+	return fx
+
+
+func _draw_wave() -> void:
+	var p: float = clampf(progress, 0.0, 1.0)
+	var radius: float = cell_px * (0.5 + float(wave_rings) * p)
+	var alpha: float = 1.0 - p * 0.6
+	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 64, Color(1.0, 0.95, 0.6, alpha), maxf(cell_px * 0.25, 3.0))
+	draw_arc(Vector2.ZERO, radius * 0.9, 0.0, TAU, 64, Color(1.0, 0.7, 0.3, alpha * 0.6), maxf(cell_px * 0.15, 2.0))

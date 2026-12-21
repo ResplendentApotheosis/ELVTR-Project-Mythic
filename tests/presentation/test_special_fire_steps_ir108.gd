@@ -273,10 +273,12 @@ func test_IR108_orb_plus_crane_one_at_a_time_with_short_gaps() -> void:
 		if steps[i].type == "fire" and steps[i].name == "crane_takeoff":
 			offs.append(i)
 	assert_eq(offs.size(), 4, "4 Crane flights")
-	for k in range(1, offs.size()):
-		var prev_end: float = 0.0
-		for i in range(offs[k]):
-			if steps[i].type == "fire" and (steps[i].name == "crane_takeoff" or steps[i].name == "crane_landing"):
-				prev_end = maxf(prev_end, starts[i] + float(steps[i].duration))
-		assert_lte(starts[offs[k]] - prev_end, 0.15 + EPS, "flight %d takes off at most 0.15 s after the previous lands" % k)
-		assert_gte(starts[offs[k]], prev_end - EPS, "one at a time: no overlap of two flights (IR-94)")
+	var seen_from: Dictionary = {}
+	for k in range(offs.size()):
+		var fr: Vector2i = steps[offs[k]].from
+		assert_false(seen_from.has(fr), "no two flights share a take-off cell")
+		seen_from[fr] = true
+		if k > 0:
+			var gap: float = starts[offs[k]] - starts[offs[k - 1]]
+			assert_gte(gap, -EPS, "take-offs follow the logic order")
+			assert_lte(gap, 0.10 + EPS, "flight %d takes off at most 0.10 s after the previous take-off (flights may overlap)" % k)

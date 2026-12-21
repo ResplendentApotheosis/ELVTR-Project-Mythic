@@ -22,8 +22,8 @@ var _overlay_layer: Node2D
 var _fx_layer: Node2D
 var _ghosts: Dictionary = {}       # cell -> GreyboxPieceTile of a lifted special waiting to fire
 var _ghost_layer: Node2D
-var _target_marker: Control = null # the Crane's target while it is in the air
-var _flyer: FireFx = null          # the Crane in the air
+var _markers: Array = []            # the Crane targets shown while Cranes are in the air (first in, first landed)
+var _flyers: Array = []             # the Cranes in the air, in take-off order
 var _glow_time: float = 0.0        # seconds the view has run, for the fragment glow pulse
 var _opened_gourds: Dictionary = {}   # cell -> true: gourds opened this move, no longer drawn (cleared on sync)
 var _finale_flyers: Array = []     # win finale: the Rocket pictures flying in, one per leftover move
@@ -192,8 +192,14 @@ func play_step(step: Dictionary) -> void:
 			for c in lifted:
 				_lift(c)   # a set-off special stays drawn, glowing, until it fires
 			for c in step.cells:
-				if not lifted.has(c):
+				if not lifted.has(c) and not bool(step.get("skip_pop", false)):
 					_pop_away(c, d)
+		"wave":
+			_play_wave(step)
+		"squash":
+			_squash(step.cells, float(step.scale), d)
+		"debris":
+			_play_debris(step.particles)
 		"special":
 			if step.has("finale_index"):
 				_free_finale_flyer(int(step.finale_index))
@@ -206,9 +212,9 @@ func play_step(step: Dictionary) -> void:
 		"finale_intro":
 			_play_finale_intro(step.cells, step.kinds, step.flights, d)
 		"fall":
-			_play_fall(step.moves, d)
+			_play_fall(step.moves, float(step.get("fall_time", d)), step.get("column_delays", {}))
 		"spawn":
-			_play_spawn(step.pieces, d)
+			_play_spawn(step.pieces, float(step.get("fall_time", d)), step.get("column_delays", {}), step.get("rise", {}))
 		"fire":
 			_play_fire(step, d)
 		"hit":
@@ -339,7 +345,7 @@ func _play_fire(step: Dictionary, d: float) -> void:
 	_release_ghost(cell)   # a waiting special fires from where it sat
 	_flash(step.cells, d)
 	if fire_name == "rocket_fire":
-		_rocket_streak(cell, step.cells, String(step.get("direction", "")), d)
+		_rocket_streak(cell, step.cells, String(step.get("direction", "")), d, step.get("beam", {}))
 	elif fire_name == "blast":
 		FireFx.blast(_fx_layer, _center(cell), int(step.get("size", 3)), cell_size, d)
 		_shake(d)
@@ -347,7 +353,7 @@ func _play_fire(step: Dictionary, d: float) -> void:
 
 ## A bright Rocket head leaves the Rocket's cell toward both ends of its line (the step's cells) and crosses it
 ## end to end within the step.
-func _rocket_streak(cell: Vector2i, line: Array, direction: String, d: float) -> void:
+func _rocket_streak(cell: Vector2i, line: Array, direction: String, d: float, beam: Dictionary = {}) -> void:
 	var vertical: bool = direction == "column"
 	var low: Vector2i = cell
 	var high: Vector2i = cell
@@ -357,6 +363,13 @@ func _rocket_streak(cell: Vector2i, line: Array, direction: String, d: float) ->
 			low = v
 		if (v.y if vertical else v.x) > (high.y if vertical else high.x):
 			high = v
+	if not beam.is_empty():   # IR-133: the beam runs from board edge to board edge
+		low = Vector2i.ZERO
+		high = Vector2i.ZERO
+		var edge_a: Vector2 = ((beam.from as Vector2) + Vector2(0.5, 0.5)) * cell_size
+		var edge_b: Vector2 = ((beam.to as Vector2) + Vector2(0.5, 0.5)) * cell_size
+		FireFx.rocket(_fx_layer, _center(cell), edge_a, edge_b, vertical, cell_size, d)
+		return
 	FireFx.rocket(_fx_layer, _center(cell), _center(low), _center(high), vertical, cell_size, d)
 
 
@@ -384,9 +397,10 @@ func _clear_waiting_effects() -> void:
 	for t in _ghosts.values():
 		(t as Node).queue_free()
 	_ghosts.clear()
-	if _target_marker != null:
-		_target_marker.queue_free()
-		_target_marker = null
+	for m in _markers:
+		if is_instance_valid(m):
+			(m as Node).queue_free()
+	_markers.clear()
 	_free_flyer()
 	_free_finale_flyers()
 
@@ -394,8 +408,6 @@ func _clear_waiting_effects() -> void:
 func _show_target(cell: Vector2i) -> void:
 	if cell == NO_CELL:
 		return
-	if _target_marker != null:
-		_target_marker.queue_free()
 	var m: ReferenceRect = ReferenceRect.new()
 	m.editor_only = false
 	m.border_color = Color(1.0, 0.9, 0.2)
@@ -403,54 +415,66 @@ func _show_target(cell: Vector2i) -> void:
 	m.size = Vector2(cell_size, cell_size)
 	m.position = Vector2(cell) * cell_size
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.set_meta("cell", cell)
 	_fx_layer.add_child(m)
-	_target_marker = m
+	_markers.append(m)
 	var tw: Tween = m.create_tween().set_loops()
 	tw.tween_property(m, "modulate:a", 0.3, 0.15)
 	tw.tween_property(m, "modulate:a", 1.0, 0.15)
 
 
-## The Crane leaves its cell and flies along the step's path in an arc, with a trail and (if it carries one) its
-## Rocket or Firecracker riding on it. It lands on the next step.
+## The Crane leaves its cell and flies along the step's smooth curve with a trail and (if it carries one) its
+## Rocket or Firecracker riding on it. Several can be in the air together; each lands on its own landing step.
 func _fly_crane(step: Dictionary, d: float) -> void:
 	var from: Vector2i = step.get("from", step.get("cell", NO_CELL))
 	var target: Vector2i = step.get("to", step.get("target", NO_CELL))
-	_remove_tile(from)
-	_free_flyer()
+	_remove_tile(step.get("from_view", from))   # in a combo the picture may not have played an earlier fall yet
 	if target == NO_CELL:
 		return
 	var points: Array[Vector2] = []
-	for c in step.get("path", [from, target]):
-		points.append(_center(c))
+	var curve: Array = step.get("curve", [])
+	if curve.size() >= 3:
+		for p in curve:
+			points.append((p as Vector2 + Vector2(0.5, 0.5)) * cell_size)
+	else:
+		for c in step.get("path", [from, target]):
+			points.append(_center(c))
 	var carried_look: Dictionary = {}
 	match String(step.get("carried", "none")):
 		"rocket":
 			carried_look = {"kind": "rocket_col", "color": "", "item": ""}
 		"firecracker":
 			carried_look = {"kind": "firecracker", "color": "", "item": ""}
-	_flyer = FireFx.crane(_fx_layer, points, String(step.get("color", "")), carried_look, cell_size, d)
-	if _flyer.carried != null and String(carried_look.kind) == "rocket_col":
-		_flyer.carried.set_facing("up")
+	var fx: FireFx = FireFx.crane(_fx_layer, points, String(step.get("color", "")), carried_look, cell_size, d)
+	fx.trail_share = float(step.get("trail", 0.0)) / maxf(d, 0.01)
+	fx.smooth = curve.size() >= 3
+	_flyers.append(fx)
+	if fx.carried != null and String(carried_look.kind) == "rocket_col":
+		fx.carried.set_facing("up")
 
 
 func _land_crane(target: Vector2i, d: float) -> void:
-	if _target_marker != null:
-		_target_marker.queue_free()
-		_target_marker = null
-	if _flyer != null:
-		var f: FireFx = _flyer
-		_flyer = null
-		f.progress = 1.0
-		f.land(d)
+	for k in range(_markers.size()):
+		var m: Control = _markers[k]
+		if is_instance_valid(m) and m.get_meta("cell", NO_CELL) == target:
+			m.queue_free()
+			_markers.remove_at(k)
+			break
+	if not _flyers.is_empty():
+		var f: FireFx = _flyers.pop_front()
+		if is_instance_valid(f):
+			f.progress = 1.0
+			f.land(d)
 	if target != NO_CELL:
 		_flash([target], d)
 		FireFx.ring(_fx_layer, _center(target), cell_size, maxf(d, 0.25))
 
 
 func _free_flyer() -> void:
-	if _flyer != null and is_instance_valid(_flyer):
-		_flyer.queue_free()
-	_flyer = null
+	for f in _flyers:
+		if is_instance_valid(f):
+			(f as Node).queue_free()
+	_flyers.clear()
 
 
 ## Jade Orb + special (IR-25): every piece in `cells` turns into its special kind at the same moment, with a quick pop.
@@ -524,7 +548,7 @@ func _play_bounce(a: Vector2i, b: Vector2i, d: float) -> void:
 		tw.tween_property(tile, "position", _center(pair[0]), d / 2.0)
 
 
-func _play_fall(moves: Array, d: float) -> void:
+func _play_fall(moves: Array, d: float, delays: Dictionary = {}) -> void:
 	# Move the tiles in the dictionary one move at a time (like the board did), then slide each
 	# tile once to where it ended up.
 	var moved: Array[GreyboxPieceTile] = []
@@ -542,20 +566,74 @@ func _play_fall(moves: Array, d: float) -> void:
 	for cell in _tiles:
 		var tile: GreyboxPieceTile = _tiles[cell]
 		if moved.has(tile):
-			_slide(tile, _center(cell), d)
+			_drop(tile, _center(cell), d, float(delays.get(cell.x, 0.0)))
 
 
-func _play_spawn(pieces: Array, d: float) -> void:
+## IR-130: a piece falls with acceleration (starts at once, speeds up), after its column's small delay. A fall still
+## running on the same piece is replaced by the new one.
+func _drop(tile: GreyboxPieceTile, target: Vector2, d: float, delay: float) -> void:
+	if tile.move_tween != null and tile.move_tween.is_valid():
+		tile.move_tween.kill()
+	var tw: Tween = tile.create_tween()
+	_track_move(tile, tw)
+	if delay > 0.0:
+		tw.tween_interval(delay)
+	tw.tween_property(tile, "position", target, d).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+func _play_spawn(pieces: Array, d: float, delays: Dictionary = {}, rise: Dictionary = {}) -> void:
 	for p in pieces:
 		var cell: Vector2i = p.cell
 		_remove_tile(cell)
 		var t: GreyboxPieceTile = _add_tile(cell, p.look)
-		t.position = _center(cell) - Vector2(0, cell_size)
+		t.position = _center(cell) - Vector2(0, cell_size * float(rise.get(cell.x, 1)))
 		t.modulate.a = 0.0
-		var tw: Tween = t.create_tween().set_parallel(true)
-		_track_move(t, tw)
-		tw.tween_property(t, "position", _center(cell), d)
-		tw.tween_property(t, "modulate:a", 1.0, d)
+		t.create_tween().tween_property(t, "modulate:a", 1.0, 0.08)
+		_drop(t, _center(cell), d, float(delays.get(cell.x, 0.0)))
+
+
+## IR-130: a tiny squash as pieces land: a bit wider and shorter, then back.
+func _squash(cells: Array, s: float, d: float) -> void:
+	for c in cells:
+		if not _tiles.has(c):
+			continue
+		var t: GreyboxPieceTile = _tiles[c]
+		if t.has_meta("squash"):
+			var old: Variant = t.get_meta("squash")
+			if old is Tween and (old as Tween).is_valid():
+				(old as Tween).kill()
+		t.scale = Vector2(1.0 + (1.0 - s) * 0.6, s)
+		var tw: Tween = t.create_tween()
+		tw.tween_property(t, "scale", Vector2.ONE, d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		t.set_meta("squash", tw)
+
+
+## IR-129: Jade Orb + Jade Orb. A ring of light runs out from the Orb and each piece pops when the ring reaches it.
+func _play_wave(step: Dictionary) -> void:
+	var cells: Array = step.cells
+	var delays: Array = step.delays
+	var pop: float = float(step.pop)
+	var farthest: int = 0
+	for k in range(cells.size()):
+		farthest = maxi(farthest, int(step.ring_of[k]))
+		var cell: Vector2i = cells[k]
+		if not _tiles.has(cell):
+			continue
+		var t: GreyboxPieceTile = _tiles[cell]
+		_tiles.erase(cell)
+		var tw: Tween = t.create_tween()
+		tw.tween_interval(float(delays[k]))
+		tw.tween_property(t, "scale", Vector2(1.3, 1.3), pop * 0.4)
+		tw.tween_property(t, "scale", Vector2.ZERO, pop * 0.6)
+		tw.tween_callback(t.queue_free)
+	if _fx_layer != null:
+		FireFx.wave(_fx_layer, _center(step.origin), cell_size, float(farthest + 1) * AnimationSteps.WAVE_RING, farthest + 1)
+
+
+## IR-133: sparks and chunks fly from where something broke; they fall on their own and never hold up the game.
+func _play_debris(particles: Array) -> void:
+	if _fx_layer != null:
+		DebrisFx.start(_fx_layer, particles, cell_size)
 
 
 func _pop_away(cell: Vector2i, d: float) -> void:
@@ -563,6 +641,10 @@ func _pop_away(cell: Vector2i, d: float) -> void:
 		return
 	var t: GreyboxPieceTile = _tiles[cell]
 	_tiles.erase(cell)
+	if t.has_meta("squash"):
+		var old: Variant = t.get_meta("squash")
+		if old is Tween and (old as Tween).is_valid():
+			(old as Tween).kill()
 	var tw: Tween = t.create_tween()
 	tw.tween_property(t, "scale", Vector2(1.2, 1.2), d / 3.0)   # GDD: pop to 120%, gone in 0.12 s
 	tw.tween_property(t, "scale", Vector2.ZERO, d * 2.0 / 3.0)

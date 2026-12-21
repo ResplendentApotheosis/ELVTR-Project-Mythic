@@ -2372,3 +2372,33 @@ Spec default (PROVISIONAL): level 16 follows the finales' slot: win finale, then
 - Option A: the finales' slot as above (current default).
 - Option B: after the result screen, when the player taps Next or returns to the map (3 screens after the win, which breaks the "at most 2 screens after a win" fairness rule unless that rule is relaxed).
 Owner decides. If A, the GDD intro sentence should add 16 to the finales' list; I may not edit the GDD.
+
+### OQ-230 · Juice pass: the numbers (IR-128 to IR-134) — OPEN, provisional defaults in use
+GDD says: Feel and animation gives swap 0.15 s (invalid bounce 0.2 s), match clear 0.12 s and "full animations"; nothing about combo times, fall length, landing squash, stagger, trails, debris or the coin tally. The numbers come from the owner's targets and two reference videos. Defaults: combo at most 3.0 s with fire starts at most 0.10 s apart; Orb + Orb 0.8 to 3.0 s as an outward wave; fall 0.25 to 0.35 s, ease-in, small squash, step gap at most 0.05 s; Crane flight 0.40 to 0.80 s with a trail of at least 0.15 s; debris lives 0.4 to 0.8 s; coin tally at most 1.2 s.
+- Option A: keep these numbers (current default).
+- Option B: write only the caps (3.0 s, 1.0 s, 1.2 s) and leave the rest to the art pass.
+The video's pop (0.15 s) differs from the GDD (0.12 s): the GDD is kept. Owner decides.
+
+### OQ-231 · Does Skip also work on combos? (IR-128) — OPEN, provisional default: yes
+GDD says: Feel and animation › Win finale: "A **Skip** button shows while it plays". It names no Skip for combos. The owner's target says "3 s or less, with the Skip button".
+- Option A (default): a Skip button during any combo; it jumps to the finished board with the same result.
+- Option B: no Skip on combos; the 3.0 s cap of IR-128 alone keeps them short.
+Owner decides. Under A, what a tap on the board does while Skip shows is also open (default: only the Skip button reacts).
+
+### OQ-232 · Cranes drawn at the same time against "Cranes fly one at a time" (IR-132, IR-128) — ANSWERED (owner, 21 Dec 2026; Human decision)
+GDD says: Combos (Crane + Crane, Jade Orb + Crane) describe Cranes flying "one at a time" (IR-94 reads this as the order of targets and results). The owner's juice target wanted several Cranes in the air together, each with a trail.
+- Option A: "one at a time" means only the logic order and results; the pictures overlap.
+- Option B: keep real one-at-a-time flights and shorten each so that a 3-Crane combo fits 3.0 s.
+Decision: Owner decision, 21 Dec 2026 (relayed by the producer): neither A nor B as written. Cranes still fly one at a time in order, sped up: crane 1 takes off, then crane 2, then crane 3, each launch about 0.10 s after the previous, each to its own distinct target. Flights may be in the air together because the launches are staggered. Target 3.0 s, hard max 5.0 s. The logic order is unchanged. Now in IR-94 (presentation note), IR-108, IR-128 and IR-132. The GDD wording "one at a time" can stay: launches are sequential. Follow-up on "distinct target": OQ-234.
+
+### OQ-234 · "Each Crane to its own distinct target" against the logic's targeting (IR-132, IR-49, IR-94) — OPEN, provisional default in use
+Owner (OQ-232, 21 Dec 2026): "each to its own distinct target". GDD / spec: each Crane picks its target by IR-49 when its turn comes, on the board as it stands then. With one goal cell left (for example one bramble with 3 layers) every Crane must aim at the same cell, and IR-94 has a test where 3 converted Cranes land on the same bramble.
+- Option A (default): "distinct" is about the pictures: every flight has its own take-off cell, its own path and trail; the logic targets stay as IR-49 picks them, so two Cranes may land on the same cell, as now.
+- Option B: change the logic so that a Crane never aims at a cell an earlier Crane of the same move already aimed at (when other targets exist). This changes IR-49, IR-94, IR-27 and the bot, and needs a fallback when no other target exists.
+Owner decides. The owner also said "keep logic order unchanged", which fits A.
+
+### OQ-233 · A more likely Crane bump (owner wish, 21 Dec 2026) — OPEN, nothing implemented
+GDD says: rows 137 to 143: a bump happens when a player's swap leaves a Crane touching another Crane, no swipe-strength dependence; row 166 (13 Dec 2026): on hold, "revisit with the animation work. Intent: a bump should keep its multiplying effect on the 3-Crane flight of Crane + Crane". The owner asked for a "more likely Crane bump". That is a game rule, so the juice pass does not touch it and no IR changes it.
+- Option A: leave rows 137 to 143 as they are.
+- Option B: widen the trigger in named ways (for example a Crane made by a match, or a fall landing next to a Crane, also bumps); this changes rows 138 and 143 and the bot; the owner says which cases.
+Owner decides. The Crane bump is never cut (CLAUDE.md).

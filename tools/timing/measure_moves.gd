@@ -7,7 +7,7 @@ extends SceneTree
 const SEEDS: int = 15
 const DEFAULT_OUT: String = "res://reports/timing/build_timings_21dec.md"
 const COLORS: Array[String] = ["R", "Y", "B", "G"]
-const IDLE_LIMIT: float = 0.3   # a stretch longer than this where nothing moves counts as slow
+const IDLE_LIMIT: float = 0.05   # a stretch longer than this where nothing moves counts as slow (IR-130)
 
 # name, what the target says, upper limit in seconds (0 = no limit given), notes shown in the report
 const ROWS: Array[Dictionary] = [

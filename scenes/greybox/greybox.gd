@@ -52,6 +52,7 @@ var _story: StoryPlayer = null         # the story beat on screen (null = none)
 var _after_story: Callable = Callable()   # what to do when the story closes (e.g. build the board for level 1 / 15)
 var _paused: bool = false              # the pause pop-up is open
 var _celebrating: bool = false         # the level 50 celebration is playing (the result screen waits)
+var _tally_t: float = -1.0              # IR-134: seconds the win screen coin count has run (-1 = not counting)
 var skip_button: Button = null         # the win finale's Skip button (IR-109), built in _ready
 var refill_lives_button: Button = null # debug panel: Refill lives (IR-113)
 var crane_trace_label: Label = null    # debug panel: how the last carrying Crane picked its landing cell (IR-115)
@@ -489,7 +490,7 @@ func _play(events: Array[BoardEvent], before: Dictionary, combo_word: bool = tru
 	board_grid.finale_origin = board_grid.to_local(hud.moves_counter_rect().get_center())   # IR-109: finale Rockets fly in from the moves counter
 	queue.play(events, before, session.board(), _allies_played)
 	_allies_played = session.allies_freed
-	skip_button.visible = queue.finale_playing   # IR-109: Skip shows from the start of the finale
+	skip_button.visible = queue.finale_playing or queue.combo_playing   # IR-109 / IR-128: Skip shows from the start of a finale or a combo
 	_show_crane_trace()
 	_refresh()   # coins, goal marks and free uses show at once
 
@@ -1084,6 +1085,7 @@ func _process(delta: float) -> void:
 	if session == null or home_view == null:
 		return
 	_update_prompt()
+	_run_tally(delta)
 	if input == null:
 		return
 	var in_level: bool = not home_view.visible and session.board() != null and session.state == LevelSession.PLAYING
@@ -1111,7 +1113,9 @@ func _find_hint() -> void:
 
 func _fill_win() -> void:
 	var level: int = session.level_id()
-	GreyboxPopups.set_row_value(popups.win_coins, "+%d" % session.win_coins)
+	if _tally_t < 0.0 and CoinTally.visible_for("win"):
+		_tally_t = 0.0   # IR-134: the count starts when the win screen opens (the coins are already saved)
+	GreyboxPopups.set_row_value(popups.win_coins, "+%d" % CoinTally.value_at(session.win_coins, maxf(_tally_t, 0.0)))
 	popups.win_rockets.text = "%d finale Rockets" % session.finale_rockets
 	popups.win_milestone.visible = MILESTONE_LEVELS.has(level)
 	popups.next_button.visible = FileAccess.file_exists(LevelLoader.level_path(level + 1))
@@ -1354,3 +1358,25 @@ func _place_prompt_bubble(target: Dictionary) -> void:
 			y += _cell_point(c).y
 		top = y / float(cells.size()) > middle
 	prompt_bubble.place(size.x, size.x / 2.0, band_top if top else band_bottom - PromptBubble.HEIGHT)
+
+
+# ---------------------------------------------------------------- win screen coin count (IR-134)
+
+## Moves the coin count on while the win screen is open; leaving the screen resets it.
+func _run_tally(delta: float) -> void:
+	if _current_page() != "win":
+		_tally_t = -1.0
+		return
+	if _tally_t >= 0.0 and _tally_t < CoinTally.duration(session.win_coins):
+		_tally_t += delta
+		GreyboxPopups.set_row_value(popups.win_coins, "+%d" % CoinTally.value_at(session.win_coins, _tally_t))
+
+
+## A tap while the coins count shows the final number at once and presses nothing.
+func _input(event: InputEvent) -> void:
+	if _tally_t < 0.0 or _tally_t >= CoinTally.duration(session.win_coins) or _current_page() != "win":
+		return
+	if (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed):
+		_tally_t = CoinTally.duration(session.win_coins)
+		GreyboxPopups.set_row_value(popups.win_coins, "+%d" % session.win_coins)
+		get_viewport().set_input_as_handled()

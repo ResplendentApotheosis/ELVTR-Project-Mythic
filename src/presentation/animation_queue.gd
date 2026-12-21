@@ -1,7 +1,7 @@
 # Plays a move's events on screen, strictly in order, AFTER the game logic has already resolved them.
 # It turns events into steps (AnimationSteps), hands each step to a "stage" (the board view, which owns the
 # tweens) and waits that step's duration before the next one. Emits `finished` at the end.
-# A win finale is spaced out by AnimationSteps.retime_finale (IR-109); skip() jumps to the end of the move.
+# A win finale is spaced out by AnimationSteps.retime_finale (IR-109); skip() jumps to the end of the move (finale and combos).
 # Check: F5 the greybox scene, make a match: pieces swap, pop, fall and drop in one after another.
 class_name AnimationQueue
 extends Node
@@ -18,6 +18,9 @@ var stage: Node = null
 
 ## True while the move being played has a win finale (the screen shows its Skip button).
 var finale_playing: bool = false
+
+## True while the move being played holds a combo (IR-128): the screen shows its Skip button too.
+var combo_playing: bool = false
 
 var _playing: bool = false
 var _skip: bool = false
@@ -38,6 +41,7 @@ func skip() -> void:
 func play(events: Array[BoardEvent], before: Dictionary, board: BoardModel, allies_freed_before: int = 0) -> void:
 	var steps: Array[Dictionary] = AnimationSteps.build(events, before, board, allies_freed_before)
 	finale_playing = not AnimationSteps.retime_finale(steps).is_empty()
+	combo_playing = AnimationSteps.is_combo(steps)
 	await play_steps(steps)
 
 
@@ -74,12 +78,13 @@ func play_steps(steps: Array[Dictionary]) -> void:
 				stage.play_step(step)
 	else:
 		# Let the last step finish drawing before saying we are done.
-		var rest: float = (AnimationSteps.total_duration(steps) - clock) * slow_motion
+		var rest: float = (AnimationSteps.still_time(steps) - clock) * slow_motion   # IR-133: flying debris does not hold the next swap back
 		if rest > 0.0:
 			await _wait(rest)
 	_playing = false
 	_skip = false
 	finale_playing = false
+	combo_playing = false
 	finished.emit()
 
 

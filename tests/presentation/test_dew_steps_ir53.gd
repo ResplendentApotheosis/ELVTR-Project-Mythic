@@ -106,7 +106,7 @@ func test_IR105_steps_keep_event_order_gourd_then_dews_then_fall() -> void:
 		_dew(Vector2i(2, 3), "gourd"),
 		_ev("fall"),
 	]
-	assert_eq(_types(_build(evs)), ["fire", "gourd_opened", "dew_given", "dew_given", "fall", "sync"])
+	assert_eq(_types(_build(evs)), ["fire", "debris", "gourd_opened", "dew_given", "dew_given", "fall", "sync"])
 
 
 # --- "together": a dew splash plays WITH the effect step that caused it ---

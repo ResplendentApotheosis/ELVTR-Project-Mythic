@@ -25,7 +25,7 @@ static func has_fn(path: String, fn: String) -> bool:
 ## Calls a static function. Fails `test` and returns null when the class or function is missing.
 static func call_static(test: GutTest, path: String, fn: String, args: Array = []) -> Variant:
 	if not has_fn(path, fn):
-		test.fail_test("missing API: %s.%s (see tests/API_CONTRACT.md, section 'IR-108 to IR-115')" % [path, fn])
+		test.fail_test("missing API: %s.%s (see tests/API_CONTRACT.md, sections 37 and 40)" % [path, fn])
 		return null
 	return script(path).callv(fn, args)
 
@@ -34,6 +34,6 @@ static func call_static(test: GutTest, path: String, fn: String, args: Array = [
 static func make(test: GutTest, path: String, args: Array = []) -> Object:
 	var s: Script = script(path)
 	if s == null:
-		test.fail_test("missing API: " + path + " (see tests/API_CONTRACT.md, section 'IR-108 to IR-115')")
+		test.fail_test("missing API: " + path + " (see tests/API_CONTRACT.md, sections 37 and 40)")
 		return null
 	return s.callv("new", args) as Object

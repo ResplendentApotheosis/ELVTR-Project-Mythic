@@ -98,10 +98,10 @@ func test_hit_and_obstacle_cleared_and_collected_steps() -> void:
 	var k: BoardEvent = _ev("collected", [], Vector2i(0, 3))
 	k.data = {"item": "OB11"}
 	var steps: Array[Dictionary] = _build([h, c, k] as Array[BoardEvent])
-	assert_eq(_types(steps), ["hit", "obstacle_cleared", "collect", "sync"])
+	assert_eq(_types(steps), ["hit", "obstacle_cleared", "debris", "collect", "sync"], "IR-133: debris follows a cleared obstacle")
 	assert_eq(steps[0].layer, "overlay")
 	assert_eq(steps[0].hp, 0)
-	assert_eq(steps[2].item, "OB11")
+	assert_eq(steps[3].item, "OB11")
 
 
 func test_IR121_shrine_lit_becomes_one_light_up_step_not_a_plain_obstacle_cleared() -> void:
@@ -111,7 +111,7 @@ func test_IR121_shrine_lit_becomes_one_light_up_step_not_a_plain_obstacle_cleare
 
 func test_fire_events_make_fire_steps() -> void:
 	var evs: Array[BoardEvent] = [_ev("rocket_fire", [Vector2i(0, 0)]), _ev("orb_fire"), _ev("combo"), _ev("crane_target", [], Vector2i(1, 1)), _ev("blast", [Vector2i(1, 1)], Vector2i(1, 1))]
-	assert_eq(_types(_build(evs)), ["fire", "fire", "fire", "fire", "fire", "sync"])
+	assert_eq(_types(_build(evs)), ["fire", "fire", "fire", "fire", "fire", "debris", "sync"], "IR-133: blast adds debris")
 
 
 func test_unknown_event_makes_no_step() -> void:
@@ -366,7 +366,7 @@ func test_two_chained_specials_order() -> void:
 	var names: Array = []
 	for s in steps:
 		names.append(s.type if s.type != "fire" else "fire:" + s.name)
-	assert_eq(names, ["fire:rocket_fire", "clear", "fall", "spawn", "wait", "fire:blast", "clear", "fall", "spawn", "wait", "fire:rocket_fire", "sync"])
+	assert_eq(names, ["fire:rocket_fire", "clear", "fall", "spawn", "wait", "fire:blast", "debris", "clear", "fall", "spawn", "wait", "fire:rocket_fire", "sync"])
 	assert_eq(steps[1].lifted.size(), 2, "both chained specials are lifted by the first clear")
 
 
