@@ -399,3 +399,8 @@ Answer to open question 8 in `handoffs/ui-art-inventory.md`: use the scene forma
 - **Tutorials:** `handoffs/tutorial-and-welcome-scripts.md` now has prompts for levels 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 16, 17, 22, 26, 34 and 38. Build from it. The special levels stay as in the level files (Rocket 2 and 4, Firecracker 3, Paper Crane 5, Jade Orb 6). The one-pop-up limit is relaxed: clear gameplay comes first.
 - **Idle hint:** 5 s is confirmed (what you built).
 - **Missing levels:** the level files in `levels/` stop at 40. Levels 41 to 50 are needed for the MVP; please say if they are planned.
+
+## 25. Hero boosters: three free uses each; juice targets (added 21 Dec)
+
+- **Free uses:** all four hero boosters have three free uses in their tutorial level, and the tutorial forces the first use (GDD row 146 and the booster table now say so). This matches what you built.
+- **Juice targets:** `handoffs/juice-targets-s1-video.md` has timings measured from the owner's first reference video and proposed targets for our game (plain 3-match 1.0 s or less, a cascade step about 0.4 s, a single special 1.2 to 2.0 s, a big combo 3 s or less with Skip). Please compare them with your real timings and tell the owner where we are slower.
