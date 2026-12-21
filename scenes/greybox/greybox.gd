@@ -1006,7 +1006,7 @@ func _current_page() -> String:
 	if _refill_open:
 		return "refill"
 	if home_view.visible:
-		return ""   # the home screen shows no level pop-up
+		return "story" if _story != null else ""   # no level pop-up on home; the level 1 comic does play there (else it hid itself yet still blocked input)
 	if _celebrating:
 		return "celebrate"   # no pop-up while the confetti plays
 	if _story != null:
