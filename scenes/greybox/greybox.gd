@@ -220,7 +220,7 @@ func _safe_margins() -> Vector2:
 ## The home screen (IR-107): shows the save's coins, lives, progress and areas, and hides the board, HUD,
 ## pop-ups and story. It opens no attempt and writes nothing to the save. Also the way back after a win, a
 ## quit or a failed attempt, and what "Wait" and "Home" do.
-func show_home() -> void:
+func show_home(mark_welcome: bool = true) -> void:
 	_story = null
 	_after_story = Callable()
 	story_view.hide_story()
@@ -239,7 +239,8 @@ func show_home() -> void:
 	hud.visible = false
 	background_art.visible = false
 	popups.show_page("")
-	home_view.show_home(save)
+	home_view.set_debug(session.debug_enabled)   # IR-138: the New game button exists in debug builds only
+	home_view.show_home(save, mark_welcome)
 	_layout()
 
 
@@ -349,7 +350,6 @@ func _start_with(pre_boosters: Array, is_retry: bool) -> void:
 		return
 	_note = "" if started else _session_message()
 	_allies_played = 0
-	idle.set_level(_level_number())
 	_clear_prompt_views()
 	_was_done.clear()
 	_done_now.clear()
@@ -675,6 +675,7 @@ func _build_home_view() -> void:
 	move_child(home_view, popups.get_index())
 	home_view.play_pressed.connect(play_next)
 	home_view.second_passed.connect(func() -> void: home_view.refresh(save))
+	home_view.new_game_confirmed.connect(_on_reset_progress)
 
 
 ## Makes the combo word layer: above the board and HUD, below the pop-ups, story and debug panel.
@@ -749,15 +750,13 @@ func _on_forget_story() -> void:
 	_refresh()
 
 
-## DEBUG BUILDS ONLY: makes the save a new player's and restarts at level 1 (the level 1 comic shows first).
-## Does nothing unless session.debug_enabled. Only this scene's own save object is written.
+## DEBUG BUILDS ONLY (IR-138): New game (reset). The save becomes a new player's (tutorial marks and beats too), the home page
+## shows, and the level 1 comic plays over it. After the comic the home page shows with the hand on Play; no attempt is open.
+## Refused unless session.debug_enabled. Only this scene's own save object is written.
 func _on_reset_progress() -> void:
-	if not session.debug_enabled:
+	var result: Dictionary = HomeScreen.request_reset(save, true, session.debug_enabled)
+	if not bool(result.ok):
 		return
-	save.debug_reset()
-	_story = null
-	_after_story = Callable()
-	story_view.hide_story()
 	_paused = false
 	_note = ""
 	_choosing = false
@@ -765,21 +764,20 @@ func _on_reset_progress() -> void:
 	_combo_key = ""
 	_was_done.clear()
 	_done_now.clear()
-	hand.stop()
-	_clear_prompt_views()
 	combo_callout.clear()
 	board_grid.clear()
 	input = null
 	var next: LevelSession = LevelSession.new("res://levels/level_001.json", save)
 	next.set_debug_moves(session.debug_moves)
+	next.debug_enabled = session.debug_enabled
 	session = next
 	_level_path = "res://levels/level_001.json"
+	show_home(false)   # the first-visit line is marked seen only when it shows after the comic
 	var plan: Dictionary = HomeScreen.launch_plan(save)   # IR-127: the level 1 comic plays first, once
 	if plan.comic:
-		_enter_level()   # the comic shows over the level screen, not the home page
-		_show_story(int(plan.beat), _begin_attempt.bind(false))
+		_show_story(int(plan.beat), show_home)
 	else:
-		_begin_attempt(false)
+		show_home()
 
 
 # ---------------------------------------------------------------- pause (owner decision, 19 Dec)
@@ -1293,9 +1291,6 @@ func _update_prompt() -> void:
 	if not prompt.is_empty():
 		line = prompt
 		key = String(prompt.id)
-	elif idle.is_showing() and not idle.current_line().is_empty():
-		line = idle.current_line()
-		key = "idle:%d" % idle.shown_count()
 	skip_link.visible = session.booster_tutorial_skippable() and not covered
 	if skip_link.visible:
 		var s: Vector2 = skip_link.get_combined_minimum_size()

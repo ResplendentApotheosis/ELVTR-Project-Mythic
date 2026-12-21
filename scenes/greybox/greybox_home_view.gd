@@ -8,6 +8,7 @@ extends Control
 
 signal play_pressed
 signal second_passed   # once a second while visible; the scene refreshes the countdown
+signal new_game_confirmed   # IR-138: debug builds only; the scene does the reset
 
 const EDGE: float = 24.0              # gap to the view's edge (plus any safe area)
 const MAX_WIDTH: float = 1000.0       # widest content column, so an iPad does not stretch it
@@ -42,6 +43,7 @@ var _safe_bottom: float = 0.0
 var _welcome: PromptBubble = null      # IR-127: the hero's line on the home page
 var _welcome_hand: TutorialHand = null # the hand on Play (first visit only)
 var _welcome_kind: String = ""         # "first_visit", "welcome_back" or "no_lives"
+var _reset_row: HBoxContainer = null   # IR-138: "New game (reset)" + confirm + cancel (debug builds only; freed in release builds)
 
 
 func _ready() -> void:
@@ -122,11 +124,12 @@ func set_message(text: String) -> void:
 
 
 ## Shows the home screen with the save's values and the hero's welcome line (IR-127); the message is cleared.
-func show_home(save: SaveService) -> void:
+func show_home(save: SaveService, mark_welcome: bool = true) -> void:
 	visible = true
 	set_message("")
 	refresh(save)
-	show_welcome(save)   # IR-127
+	show_welcome(save, mark_welcome)   # IR-127
+	_show_confirm(false)
 
 
 ## Fills every label from the save (reads only, via HomeScreen).
@@ -412,3 +415,57 @@ func _follow_lives(save: SaveService) -> void:
 	elif not out and _welcome_kind == "no_lives":
 		var back: Dictionary = TutorialPrompts.home_line("welcome_back")
 		_show_welcome_kind("welcome_back", String(back.get("speaker", "")), String(back.get("text", "")))
+
+
+func welcome_kind() -> String:
+	return _welcome_kind
+
+
+func welcome_hand_visible() -> bool:
+	return _welcome_hand != null and _welcome_hand.visible
+
+
+# ---------------------------------------------------------------- New game (reset), debug builds only (IR-138)
+
+## Builds the small reset row under Play in a debug build; in a release build the nodes are freed, not hidden.
+func set_debug(is_debug: bool) -> void:
+	var want: bool = HomeScreen.reset_button_visible(is_debug)
+	if not want:
+		if _reset_row != null:
+			_reset_row.free()
+			_reset_row = null
+		return
+	if _reset_row != null:
+		return
+	_reset_row = HBoxContainer.new()
+	_reset_row.name = "NewGameRow"
+	_reset_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_reset_row.add_theme_constant_override("separation", 16)
+	_reset_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var reset: Button = _small_button("New game (reset)", "NewGameResetButton")
+	reset.pressed.connect(func() -> void: _show_confirm(true))
+	var confirm: Button = _small_button("Yes, reset", "NewGameConfirmButton")
+	confirm.pressed.connect(func() -> void:
+		_show_confirm(false)
+		new_game_confirmed.emit())
+	var cancel: Button = _small_button("Cancel", "NewGameCancelButton")
+	cancel.pressed.connect(func() -> void: _show_confirm(false))
+	_reset_row.add_child(reset)
+	_reset_row.add_child(confirm)
+	_reset_row.add_child(cancel)
+	_column.add_child(_reset_row)
+	_show_confirm(false)
+
+
+func _small_button(text: String, node_name: String) -> Button:
+	var b: Button = UiKit.button(text, false, Vector2(300, 80))
+	b.name = node_name
+	b.add_theme_font_size_override("font_size", 32)
+	return b
+
+
+func _show_confirm(on: bool) -> void:
+	if _reset_row == null:
+		return
+	(_reset_row.get_node("NewGameConfirmButton") as Control).visible = on
+	(_reset_row.get_node("NewGameCancelButton") as Control).visible = on

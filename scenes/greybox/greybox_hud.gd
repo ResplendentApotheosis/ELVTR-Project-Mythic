@@ -300,8 +300,8 @@ func _booster_cell(booster: String) -> Control:
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var glow: Panel = Panel.new()
 	glow.add_theme_stylebox_override("panel", _glow_box())
-	glow.position = Vector2(10, 10)
-	glow.size = BOOSTER_SIZE - Vector2(20, 30)
+	glow.position = Vector2(-10, -10)   # wider than the button, so the gold shows around its edge (it was hidden behind it)
+	glow.size = BOOSTER_SIZE + Vector2(20, 20)
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	glow.visible = false
 	cell.add_child(glow)
@@ -350,7 +350,7 @@ func _booster_cell(booster: String) -> Control:
 ## The soft gold glow behind an armed booster: a see-through gold body with a wide gold blur around it.
 func _glow_box() -> StyleBoxFlat:
 	var gold: StyleBoxFlat = StyleBoxFlat.new()
-	gold.bg_color = Color(GLOW_COLOR, 0.5)
+	gold.bg_color = GLOW_COLOR
 	gold.set_corner_radius_all(40)
 	gold.shadow_color = GLOW_COLOR
 	gold.shadow_size = 34

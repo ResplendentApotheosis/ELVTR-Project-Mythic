@@ -239,6 +239,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 						fire["path"] = flight_path(e.cell, crane_target)
 						fire["curve"] = flight_curve(e.cell, crane_target)   # IR-132: a smooth arc, with a trail
 						fire["trail"] = TRAIL
+						fire["flap_hz"] = FLAP_HZ   # IR-136: wings flap at least 6 times a second
 						last_takeoff = steps.size()
 					elif e.type == "crane_landing":
 						fire["target"] = crane_target
@@ -291,6 +292,43 @@ static func _ally_step(cell: Vector2i, clear_step: int, number: int, board_width
 	var left: bool = 2 * cell.x <= board_width - 1   # the middle column of an odd width counts as left
 	return {"type": "ally_free", "cell": cell, "line": line, "bubble": ALLY_BUBBLE, "roll_to": "left" if left else "right",
 		"roll_seconds": ALLY_ROLL, "duration": maxf(ALLY_BUBBLE, ALLY_ROLL), "blocks": false, "lead": 0.0, "with": clear_step}
+
+
+## IR-136: how fast a flying Crane flaps (open-closed-open cycles per second).
+const FLAP_HZ: float = 8.0
+
+
+## IR-136: true while the Crane's wings are open, `t` seconds after THIS step's take-off (0 to its duration).
+## Open for the first half of each cycle, closed for the second half, so it starts open at take-off.
+static func wing_open(step: Dictionary, t: float) -> bool:
+	var hz: float = float(step.get("flap_hz", FLAP_HZ))
+	var time: float = clampf(t, 0.0, float(step.get("duration", 0.0)))
+	return fposmod(time * hz, 1.0) < 0.5
+
+
+## IR-136: the same plan with every "flap_hz" removed (a test helper: nothing else differs).
+static func without_flaps(steps: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for s in steps:
+		var copy: Dictionary = s.duplicate(true)
+		copy.erase("flap_hz")
+		out.append(copy)
+	return out
+
+
+## IR-137: what a Crane carries and where it is `t` seconds after take-off: {"kind", "visible", "pos"} (cell units).
+## It is drawn for the whole flight (visible) when it carries a Rocket or Firecracker, and rides the step's curve.
+static func carried_at(step: Dictionary, t: float) -> Dictionary:
+	var kind: String = String(step.get("carried", "none"))
+	var curve: Array = step.get("curve", [])
+	var from: Vector2 = Vector2(step.get("from", NO_CELL))
+	var pos: Vector2 = from
+	var duration: float = float(step.get("duration", 0.0))
+	if curve.size() >= 2 and duration > 0.0:
+		var f: float = clampf(t / duration, 0.0, 1.0) * float(curve.size() - 1)
+		var i: int = mini(int(f), curve.size() - 2)
+		pos = (curve[i] as Vector2).lerp(curve[i + 1] as Vector2, f - float(i))
+	return {"kind": kind, "visible": kind != "none", "pos": pos}
 
 
 ## IR-108: the Crane's carried special as the step names it ("none", "rocket" or "firecracker").

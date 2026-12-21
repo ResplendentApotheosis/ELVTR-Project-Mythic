@@ -1237,7 +1237,7 @@ file key "tutorial_seen": Array of String; schema_version = IR-120's + 1 (3 toda
 plus "home.first_visit" when next_level > 1; a save already at the new version is not changed; ids outside the IR-124 table + "home.first_visit" are ignored on load.
 debug_set key "tutorial_seen": Array;  debug_reset() empties it;  cancel_attempt() restores it (the whole save snapshot is restored, like the beats).
 ```
-### 39.6 IdleHint lines (IR-126) - src/game/idle_hint.gd (additions)
+### 39.6 IdleHint lines (IR-126) - RETIRED 21 Dec 2026 by IR-135 (see section 41.1); tests/game/test_idle_hint_lines_ir126.gd was deleted
 ```
 set_level(level: int), set_prompts_path(path: String), set_prompt_showing(v: bool), current_line() -> Dictionary {"speaker", "text"} | {}
 showing n (from 0, per instance) -> idle_hints[n mod 3]; speaker = distinct speakers of that level's prompts in file order, [n mod count]; none -> "Kancil"; no line while set_prompt_showing(true).
@@ -1317,3 +1317,52 @@ tap(coins: int, t: float) -> Dictionary   {"value": coins, "screen_open": true, 
 visible_for(outcome: String) -> bool   "win" true, "fail" false
 ```
 Saving is untouched: SaveService.end_attempt("win", n) already adds GoalTracker.win_coins(n) at once; the tally never writes to the save.
+
+## 41. Playtest fixes, round 2 (IR-135 to IR-138; 21 Dec 2026)
+Tests: tests/game/test_idle_hint_ir135.gd, tests/presentation/test_crane_wings_ir136.gd, tests/presentation/test_crane_carried_ir137.gd,
+tests/game/test_new_game_reset_ir138.gd, tests/greybox/test_new_game_reset_scene_ir138.gd (the SaveService reset tests stay in tests/greybox/test_debug_reset_progress.gd; its F2-panel button tests were removed).
+IR-135 to IR-137 are presentation only: events, board and seeded draws unchanged.
+
+### 41.1 Hints show only the pointer (IR-135; retires IR-126 and section 39.6)
+```
+IdleHint (src/game/idle_hint.gd): no longer picks a line. current_line() is REMOVED, or kept and always returns {}. set_level / set_prompts_path may be removed.
+   set_prompt_showing(v) may stay (the hand follows IR-110 either way). The file must not contain "idle_hints" or "TutorialPrompts".
+greybox.gd (_update_prompt): the idle hint never calls prompt_bubble.show_line. The source must not contain "idle.current_line" or the key "idle:%d".
+   While only the hint hand shows: prompt_bubble.visible == false and prompt_bubble.speaker() == "". Tutorial prompts (3.start etc.) still show their bubble.
+data/tutorial/prompts.json: idle_hints stays unchanged (TutorialPrompts.idle_hints() unchanged, check_file still passes).
+HintFinder.find result: only the keys "kind" and "cells" (as now).
+```
+### 41.2 Crane wings (IR-136) - src/presentation/animation_steps.gd
+```
+every fire step named "crane_takeoff" gains "flap_hz": float >= 6.0     (full open-closed-open cycles per second)
+AnimationSteps.wing_open(step: Dictionary, t: float) -> bool            t = seconds after THIS step's take-off, clamped 0..duration
+     open for t in [0, 0.5/hz), closed [0.5/hz, 1/hz), open again, ...   (open at t = 0; still changing in the last 1/hz of the flight)
+AnimationSteps.without_flaps(steps: Array[Dictionary]) -> Array[Dictionary]   same plan, "flap_hz" removed, nothing else differs
+No other step type has "flap_hz". Start times, total_duration (<= 3.0 s), from, to, carried and the events do not change.
+```
+### 41.3 Carried special (IR-137) - src/presentation/animation_steps.gd
+```
+AnimationSteps.carried_at(step: Dictionary, t: float) -> Dictionary    for a "crane_takeoff" step, t = seconds after its take-off (0..duration)
+     {"kind": "none"|"rocket"|"firecracker" (= step.carried), "visible": bool (true for the whole flight when carried is not none, false when none),
+      "pos": Vector2 (cell units, on the step's "curve"; == from at t = 0, == to at t = duration)}
+Plan order for Crane + Firecracker / Crane + Rocket: take-off, then the landing steps (crane_landing, hit, obstacle_cleared), then the "blast" / "rocket_fire" fire step
+     with fire.start >= landing_end and fire.start - landing_end <= 0.10 s (landing_end = end of the last landing/hit/obstacle_cleared step before it);
+     the fire step's cell is the landing cell; total_duration <= 3.0 s. Crane + Jade Orb and Crane + Crane: carried "none", nothing drawn, no blast/rocket_fire step.
+The scene draws carried_at's picture for the whole flight (view work, not tested).
+```
+### 41.4 New game (reset) (IR-138, debug builds only)
+```
+HomeScreen (src/game/home_screen.gd), static:
+   reset_button_visible(is_debug: bool) -> bool                                  is_debug
+   request_reset(save: SaveService, confirmed: bool, is_debug: bool = DebugGate.enabled()) -> Dictionary
+        {"ok": bool, "reason": "" | "not_confirmed" | "refused"}   not confirmed -> nothing changes; release -> refused, nothing changes (file identical);
+        confirmed + debug -> save.debug_reset() (already clears tutorial_seen and beats). Then launch_plan(save).comic is true and welcome() is "first_visit".
+GreyboxHomeView (scenes/greybox/greybox_home_view.gd), descendants found by find_child:
+   NewGameResetButton (Button, text contains "New game (reset)", visible with the F2 panel closed, rect does not overlap PlayButton),
+   NewGameConfirmButton, NewGameCancelButton (hidden until NewGameResetButton is pressed; cancel hides them; neither changes the save)
+   welcome_kind() -> String ("first_visit"|"welcome_back"|"no_lives");  welcome_hand_visible() -> bool
+greybox.gd show_home(): when session.debug_enabled the button exists; otherwise the NewGame* nodes do not exist (freed, not hidden).
+   Confirm -> HomeScreen.request_reset, show the home page, play the level 1 comic over it (scene._story, StoryPlayer.level() == 1);
+   after the comic (_on_story_skip) the home page shows with the hand on Play and NO attempt open; Play opens level 1 and "1.start" shows.
+   (The old _on_reset_progress that jumped straight into a level 1 attempt is replaced; an F2 copy of the button is allowed and must do the same.)
+```

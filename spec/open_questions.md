@@ -2397,6 +2397,18 @@ Owner (OQ-232, 21 Dec 2026): "each to its own distinct target". GDD / spec: each
 - Option B: change the logic so that a Crane never aims at a cell an earlier Crane of the same move already aimed at (when other targets exist). This changes IR-49, IR-94, IR-27 and the bot, and needs a fallback when no other target exists.
 Owner decides. The owner also said "keep logic order unchanged", which fits A.
 
+### OQ-235 · Playtest round 2: three small readings (IR-136, IR-137, IR-138) — OPEN, provisional defaults in use
+(a) Flap count (IR-136). Owner: "wings alternate open/closed several times per second, e.g. at least 6 flaps per second". Does one flap mean a full open-closed-open cycle, or each open-to-closed change?
+- Option A (default): one flap = one full cycle, so at least 6 cycles per second.
+- Option B: one flap = one change, so at least 6 changes (3 cycles) per second.
+(b) Orb + Crane (IR-137). Owner said "orb" but described Crane + Firecracker. GDD › Combos: Crane + Jade Orb "carries nothing" (the Orb and the swapped Crane are used up, the most common colour turns into Cranes). So there is no carried special to draw, and IR-137 covers only Rocket and Firecracker carried by a Crane.
+- Option A (default): Orb + Crane needs no carried picture; its converted Cranes fly as IR-132 says.
+- Option B: the owner wants a visible Orb effect (for example a short Orb glow on each converted Crane) before it flies. That is a new presentation rule; say what it looks like.
+Also provisional in IR-137: the gap between the landing's end and the carried fire's start is at most 0.10 s (no dead pause). Owner can change the number.
+(c) Reset replays the comic (IR-138). GDD › Story: the level 1 comic plays "before the board"; IR-127 says it plays on a launch where it is unseen. Owner wants the reset to "restart from the welcome page and level 1 comic".
+- Option A (default): after the confirmed reset the app goes straight to the comic, then the home page, without closing the app.
+- Option B: the reset clears the marks and the player must close and reopen the app to see the comic.
+
 ### OQ-233 · A more likely Crane bump (owner wish, 21 Dec 2026) — OPEN, nothing implemented
 GDD says: rows 137 to 143: a bump happens when a player's swap leaves a Crane touching another Crane, no swipe-strength dependence; row 166 (13 Dec 2026): on hold, "revisit with the animation work. Intent: a bump should keep its multiplying effect on the 3-Crane flight of Crane + Crane". The owner asked for a "more likely Crane bump". That is a game rule, so the juice pass does not touch it and no IR changes it.
 - Option A: leave rows 137 to 143 as they are.

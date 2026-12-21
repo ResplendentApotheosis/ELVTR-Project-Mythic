@@ -23,7 +23,11 @@ var flyer: GreyboxPieceTile = null
 var carried: GreyboxPieceTile = null
 var trail_share: float = 0.0   # IR-132: how much of the flight the trail covers (0 = the old short trail)
 var smooth: bool = false       # the path is already a smooth curve: no extra lift
-var wave_rings: int = 0        # IR-129: how many rings the Orb + Orb wave runs through
+const FLAP_HZ: float = 8.0        # IR-136: same rate as the plan's "flap_hz"
+const CARRIED_STAY: float = 0.4   # IR-137: a carried special waits this long after the landing, then the real fire step replaces it
+var _flap_time: float = 0.0
+var _landed: bool = false
+var wave_rings: int = 0       # IR-129: how many rings the Orb + Orb wave runs through
 
 
 func _set_progress(value: float) -> void:
@@ -82,16 +86,17 @@ static func crane(parent: Node, points: Array[Vector2], color: String, carried_l
 	fx.cell_px = cell
 	fx.path_px = points
 	fx.z_index = 6
+	if not carried_look.is_empty():   # IR-137: drawn first, so it sits UNDER the Crane for the whole flight
+		fx.carried = GreyboxPieceTile.new()
+		fx.carried.size = (cell - 6.0) * 0.7
+		fx.carried.set_look(carried_look)
+		fx.add_child(fx.carried)
 	fx.flyer = GreyboxPieceTile.new()
 	fx.flyer.size = cell - 6.0
 	fx.flyer.set_look({"kind": "crane", "color": color, "item": ""})
 	fx.add_child(fx.flyer)
-	if not carried_look.is_empty():
-		fx.carried = GreyboxPieceTile.new()
-		fx.carried.size = (cell - 6.0) * 0.5
-		fx.carried.set_look(carried_look)
-		fx.add_child(fx.carried)
 	parent.add_child(fx)
+	fx.set_process(true)
 	fx._place_flyer()
 	var tw: Tween = fx.create_tween()
 	tw.tween_property(fx, "progress", 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -121,15 +126,16 @@ static func flyer_to(parent: Node, look: Dictionary, from_px: Vector2, to_px: Ve
 ## The Crane arrives: it pops (grows, then shrinks away), then deletes itself.
 func land(seconds: float) -> void:
 	var tw: Tween = create_tween().set_parallel(true)
-	for t in [flyer, carried]:
-		if t == null:
-			continue
+	_landed = true
+	flyer.skew = 0.0
+	flyer.scale = Vector2.ONE
+	for t in [flyer]:   # IR-137: the carried special stays until the Crane's target is cleared and it fires
 		var tile: GreyboxPieceTile = t
 		var base: float = tile.scale.x
 		var pop: Tween = tile.create_tween()
 		pop.tween_property(tile, "scale", Vector2(base, base) * 1.35, seconds * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		pop.tween_property(tile, "scale", Vector2.ZERO, seconds * 0.6)
-	tw.tween_interval(seconds)
+	tw.tween_interval(seconds + (CARRIED_STAY if carried != null else 0.0))
 	tw.chain().tween_callback(queue_free)
 
 
@@ -165,10 +171,22 @@ func _place_flyer() -> void:
 	var here: Vector2 = _flight_point(progress)
 	flyer.position = here
 	var grow: float = 1.0 + 0.45 * sin(clampf(progress, 0.0, 1.0) * PI)
-	flyer.scale = Vector2(grow, grow)
-	if carried != null:
-		carried.position = here + Vector2(cell_px * 0.28, -cell_px * 0.28) * grow
+	if _landed:
+		return   # land() shrinks the pictures now
+	# IR-136: open wings = full width; closed wings = narrow and tilted, so the flap shows even at 6+ times a second
+	var open: bool = AnimationSteps.wing_open({"flap_hz": FLAP_HZ, "duration": 1000.0}, _flap_time)
+	flyer.scale = Vector2(grow, grow) if open else Vector2(grow * 0.55, grow * 1.08)
+	flyer.skew = 0.0 if open else 0.25
+	if carried != null:   # IR-137: it hangs under the Crane the whole way
+		carried.position = here + Vector2(cell_px * 0.18, cell_px * 0.26) * grow
 		carried.scale = Vector2(grow, grow)
+
+
+## Wings flap on real time, whatever the easing of the flight.
+func _process(delta: float) -> void:
+	if kind == "crane" and not _landed:
+		_flap_time += delta
+		_place_flyer()
 
 
 # ---------------------------------------------------------------- drawing

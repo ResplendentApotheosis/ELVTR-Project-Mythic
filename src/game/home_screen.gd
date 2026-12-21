@@ -114,6 +114,24 @@ static func areas(save: SaveService) -> Array[Dictionary]:
 	return out
 
 
+# ---------------------------------------------------------------- New game (reset), debug builds only (IR-138)
+
+## The small "New game (reset)" button shows only in a debug build.
+static func reset_button_visible(is_debug: bool) -> bool:
+	return is_debug
+
+
+## Resets the save to a new player's (tutorial_seen and beats too) when confirmed in a debug build.
+## Returns {"ok": bool, "reason": "" | "not_confirmed" | "refused"}. A release build never changes anything.
+static func request_reset(save: SaveService, confirmed: bool, is_debug: bool = DebugGate.enabled()) -> Dictionary:
+	if not is_debug:
+		return {"ok": false, "reason": "refused"}
+	if not confirmed:
+		return {"ok": false, "reason": "not_confirmed"}
+	save.debug_reset()
+	return {"ok": true, "reason": ""}
+
+
 # ---------------------------------------------------------------- launch and welcome page (IR-127)
 
 ## What the game does when it opens: {"comic": bool, "beat": 1}. The level 1 comic plays first, once; it is marked
@@ -132,7 +150,7 @@ static func welcome(save: SaveService, prompts_path: String = "", mark: bool = t
 	var kind: String = "welcome_back"
 	if save.lives() <= 0 and not save.unlimited_lives_active():
 		kind = "no_lives"
-	elif not save.is_tutorial_seen(TutorialPrompts.HOME_FIRST_VISIT_ID):
+	elif save.next_level() <= 1 and not save.is_tutorial_seen(TutorialPrompts.HOME_FIRST_VISIT_ID):   # a save past level 1 is never a first visit
 		kind = "first_visit"
 		if mark:
 			save.mark_tutorial_seen(TutorialPrompts.HOME_FIRST_VISIT_ID)
