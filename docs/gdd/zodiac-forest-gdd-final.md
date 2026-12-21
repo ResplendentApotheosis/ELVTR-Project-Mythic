@@ -83,17 +83,19 @@ Each beat plays once, the first time its level is reached; retries skip it; the 
 | Level | Beat | Delivered as |
 | --- | --- | --- |
 | 1 | Home is decaying; friends are being wrapped by creep. The four set out | Intro comic (4 panels, skippable; see The four heroes) |
-| 15 | Hard level: a Creep Wraith blocks the river crossing. Binturong asks how to get past; Kancil tricks it into chasing its own shadow | Story card (text over existing art) |
-| 17 | First freed creature tells of a dark beast at the river | Short dialogue |
-| 20 | The Creep Wraith, the first mid-boss, guards the temple road; party breaks through | Hard level + story card |
+| 4 | The Binturong shows the water gourds he found on the road; opening one with a special lets Purifying Water heal the forest (added 20 Dec 2026) | Story scene (after Play) |
+| 15 | Hard level: a Creep Wraith blocks the river crossing. Binturong asks how to get past; Kancil tricks it into chasing its own shadow | Story scene |
+| 16 | A sleeping pangolin lies wrapped in creep goo. "Look, what have we here?" The party decides to unwrap it (added 21 Dec 2026, so the first rescue is not a surprise) | Story scene (after the win) |
+| 17 | First freed creature tells of a dark beast at the river | Story scene |
+| 20 | The Creep Wraith, the first mid-boss, guards the temple road; party breaks through | Hard level + story scene |
 | 25 | Jade Temple. Proboscis Monkey: the Nian defeated all 12 guardians; their bodies are stone, their souls scattered. He survived only because the temple's red lanterns kept the Nian out; the guardians fell because the Nian caught them away from the temple. But a soul can be gathered again, and a guardian whose soul is whole will wake | 12-page story scene (the heroes meet the Monkey at the Jade Temple, then he tells the story) after the win, shown on the Jade Temple picture; soul fragments unlock |
-| 30 | Monkey joins as guide. Binturong asks who will save the forest now; Kancil's answer: the four will wake the guardians themselves. The Rat fragment freed at 26 begins to glow | Dialogue |
-| 35 | Hard level: the Creep Wraith returns to snatch the next Rat fragment; Red Panda spots it from the treetops | Story card (text over existing art) |
-| 40 | Hard level: Nian's Stone Golem tries to smash the Rat's statue in the bamboo grove; Kancil tricks it into smashing a boulder instead | Story card (text over existing art) |
-| 45 | Hard level: the Stone Golem stirs again; Peafowl's loud call warns the party just in time | Story card (text over existing art) |
-| 50 | Rat guardian restored: the statue cracks, the Rat wakes, blesses the party and sniffs the wind toward the Ox's valley. Kancil: "One guardian down. Eleven to go." End of the MVP | Poster + celebration after the win |
+| 30 | Monkey joins as guide. Binturong asks who will save the forest now; Kancil's answer: the four will wake the guardians themselves. The Rat fragment freed at 26 begins to glow | Story scene |
+| 35 | Hard level: the Creep Wraith returns to snatch the next Rat fragment; Red Panda spots it from the treetops | Story scene |
+| 40 | Hard level: Nian's Stone Golem tries to smash the Rat's statue in the bamboo grove; Kancil tricks it into smashing a boulder instead | Story scene |
+| 45 | Hard level: the Stone Golem stirs again; Peafowl's loud call warns the party just in time | Story scene |
+| 50 | Rat guardian restored: the statue cracks, the Rat wakes, blesses the party and sniffs the wind toward the Ox's valley. Kancil: "One guardian down. Eleven to go." End of the MVP | Story scene + celebration after the win |
 | 51 (post-MVP) | The Rat sniffs out the Ox's trail; every fragment in 51–60 is an Ox fragment | Dialogue |
-| 55 (post-MVP) | Hard level: the Ox's statue lies half-buried in stone; Binturong asks whether the Ox can hear them, and the Rat says yes | Story card (text over existing art) |
+| 55 (post-MVP) | Hard level: the Ox's statue lies half-buried in stone; Binturong asks whether the Ox can hear them, and the Rat says yes | Story scene |
 | 60 (post-MVP) | Cliffhanger: the Nian notices the Rat has woken. Its great Eye opens over the Ox's valley. Kancil: "Then we just have to be quicker than it." | Dialogue + cliffhanger card (Nian's Eye reaches the board at 61, after the MVP) |
 
 **Story choices to confirm** are listed under Open questions at the end of this doc.
@@ -184,6 +186,27 @@ The Paper Crane always takes the lead in a combo: swapped with a Rocket or Firec
 
 **Goals per level:** 1 on intro levels, 1–2 on easy levels, 2–3 on medium levels, 3–4 on hard levels, 4 on finales. Goals are always obstacles to clear, free or collect (see the obstacle table); No colour goals in levels 1–50; every goal is an obstacle goal. One unit of a goal is one obstacle fully gone (a bramble with no layers left, a moss or goo cell cleared, a pillar ground down, a creature freed, an idol cleared, a shrine lit, a drop item collected, a cell given dew); the count equals the number placed (trial). A goal's progress stops at its count. On a fragment level the soul fragment is always one of the goals and uses one of the tier's slots, never an extra one, so a level cannot be won without it.
 
+## Allies and goals (owner decisions, 21 Dec 2026)
+
+Every board is a rescue (principle 2). Creatures and soul fragments are **allies**: they are freed or saved, never "cleared" or "destroyed", and no special, combo or booster deletes one. There are only two verbs for them.
+
+| Ally | Where | What the player does | What the player sees |
+|---|---|---|---|
+| Wrapped creature (Mummified creature, OB07), for example the pangolins | From level 17 | **Unwrap** it: match next to it; a special also loosens the wrap | The bandages loosen with each hit. On the last one the creature pops free, says "Thank you!" or "Yay!" in a small bubble, and **rolls off the board**. The goal counter says "freed" |
+| Soul fragment in a creep cocoon (OB07) | Levels 26–33 | **Unwrap** it the same way | It floats up to the goal bar. The counter says "freed" |
+| Lost hatchling (OB11) and a soul fragment riding a piece (OB11) | Hatchlings from 34, fragments from 38 | **Bring it down** to the bottom row | It hops into the goal bar. The counter says "saved" |
+
+Rolling off the board is the animation of freedom, not a new rule: a freed creature does not hit anything and nothing else on the board reacts. A rolling-and-hitting pangolin is not part of the MVP.
+
+**Names used in play and in the GDD**
+
+| Said in play | GDD name |
+|---|---|
+| Pagoda | Lantern shrine (OB05) |
+| Fallen stone | Fallen pillar (OB06) |
+| Festival (combo word) | Legendary |
+| The water in the gourds | Purifying Water; opening a gourd spreads healing dew |
+
 ## Interaction rules
 
 Every special, obstacle and layer follows this one table. MatchResolver, the GUT tests and the level bot all read from it, and it must be finished before the week-9 grey-box.
@@ -202,7 +225,7 @@ Every special, obstacle and layer follows this one table. MatchResolver, the GUT
 | Crane swapped with another special (Jade Orb included) | The Crane takes the lead: with a Rocket or Firecracker it carries that special to its target, where the special goes off; with a Jade Orb the most common colour turns into Cranes that each fly to a target (see Combos). With another Crane it is a combo (13 Dec 2026, row 160): 3 Cranes fly, each its own special with a different target, one after another |
 | Crane bump | A swap that leaves a Crane touching another Crane (up, down, left or right, any colour) sets that Crane off, and the bump carries on to every Crane touching a bumped Crane. Each bumped Crane is lifted off the board and fires as its own special after the swapped Crane, from the shared waiting list (row 04: lowest, then left-most), picking its own target, so in a row Crane 1, Crane 2, tile, Crane 3 the flights are Crane 3, Crane 1, Crane 2 (the knock animation may still show the wave 3, 2, 1). The swapped Crane flies as usual. Only Cranes bump. Only the player's swap bumps (not a tap, booster, fall, refill, cascade or a Crane made by a match; row 138). The carry reaches the whole connected group of Cranes, sideways and round corners (row 139). Contact is read on the board as the swap leaves it; a match the swap makes resolves first, then the bump; a Crane in that match is not bumped twice but passes the carry on (row 140). Every accepted Crane swap bumps, combos included, Crane + Jade Orb too (row 142). A Crane under moss is not bumped and passes nothing on (row 144) |
 | Firecracker blast | One blast, once: a Firecracker's 3×3 and Firecracker + Firecracker's 5×5 each go off once (changed 13 Dec 2026, rows 158, 159; was two blasts counting as one hit) |
-| Which obstacles are multi-cell | Petrified pillar (OB06) and any obstacle drawn across 2 or more cells. Creep moss (OB03) is one obstacle per cell |
+| Which obstacles are multi-cell | Fallen pillar (OB06) and any obstacle drawn across 2 or more cells. Creep moss (OB03) is one obstacle per cell |
 | Hero boosters on fragments and drop items | Never deleted. Hoof Tap, Tail Slam and Peach Toss collect a fragment or drop item they hit; Feather Fan moves pieces only, never fragments or drop items |
 | Hero boosters on everything else | Like a special: one hit per cell, top layer only; a multi-cell obstacle takes at most one hit per use. Peach Toss's diagonal follows the same rule. A booster that hits a special sets it off (a chain, row 04), and the cell takes both the booster's hit and the special's own hit; this includes a special locked under moss. Hoof Tap on a Jade Orb acts as an Orb tap: the Orb's cell clears, pieces fall and refill, then the most common colour on the new board is cleared (the Orb's own cell left out); if no plain piece is left, the use still counts and the Orb is removed |
 | Continue offer | Always shown when moves run out (never after quitting), whether or not the goals can still be reached. Up to 5 offers per attempt: the 1st costs 300 coins, the 2nd to 5th cost 500 each. A player who can't pay still sees the offer with "you have less than N coins" (N = that offer's price) and can only decline. Declining ends the attempt and goes to the retry screen |
@@ -300,7 +323,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-153, and OQ-158 to OQ
 | 84 | Paper-screen lantern details | Lit = removed, its cell fills by falling; a colour match that takes the last screen hit also lights it; a special, combo, booster or Orb + Orb covering an open lantern lights it; a Crane landing is one screen hit on a closed lantern and lights an open one; `hp` 1–3; `"color"` one of the level's colours |
 | 85 | Drop-item placement details | Starting items go in the top playable cell of different columns whose top cell holds an uncovered plain piece, numbered left to right; replacements enter in the same refill, in columns getting a new piece, each in a different column |
 | 86 | Pre-level Rocket ties and targets | A tie (0 and 0 included) is a seeded 50/50; each goal obstacle with a cell in the line counts once, a dew goal counts the line's playable cells without dew, each drop item counts 1 |
-| 87 | Petrified pillar `hp` | 1–4 (other obstacles 1–3) |
+| 87 | Fallen pillar `hp` | 1–4 (other obstacles 1–3) |
 | 88 | Smaller level-file errors | Rejected: `color_set` on a 4-colour level, `"color"` on any special tile (`line_h`, `line_v`, `firecracker`, `crane`, `orb`), a shrine with missing or empty `needs` or a count of 0 |
 | 89 | How lives refill | On real time, also while the game is closed; 20 minutes per life from when lives drop below 5; a clock set back gives nothing back and takes nothing away |
 | 90 | Playing at 0 lives | No level can be started or retried, except the chapter finales (25, 50) and while unlimited lives run; the retry screen offers only waiting or buying all 5 |
@@ -311,7 +334,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-153, and OQ-158 to OQ
 | 95 | Upgrade milestones at 20 and 50 | Shown, but nothing saved in the MVP; rewards come with the upgrade flow |
 | 96 | Story beats | Play once, the first time the level is reached; retries skip them |
 | 97 | What a cancelled attempt gives back | Everything: the save returns exactly to how it was before the attempt (booster use or coins, the streak chest, any booster it unlocked, a story beat it marked seen); back to the screen it started from with "This level couldn't be loaded" |
-| 98 | Tutorial hints | A `tutorial` field in the level file, `{"teach": ..., "hint_cells": [[x,y],[x,y]]}`, on levels 2, 3, 5 and 6, and the combo tutorials on levels 8 (Rocket + Rocket) and 12 (Rocket + Firecracker), where the two hint cells hold the two specials; it changes no rule |
+| 98 | Tutorial hints | A `tutorial` field in the level file, `{"teach": ..., "hint_cells": [[x,y],[x,y]]}`, on levels 2, 3, 4, 5 and 6 (Rocket, Firecracker, Rocket on the water gourd, Paper Crane, Jade Orb), and the combo tutorials on levels 8 (Rocket + Rocket) and 12 (Rocket + Firecracker), where the two hint cells hold the two specials; it changes no rule. Since 21 Dec 2026 every new mechanic also has a written prompt, listed in `handoffs/tutorial-and-welcome-scripts.md` (levels 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 16, 17, 22, 26, 34, 38). The hint on levels 1, 4 and 5 must point at the move that teaches the level, not the middle of the board |
 | 99 | Story beat on level 17 | `"mini"` (the first freed creature); `"intro"` only on level 1 |
 | 100 | Which specials move to the swapped cell | Three: Rocket, Firecracker and Paper Crane made by a swap appear on a swapped cell in their match (row 02). The Jade Orb goes on the middle cell of its line instead (17 Dec 2026) |
 | 101 | Goal done: two goals finished by one hit | They show as done in goal-bar order (the order listed in the level file); the event carries the goal's index and obstacle ID |
@@ -359,7 +382,7 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-153, and OQ-158 to OQ
 | 143 | Is the Crane bump taught? | No tutorial and no idle hint: players find it through play. The level bot never plans a bump but does not avoid one |
 | 144 | Crane under moss | Not bumped, and passes nothing on |
 | 145 | Story beats on levels 1 and 15 (owner decision, 5 Dec 2026) | They play before Play, as the one pop-up on those levels (no booster choice exists below level 16) |
-| 146 | Hero boosters: one free use, tutorial level only (owner decision, 5 Dec 2026) | Each hero booster has one free use in the level that unlocks it (11, 23, 29, 36), spent only when a cell is tapped or the booster fired; retries keep it until used; a cancelled attempt gives it back; unused, it is gone when the level is won; then 100 / 200 / 150 / 100 coins a use; the save keeps only which are unlocked; a save with old counts drops them |
+| 146 | Hero boosters: one free use, tutorial level only (owner decision, 5 Dec 2026) | Each hero booster has one free use in the level that unlocks it (11, 23, 29, 36), spent only when a cell is tapped or the booster fired; retries keep it until used; a cancelled attempt gives it back; unused, it is gone when the level is won; then 100 / 200 / 150 / 100 coins a use; Hoof Tap has 3 free uses in its tutorial level 11 and the tutorial forces the first move to be one (owner decision, 21 Dec 2026); the save keeps only which are unlocked; a save with old counts drops them |
 | 147 | How Tail Slam is used (owner decision, 5 Dec 2026) | As Hoof Tap (rows 102 to 105): arm, then tap a playable cell = the centre of the 3×3; near an edge or a hole only playable cells are hit; a hole tapped cancels; 200 coins, free once on level 23 |
 | 148 | Finale posters (owner decision, 5 Dec 2026) | Levels 25 and 50: after the win (after the win finale, before the result screen); never on a failed attempt |
 | 149 | Story-card text in the grey box (owner decision, 5 Dec 2026) | Placeholder = the GDD beat text (level 1: the 4 intro-comic lines), one file per beat in `data/story/`, Skip or tap-to-continue; art and final words replace it later |
@@ -406,10 +429,10 @@ Obstacles use the research pack's neutral behaviour IDs (OB02–OB17), each give
 | --- | --- | --- | --- | --- |
 | 1 | OB02 · breakable, layered | Withered bramble | Earth | Match next to it; up to 3 layers |
 | 4 | OB04 · spread goal | Healing dew | Water | Matches made on dew spread it; cover the target cells (heals the forest). Every playable cell is a target; progress counts the playable cells that have dew, seed cells included from the start (trial). Progress stops at the count; extra dew is not counted. The count must be more than the number of seed cells *Changed 15 Dec 2026: the goal is every playable cell (row 169), and dew starts only when a water gourd opens (rows 170, 171).* |
-| 4 | OB17 · special-opened source *(provisional ID)* | Water gourd *(provisional name)* | Water | One cell. Only a special can open it (matches never hurt it); it takes 1 hit. When it opens, dew spreads to every playable cell within 2 steps of it. It is how dew starts in every dew level (rows 170–172). Added 15 Dec 2026 |
+| 4 | OB17 · special-opened source | Water gourd | Water | One cell holding Purifying Water (the name is final since 21 Dec 2026). Only a special can open it (matches never hurt it); it takes 1 hit. When it opens, dew spreads to every playable cell within 2 steps of it. It is how dew starts in every dew level (rows 170–172). Added 15 Dec 2026 |
 | 7 | OB03 · cover cluster | Creep moss | Earth | Match next to it to clear; fills whole areas |
 | 10 | OB05 · colour lock | Lantern shrine | Fire | Collect the colours it shows to light it. If any piece of a match touches it (up, down, left or right), every piece of that match of a colour it still needs fills it by one. Matches never lower its hp; a special lowers its hp by 1 without changing the colours; a Crane landing counts as one piece of a needed colour and doesn't lower hp. Lit when it needs no more colours or its hp reaches 0, whichever comes first; a lit shrine is removed and its cells fill by normal falling |
-| 13 | OB06 · tall column | Petrified pillar | Earth | Ground down by adjacent matches |
+| 13 | OB06 · tall column | Fallen pillar | Earth | Ground down by adjacent matches |
 | 17 | OB07 · container release | **Mummified creature** | Earth | Match next to it to unwrap and free the creature (the core rescue goal) |
 | 22 | OB08 · shutter + colour | Paper-screen lantern | Fire | Open the screen, then match its colour to light it. A one-cell content obstacle (no piece) with a colour and a screen of `hp` hits. Each adjacent match, of any colour, or each special takes one hit off the screen; once it is open, an adjacent match of its colour lights it (trial). A match of its colour that takes the screen's last hit also lights it. A special, combo, booster or Orb + Orb covering an open lantern lights it. A Paper Crane landing is one screen hit on a closed lantern and lights an open one. A lit lantern is removed and its cell fills by normal falling. `hp` 1–3 |
 | 28 | OB10 · underlay clear | Creep goo | Water | Make a match on top to clear it |
@@ -461,9 +484,9 @@ Each layer is pitched above the last, so every move resolves upwards; the quiet 
 | Fall | Accelerating, columns staggered 0.03 s; land with 10% squash and one small bounce |
 | Special created | 0.25 s merge and glow |
 | Firecracker | 0.2 s blast, 4 px screen shake, short phone haptic |
-| Combo callouts | "Great!" / "Amazing!" / "Festival!" at 3 / 5 / 8 cascades, plus a quip from the hero whose colour made the combo (see The four heroes) |
+| Combo callouts | "Great!" / "Amazing!" / "Legendary!" at 3 / 5 / 8 cascades, plus a quip from the hero whose colour made the combo (see The four heroes) |
 | Win finale | Starts once the winning move has fully settled. Leftover moves fire as rockets one at a time; each launches 0.15 s after the board settles from the last. A **Skip** button shows while it plays: it jumps straight to the result with the same coins (added 4 Dec 2026; build it with the full animations) |
-| Idle hint | After 5 s, a valid swap wiggles |
+| Idle hint | After 5 s, a valid swap wiggles (owner confirmed 5 s on 21 Dec 2026) |
 
 **Godot setup:** a pool of 8–12 `AudioStreamPlayer` voices; one `AudioStreamRandomizer` per sound family; separate SFX and Music buses, with music ducked 3–6 dB during big combos; shard sequences scheduled by a small timer queue. Record real objects for sources (ceramic cups, a wooden box, stirring honey, a cork pop): free, and they sound more ASMR than synthesised tones.
 
@@ -539,7 +562,7 @@ A booster unlocks when its level is first started, so it can be used on that lev
 
 | Unlock | Booster | Type | Effect | Free use, then |
 | --- | --- | --- | --- | --- |
-| 11 | Kancil's Hoof Tap | In-level | Clears the piece in one cell of the player's choice and gives that cell's top obstacle layer one hit. Tap the button to arm it, then tap a cell; tapping the button again, or anywhere off the board (a hole in the board shape included), cancels with nothing spent. With too few coins the tap is refused and the button stays armed. Can't be used while a move or booster resolves, in the win finale, on result screens or during the continue offer | 1 free use in the tutorial level only, then 100 coins |
+| 11 | Kancil's Hoof Tap | In-level | Clears the piece in one cell of the player's choice and gives that cell's top obstacle layer one hit. Tap the button to arm it, then tap a cell; tapping the button again, or anywhere off the board (a hole in the board shape included), cancels with nothing spent. With too few coins the tap is refused and the button stays armed. Can't be used while a move or booster resolves, in the win finale, on result screens or during the continue offer | 3 free uses in the tutorial level only (the tutorial forces the first move to be one), then 100 coins |
 | 16 | Pre-level boosters | Pre-level | Start with any mix of a Rocket, a Crane and a Firecracker (three separate items, each on or off). Each special replaces a random plain piece of the starting board (seeded), not under moss, and takes no colour; a Rocket points along its row or its column, whichever holds more targets, 50/50 (seeded) on a tie. Targets in a line: each goal obstacle with a cell in it counts once; for a dew goal, its playable cells without dew; each drop item, 1. Placed in the order Rocket, Crane, Firecracker, each on its own piece | 150 coins each (an owned item is used first); no free uses |
 | 23 | Binturong's Tail Slam | In-level | Smashes a 3×3 block (one hit to every cell in it). Tap the button to arm it, then tap a cell: the block is centred on that cell; near an edge or a hole only the board's playable cells in the block are hit. Cancelling, refusal for coins and when it can't be used are as for Hoof Tap | 1 free use in the tutorial level only, then 200 coins |
 | 29 | Red Panda's Peach Toss | In-level | Clears one full line in any direction: a row, a column or a diagonal. Tap the button to arm it, then tap a cell; a small pop-up offers the 4 lines through that cell (its row, its column, either diagonal), and picking one fires it. Cancelling, refusal for coins and when it can't be used are as for Hoof Tap | 1 free use in the tutorial level only, then 150 coins |
@@ -552,7 +575,7 @@ Using a booster uses no move. Prices are starting values for the economy sheet. 
 
 **Fairness rules (from the research)**
 
-- At most one pop-up between the lobby and Play (from level 16 this pop-up is the booster choice; story cards are not shown before Play; on levels 1 and 15, which have no booster choice, the story beat is the one pop-up). After a win, at most 2 screens (on finales: the chapter poster, then the result screen); any other reward (an unlock, a gift, the unlimited-lives grant) shows as a badge on the map.
+- At most one pop-up between the lobby and Play (from level 16 this pop-up is the booster choice; story cards are not shown before Play; on levels 1 and 15, which have no booster choice, the story beat is the one pop-up). After a win, at most 2 screens (on finales: the chapter poster, then the result screen); any other reward (an unlock, a gift, the unlimited-lives grant) shows as a badge on the map. Owner, 21 Dec 2026: clear gameplay matters more than the one-pop-up limit, so tutorial prompts and hints may show whenever a level needs them.
 - No "pay to pass" spikes: every level's human first-try win rate must sit inside its tier's band: never below it and no more than 5 points above it, since 500 bot runs carry about ±4 points of noise. Measured without boosters or continues.
 - After launch, at most 3 evergreen live-ops loops (for example a daily puzzle, a weekly event and a collection).
 
@@ -583,6 +606,7 @@ The art is 2D storybook chibi with a sense of wonder and innocence, in deep, ric
 
 | Date | Change | Reason |
 | --- | --- | --- |
+| 21 Dec 2026 | New "Allies and goals" section: allies are unwrapped (matches) or brought down (bottom row), freed pangolins roll off the board with "Thank you!" or "Yay!", and nothing deletes an ally. Names fixed to the GDD wording: Lantern shrine, Fallen pillar (was Petrified pillar), Legendary (combo word), Water gourd and Purifying Water (no longer provisional). Idle hint 5 s confirmed. Hoof Tap has 3 free uses (row 146 and the booster table updated). Story format rows say "Story scene"; rows for levels 4 and 16 added. Tutorial row 98 lists levels 1 to 38 with written prompts; the level 4 Rocket tutorial is added. The one-pop-up limit is relaxed for tutorials | The 21 Dec playtest showed the rules for freeing and saving allies read as contradictory, the names did not match, and the tutorials were missing |
 | 21 Dec 2026 | Story scenes follow one facing rule: a character on the left looks right, one on the right looks left. A story page is added for level 16 (the sleeping pangolin). The Hoof Tap tutorial (level 11) gives 3 free Hoof Taps with the first move forced (row 146 said one free use). Tutorial, hint and welcome-page scripts are drafted in `handoffs/tutorial-and-welcome-scripts.md` | The 21 Dec playtest: characters faced away from each other, the pangolin appeared out of nowhere, and the tutorials were missing |
 | 20 Dec 2026 | Story scenes (the level 25 format) are added for levels 4, 15, 17, 20, 30, 35, 40, 45 and 50, replacing the planned text cards, poster and short dialogues in rows 86 to 94 and the level 4 gap. Level 4 is new (the Binturong shows the gourds and the party tries them). The water in the gourds is called "Purifying Water". The Binturong gets a pose holding the gourd (level 4 and 30). Level 15 plays before Play, 50 after the win, the rest right after Play | One story format is simpler to build than cards, posters and dialogues, and the villains and the Rat can speak. The owner approved the scripts on 20 Dec 2026 |
 | 20 Dec 2026 | The level screen uses a beige background with that world's restored picture washed out at 30%, on every level (the first 20 Dec choice of plain beige was too plain; the dark picture was distracting). Booster buttons use the cream button, not the red one, with the booster names. Level 25 is a 12-page story scene (the heroes meet the Proboscis Monkey at the Jade Temple), not a poster. The opening comic is rebuilt without shading | The painted picture behind the board, especially around empty holes, was distracting; the red booster buttons were jarring; the level 25 reveal needed the heroes' arrival and the Monkey's introduction first |

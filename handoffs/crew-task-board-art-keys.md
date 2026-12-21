@@ -389,3 +389,13 @@ Answer to open question 8 in `handoffs/ui-art-inventory.md`: use the scene forma
 - **Tutorial, hint and welcome-page words:** all in `handoffs/tutorial-and-welcome-scripts.md` (draft, to be approved by the owner). Build the tutorials from it.
 - **Hoof Tap tutorial (level 11):** the player gets **3 free Hoof Taps** on that level and the tutorial forces the first move to be one of them (owner, 21 Dec). This replaces "one free use" in GDD row 146 for Hoof Tap only.
 - **Idle hint:** the owner wants it after 10 seconds without a move (the GDD says 5 s; please confirm and tell the owner which one you built).
+
+## 24. Allies rule, names, tutorials, idle hint (added 21 Dec)
+
+- **Allies (owner, 21 Dec):** read the new "Allies and goals" section in the GDD. In short: a wrapped creature (pangolins, level 17) and a cocooned fragment (26 to 33) are **freed** by matches next to them; hatchlings (34) and riding fragments (38) are **saved** by reaching the bottom row. Nothing "clears" or deletes an ally, and no special removes one (a special may loosen the wrap).
+- **Pangolin animation:** the bandages loosen with each hit (use the existing three wrap pictures), and on the last hit the pangolin pops free, shows a small "Thank you!" or "Yay!" bubble, and **rolls off the board** (towards the nearest edge, about 0.6 s). Nothing else reacts to it. The goal counter says "freed" for creatures and fragments in cocoons and "saved" for drop items.
+- **Names:** Lantern shrine and **Fallen pillar** (renamed from Petrified pillar; the key `OB06` and the pictures stay). "Legendary" is the combo word. Water gourd and Purifying Water are final names.
+- **Lantern shrine and paper-screen lantern display (owner, 21 Dec):** show the needed colours as the real piece pictures (`assets/board/piece_*.png`) with a count, not colour symbols, so players see that matching those pieces beside it (or a special) lights it.
+- **Tutorials:** `handoffs/tutorial-and-welcome-scripts.md` now has prompts for levels 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 16, 17, 22, 26, 34 and 38. Build from it. The special levels stay as in the level files (Rocket 2 and 4, Firecracker 3, Paper Crane 5, Jade Orb 6). The one-pop-up limit is relaxed: clear gameplay comes first.
+- **Idle hint:** 5 s is confirmed (what you built).
+- **Missing levels:** the level files in `levels/` stop at 40. Levels 41 to 50 are needed for the MVP; please say if they are planned.
