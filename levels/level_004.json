@@ -33,7 +33,8 @@
     {"type": "OB17", "x": 6, "y": 4}
   ],
   "fixed_tiles": [
-    {"x": 4, "y": 4, "tile": "line_h"}
+    {"x": 4, "y": 4, "tile": "line_h"},
+    {"x": 5, "y": 4, "tile": "blue"}
   ],
   "spawn": {"drop_items": null, "generators": null},
   "goals": [

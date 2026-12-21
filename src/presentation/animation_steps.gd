@@ -28,6 +28,9 @@ const CRANE_BUMP: float = 0.15    # provisional: pause for each Crane bump
 const CRANE_FLIGHT: float = 0.4   # provisional: the Crane flies from its cell to the target
 const DEW: float = 0.2            # provisional: a dew splash
 const GOURD_OPEN: float = 0.2     # provisional: a water gourd opening
+const ROCKET_FIRE: float = 0.25   # provisional: the mark crosses the Rocket's line (IR-108: 0.15 to 0.40 s)
+const CONVERT: float = 0.25       # provisional: a Jade Orb turns its pieces into specials, all at once (IR-108: at most 0.30 s)
+const ORB_PACE: float = 0.15      # IR-108: inside a Jade Orb combo the next special starts at most this long after the one before
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 
 ## A new piece whose colour can't be known from the events (it was refilled, then destroyed by a special
@@ -56,6 +59,10 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 	# Index of the latest clear / fire step since the last fall or spawn: dew and gourd steps play "with" them.
 	var last_clear_step: int = -1
 	var last_fire_step: int = -1
+	# IR-108: where a Jade Orb combo starts in `steps` (-1 = none) and what it makes; `last_combo` = the latest combo's name.
+	var orb_first: int = -1
+	var orb_kind: String = ""
+	var last_combo: String = ""
 	for i in range(events.size()):
 		var e: BoardEvent = events[i]
 		match e.type:
@@ -88,7 +95,10 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				if bool(e.data.get("finale", false)):
 					steps.append({"type": "wait", "duration": FINALE_GAP})
 				var look: Dictionary = {"kind": e.kind, "color": e.color, "item": ""}
-				steps.append({"type": "special", "cell": e.cell, "look": look, "duration": SPECIAL})
+				var made: Dictionary = {"type": "special", "cell": e.cell, "look": look, "duration": SPECIAL}
+				if bool(e.data.get("finale", false)):
+					made["finale"] = true   # IR-109: retime_finale spaces these out
+				steps.append(made)
 			"fall":
 				apply_fall(looks, e.data.get("moves", []) as Array)
 				last_clear_step = -1
@@ -105,9 +115,12 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				looks[e.cell] = {"kind": "drop", "color": "", "item": String(e.data.get("item", ""))}
 			"blast":
 				last_fire_cell = e.cell
-				_hold_for_ghost(steps, ghosts, e.cell)
+				if orb_first < 0:   # IR-108: no LIFT_HOLD wait inside a Jade Orb combo
+					_hold_for_ghost(steps, ghosts, e.cell)
 				last_fire_step = steps.size()
-				steps.append({"type": "fire", "name": e.type, "cell": e.cell, "cells": e.cells.duplicate(), "duration": BLAST})
+				var size: int = 5 if last_combo == "firecracker_firecracker" else 3   # IR-108: only the double Firecracker is 5x5
+				last_combo = ""
+				steps.append({"type": "fire", "name": e.type, "cell": e.cell, "cells": e.cells.duplicate(), "size": size, "duration": BLAST})
 			"hit":
 				steps.append({"type": "hit", "cell": e.cell, "layer": String(e.data.get("layer", "")),
 					"id": String(e.data.get("id", "")), "hp": int(e.data.get("hp", 0)), "duration": HIT})
@@ -153,24 +166,110 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 						crane_color = e.color
 					elif e.type != "combo" and e.type != "crane_landing":
 						last_fire_cell = e.cell
-						_hold_for_ghost(steps, ghosts, e.cell)
+						if orb_first < 0:   # IR-108: no LIFT_HOLD wait inside a Jade Orb combo
+							_hold_for_ghost(steps, ghosts, e.cell)
 					var cells: Array[Vector2i] = e.cells.duplicate()
 					if cells.is_empty() and e.cell != Vector2i(-1, -1):
 						cells.append(e.cell)
 					var fire: Dictionary = {"type": "fire", "name": e.type, "cell": e.cell, "cells": cells, "duration": FIRE}
 					if e.type == "crane_target":
 						fire["duration"] = CRANE_TARGET
+					elif e.type == "rocket_fire":
+						fire["direction"] = "row" if e.kind == "rocket_row" else "column"   # IR-108: which way the mark travels
+						fire["duration"] = ROCKET_FIRE
 					elif e.type == "crane_takeoff":
 						fire["target"] = crane_target   # NO_CELL when the Crane has nowhere to fly
 						fire["color"] = crane_color
 						fire["duration"] = CRANE_FLIGHT
+						fire["from"] = e.cell   # IR-108: the view draws the flight from `from` to `to` along `path`
+						fire["to"] = crane_target
+						fire["carried"] = _carried_name(String(e.data.get("carried", "")))
+						fire["path"] = flight_path(e.cell, crane_target)
 					elif e.type == "crane_landing":
 						fire["target"] = crane_target
 					last_fire_step = steps.size()
 					steps.append(fire)
+					if e.type == "orb_fire" and String(e.data.get("converts_to", "")) == "crane":
+						orb_first = steps.size() - 1
+						orb_kind = "crane"
+						_add_convert(steps, e.cells, ["crane"], orb_first)
+					elif e.type == "combo":
+						last_combo = String(e.data.get("name", ""))
+						if last_combo == "orb_rocket" or last_combo == "orb_firecracker":
+							orb_first = steps.size() - 1
+							orb_kind = "rocket" if last_combo == "orb_rocket" else "firecracker"
+							var kinds: Array = (e.data.get("directions", []) as Array) if orb_kind == "rocket" else ["firecracker"]
+							_add_convert(steps, e.cells, kinds, orb_first)
 				# Anything else ("match", whose "clear" follows; "booster"; new types) has no step.
+	if orb_first >= 0:
+		_pace_orb_combo(steps, orb_first, orb_kind)
 	steps.append({"type": "sync", "duration": 0.0})
 	return steps
+
+
+## IR-108: the Crane's carried special as the step names it ("none", "rocket" or "firecracker").
+static func _carried_name(kind: String) -> String:
+	if kind == "rocket_row" or kind == "rocket_col":
+		return "rocket"
+	return "firecracker" if kind == "firecracker" else "none"
+
+
+## IR-108: cells the view draws a Crane at while it flies: `from`, a few cells in between, `to` (at least 3 positions).
+## With no landing cell (the Crane has nowhere to go) the path is just the take-off cell, three times.
+static func flight_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	if to == NO_CELL:
+		return [from, from, from] as Array[Vector2i]
+	var count: int = clampi(maxi(absi(to.x - from.x), absi(to.y - from.y)) + 1, 3, 8)
+	for k in range(count):
+		var t: float = float(k) / float(count - 1)
+		path.append(Vector2i(roundi(lerpf(from.x, to.x, t)), roundi(lerpf(from.y, to.y, t))))
+	path[0] = from
+	path[count - 1] = to
+	return path
+
+
+## IR-108: ONE step for a Jade Orb conversion, played together with the combo's flash (`with_step`). `kinds` is one
+## kind per cell, or a single kind for all of them. The converted pieces are not made one by one.
+static func _add_convert(steps: Array[Dictionary], cells: Array[Vector2i], kinds: Array, with_step: int) -> void:
+	var each: Array[String] = []
+	for k in range(cells.size()):
+		each.append(String(kinds[k]) if kinds.size() == cells.size() else String(kinds[0]))
+	steps.append({"type": "convert", "cells": cells.duplicate(), "kinds": each, "duration": CONVERT, "with": with_step})
+
+
+## IR-108: inside a Jade Orb combo the specials go off quickly. Rocket and Firecracker: everything after a fire step
+## (its clear, fall, spawn, hits) plays together with it and lasts at most ORB_PACE, so the next fire starts at most
+## ORB_PACE later. Crane: the next target marker and the clean-up after a landing play together with that landing,
+## so the next flight takes off at most ORB_PACE after the last one ended (never before it).
+static func _pace_orb_combo(steps: Array[Dictionary], first: int, kind: String) -> void:
+	if kind == "crane":
+		var landing: int = -1
+		for i in range(first + 1, steps.size()):
+			var s: Dictionary = steps[i]
+			if s.type == "fire" and s.name == "crane_landing":
+				landing = i
+			elif landing >= 0 and s.type != "goal_done" and s.type != "outcome":
+				if s.type == "fire" and s.name == "crane_target":
+					s["with"] = landing   # the marker keeps its full time: the next flight takes off when it ends
+					landing = -1          # it is the last thing that plays with this landing
+				else:
+					_play_with(steps, i, landing)
+		return
+	var fire_name: String = "rocket_fire" if kind == "rocket" else "blast"
+	var fire: int = -1
+	for i in range(first + 1, steps.size()):
+		var s: Dictionary = steps[i]
+		if s.type == "fire" and s.name == fire_name:
+			fire = i
+			s["duration"] = minf(float(s.duration), ORB_PACE)
+		elif fire >= 0 and s.type != "goal_done" and s.type != "outcome":
+			_play_with(steps, i, fire)
+
+
+static func _play_with(steps: Array[Dictionary], index: int, partner: int) -> void:
+	steps[index]["with"] = partner
+	steps[index]["duration"] = minf(float(steps[index].duration), ORB_PACE)
 
 
 ## The step a special's dew plays with: its fire step, else its clear step, else -1 (plays in sequence).
@@ -206,14 +305,59 @@ static func _swap_looks(looks: Dictionary, a: Vector2i, b: Vector2i) -> void:
 		looks[b] = la
 
 
-## When each step starts. A step with "with" starts when that earlier step starts; any other step starts
+## IR-109: spaces out the win finale in place. The finale's Rockets are the "special" steps marked "finale". An intro
+## step (the leftover moves flying to the board, FinalePlan.INTRO long) is added where the finale starts; Rocket k then
+## goes off at INTRO + k * gap after that, and everything that belongs to it (clear, fall, spawn...) starts with it, in
+## order, so the next Rocket never starts before this one's steps have all started. Returns the FinalePlan, or {} when
+## there is no finale (the steps are then left alone).
+static func retime_finale(steps: Array[Dictionary]) -> Dictionary:
+	var begins: Array[int] = []   # index of the first step of each Rocket's group (its FINALE_GAP wait, else the special)
+	for i in range(steps.size()):
+		if String(steps[i].type) == "special" and bool(steps[i].get("finale", false)):
+			var begin: int = i
+			if i > 0 and String(steps[i - 1].type) == "wait" and not bool(steps[i - 1].get("kept", false)):
+				begin = i - 1
+			begins.append(begin)
+	if begins.is_empty():
+		return {}
+	var plan: Dictionary = FinalePlan.build(begins.size())
+	var starts: Array[float] = start_times(steps)
+	var base: float = starts[begins[0]]
+	var last: int = steps.size() - 1
+	if String(steps[last].type) != "sync":
+		last = steps.size()
+	var cells: Array[Vector2i] = []
+	var kinds: Array[String] = []
+	for k in range(begins.size()):
+		var end: int = begins[k + 1] if k + 1 < begins.size() else last
+		var fire_at: float = base + float((plan.fire_starts as Array)[k])
+		var spread: float = float(plan.gap) * 0.9 / float(maxi(end - begins[k], 1))
+		for j in range(begins[k], end):
+			var s: Dictionary = steps[j]
+			s.erase("with")
+			s["at"] = fire_at + float(j - begins[k]) * spread
+			if String(s.type) == "wait":
+				s["duration"] = 0.0
+			elif String(s.type) == "special" and bool(s.get("finale", false)):
+				s["finale_index"] = k
+				s["duration"] = minf(float(s.duration), 0.12)
+				cells.append(s.cell)
+				kinds.append(String(s.look.get("kind", "rocket_row")))
+	steps.insert(begins[0], {"type": "finale_intro", "cells": cells, "kinds": kinds,
+		"flights": plan.flight_starts, "duration": FinalePlan.INTRO, "at": base})
+	return plan
+
+
+## When each step starts. A step with "at" starts at that time; a step with "with" starts when that earlier step starts; any other step starts
 ## when everything before it in the list has ended (0 for the first).
 static func start_times(steps: Array[Dictionary]) -> Array[float]:
 	var starts: Array[float] = []
 	var latest_end: float = 0.0
 	for i in range(steps.size()):
 		var start: float = latest_end
-		if steps[i].has("with"):
+		if steps[i].has("at"):
+			start = float(steps[i].at)   # IR-109: an exact start (the win finale)
+		elif steps[i].has("with"):
 			start = starts[int(steps[i].with)]
 		starts.append(start)
 		latest_end = maxf(latest_end, start + float(steps[i].get("duration", 0.0)))

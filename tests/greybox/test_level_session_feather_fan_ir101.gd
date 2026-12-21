@@ -1,8 +1,8 @@
 # GUT tests for IR-101 (using Feather Fan in a level) through LevelSession: ONE tap on the button is the use (no arming),
-# 100 coins, unlock at level 36, one free use in level 36 only. Written BEFORE the code.
+# 100 coins, unlock at level 36, 3 stored uses on unlock (IR-116 to IR-120). Written BEFORE the code.
 # NEW API (tests/API_CONTRACT.md section 26):
 #   LevelSession.use_feather_fan() -> Dictionary   {"ok": bool, "reason": String, "events": Array[BoardEvent]}
-#   LevelSession.hero_booster_state("feather_fan") (same 5 keys as the other three; price 100, free only in level 36 until spent)
+#   LevelSession.hero_booster_state("feather_fan") (same 5 keys as the other three; price 100, "stored" count, no "free" key)
 #   LevelSession.arm_hero_booster("feather_fan") returns false and arms nothing (the Fan has no target).
 # Provisional readings are in the function names: OQ170 = one tap, no arming/confirmation (also the disarm default (a));
 # OQ171 = no arrangement gives a possible move -> refused; OQ172 = the Fan moves plain pieces and uncovered specials.
@@ -117,7 +117,7 @@ func _no_match_and_a_move(board: BoardModel) -> bool:
 
 # ---------------------------------------------------------------- 1 button states
 
-func test_IR101_button_locked_on_35_free_on_36_then_100_coins_never_free_on_37() -> void:
+func test_IR101_button_locked_before_36_then_3_stored_on_36_then_the_price_at_0() -> void:
 	_save.debug_set({"next_level": 35, "coins": 500, "lives": 5, "hero_unlocked": ["hoof_tap", "tail_slam", "peach_toss"]})
 	var s35: Variant = LevelSession.new(_level_file(35), _save)
 	assert_true(s35.start({"seed": 7}), s35.last_error)
@@ -134,17 +134,17 @@ func test_IR101_button_locked_on_35_free_on_36_then_100_coins_never_free_on_37()
 	var s36: Variant = _playing_36(500)
 	st = s36.hero_booster_state("feather_fan")
 	assert_true(bool(st.get("unlocked", false)), "starting level 36 unlocks it (IR-82)")
-	assert_true(bool(st.get("free", false)), "first attempt: free")
+	assert_eq(int(st.get("stored", -1)), 3, "first attempt: x3")
 	assert_eq(int(st.get("price", -1)), 100)
-	assert_eq(st.keys().size(), 5, "no count shown (IR-82)")
+	assert_eq(st.keys().size(), 5)
+	assert_false(st.has("free"))
 	assert_true(bool(_fan(s36).get("ok", false)))
 	st = s36.hero_booster_state("feather_fan")
-	assert_false(bool(st.get("free", true)), "after one use: 100 coins")
-	assert_eq(int(st.get("price", -1)), 100)
+	assert_eq(int(st.get("stored", -1)), 2, "after one use: x2")
 	_save.end_attempt("fail")
 	var s37: Variant = _playing(37, 500)
 	st = s37.hero_booster_state("feather_fan")
-	assert_false(bool(st.get("free", true)), "level 37: never free")
+	assert_eq(int(st.get("stored", -1)), 0, "debug-unlocked with none stored: the price shows")
 	assert_eq(int(st.get("price", -1)), 100)
 
 
@@ -175,17 +175,23 @@ func test_IR101_OQ170_arming_the_fan_is_refused_there_is_no_arming() -> void:
 
 # ---------------------------------------------------------------- 3 free on 36
 
-func test_IR101_OQ170_level_36_first_tap_free_second_100() -> void:
+func test_IR101_level_36_three_stored_uses_then_100() -> void:
 	var s: Variant = _playing_36(500)
-	assert_true(bool(_fan(s).get("ok", false)))
-	assert_eq(s.coins(), 500, "free")
-	assert_true(bool(_fan(s).get("ok", false)))
+	for i in range(3):
+		var r: Dictionary = _fan(s)
+		assert_true(bool(r.get("ok", false)))
+		assert_eq(String(r.get("paid_with", "")), "stored")
+		assert_eq(s.coins(), 500, "stored use %d" % (i + 1))
+	var r4: Dictionary = _fan(s)
+	assert_true(bool(r4.get("ok", false)))
+	assert_eq(String(r4.get("paid_with", "")), "coins")
 	assert_eq(s.coins(), 400)
 
 
-func test_IR101_OQ170_level_36_with_0_coins_first_goes_through_second_refused() -> void:
+func test_IR101_level_36_with_0_coins_three_stored_go_through_then_refused() -> void:
 	var s: Variant = _playing_36(0)
-	assert_true(bool(_fan(s).get("ok", false)), "free use is not refused for lack of coins")
+	for i in range(3):
+		assert_true(bool(_fan(s).get("ok", false)), "a stored use is not refused for lack of coins")
 	assert_eq(s.coins(), 0)
 	var r: Dictionary = _fan(s)
 	assert_false(bool(r.get("ok", true)))
@@ -193,19 +199,19 @@ func test_IR101_OQ170_level_36_with_0_coins_first_goes_through_second_refused() 
 	assert_eq(s.coins(), 0)
 
 
-func test_IR101_OQ170_level_36_free_use_unused_fail_retry_still_free_spent_fail_retry_costs() -> void:
+func test_IR101_level_36_unused_fail_retry_still_3_one_spent_fail_retry_2() -> void:
 	var s: Variant = _playing_36(500)
 	_fail_offer(s)
 	assert_eq(s.state, LevelSession.RETRY)
 	assert_true(s.retry({"seed": 8}), s.last_error)
-	assert_true(bool(s.hero_booster_state("feather_fan").get("free", false)), "unused: still free")
+	assert_eq(int(s.hero_booster_state("feather_fan").get("stored", -1)), 3, "unused: still 3, not 6")
 	assert_true(bool(_fan(s).get("ok", false)))
 	assert_eq(s.coins(), 500)
 	_fail_offer(s)
 	assert_true(s.retry({"seed": 9}), s.last_error)
-	assert_false(bool(s.hero_booster_state("feather_fan").get("free", true)), "spent: 100 coins")
+	assert_eq(int(s.hero_booster_state("feather_fan").get("stored", -1)), 2, "a spent use does not come back")
 	assert_true(bool(_fan(s).get("ok", false)))
-	assert_eq(s.coins(), 400)
+	assert_eq(s.coins(), 500)
 
 
 # ---------------------------------------------------------------- 4 coins short
@@ -232,7 +238,7 @@ func test_IR101_OQ170_99_coins_refused_changes_nothing_100_coins_one_use_then_re
 
 # ---------------------------------------------------------------- 5 cancelled attempt
 
-func test_IR101_cancelled_level_36_start_locks_the_fan_again_next_attempt_unlocks_with_free_use() -> void:
+func test_IR101_cancelled_level_36_start_locks_the_fan_again_next_attempt_unlocks_with_3_stored() -> void:
 	_save.debug_set({"next_level": 36, "coins": 500, "lives": 5, "hero_unlocked": ["hoof_tap", "tail_slam", "peach_toss"]})
 	var text: String = FileAccess.get_file_as_string(BAD).replace("\"id\": 12,", "\"id\": 36,")
 	var bad: String = "user://zf_fan_bad_36_%d.json" % Time.get_ticks_usec()
@@ -244,12 +250,12 @@ func test_IR101_cancelled_level_36_start_locks_the_fan_again_next_attempt_unlock
 	assert_false(s.start({"seed": 7}), "board fails to build (IR-88)")
 	var st: Dictionary = s.hero_booster_state("feather_fan")
 	assert_false(bool(st.get("unlocked", true)), "locked again")
-	assert_false(bool(st.get("free", true)))
+	assert_eq(int(st.get("stored", -1)), 0, "the grant is undone")
 	var good: Variant = LevelSession.new(_level_file(36), _save)
 	assert_true(good.start({"seed": 7}), good.last_error)
 	st = good.hero_booster_state("feather_fan")
 	assert_true(bool(st.get("unlocked", false)))
-	assert_true(bool(st.get("free", false)))
+	assert_eq(int(st.get("stored", -1)), 3, "3 again on the next attempt that builds")
 
 
 # ---------------------------------------------------------------- 6 coins source
@@ -374,7 +380,7 @@ func test_IR101_free_auto_shuffle_after_a_move_is_free_and_a_fan_tap_gives_one_s
 
 # ---------------------------------------------------------------- 12 no arrangement
 
-func test_IR101_OQ171_no_arrangement_gives_a_possible_move_tap_refused_nothing_spent_free_use_kept() -> void:
+func test_IR101_OQ171_no_arrangement_gives_a_possible_move_tap_refused_nothing_spent_stored_uses_kept() -> void:
 	var s: Variant = _playing_36(500)
 	var b: BoardModel = s.board()
 	for y in range(9):
@@ -389,7 +395,7 @@ func test_IR101_OQ171_no_arrangement_gives_a_possible_move_tap_refused_nothing_s
 	assert_eq((r.get("events", [1]) as Array).size(), 0, "no event")
 	assert_eq(s.coins(), 500)
 	assert_eq(_snap(s), before)
-	assert_true(bool(s.hero_booster_state("feather_fan").get("free", false)), "the free use is kept")
+	assert_eq(int(s.hero_booster_state("feather_fan").get("stored", -1)), 3, "the stored uses are kept")
 
 
 # ---------------------------------------------------------------- 13 not usable

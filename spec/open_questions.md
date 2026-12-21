@@ -2262,6 +2262,8 @@ Each part below has the default the engineer may use (written into IR-107) and o
 **(g) 0 lives on the home screen.** The GDD describes the refill only on the retry screen. Default: Play at 0 lives opens the same offer (buy all 5 for 150 coins, or wait). Alternative: Play is greyed out at 0 lives with the countdown shown, and the offer sits behind a lives icon.
 **(h) Progress and areas on the home screen (owner decision, chat 20 Dec 2026: show progress, areas visited, coins, lives, countdown).** The GDD says "A new backdrop every 10 levels (5 in the MVP)" and "decayed and restored versions" (Level progression, Art direction › Backgrounds), "Chapters: 1 (1–25) Journey to the Jade Temple · 2 (26–50) Rat's trail", and fragments 8/8 with the Rat restored at 50. It gives no names for the five 10-level areas, does not say the lobby shows them, and does not say whether a thumbnail uses the decayed or restored background or whether hero boosters are shown. Provisional defaults written into IR-107: area names "Levels 1-10" … "Levels 41-50"; thumbnail of a visited area = its `bg_*_restored` art; a not-yet-visited area greyed with no thumbnail; hero boosters not shown; chapters not shown; "visited" = the highest startable level is in or past the area; "current" = the area of the next level. Alternatives: (1) real names from the owner (e.g. the story's places) in place of the level ranges; (2) thumbnails use the decayed backgrounds for visited-but-incomplete areas and the restored one only when the area is complete, so the forest visibly heals; or add the chapter names as a heading over areas 1-3 and 3-5 (the 25-level chapter border cuts through area 3).
 
+> 21 Dec 2026 note on (h): the thumbnail part is now an OWNER DECISION: decayed picture while the area is incomplete, restored only when complete (IR-114, IR-107). The rest of (h) (area names, hero boosters, chapters) stays provisional.
+
 ## GDD text to update (round 12, owner only): home screen (owner decision, chat 20 Dec 2026)
 
 The spec follows the owner's decision; the GDD (live text, 20 Dec 2026) still says "map" where the home screen now opens. The owner must edit (the spec yields to the GDD until then; the owner's decision is the reason for the difference):
@@ -2272,3 +2274,68 @@ The spec follows the owner's decision; the GDD (live text, 20 Dec 2026) still sa
 4. Rules clarifications or Level progression: add a row "Home screen (owner decision, 20 Dec 2026): a title screen with Play; the game opens on it and returns to it after a win, a quit or a fail; the scrolling map comes later" (and the result-screen buttons, OQ-210 (b)).
 5. Meta & economy › Lives (line 530): add that at 0 lives Play on the home screen shows the refill offer (OQ-210 (g)).
 6. Level progression (line 490, owner's choice, not a conflict): the GDD names no areas. If the owner wants named areas, add them there (OQ-210 (h)); the home screen's progress and area display (owner decision, chat 20 Dec 2026) could be added to the lobby description.
+
+## Owner playtest, 21 Dec 2026: OQ-211 to OQ-218 (IR-108 to IR-115)
+
+All provisional defaults below are written into the IR named. Owner picks or changes them.
+
+### OQ-211 · Special animations: the numbers (IR-108) — OPEN, provisional defaults in use
+GDD says: Feel and animation wants "full animations"; the Crane's target "is shown with a dotted path before it flies". It gives no durations. Default: Rocket mark 0.15 to 0.40 s across the line; Firecracker explosion at least 0.20 s over the whole footprint; Crane flight at least 0.40 s with 3+ drawn positions; Orb conversion all at once in at most 0.30 s; each following fire starts at most 0.15 s after the one before; no LIFT_HOLD in an Orb combo; Orb + Crane keeps "one at a time" (take-off at most 0.15 s after the previous landing). Alternative: slower, more dramatic numbers for Orb + Orb and Crane combos (see the juice list below). Also unanswered: how the Rocket + Firecracker combo (a 3-wide row and column) is drawn; default: a 3-wide strip along the row and the column.
+
+### OQ-212 · Win finale: the numbers and the many-moves case (IR-109) — OPEN, provisional defaults in use
+GDD row 465 says each finale Rocket "launches 0.15 s after the board settles from the last". Owner decision 21 Dec 2026 replaces that. Not given by the owner: Default: intro 2.0 s, gap 0.08 s, effect at most 0.25 s, cap 6.0 s; with many moves the gap shrinks (never dropping Rockets). Alternative: with many moves, fire several Rockets at the same moment instead of shrinking the gap, or cap the number of Rockets drawn (coins still 5 each).
+
+### OQ-213 · Hints: idle hint edge cases, the finder, and the cells for levels 1 and 4 (IR-110, IR-111) — OPEN, provisional defaults in use
+(a) Idle hint: GDD says nothing. Default: 5 s clock; an armed booster, any pop-up, a story scene, the finale and a resolving move stop the hand; no hand when no legal swap. Alternative: the hand also shows while a booster is armed (pointing at a good cell).
+(b) The `teach` name for level 1. IR-89 lists rocket, firecracker, crane, orb, rocket_rocket, rocket_firecracker. Level 1 teaches "match next to brambles". Default: add `"match"` (also needs the validator and `spec/brief_additions.md` to accept it; the brief is the owner's). Alternative: level 1 has no block and the finder alone shows the swap.
+(c) Exact cells (needs the level files, so the level-designer fills them): level 1 `hint_cells` = a swap that makes a 3-match touching a bramble; level 4 `hint_cells` = a swap that makes a Rocket whose fire line passes a water gourd; level 5 keeps its Crane cells. Please confirm these three, or give the cells.
+(d) When no swap hits a goal obstacle. Default: the top-most, left-most legal swap. Alternative: prefer the swap that makes the biggest special, then top-most.
+(e) Does a retry show the tutorial hand again? IR-89 leaves it open. Default: yes, the same rules every attempt.
+
+### OQ-214 · Lantern shrine pips: size (IR-112) — OPEN, provisional default in use
+GDD gives no size. Default: pips at least 12 logical px on a 360 px wide phone, no overlap; a shrine too big to fit is a validator error. Alternative: scale the pips to the shrine's footprint and show a number beside them when over 6 pips.
+
+### OQ-215 · Background: where the restored picture is seen (IR-114) — OPEN, provisional default in use
+Owner decision 21 Dec 2026: decayed (30% on beige) until the world's last level (10, 20, 30, 40, 50) is won, then restored. The GDD says won levels cannot be replayed (IR-79), so no level of a restored world can ever be on screen: the restored picture shows only on the home thumbnail. Questions: (a) should the result screen of level 10, 20, 30, 40 and 50 show the restored picture as the reward? Default: no, it keeps its own screen. (b) Do story scenes (levels 20, 30, 40, 50) use the world's picture, and which state? Default: scenes keep their own art (IR-98). Alternative for (a): the level 10 / 20 / 30 / 40 / 50 win screen swaps to the restored picture.
+
+### OQ-216 · Crane trace: where it goes (IR-115) — OPEN, provisional default in use
+Default: one text line per candidate to the debug log (Godot's output window), only when `session.debug_enabled`, for Crane + Rocket and Crane + Firecracker. Alternative: also write it to a file under `reports/` or on screen over the board, and include plain Crane flights. Note for the owner: GDD row 168 is not random; the only random landing is the no-goal flight (IR-49). A landing that looks wrong on level 23 is more likely the Rocket's fixed direction: a Rocket is counted only along its own row or column, so a cell next to the most obstacles can still lose to a cell whose line holds more. The trace will show this. Level 23's file was not read for this answer.
+
+### OQ-217 · Debug "Refill lives" and unlimited lives (IR-113) — OPEN, provisional default in use
+Default: leaves any running unlimited-lives time alone. Alternative: also ends it. No GDD text covers a debug action.
+
+### OQ-218 · Pangolins: rescued, not destroyed (answered from the GDD, no rule change)
+GDD row 413 (OB07, "Mummified creature"): "Match next to it to unwrap and free the creature (the core rescue goal)"; "Freeing them is the most common level goal". So the owner is right: the obstacle is the creep wrapping; the creature is rescued, and the goal counts freed creatures. The art log (16 Dec, 17 Dec) makes the creature a pangolin and says "the pangolin now does the rolling dash" (a picture note about the booster art, not a rule). The "pangolin roller" (a freed pangolin that sweeps a row every 3 moves) is only a crew design note, `handoffs/crew-task-pangolin-roller.md` (PROPOSED, not built); the GDD has no such rule. Level numbers: the plan CSV has level 16 = pagoda shrine (OB05) and level 17 = OB07 intro; the GDD debuts OB07 at 17. No IR changes. Wording advice for UI and tests: say "freed" or "rescued", never "destroyed" or "cleared", for OB07. Questions for the owner: (a) is the roller a real feature (then it needs a GDD row and a spec), or dropped? Default: dropped for the MVP. (b) Should pangolins appear on level 16? Default: no, per the plan.
+
+## After tester feedback (not specified yet)
+
+- Levels 15 and 18 are hard for the owner's testers: check the bot's win rates and tester feedback before any change.
+- Add "How many times did you replay this level?" to the tester questionnaire.
+
+## Player journey (spec pending from owner)
+
+Owner design items from the 21 Dec 2026 playtest. No rules written; each needs the owner's full description first.
+- Onboarding order: the story first (before the game loads), then the home screen pointing to Play.
+- Tutorials for levels 1, 4, 11 or 12 (Hoof Tap), 13, 16 (special + special) and 22.
+- Hero booster tutorials (owner decision 21 Dec 2026, final, replaces "3 hints to start, 1 to try"): each of Hoof Tap, Tail Slam, Peach Toss and Feather Fan gives 3 stored uses when it unlocks; one is spent in its tutorial and the player must spend it to go on (the booster button is the only allowed action), leaving 2; after that, coins as before. Written as IR-116 to IR-120 and IR-78 / IR-82 / IR-90 (changed). Still pending: which level is the Hoof Tap tutorial, 11 or 12 (OQ-219); kept as one data value.
+- Juice: faster, bouncier piece moves; a bigger Crane bump (IR-96); Crane chains; an Orb + Orb "wow"; a coin tally animation on the result screen.
+
+## GDD text to update (round 13, owner only): owner playtest decisions, 21 Dec 2026
+
+The spec follows these decisions; the GDD (live text, 21 Dec 2026) still has the old words. Line numbers as of 21 Dec 2026.
+1. Feel and animation, row 465 "Win finale" (IR-109): replace "each launches 0.15 s after the board settles from the last" with "the leftover moves fly to the board and become specials for about 2 s, then fire 0.08 s apart with short effects; the whole finale is at most 6 s". Change "A Skip button shows while it plays" to "shows from the start of the finale".
+2. Art › change log, line 587 (20 Dec 2026 row, IR-114): "that world's restored picture washed out at 30%, on every level" becomes "that world's decayed picture washed out at 30%; the world's restored picture replaces it once the world's last level (10, 20, 30, 40, 50) has been won". Art › Backgrounds (line 573): add which picture is used when (decayed until the area's last level is won, restored after; home thumbnail restored only when the area is complete).
+3. Rules clarifications row 98 (tutorial hints, IR-89, IR-111): add levels 1 and 4 to the tutorial levels, "levels with a teaching move show that move", and the idle hint after 5 s (IR-110). Core gameplay "four special pieces (taught on levels 2, 3, 5 and 6)" is unchanged.
+4. Lantern shrine (OB05) display (IR-112): add "shows one coloured pip per needed piece, filled when fed, grouped by colour".
+5. Technical design: add the debug-only "Refill lives" action (IR-113) and the Crane landing trace (IR-115).
+6. Feel and animation (IR-108): add that Rockets travel along their line, Firecrackers show an explosion over their area, Cranes fly along a path, and Jade Orb combos convert at once.
+7. Hero boosters' free use (owner decision 21 Dec 2026, final, all four boosters): the GDD says each has one free use in its tutorial level only (Meta and economy › Booster unlocks paragraph and table column "Free use, then" "1 free use in the tutorial level only, then 100 / 200 / 150 / 100 coins"; Rules clarifications row 146; the Save file example `"boosters": [...]` with no counts; the plan CSV text for level 11). Replace with: "3 uses when it unlocks; one is used in its tutorial and must be used to continue; 2 stay for the rest of the game; then 100 / 200 / 150 / 100 coins", add the save fields `booster_uses` and `booster_tutorial_done` (IR-120) and keep `boosters`. The spec (IR-78, IR-82, IR-90, IR-116 to IR-120) already follows the owner; this is where it differs from the GDD.
+8. Home screen (round 12, item (h)): the thumbnail line is decided: decayed while the area is incomplete, restored when complete (IR-107, IR-114).
+
+## Hero booster stored uses (21 Dec 2026): OQ-219 to OQ-221
+
+- OQ-219 (PENDING, owner chat): which level is the Hoof Tap tutorial? GDD › Booster unlocks: "11 | Kancil's Hoof Tap". Player journey note: "Tutorials for levels … 11 or 12 (Hoof Tap)". Option A: stay 11. Option B: move to 12 (change the one data value, IR-116; the level's tutorial data and the plan CSV change with it). No rule hard-codes 11; the spec's examples say 11 until decided.
+- OQ-220 (PROVISIONAL, IR-118): does a failed or quit attempt give back a stored use spent in it? GDD row 146 (old): "once actually used it stays spent even if the attempt then fails or is quit". Option A (spec today): never give back; simplest and matches the old rule. Option B: give back non-tutorial uses spent in a failed attempt (needs a per-attempt record in the save).
+- OQ-221 (PROVISIONAL, IR-119): (a) the Feather Fan refusal when no shuffle is possible (IR-101 (b), OQ-171) would leave the forced step pending with no way out; (b) a level that has both a teaching swap (IR-89) and a booster step: GDD row 98 does not say the order. Option A: the booster step first, the teaching swap hint after it (spec today); the Fan refusal keeps the step pending. Option B: if the tutorial use is refused for any reason other than a player cancel, mark the tutorial done without a use.
+- Plan CSV level 11 text and tutorial data for 23, 29, 36 still say "free use": level-designer to change once the owner edits `research/` (not done by an agent).
+(Item 8 of this round, the home screen thumbnail line, is above the new section: see IR-107, IR-114.)

@@ -14,7 +14,8 @@ const HOME: String = "res://src/game/home_screen.gd"
 const T0: int = 1700000000
 const FRAGMENT_LEVELS: Array = [26, 30, 33, 35, 38, 40, 45, 50]
 const NAMES: Array = ["Levels 1-10", "Levels 11-20", "Levels 21-30", "Levels 31-40", "Levels 41-50"]
-const THUMBS: Array = ["BG_01_10_restored", "BG_11_20_restored", "BG_21_30_restored", "BG_31_40_restored", "BG_41_50_restored"]
+# CHANGED 21 Dec 2026 (IR-114, owner decision): decayed picture while the area is not complete, restored when complete.
+const THUMB_RANGES: Array = ["01_10", "11_20", "21_30", "31_40", "41_50"]
 
 class FakeClock:
 	extends RefCounted
@@ -76,7 +77,7 @@ func _check_area(hs: Variant, s: SaveService, k: int, visited: bool, current: bo
 	assert_eq(int(a.won), won, tag + " won count")
 	if visited:
 		assert_eq(String(a.name), NAMES[k - 1], tag)
-		assert_eq(String(a.thumbnail_key), THUMBS[k - 1], tag + " thumbnail")
+		assert_eq(String(a.thumbnail_key), "BG_%s_%s" % [THUMB_RANGES[k - 1], "restored" if complete else "decayed"], tag + " thumbnail (IR-114)")
 		assert_true(CharacterArt.texture(String(a.thumbnail_key)) != null, tag + " the art exists")
 	else:
 		assert_eq(String(a.thumbnail_key), "", tag + " no thumbnail while locked")

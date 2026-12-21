@@ -1,5 +1,5 @@
 # GUT tests for IR-97 (using Tail Slam in a level) through LevelSession: IR-90's flow with a 3x3 block centred on the
-# tapped playable cell, 200 coins, unlock at level 23, one free use in level 23 only (OQ-147 A, OQ-146).
+# tapped playable cell, 200 coins, 3 stored uses on unlock (IR-116 to IR-120, 21 Dec 2026; OQ-147 A).
 # Written BEFORE the code: LevelSession.arm_hero_booster / use_hero_booster / hero_booster_state must accept "tail_slam"
 # (API: tests/API_CONTRACT.md section 20). Case labels follow the order of the "Test cases" bullets in IR-97.
 extends GutTest
@@ -7,6 +7,7 @@ extends GutTest
 const FIXTURE: String = "res://tests/level_loader/fixtures/level_fixture_012.json"
 const BAD: String = "res://tests/greybox/fixtures/level_fixture_bad_012.json"
 const BB = preload("res://tests/helpers/board_builder.gd")
+const BA = preload("res://tests/helpers/booster_api.gd")
 
 class FakeClock:
 	extends RefCounted
@@ -151,26 +152,28 @@ func test_IR97_button_locked_on_level_22_and_arms_nothing() -> void:
 	assert_eq(s.armed_hero_booster(), "")
 
 
-func test_IR97_button_free_on_level_23_then_200_coins_and_never_free_on_24() -> void:
+func test_IR97_button_shows_3_stored_on_level_23_then_200_coins_at_0_and_the_count_on_24() -> void:
 	var s: Variant = _playing_23(500)
 	var st: Dictionary = s.hero_booster_state("tail_slam")
 	assert_true(bool(st.get("unlocked", false)), "starting level 23 unlocks it")
-	assert_true(bool(st.get("free", false)), "free on level 23")
+	assert_eq(int(st.get("stored", -1)), 3, "3 stored on unlock")
+	assert_false(st.has("free"), "no 'free' key")
 	assert_eq(int(st.get("price", -1)), 200)
 	assert_true(bool(_slam(s, Vector2i(4, 4)).get("ok", false)))
 	st = s.hero_booster_state("tail_slam")
-	assert_false(bool(st.get("free", true)), "spent: shows 200 coins")
+	assert_eq(int(st.get("stored", -1)), 2, "one spent: x2")
 	assert_eq(int(st.get("price", -1)), 200)
-	_save.end_attempt("fail")   # close the level 23 attempt before the next start
-	var s24: Variant = _playing(24, 500)
+	_save.end_attempt("win", 0)   # close the level 23 attempt before the next start
+	var s24: Variant = _playing(24, 500, "", ["hoof_tap", "tail_slam"])
 	st = s24.hero_booster_state("tail_slam")
-	assert_false(bool(st.get("free", true)), "level 24: never free")
+	assert_eq(int(st.get("stored", -1)), 0, "debug-unlocked with no stored uses: shows the price")
 	assert_eq(int(st.get("price", -1)), 200)
 
 
-func test_IR97_hoof_tap_is_not_free_on_level_23() -> void:
+func test_IR97_hoof_tap_keeps_its_own_count_on_level_23() -> void:
 	var s: Variant = _playing_23(500)
-	assert_false(bool(s.hero_booster_state("hoof_tap").get("free", true)), "only Tail Slam has the free use on 23")
+	assert_eq(int(s.hero_booster_state("hoof_tap").get("stored", -1)), 0, "Hoof Tap was set up with none")
+	assert_eq(int(s.hero_booster_state("tail_slam").get("stored", -1)), 3)
 	assert_eq(int(s.hero_booster_state("hoof_tap").get("price", -1)), 100)
 
 
@@ -186,7 +189,7 @@ func test_IR97_cancelled_level_23_start_locks_tail_slam_again() -> void:
 	assert_false(s.start({"seed": 7}), "board fails to build (IR-88)")
 	var st: Dictionary = s.hero_booster_state("tail_slam")
 	assert_false(bool(st.get("unlocked", true)), "locked again")
-	assert_false(bool(st.get("free", true)))
+	assert_eq(int(st.get("stored", -1)), 0, "the grant is undone")
 
 
 # ---------------------------------------------------------------- arming
@@ -261,7 +264,7 @@ func test_IR97_next_to_a_hole_it_is_skipped_and_gets_no_hit_or_event() -> void:
 	assert_eq(s.coins(), 300)
 
 
-# ---------------------------------------------------------------- refused, free on 23, no move, win
+# ---------------------------------------------------------------- refused, stored uses on 23, no move, win
 
 func test_IR97_refused_with_150_coins_changes_nothing_and_stays_armed() -> void:
 	var s: Variant = _playing(24, 150)
@@ -277,19 +280,25 @@ func test_IR97_refused_with_150_coins_changes_nothing_and_stays_armed() -> void:
 	assert_eq(s.armed_hero_booster(), "tail_slam", "OQ-103 A: stays armed")
 
 
-func test_IR97_level_23_first_use_free_second_200() -> void:
+func test_IR97_level_23_three_stored_uses_then_200() -> void:
 	var s: Variant = _playing_23(500)
-	assert_true(bool(_slam(s, Vector2i(2, 2)).get("ok", false)))
-	assert_eq(s.coins(), 500, "free")
-	assert_true(bool(_slam(s, Vector2i(6, 6)).get("ok", false)))
+	for i in range(3):
+		var r: Dictionary = _slam(s, Vector2i(2 + 2 * i, 2 + 2 * i))
+		assert_true(bool(r.get("ok", false)))
+		assert_eq(String(r.get("paid_with", "")), "stored")
+		assert_eq(s.coins(), 500, "stored use %d" % (i + 1))
+	var r4: Dictionary = _slam(s, Vector2i(6, 6))
+	assert_true(bool(r4.get("ok", false)))
+	assert_eq(String(r4.get("paid_with", "")), "coins")
 	assert_eq(s.coins(), 300)
 	assert_eq(int(s.hero_booster_state("tail_slam").get("price", -1)), 200)
-	assert_false(bool(s.hero_booster_state("tail_slam").get("free", true)))
+	assert_eq(int(s.hero_booster_state("tail_slam").get("stored", -1)), 0)
 
 
-func test_IR97_level_23_with_150_coins_free_goes_through_second_refused() -> void:
+func test_IR97_level_23_with_150_coins_stored_goes_through_then_a_paid_one_is_refused() -> void:
 	var s: Variant = _playing_23(150)
-	assert_true(bool(_slam(s, Vector2i(2, 2)).get("ok", false)), "free: not refused for lack of coins")
+	for i in range(3):
+		assert_true(bool(_slam(s, Vector2i(2 + 2 * i, 2 + 2 * i)).get("ok", false)), "stored: not refused for lack of coins")
 	assert_eq(s.coins(), 150)
 	var r: Dictionary = _slam(s, Vector2i(6, 6))
 	assert_false(bool(r.get("ok", true)))
@@ -297,16 +306,16 @@ func test_IR97_level_23_with_150_coins_free_goes_through_second_refused() -> voi
 	assert_eq(s.coins(), 150)
 
 
-func test_IR97_free_use_spent_then_attempt_fails_retry_costs_200() -> void:
+func test_IR97_a_spent_stored_use_does_not_come_back_after_a_fail() -> void:
 	var s: Variant = _playing_23(500)
 	assert_true(bool(_slam(s, Vector2i(2, 2)).get("ok", false)))
 	_fail_offer(s)
 	assert_eq(s.state, LevelSession.RETRY)
 	assert_true(s.retry({"seed": 8}), s.last_error)
 	_freeze(s)
-	assert_false(bool(s.hero_booster_state("tail_slam").get("free", true)))
+	assert_eq(int(s.hero_booster_state("tail_slam").get("stored", -1)), 2, "2 left at the retry, not 3")
 	assert_true(bool(_slam(s, Vector2i(2, 2)).get("ok", false)))
-	assert_eq(s.coins(), 300, "500 - 200")
+	assert_eq(s.coins(), 500, "still a stored use")
 
 
 func test_IR97_no_move_used_no_fail_no_offer() -> void:

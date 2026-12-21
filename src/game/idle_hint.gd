@@ -1,0 +1,65 @@
+# The idle-hint clock (IR-110): after 5 s with no move or touch the hand shows. Driven by tick(delta), so a test can
+# use a fake clock. The scene calls the setters; it never runs rules. Check: GUT suite, res://tests/game (test_idle_hint_ir110.gd).
+class_name IdleHint
+extends RefCounted
+
+const IDLE_SECONDS: float = 5.0
+
+var _idle: float = 0.0
+var _playing: bool = false
+var _blocked: bool = false
+var _available: bool = true
+var _showing: bool = false
+var _shown_count: int = 0
+
+
+## false while a move resolves, the finale or the result runs. Going back to true restarts the clock at 0.
+func set_playing(v: bool) -> void:
+	if v and not _playing:
+		_idle = 0.0
+	_playing = v
+	_refresh()
+
+
+## true while a pop-up, story scene or armed booster is open. Going back to false restarts the clock at 0.
+func set_blocked(v: bool) -> void:
+	if not v and _blocked:
+		_idle = 0.0
+	_blocked = v
+	_refresh()
+
+
+## false when there is no legal swap to point at.
+func set_hint_available(v: bool) -> void:
+	_available = v
+	_refresh()
+
+
+func tick(delta: float) -> void:
+	if _playing and not _blocked:
+		_idle += delta
+	_refresh()
+
+
+func touch() -> void:
+	_idle = 0.0
+	_refresh()
+
+
+func move_made() -> void:
+	touch()
+
+
+func is_showing() -> bool:
+	return _showing
+
+
+func shown_count() -> int:
+	return _shown_count
+
+
+func _refresh() -> void:
+	var should: bool = _playing and not _blocked and _available and _idle >= IDLE_SECONDS
+	if should and not _showing:
+		_shown_count += 1
+	_showing = should

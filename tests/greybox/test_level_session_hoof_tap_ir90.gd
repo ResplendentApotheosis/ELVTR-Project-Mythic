@@ -6,6 +6,7 @@ extends GutTest
 const FIXTURE: String = "res://tests/level_loader/fixtures/level_fixture_012.json"
 const BAD: String = "res://tests/greybox/fixtures/level_fixture_bad_012.json"
 const BB = preload("res://tests/helpers/board_builder.gd")
+const BA = preload("res://tests/helpers/booster_api.gd")
 const API: Array[String] = [
 	"hero_booster_state", "arm_hero_booster", "cancel_hero_booster", "armed_hero_booster",
 	"use_hero_booster", "set_busy",
@@ -60,10 +61,10 @@ func _level_file(id: int, moves: int = 26, objects: Array = [], goals: Array = [
 	return path
 
 
-## Hoof Tap unlocked on the save with `coins` coins (level 12 next), then a session. Level 12 is not Hoof Tap's tutorial
-## level, so every use here is paid (IR-82, OQ-146).
+## Hoof Tap unlocked on the save with `coins` coins, no stored use and its tutorial done, so every use here is paid (IR-82, IR-118). Level 12
+## is only a plain later level for this.
 func _hoof_save(coins: int) -> void:
-	_save.debug_set({"next_level": 12, "coins": coins, "lives": 5, "hero_unlocked": ["hoof_tap"]})
+	_save.debug_set({"next_level": 12, "coins": coins, "lives": 5, "hero_unlocked": ["hoof_tap"], "booster_uses": {"hoof_tap": 0}, "booster_tutorial_done": ["hoof_tap"]})
 
 
 ## A started level-12 session (fixture board, 26 moves) with every free cell a unique filler: nothing can match.
@@ -77,10 +78,11 @@ func _playing(coins: int, path: String = FIXTURE) -> Variant:
 	return s
 
 
-## A started level-11 session (Hoof Tap's tutorial level, first attempt): its one free use is available (IR-82, OQ-146).
+## A started session on the Hoof Tap unlock level, first attempt: 3 stored uses, the tutorial step pending (IR-117, IR-119).
 func _playing_11(coins: int) -> Variant:
-	_save.debug_set({"next_level": 11, "coins": coins, "lives": 5})
-	var s: Variant = LevelSession.new(_level_file(11), _save)
+	var l: int = BA.lv(self, "hoof_tap")
+	_save.debug_set({"next_level": l, "coins": coins, "lives": 5})
+	var s: Variant = LevelSession.new(_level_file(BA.lv(self, "hoof_tap")), _save)
 	assert_true(s.start({"seed": 7}), "start works: " + s.last_error)
 	if not _api_ok(s):
 		return null
@@ -137,7 +139,7 @@ func _creature_level() -> String:
 	return _level_file(12, 10, [{"type": "OB07", "x": 4, "y": 4, "hp": 1}], [{"obstacle": "OB07", "count": 1}])
 
 
-# ---------------------------------------------------------------- (a) the button: locked, "free" in level 11 while available, else the price (OQ-146)
+# ---------------------------------------------------------------- (a) the button: locked, the stored count while above 0, else the price (IR-118)
 
 func test_IR90_T1_locked_before_level_11_is_started() -> void:
 	_save.debug_set({"next_level": 10, "coins": 500, "lives": 5})
@@ -153,27 +155,28 @@ func test_IR90_T1_locked_before_level_11_is_started() -> void:
 	assert_false(bool(s.hero_booster_state("hoof_tap").get("armed", true)))
 
 
-func test_IR90_T1_level_11_first_attempt_unlocks_and_shows_free_no_count() -> void:
-	_save.debug_set({"next_level": 11, "coins": 500, "lives": 5})
-	var s: Variant = LevelSession.new(_level_file(11), _save)
+func test_IR90_T1_first_attempt_of_the_unlock_level_unlocks_and_shows_3_stored() -> void:
+	var l: int = BA.lv(self, "hoof_tap")
+	_save.debug_set({"next_level": l, "coins": 500, "lives": 5})
+	var s: Variant = LevelSession.new(_level_file(l), _save)
 	if not _api_ok(s):
 		return
 	assert_false(bool(s.hero_booster_state("hoof_tap").get("unlocked", true)), "locked before the start")
-	assert_false(bool(s.hero_booster_state("hoof_tap").get("free", true)), "no free use before the start")
+	assert_eq(int(s.hero_booster_state("hoof_tap").get("stored", -1)), 0, "no stored uses before the start")
 	assert_true(s.start({"seed": 7}), s.last_error)
 	var st: Dictionary = s.hero_booster_state("hoof_tap")
 	assert_true(bool(st.get("unlocked", false)))
-	assert_true(bool(st.get("free", false)), "the button shows free in the tutorial level")
-	assert_eq(int(st.get("price", -1)), 100, "price stays 100 (what a later use costs)")
-	assert_false(st.has("free_uses"), "no count, ever (OQ-146)")
+	assert_eq(int(st.get("stored", -1)), 3, "the button shows the count (x3)")
+	assert_eq(int(st.get("price", -1)), 100, "price stays 100 (what a use costs at 0)")
 	assert_false(bool(st.get("armed", true)))
 	assert_true(bool(st.get("usable", false)), "usable while playing")
 
 
-func test_IR90_T1_cancelled_level_11_start_shows_locked_again_then_free_on_the_next_build() -> void:
-	_save.debug_set({"next_level": 11, "coins": 500, "lives": 5})
-	var bad: String = "user://zf_hoof_bad_11_%d.json" % Time.get_ticks_usec()
-	var text: String = FileAccess.get_file_as_string(BAD).replace("\"id\": 12,", "\"id\": 11,")
+func test_IR90_T1_cancelled_start_shows_locked_again_then_3_stored_on_the_next_build() -> void:
+	var l: int = BA.lv(self, "hoof_tap")
+	_save.debug_set({"next_level": l, "coins": 500, "lives": 5})
+	var bad: String = "user://zf_hoof_bad_%d.json" % Time.get_ticks_usec()
+	var text: String = FileAccess.get_file_as_string(BAD).replace("\"id\": 12,", "\"id\": %d," % l)
 	var f: FileAccess = FileAccess.open(bad, FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
@@ -184,10 +187,10 @@ func test_IR90_T1_cancelled_level_11_start_shows_locked_again_then_free_on_the_n
 	assert_false(s.start({"seed": 7}), "the board fails to build (IR-88)")
 	var st: Dictionary = s.hero_booster_state("hoof_tap")
 	assert_false(bool(st.get("unlocked", true)), "locked again")
-	assert_false(bool(st.get("free", true)))
-	var s2: Variant = LevelSession.new(_level_file(11), _save)
+	assert_eq(int(st.get("stored", -1)), 0, "the grant is undone")
+	var s2: Variant = LevelSession.new(_level_file(l), _save)
 	assert_true(s2.start({"seed": 7}), s2.last_error)
-	assert_true(bool(s2.hero_booster_state("hoof_tap").get("free", false)), "free use available on the next attempt that builds")
+	assert_eq(int(s2.hero_booster_state("hoof_tap").get("stored", -1)), 3, "3 again on the next attempt that builds")
 
 
 func test_IR90_T1_cancelled_start_locks_it_again() -> void:
@@ -200,16 +203,16 @@ func test_IR90_T1_cancelled_start_locks_it_again() -> void:
 	assert_false(bool(st.get("unlocked", true)), "locked again")
 
 
-func test_IR90_T2_outside_level_11_the_price_shows_not_free_and_there_is_no_count() -> void:
+func test_IR90_T2_without_stored_uses_the_price_shows_and_the_state_has_5_keys() -> void:
 	var s: Variant = _playing(500)
 	if s == null:
 		return
 	var st: Dictionary = s.hero_booster_state("hoof_tap")
 	assert_true(bool(st.get("unlocked", false)))
 	assert_eq(int(st.get("price", -1)), 100)
-	assert_false(bool(st.get("free", true)), "level 12: not free")
-	assert_false(st.has("free_uses"), "no free-use count (OQ-146)")
-	assert_eq(st.keys().size(), 5, "state keys: unlocked, price, armed, usable, free and nothing else")
+	assert_eq(int(st.get("stored", -1)), 0, "no stored uses: the button shows the price")
+	assert_false(st.has("free"), "the 'free' key is gone (21 Dec 2026)")
+	assert_eq(st.keys().size(), 5, "state keys: unlocked, price, armed, usable, stored and nothing else")
 
 
 func test_IR90_T5_in_level_12_every_use_takes_100_the_second_too() -> void:
@@ -223,46 +226,50 @@ func test_IR90_T5_in_level_12_every_use_takes_100_the_second_too() -> void:
 	assert_eq(_save.coins(), 300)
 
 
-# ---- the free use in level 11 (IR-82, IR-90, OQ-146 revised)
+# ---- the 3 stored uses on unlock (IR-82, IR-90, IR-116 to IR-119; 21 Dec 2026 replaces the one free use)
 
-func test_IR90_free_first_use_in_level_11_takes_no_coins_then_button_shows_price() -> void:
+func test_IR90_stored_uses_come_first_then_coins_and_the_result_says_which() -> void:
 	var s: Variant = _playing_11(500)
 	if s == null:
 		return
-	assert_true(bool(_arm_and_use(s, Vector2i(2, 5)).get("ok", false)))
-	assert_eq(s.coins(), 500, "free: no coins")
-	assert_eq(_save.coins(), 500)
+	for i in range(3):
+		var r: Dictionary = _arm_and_use(s, Vector2i(2 + i, 5))
+		assert_true(bool(r.get("ok", false)), str(r))
+		assert_eq(String(r.get("paid_with", "")), "stored", "use %d paid with a stored use" % (i + 1))
+		assert_eq(s.coins(), 500, "stored: no coins")
+		assert_eq(_save.coins(), 500)
+		assert_eq(BA.btn_stored(self, s, "hoof_tap"), 2 - i, "the button count follows")
 	var st: Dictionary = s.hero_booster_state("hoof_tap")
-	assert_false(bool(st.get("free", true)), "spent: the button shows the price now")
-	assert_eq(int(st.get("price", -1)), 100)
-	assert_true(bool(_arm_and_use(s, Vector2i(5, 5)).get("ok", false)))
-	assert_eq(s.coins(), 400, "the second use costs 100")
-	assert_true(bool(_arm_and_use(s, Vector2i(6, 6)).get("ok", false)))
-	assert_eq(s.coins(), 300)
+	assert_eq(int(st.get("price", -1)), 100, "at 0 the button shows the price")
+	var r4: Dictionary = _arm_and_use(s, Vector2i(6, 6))
+	assert_true(bool(r4.get("ok", false)))
+	assert_eq(String(r4.get("paid_with", "")), "coins")
+	assert_eq(s.coins(), 400, "the fourth costs 100")
 
 
-func test_IR90_free_use_with_0_coins_goes_through_second_refused() -> void:
+func test_IR90_a_stored_use_with_0_coins_goes_through_and_with_none_left_is_refused() -> void:
 	var s: Variant = _playing_11(0)
 	if s == null:
 		return
-	var r: Dictionary = _arm_and_use(s, Vector2i(2, 5))
-	assert_true(bool(r.get("ok", false)), "a free use is not refused for lack of coins")
+	for i in range(3):
+		assert_true(bool(_arm_and_use(s, Vector2i(2 + i, 5)).get("ok", false)), "a stored use is not refused for lack of coins")
 	assert_eq(s.coins(), 0)
-	var r2: Dictionary = _arm_and_use(s, Vector2i(5, 5))
+	var r2: Dictionary = _arm_and_use(s, Vector2i(6, 6))
 	assert_false(bool(r2.get("ok", true)))
 	assert_eq(r2.get("reason", ""), "not_enough_coins")
 	assert_eq(s.coins(), 0)
+	assert_eq(BA.btn_stored(self, s, "hoof_tap"), 0)
 
 
-func test_IR90_free_use_is_spent_only_when_a_cell_tap_goes_through() -> void:
+func test_IR90_a_stored_use_is_spent_only_when_a_cell_tap_goes_through() -> void:
 	var s: Variant = _playing_11(500)
 	if s == null:
 		return
 	# arm and cancel by the button
 	assert_true(s.arm_hero_booster("hoof_tap"))
-	assert_true(bool(s.hero_booster_state("hoof_tap").get("free", false)), "arming does not spend it")
+	assert_eq(BA.btn_stored(self, s, "hoof_tap"), 3, "arming does not spend it")
 	s.cancel_hero_booster()
-	assert_true(bool(s.hero_booster_state("hoof_tap").get("free", false)), "cancelling does not spend it")
+	assert_eq(BA.btn_stored(self, s, "hoof_tap"), 3, "cancelling does not spend it")
 	# a tap on a hole of the board shape
 	var hole: Vector2i = Vector2i(-1, -1)
 	var b: BoardModel = s.board()
@@ -274,20 +281,20 @@ func test_IR90_free_use_is_spent_only_when_a_cell_tap_goes_through() -> void:
 		assert_true(s.arm_hero_booster("hoof_tap"))
 		var rh: Dictionary = s.use_hero_booster(hole)
 		assert_false(bool(rh.get("ok", true)))
-		assert_true(bool(s.hero_booster_state("hoof_tap").get("free", false)), "a hole tap does not spend it")
+		assert_eq(BA.btn_stored(self, s, "hoof_tap"), 3, "a hole tap does not spend it")
 	# tap while busy
 	assert_true(s.arm_hero_booster("hoof_tap"))
 	s.set_busy(true)
-	assert_true(bool(s.hero_booster_state("hoof_tap").get("free", false)), "a busy refusal does not spend it")
+	assert_eq(BA.btn_stored(self, s, "hoof_tap"), 3, "a busy refusal does not spend it")
 	s.set_busy(false)
 	assert_eq(s.coins(), 500)
-	# now a real tap: free, then spent
+	# now a real tap: one stored use
 	assert_true(bool(_arm_and_use(s, Vector2i(2, 5)).get("ok", false)))
 	assert_eq(s.coins(), 500)
-	assert_false(bool(s.hero_booster_state("hoof_tap").get("free", true)))
+	assert_eq(BA.btn_stored(self, s, "hoof_tap"), 2)
 
 
-func test_IR90_retry_of_level_11_without_a_use_still_shows_free_and_a_used_one_does_not() -> void:
+func test_IR90_retry_after_a_fail_keeps_the_count_a_spent_use_does_not_come_back() -> void:
 	var s: Variant = _playing_11(500)
 	if s == null:
 		return
@@ -299,19 +306,17 @@ func test_IR90_retry_of_level_11_without_a_use_still_shows_free_and_a_used_one_d
 	assert_eq(s.state, LevelSession.RETRY)
 	assert_true(s.retry({"seed": 8}), s.last_error)
 	_freeze(s)
-	assert_true(bool(s.hero_booster_state("hoof_tap").get("free", false)), "no use in attempt 1: still free")
+	assert_eq(BA.btn_stored(self, s, "hoof_tap"), 3, "no use in attempt 1: still 3, not 6")
 	assert_true(bool(_arm_and_use(s, Vector2i(2, 5)).get("ok", false)))
-	assert_eq(s.coins(), 500, "free")
-	# fail again after the free use
+	assert_eq(s.coins(), 500, "a stored use")
+	# fail again after the use
 	s.attempt.board.moves = 0
 	s.attempt.tracker.moves_ran_out(s.attempt.board)
 	s.state = LevelSession.OFFER
 	s.decline_offer()
 	assert_true(s.retry({"seed": 9}), s.last_error)
 	_freeze(s)
-	assert_false(bool(s.hero_booster_state("hoof_tap").get("free", true)), "used in attempt 2: it does not come back")
-	assert_true(bool(_arm_and_use(s, Vector2i(2, 5)).get("ok", false)))
-	assert_eq(s.coins(), 400, "now it costs 100")
+	assert_eq(BA.btn_stored(self, s, "hoof_tap"), 2, "used in attempt 2: it does not come back")
 
 
 func test_IR90_T2_with_90_coins_the_price_still_shows_and_arming_works() -> void:

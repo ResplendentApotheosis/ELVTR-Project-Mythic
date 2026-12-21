@@ -24,6 +24,8 @@ var drop_spawned: int = 0          # items placed so far in this attempt (the st
 var stub_drop_columns: Array = []  # TEST SEAM: column draws for entering drop items, used front to back
 var stub_rocket_directions: Array = []   # TEST SEAM: "rocket_row" / "rocket_col" for the next Orb + Rocket draws, front to back
 var rocket_direction_draws: Array = []   # every Orb + Rocket direction drawn so far, in draw order
+var debug_trace: bool = false            # IR-115: when true, each Crane flight with a Rocket or Firecracker writes a record
+var crane_trace: Array[Dictionary] = []  # those records (see CraneTargeting); writing them draws no random number
 
 # One entry per cell, index = y * width + x.
 var _playable: Array[bool] = []
@@ -127,6 +129,7 @@ func set_shrine_needs(x: int, y: int, needs: Dictionary) -> void:
 	var c: BoardContent = get_content(x, y)
 	if c != null:
 		c.needs = needs.duplicate()
+		c.needs_total = needs.duplicate()
 
 
 ## Sets the colour of the paper-screen lantern (OB08) at this cell, e.g. "R".
@@ -409,6 +412,8 @@ func copy() -> BoardModel:
 	b.stub_drop_columns = stub_drop_columns.duplicate()
 	b.stub_rocket_directions = stub_rocket_directions.duplicate()
 	b.rocket_direction_draws = rocket_direction_draws.duplicate()
+	b.debug_trace = debug_trace
+	b.crane_trace = crane_trace.duplicate(true)
 	b._playable = _playable.duplicate()
 	b._kind = _kind.duplicate()
 	b._color = _color.duplicate()
@@ -428,6 +433,7 @@ func copy() -> BoardModel:
 		if not copies.has(c):
 			var n: BoardContent = BoardContent.new(c.id, c.hp, c.rect, c.fragment)
 			n.needs = c.needs.duplicate(true)
+			n.needs_total = c.needs_total.duplicate(true)
 			n.lit = c.lit
 			n.color = c.color
 			copies[c] = n

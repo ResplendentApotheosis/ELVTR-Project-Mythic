@@ -51,7 +51,13 @@ var _story: StoryPlayer = null         # the story beat on screen (null = none)
 var _after_story: Callable = Callable()   # what to do when the story closes (e.g. build the board for level 1 / 15)
 var _paused: bool = false              # the pause pop-up is open
 var _celebrating: bool = false         # the level 50 celebration is playing (the result screen waits)
-var _hand_wanted: bool = false         # this attempt shows the tutorial hand until the first move
+var skip_button: Button = null         # the win finale's Skip button (IR-109), built in _ready
+var refill_lives_button: Button = null # debug panel: Refill lives (IR-113)
+var crane_trace_label: Label = null    # debug panel: how the last carrying Crane picked its landing cell (IR-115)
+var _trace_seen: int = 0               # how many Crane trace records were already shown
+var idle: IdleHint = IdleHint.new()      # the 5 s idle clock for the hint hand (IR-110)
+var _hint_cells: Array[Vector2i] = []  # the swap the hand points at (HintFinder, IR-111)
+var _hint_dirty: bool = true           # the board changed: work the hint out again
 var combo_callout: ComboCallout = null   # the "Great!" / "Amazing!" / "Legendary!" word over the board (built in _ready)
 var home_view: GreyboxHomeView = null   # the home screen (built in _ready); shown at launch and after a win, quit or fail
 var _refill_open: bool = false         # the life refill offer is open (Play or Next at 0 lives)
@@ -84,6 +90,8 @@ func _ready() -> void:
 	board_grid.add_child(hand)
 	hud.pause_pressed.connect(_on_pause)
 	hud.booster_pressed.connect(_on_hero_button)
+	_build_skip_button()
+	_build_debug_extras()
 	_build_home_view()
 	_build_story_view()
 	_build_combo_callout()
@@ -160,6 +168,7 @@ func _layout() -> void:
 	board_frame.position = frame.position
 	board_frame.size = frame.size
 	board_frame.visible = board != null and (home_view == null or not home_view.visible)
+	_place_skip_button(frame)
 	if board != null and (input == null or not is_equal_approx(input.cell_size, board_grid.cell_size)):
 		input = BoardInput.new(board.width, board.height, board_grid.cell_size)   # touches map to the new cells
 	var safe: Vector2 = _safe_margins()
@@ -208,7 +217,8 @@ func show_home() -> void:
 	_choosing = false
 	_refill_open = false
 	_note = ""
-	_hand_wanted = false
+	hand.stop()
+	idle.touch()
 	_combo_key = ""
 	hand.stop()
 	combo_callout.clear()
@@ -261,12 +271,14 @@ func _on_refill_buy() -> void:
 		popups.refill_message.text = String(result.get("message", "Not enough coins"))
 
 
-## Owner decision, 20 Dec 2026 (second round): the beige Background colour (ObstacleTheme.LEVEL_BACKGROUND)
-## with the world's restored picture over it, covering the view, at LEVEL_BG_PICTURE_STRENGTH, on every level.
+## IR-114: the beige Background colour (ObstacleTheme.LEVEL_BACKGROUND) with the world's picture over it, covering the
+## view, at BackgroundChoice.STRENGTH (30%). The picture is the DECAYED one until the world is restored (all its
+## levels won), so a level being played shows the decayed picture; a replay of a restored world shows the restored one.
 ## Holes in the board shape show this background too (the board view draws no floor there).
 func _show_background() -> void:
-	background_art.texture = CharacterArt.texture(CharacterArt.level_background_key(_level_number()))
-	background_art.modulate = Color(1, 1, 1, ObstacleTheme.LEVEL_BG_PICTURE_STRENGTH)
+	var choice: Dictionary = BackgroundChoice.for_level(_level_number(), save.next_level())
+	background_art.texture = CharacterArt.texture(String(choice.key))
+	background_art.modulate = Color(1, 1, 1, float(choice.strength))
 
 
 func _show_board() -> void:
@@ -274,6 +286,8 @@ func _show_board() -> void:
 	if board == null:
 		return
 	board_grid.setup(board)
+	board.debug_trace = session.debug_enabled   # IR-115: debug builds record how a Crane picks its landing cell
+	_trace_seen = board.crane_trace.size()
 	_show_background()
 	input = null   # _layout makes a new one for this board's size
 	_layout()
@@ -324,27 +338,13 @@ func _start_with(pre_boosters: Array, is_retry: bool) -> void:
 	_note = "" if started else _session_message()
 	_was_done.clear()
 	_done_now.clear()
-	_hand_wanted = started and _tutorial_cells().size() == 2
+	_hint_dirty = true
 	_show_board()
 	_refresh()
 	# Levels 17, 20 (and the later mid-chapter beats): the card plays right after Play, on the board (IR-87).
 	var beat: int = session.play_story_beat("after_play")
 	if beat > 0:
 		_show_story(beat, Callable())
-
-
-## The level's tutorial hint cells ([[x, y], [x, y]] in the file, IR-89) as cells; [] when there is no hint.
-func _tutorial_cells() -> Array[Vector2i]:
-	var cells: Array[Vector2i] = []
-	if session.attempt == null:
-		return cells
-	var hint: Variant = session.attempt.tutorial.get("hint_cells", [])
-	if not hint is Array:
-		return cells
-	for c in hint:
-		if c is Array and (c as Array).size() == 2:
-			cells.append(Vector2i(int(c[0]), int(c[1])))
-	return cells
 
 
 ## Opens another level file as a new LevelSession. `debug_jump` moves the save to it first (debug only);
@@ -361,7 +361,7 @@ func _open_level(path: String, debug_jump: bool) -> void:
 			session.debug_jump_to_level(LevelLoader.as_int((data as Dictionary).get("id"), 0))
 	_note = ""
 	_paused = false
-	_hand_wanted = false
+	_hint_dirty = true
 	_was_done.clear()
 	board_grid.clear()   # the old level's board goes away at once
 	input = null
@@ -371,6 +371,9 @@ func _open_level(path: String, debug_jump: bool) -> void:
 # ---------------------------------------------------------------- input
 
 func _unhandled_input(event: InputEvent) -> void:
+	if (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) or event is InputEventScreenTouch \
+			or (event is InputEventMouseMotion and ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0):
+		idle.touch()   # IR-110: any touch hides the hand and starts the 5 s again
 	if _debug_key(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -433,6 +436,8 @@ func _can_play() -> bool:
 
 
 func _do(intent: Dictionary) -> void:
+	if session.booster_tutorial_pending() != "":
+		return   # IR-119: only the booster button works until the tutorial use is taken
 	match String(intent.get("action", "none")):
 		"select":
 			board_grid.set_selected(intent.cell)
@@ -463,9 +468,13 @@ func _play(events: Array[BoardEvent], before: Dictionary, combo_word: bool = tru
 	_combo_key = ComboCallout.word_key(ComboCallout.cascade_count(events)) if combo_word else ""
 	_note = ""
 	_done_now.clear()
-	_hand_wanted = false   # the tutorial hand goes away after the first move
+	idle.move_made()   # the hand goes away after a move and comes back after 5 s idle again
+	_hint_dirty = true
 	session.set_busy(true)   # no button or cell taps until the animation is done
+	board_grid.finale_origin = board_grid.to_local(hud.top_strip_rect().get_center())   # finale Rockets fly in from the top
 	queue.play(events, before, session.board())
+	skip_button.visible = queue.finale_playing   # IR-109: Skip shows from the start of the finale
+	_show_crane_trace()
 	_refresh()   # coins, goal marks and free uses show at once
 
 
@@ -568,6 +577,9 @@ func _on_hero_button(booster: String) -> void:
 
 
 func _show_hero_buttons() -> void:
+	var pending: String = session.booster_tutorial_pending()
+	# PROVISIONAL prompt words (the final ones come from handoffs/tutorial-and-welcome-scripts.md)
+	hud.set_prompt("Use your %s!" % UiKit.booster_label(pending) if pending != "" else "")
 	for booster in GreyboxHud.BOOSTERS:
 		var st: Dictionary = session.hero_booster_state(booster)
 		var armed: bool = bool(st.armed)
@@ -579,7 +591,7 @@ func _show_hero_buttons() -> void:
 			"coin": true,
 		}
 		if not bool(st.unlocked):
-			view.badge = "Lv %d" % int(MetaRules.HERO_BOOSTERS[booster].level)
+			view.badge = "Lv %d" % MetaRules.booster_unlock_level(booster)
 			view.coin = false
 		elif armed and session.line_choice_cell() != LevelSession.NO_CELL:
 			view.badge = "Pick a line"
@@ -587,9 +599,10 @@ func _show_hero_buttons() -> void:
 		elif armed:
 			view.badge = "Tap a cell"
 			view.coin = false
-		elif bool(st.free):   # owner decision, 5 Dec 2026: one free use in the booster's own level, never a count
-			view.badge = "Free"
+		elif int(st.stored) > 0:   # IR-118: the stored count while above 0, the price at 0
+			view.badge = "x%d" % int(st.stored)
 			view.coin = false
+		view.pulse = pending == booster   # IR-119: the pending booster pulses
 		hud.set_booster(booster, view)
 
 
@@ -654,7 +667,6 @@ func _build_combo_callout() -> void:
 	combo_callout.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(combo_callout)
 	move_child(combo_callout, popups.get_index())
-	combo_callout.word_hidden.connect(_update_hand)
 
 
 ## PROVISIONAL (AI, 20 Dec): the move's word shows once its animation ends (the steps don't say which event
@@ -666,7 +678,7 @@ func _show_combo_word() -> void:
 	if key == "" or session.state != LevelSession.PLAYING or _story != null or _paused:
 		return
 	combo_callout.show_word(key, board_grid.position + board_grid.board_pixel_size() / 2.0)
-	_update_hand()   # the hand hides while the word shows
+	idle.touch()   # the word covers the board: the hand waits
 
 
 ## Shows beat `level`; `then` runs when it closes (an empty Callable = just go back to the board).
@@ -732,7 +744,7 @@ func _on_reset_progress() -> void:
 	_paused = false
 	_note = ""
 	_choosing = false
-	_hand_wanted = false
+	_hint_dirty = true
 	_combo_key = ""
 	_was_done.clear()
 	_done_now.clear()
@@ -827,7 +839,7 @@ func _on_play_again() -> void:
 	if not session.debug_play_again():
 		_note = _session_message()
 	_was_done.clear()
-	_hand_wanted = session.state == LevelSession.PLAYING and _tutorial_cells().size() == 2
+	_hint_dirty = true
 	_show_board()
 	_refresh()
 
@@ -956,6 +968,7 @@ func _show_goals() -> void:
 
 
 func _on_queue_finished() -> void:
+	skip_button.visible = false
 	session.set_busy(false)
 	_refresh()
 	_show_combo_word()
@@ -1028,25 +1041,39 @@ func _last_attempt_was_a_quit() -> bool:
 	var log: Array = save.attempt_log()
 	return not log.is_empty() and bool((log[log.size() - 1] as Dictionary).get("quit", false))
 
-
-## The tutorial hand shows when it is due and nothing covers the board: no pop-up and (owner decision, 20 Dec
-## 2026) no combo word. Runs again when the word fades, so a hand still due comes back.
+## IR-110 / IR-111: the hand shows from the first hint cell to the second while the idle clock says so (5 s with no
+## touch or move, nothing covering the board) and hides at once otherwise. Called every frame and after each refresh.
 func _update_hand() -> void:
-	var due: bool = _current_page() == "" and _hand_wanted and session.state == LevelSession.PLAYING
-	_show_hand(due and not combo_callout.is_showing())
+	if idle.is_showing() and not hand.visible:
+		if _hint_cells.size() == 2:
+			hand.point(BoardInput.cell_center(_hint_cells[0], board_grid.cell_size), BoardInput.cell_center(_hint_cells[1], board_grid.cell_size))
+	elif not idle.is_showing() and hand.visible:
+		hand.stop()
 
 
-## Starts or stops the tutorial hand (first hint cell sliding toward the second).
-func _show_hand(wanted: bool) -> void:
-	if not wanted:
-		if hand.visible:
-			hand.stop()
+## Every frame: tells the idle clock what the screen is doing (IR-110) and moves it on. The hint cells (IR-111) are
+## worked out when the board has changed and the player can move again.
+func _process(delta: float) -> void:
+	if session == null or home_view == null or input == null:
 		return
-	if hand.visible:
-		return
-	var cells: Array[Vector2i] = _tutorial_cells()
-	if cells.size() == 2:
-		hand.point(BoardInput.cell_center(cells[0], board_grid.cell_size), BoardInput.cell_center(cells[1], board_grid.cell_size))
+	var in_level: bool = not home_view.visible and session.board() != null and session.state == LevelSession.PLAYING
+	var calm: bool = in_level and not queue.is_playing() and not _celebrating
+	idle.set_playing(calm)
+	var covered: bool = _current_page() != "" or _story != null or _paused or _choosing or combo_callout.is_showing() \
+		or session.armed_hero_booster() != "" or session.booster_tutorial_pending() != ""
+	idle.set_blocked(covered)
+	if calm and _hint_dirty and not covered:
+		_find_hint()
+	idle.tick(delta)
+	_update_hand()
+
+
+## Asks HintFinder for the swap to point at: the level's teaching swap while it is still legal, else the best one.
+func _find_hint() -> void:
+	_hint_dirty = false
+	var tutorial: Dictionary = session.attempt.tutorial if session.attempt != null else {}
+	_hint_cells = HintFinder.find(session.board(), {"tutorial": tutorial})
+	idle.set_hint_available(_hint_cells.size() == 2)
 
 
 func _fill_win() -> void:
@@ -1103,3 +1130,66 @@ func _celebrate() -> void:
 func _on_celebration_done() -> void:
 	_celebrating = false
 	_refresh()
+
+
+# ---------------------------------------------------------------- win finale Skip (IR-109) and debug extras (IR-113, IR-115)
+
+## The Skip button: UiKit cream button under the board, shown from the start of a win finale; it jumps to the result.
+func _build_skip_button() -> void:
+	skip_button = UiKit.button("Skip", true, Vector2(240, 96))
+	skip_button.name = "SkipButton"
+	skip_button.visible = false
+	add_child(skip_button)
+	move_child(skip_button, popups.get_index())   # over the board and HUD, under the pop-ups
+	skip_button.pressed.connect(_on_skip_finale)
+
+
+func _on_skip_finale() -> void:
+	queue.skip()
+
+
+## Puts Skip centred right under the board frame (called from _layout).
+func _place_skip_button(frame: Rect2) -> void:
+	if skip_button == null:
+		return
+	var s: Vector2 = skip_button.get_combined_minimum_size()
+	skip_button.size = s
+	skip_button.position = Vector2(frame.get_center().x - s.x / 2.0, minf(frame.end.y + 6.0, size.y - s.y - 6.0))
+
+
+## Debug-only extras in the debug panel: "Refill lives" and the last Crane trace line.
+func _build_debug_extras() -> void:
+	var box: VBoxContainer = $DebugPanel/Box
+	refill_lives_button = Button.new()
+	refill_lives_button.text = "Refill lives (debug)"
+	refill_lives_button.pressed.connect(_on_debug_refill_lives)
+	box.add_child(refill_lives_button)
+	box.move_child(refill_lives_button, reset_progress_button.get_index() + 1)
+	crane_trace_label = Label.new()
+	crane_trace_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	crane_trace_label.custom_minimum_size = Vector2(700, 0)
+	crane_trace_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.5))
+	crane_trace_label.text = "Crane trace: none yet"
+	box.add_child(crane_trace_label)
+	box.move_child(crane_trace_label, refill_lives_button.get_index() + 1)
+
+
+func _on_debug_refill_lives() -> void:
+	if session.debug_refill_lives():
+		_note = "Lives refilled (debug)"
+		if home_view.visible:
+			home_view.refresh(save)
+		else:
+			_refresh()
+
+
+## IR-115 (debug only): prints each new Crane trace record and shows the latest in the debug panel.
+func _show_crane_trace() -> void:
+	var board: BoardModel = session.board()
+	if board == null or not session.debug_enabled:
+		return
+	while _trace_seen < board.crane_trace.size():
+		var line: String = CraneTraceText.line(board.crane_trace[_trace_seen])
+		print(line)
+		crane_trace_label.text = line
+		_trace_seen += 1

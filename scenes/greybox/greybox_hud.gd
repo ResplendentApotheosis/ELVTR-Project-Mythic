@@ -46,6 +46,9 @@ var _coin_icon: TextureRect
 var _coin_value: Label
 var _slots: Array[Dictionary] = []      # one per goal slot: {"root", "icon", "count", "tick"}
 var _boosters: Dictionary = {}          # booster -> {"button", "glow", "icon", "lock", "badge_text", "coin"}
+var _prompt: Label                      # IR-119: "Use your Hoof Tap!" while the forced tutorial step is pending
+var _pulse_time: float = 0.0
+var _pulsing: Array[String] = []        # boosters whose glow pulses
 var _toast: PanelContainer
 var _toast_label: Label
 var _armed_box: StyleBoxTexture = null   # the cream button's pressed look, made once
@@ -253,6 +256,11 @@ func _build_bottom() -> void:
 	_bottom.add_theme_constant_override("separation", 14)
 	_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bottom)
+	_prompt = UiKit.label("", UiKit.FONT_SMALL)
+	_prompt.name = "TutorialPrompt"
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt.visible = false
+	_bottom.add_child(_prompt)
 	_toast = _plate(Vector2(0, 76))
 	_toast.name = "Toast"
 	_toast.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -351,7 +359,13 @@ func set_booster(booster: String, view: Dictionary) -> void:
 	button.disabled = not bool(view.get("enabled", false))
 	_show_pressed(button, armed)
 	button.modulate = Color.WHITE if unlocked else LOCKED_TINT
-	(b.glow as Panel).visible = armed
+	var pulse: bool = bool(view.get("pulse", false))
+	(b.glow as Panel).visible = armed or pulse
+	if pulse and not _pulsing.has(booster):
+		_pulsing.append(booster)
+	elif not pulse:
+		_pulsing.erase(booster)
+		(b.glow as Panel).modulate.a = 1.0
 	(b.lock as TextureRect).visible = not unlocked
 	(b.badge_text as Label).text = String(view.get("badge", ""))
 	(b.coin as Control).visible = bool(view.get("coin", false))
@@ -392,3 +406,20 @@ func goal_row_bottom() -> float:
 ## move when a message shows).
 func booster_bar_top() -> float:
 	return _booster_row.get_global_rect().position.y
+
+
+## IR-119: a short plain line near the booster buttons while a tutorial step is pending ("" hides it).
+## PROVISIONAL words; the final ones come from handoffs/tutorial-and-welcome-scripts.md.
+func set_prompt(text: String) -> void:
+	_prompt.text = text
+	_prompt.visible = text != ""
+
+
+## Pulses the glow of the booster the tutorial wants used.
+func _process(delta: float) -> void:
+	if _pulsing.is_empty():
+		return
+	_pulse_time += delta
+	var alpha: float = 0.55 + 0.45 * sin(_pulse_time * 5.0)
+	for booster in _pulsing:
+		((_boosters[booster] as Dictionary).glow as Panel).modulate.a = alpha

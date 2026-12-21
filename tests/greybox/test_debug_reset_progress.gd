@@ -8,6 +8,7 @@
 # before_all and put it back in after_all, and swap scene.save for a throwaway save before pressing the button.
 extends GutTest
 
+const BA = preload("res://tests/helpers/booster_api.gd")
 const SCENE: String = "res://scenes/greybox/greybox.tscn"
 const REAL_SAVE: String = "user://greybox_save.json"
 const NOW: int = 1700000000
@@ -154,17 +155,23 @@ func test_debug_reset_makes_level_1_story_beat_due_and_level_1_the_highest_unloc
 	assert_eq(session.story_beat_due("before_board"), 0, "and plays only once")
 
 
-func test_debug_reset_clears_the_free_use_memory_too() -> void:
+func test_debug_reset_clears_the_stored_uses_and_tutorial_marks_too() -> void:
 	var path: String = _path()
 	var s: SaveService = _new_save(path)
-	s.debug_set({"next_level": 11, "coins": 500, "lives": 5, "hero_unlocked": ["hoof_tap"]})
-	assert_true(bool(s.start_attempt(11).ok))
-	assert_true(s.use_hero_booster("hoof_tap"), "the free use")
+	var l: int = BA.lv(self, "hoof_tap")
+	s.debug_set({"next_level": l, "coins": 500, "lives": 5})
+	assert_true(bool(s.start_attempt(l).ok))
+	assert_eq(BA.stored(self, s, "hoof_tap"), 3, "granted on unlock")
+	assert_true(s.use_hero_booster("hoof_tap"))
+	BA.mark_done(self, s, "hoof_tap")
 	s.end_attempt("fail")
 	s.debug_reset()
-	s.debug_set({"next_level": 11, "hero_unlocked": ["hoof_tap"]})
-	assert_true(bool(s.start_attempt(11).ok))
-	assert_true(s.hero_free_available("hoof_tap"), "a new player has every free use")
+	assert_eq(BA.stored(self, s, "hoof_tap"), 0, "a new player has none")
+	assert_false(BA.done(self, s, "hoof_tap"), "and no tutorial mark")
+	assert_false(s.hero_unlocked("hoof_tap"))
+	s.debug_set({"next_level": l})
+	assert_true(bool(s.start_attempt(l).ok))
+	assert_eq(BA.stored(self, s, "hoof_tap"), 3, "granted again like a new player")
 
 
 # ---------------------------------------------------------------- the grey-box button

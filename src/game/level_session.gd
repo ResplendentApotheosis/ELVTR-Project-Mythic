@@ -141,6 +141,14 @@ func debug_play_again(options: Dictionary = {}) -> bool:
 	return start(options)
 
 
+## Debug only (IR-113): lives back to 5, free. False, and nothing touched, with the gate off.
+func debug_refill_lives() -> bool:
+	if not debug_enabled:
+		return false
+	_save.debug_refill_lives()
+	return true
+
+
 ## Debug only: the moves the next start or retry gets (0 or less = off, the file's moves).
 func set_debug_moves(n: int) -> void:
 	debug_moves = maxi(n, 0)
@@ -151,7 +159,7 @@ func set_debug_moves(n: int) -> void:
 ## The player drags `from` into `to`. Returns every event to play (an empty list when not playing).
 ## A winning move also returns the finale's events (fire_finale), after the `win` event.
 func swap(from: Vector2i, to: Vector2i) -> Array[BoardEvent]:
-	if state != PLAYING or _armed != "":
+	if state != PLAYING or _armed != "" or booster_tutorial_pending() != "":
 		return [] as Array[BoardEvent]
 	var events: Array[BoardEvent] = MatchResolver.swap(attempt.board, from, to)
 	_after_move(events)
@@ -160,7 +168,7 @@ func swap(from: Vector2i, to: Vector2i) -> Array[BoardEvent]:
 
 ## The player taps a cell (IR-02). Tapping a non-special returns no events and uses no move.
 func tap(cell: Vector2i) -> Array[BoardEvent]:
-	if state != PLAYING or _armed != "":
+	if state != PLAYING or _armed != "" or booster_tutorial_pending() != "":
 		return [] as Array[BoardEvent]
 	var events: Array[BoardEvent] = MatchResolver.tap(attempt.board, cell)
 	_after_move(events)
@@ -176,16 +184,35 @@ static func hero_price(booster: String) -> int:
 	return int(MetaRules.HERO_BOOSTERS[booster].price)
 
 
-## What the button shows: {"unlocked", "price", "armed", "usable", "free"} (owner decision, 5 Dec 2026, OQ-146: no count). Works with no attempt.
+## IR-119: the booster whose forced tutorial step is pending, or "". Pending only in a running attempt on that
+## booster's unlock level (IR-116) while its tutorial use has not been taken. Only that booster's button works then.
+func booster_tutorial_pending() -> String:
+	if state != PLAYING and state != OFFER:
+		return ""
+	for b in MetaRules.HERO_BOOSTERS:
+		if MetaRules.booster_unlock_level(b) == _level_id and _save.hero_unlocked(b) and not _save.is_booster_tutorial_done(b):
+			return b
+	return ""
+
+
+## What the button shows: {"unlocked", "price", "armed", "usable", "stored"} (IR-118: the stored count while above 0, else the price).
+## Works with no attempt.
 func hero_booster_state(booster: String) -> Dictionary:
 	var unlocked: bool = _save.hero_unlocked(booster)
+	var pending: String = booster_tutorial_pending()
 	return {
 		"unlocked": unlocked,
 		"price": hero_price(booster),
 		"armed": _armed == booster and booster != "",
-		"usable": unlocked and state == PLAYING and not _busy,
-		"free": _save.hero_free_available(booster),
+		"usable": unlocked and state == PLAYING and not _busy and (pending == "" or pending == booster),
+		"stored": _save.booster_uses(booster),
 	}
+
+
+## IR-119: marks the tutorial done when the use that went through was the pending booster's.
+func _finish_tutorial_if_pending(booster: String) -> void:
+	if booster_tutorial_pending() == booster:
+		_save.mark_booster_tutorial_done(booster)
 
 
 ## The button tap. Free. True = now armed. False when locked, not playing, or a move is still playing.
@@ -246,9 +273,11 @@ func use_hero_booster(cell: Vector2i) -> Dictionary:
 	if _armed == "peach_toss":
 		_line_cell = cell   # IR-99: a cell tap is not a use; it opens the 4-line pop-up
 		return {"ok": false, "reason": "line_choice", "events": none}
-	if not _save.use_hero_booster(_armed):
-		return {"ok": false, "reason": "not_enough_coins", "events": none}   # stays armed (OQ-103 A)
 	var booster: String = _armed
+	var paid_with: String = "stored" if _save.booster_uses(booster) > 0 else "coins"
+	if not _save.use_hero_booster(booster):
+		return {"ok": false, "reason": "not_enough_coins", "events": none}   # stays armed (OQ-103 A)
+	_finish_tutorial_if_pending(booster)
 	_armed = ""
 	var events: Array[BoardEvent] = []
 	if booster == "tail_slam":
@@ -256,7 +285,7 @@ func use_hero_booster(cell: Vector2i) -> Dictionary:
 	else:
 		events = BoosterService.hoof_tap(attempt.board, cell)
 	_after_move(events)
-	return {"ok": true, "reason": "", "events": events}
+	return {"ok": true, "reason": "", "events": events, "paid_with": paid_with}
 
 
 ## The cell Peach Toss's line pop-up is open over; Vector2i(-1, -1) when it is closed.
@@ -286,13 +315,15 @@ func pick_line(line: String) -> Dictionary:
 		return {"ok": false, "reason": "busy", "events": none}
 	if not BoosterService.PEACH_LINES.has(line):
 		return {"ok": false, "reason": "bad_line", "events": none}
+	var paid_with: String = "stored" if _save.booster_uses("peach_toss") > 0 else "coins"
 	if not _save.use_hero_booster("peach_toss"):
 		return {"ok": false, "reason": "not_enough_coins", "events": none}
+	_finish_tutorial_if_pending("peach_toss")
 	var cell: Vector2i = _line_cell
 	_disarm()
 	var events: Array[BoardEvent] = BoosterService.peach_toss(attempt.board, cell, line)
 	_after_move(events)
-	return {"ok": true, "reason": "", "events": events}
+	return {"ok": true, "reason": "", "events": events, "paid_with": paid_with}
 
 
 ## The Feather Fan button: ONE tap is the use (IR-101, no arming). Disarms any armed booster and closes the
@@ -306,15 +337,20 @@ func use_feather_fan() -> Dictionary:
 		return {"ok": false, "reason": "busy", "events": none}
 	if not _save.hero_unlocked("feather_fan"):
 		return {"ok": false, "reason": "locked", "events": none}
-	if not _save.hero_free_available("feather_fan") and coins() < hero_price("feather_fan"):
+	var pending: String = booster_tutorial_pending()
+	if pending != "" and pending != "feather_fan":
+		return {"ok": false, "reason": "tutorial_pending", "events": none}   # IR-119: only the pending booster works
+	var paid_with: String = "stored" if _save.booster_uses("feather_fan") > 0 else "coins"
+	if paid_with == "coins" and coins() < hero_price("feather_fan"):
 		return {"ok": false, "reason": "not_enough_coins", "events": none}
 	_disarm()
 	var events: Array[BoardEvent] = BoosterService.feather_fan(attempt.board)
 	if events.is_empty():
 		return {"ok": false, "reason": "no_arrangement", "events": none}
 	_save.use_hero_booster("feather_fan")   # affordable: checked above
+	_finish_tutorial_if_pending("feather_fan")
 	_after_move(events)
-	return {"ok": true, "reason": "", "events": events}
+	return {"ok": true, "reason": "", "events": events, "paid_with": paid_with}
 
 
 ## Reads the last event: `win` -> finale, coins, save (IR-16, IR-56); `fail` -> offer or retry (IR-37, IR-57).

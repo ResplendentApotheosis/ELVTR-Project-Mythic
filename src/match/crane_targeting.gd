@@ -22,7 +22,10 @@ static func choose(board: BoardModel, start: Vector2i, exclude: Array[Vector2i],
 			cells = _stage_cells(board, stage, exclude, start, carried != "")
 		if not cells.is_empty():
 			if carried != "" and stage < 3:
-				return _best_blast_value(board, cells, start, carried)
+				var winner: Vector2i = _best_blast_value(board, cells, start, carried)
+				if board.debug_trace:
+					_write_trace(board, start, carried, stage, cells, winner)
+				return winner
 			return _closest(cells, start)
 	# 4. No obstacle left: a seeded random piece.
 	var pieces: Array[Vector2i] = _piece_cells(board, both)
@@ -172,3 +175,41 @@ static func _closest(cells: Array[Vector2i], start: Vector2i) -> Vector2i:
 ## Squared straight-line distance: compares the same way as the real distance, with whole numbers.
 static func _distance_squared(a: Vector2i, b: Vector2i) -> int:
 	return (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)
+
+
+## IR-115 (debug only): writes one record into board.crane_trace saying how a carrying Crane picked its landing cell.
+## It only READS the decision (no random draw, no board change). `candidates` hold the Manhattan distance the owner
+## reads, plus `distance_sq`, the squared straight-line distance the real tie-break uses.
+static func _write_trace(board: BoardModel, start: Vector2i, carried: String, stage: int, cells: Array[Vector2i], winner: Vector2i) -> void:
+	var goal: String = "fragment"
+	if stage == 2:
+		goal = ""
+		for g in board.goals:
+			if String(g) != "fragment" and _goal_cells(board, String(g), [] as Array[Vector2i]).has(cells[0]):
+				goal = String(g)
+				break
+	var candidates: Array[Dictionary] = []
+	var best_value: int = -1
+	for c in cells:
+		var v: int = CraneBlastValue.value(board, c, carried)
+		best_value = maxi(best_value, v)
+		candidates.append({
+			"cell": c, "value": v,
+			"distance": absi(c.x - start.x) + absi(c.y - start.y), "distance_sq": _distance_squared(c, start),
+		})
+	# Which rule decided: the highest value, else the closest, else the top-most, else the left-most.
+	var tied: Array[Dictionary] = candidates.filter(func(d: Dictionary) -> bool: return d.value == best_value)
+	var tie_break: String = "most targets"
+	if tied.size() > 1:
+		var near: int = tied.map(func(d: Dictionary) -> int: return d.distance_sq).min()
+		tied = tied.filter(func(d: Dictionary) -> bool: return d.distance_sq == near)
+		tie_break = "closest"
+		if tied.size() > 1:
+			var top: int = tied.map(func(d: Dictionary) -> int: return d.cell.y).min()
+			tied = tied.filter(func(d: Dictionary) -> bool: return d.cell.y == top)
+			tie_break = "top-most" if tied.size() == 1 else "left-most"
+	board.crane_trace.append({
+		"from": start, "carried": carried, "goal": goal,
+		"reason": "unfreed fragment first" if stage == 1 else "fewest hits left",
+		"candidates": candidates, "winner": winner, "tie_break": tie_break,
+	})

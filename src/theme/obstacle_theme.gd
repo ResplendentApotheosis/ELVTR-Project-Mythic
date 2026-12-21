@@ -8,10 +8,10 @@ extends RefCounted
 const WaterGourd: GDScript = preload("res://src/obstacles/ob17_water_gourd.gd")
 
 const BACKGROUND: Color = Color(0.06, 0.16, 0.20)   # deep indigo-teal dusk forest, darker than the floor squares
-## Owner decision, 20 Dec 2026: every level screen is light beige behind the board, with the world's restored
-## picture (CharacterArt.level_background_key) drawn over it at LEVEL_BG_PICTURE_STRENGTH (second round).
+## Owner decision, 20 Dec 2026 and IR-114 (21 Dec): every level screen is light beige behind the board, with the world's
+## DECAYED picture over it at 30% (BackgroundChoice picks the picture; the restored one only once the world is won).
 const LEVEL_BACKGROUND: Color = Color8(236, 224, 200)
-const LEVEL_BG_PICTURE_STRENGTH: float = 0.30
+const LEVEL_BG_PICTURE_STRENGTH: float = BackgroundChoice.STRENGTH   # 0.30
 ## Water gourd (OB17): when a special opens it, the open picture shows at the cell and fades out over this
 ## many seconds (owner decision 20 Dec 2026; looks only, the board view plays it).
 const GOURD_OPEN_FADE: float = 0.3
@@ -360,7 +360,7 @@ static func draw_overlay(canvas: CanvasItem, rect: Rect2, id: String, hp: int, f
 ## so the colour shapes and counts stay readable over the stone lantern's base.
 static func _draw_needs_backing(canvas: CanvasItem, rect: Rect2) -> void:
 	var a: Rect2 = rect.grow(-4.0)
-	var row: Rect2 = Rect2(a.position.x, a.position.y + a.size.y * 0.68, a.size.x, a.size.y * 0.30)
+	var row: Rect2 = Rect2(a.position.x, a.position.y + a.size.y * 0.56, a.size.x, a.size.y * 0.42)
 	var box: StyleBoxFlat = StyleBoxFlat.new()
 	box.bg_color = Color(0.10, 0.10, 0.12, 0.55)
 	box.set_corner_radius_all(int(row.size.y * 0.3))

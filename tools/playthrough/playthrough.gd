@@ -115,7 +115,7 @@ func _play_level(n: int, path: String, save: SaveService, clock: Clock) -> Dicti
 	var frag_before: int = save.fragments("rat")
 	# hero boosters: locked before their level, unlocked from it (checked after start)
 	for b in HERO_LEVELS.values():
-		if int(MetaRules.HERO_BOOSTERS[b].level) > n and save.hero_unlocked(b):
+		if MetaRules.booster_unlock_level(b) > n and save.hero_unlocked(b):
 			_problem(2, n, "hero booster %s unlocked before its level" % b, "SaveService._unlock_boosters")
 
 	# before_board story beat
@@ -154,7 +154,6 @@ func _play_level(n: int, path: String, save: SaveService, clock: Clock) -> Dicti
 		var extra_moves: int = 0
 		var steps: int = 0
 		var coins_before_move: int = session.coins()
-		var hero_first: bool = HERO_LEVELS.has(n) and not hero_done
 		while steps < MAX_STEPS:
 			steps += 1
 			if session.state == LevelSession.OFFER:
@@ -188,10 +187,18 @@ func _play_level(n: int, path: String, save: SaveService, clock: Clock) -> Dicti
 				streak_before = 0   # a quit resets the streak
 				notes.append("stress: quit attempt %d (lives %d -> %d)" % [attempt_no, lives0, save.lives()])
 				break
-			if hero_first:
-				hero_first = false
+			# IR-119: a forced booster tutorial step comes before any swap
+			var pending: String = session.booster_tutorial_pending()
+			if pending != "":
 				hero_done = true
-				_use_hero(session, save, n, HERO_LEVELS[n], rng, notes)
+				_use_hero(session, save, n, pending, rng, notes)
+				if session.booster_tutorial_pending() == pending:
+					_problem(1, n, "tutorial for %s still pending after using it" % pending, "LevelSession._finish_tutorial_if_pending")
+					session.quit()
+					break
+				if session.state == LevelSession.WON:
+					won = true
+					break
 				if session.state != LevelSession.PLAYING:
 					continue
 			var move: Dictionary = LevelBot.choose_move(session.attempt, rng)
@@ -302,7 +309,7 @@ func session_save(session: LevelSession) -> SaveService:
 
 func _check_unlocks(save: SaveService, n: int) -> void:
 	for b in HERO_LEVELS.values():
-		var level_needed: int = int(MetaRules.HERO_BOOSTERS[b].level)
+		var level_needed: int = MetaRules.booster_unlock_level(b)
 		if n >= level_needed and not save.hero_unlocked(b):
 			_problem(2, n, "hero booster %s should be unlocked at level %d" % [b, level_needed], "SaveService._unlock_boosters")
 		if n < level_needed and save.hero_unlocked(b):
@@ -356,8 +363,9 @@ func _use_hero(session: LevelSession, save: SaveService, n: int, booster: String
 	if not save.hero_unlocked(booster):
 		_problem(2, n, "%s not unlocked in its own level" % booster, "SaveService._unlock_boosters")
 		return
-	if not save.hero_free_available(booster):
-		_problem(2, n, "%s has no free use in its tutorial level" % booster, "SaveService.hero_free_available")
+	var uses0: int = save.booster_uses(booster)
+	if uses0 <= 0:
+		_problem(2, n, "%s has no stored use in its tutorial level" % booster, "SaveService.grant_booster (IR-117)")
 	var coins0: int = session.coins()
 	var moves0: int = session.board().moves
 	var ok: bool = false
@@ -382,9 +390,9 @@ func _use_hero(session: LevelSession, save: SaveService, n: int, booster: String
 		return
 	if session.coins() != coins0 and session.state == LevelSession.PLAYING:
 		_problem(2, n, "free %s use cost coins (%d -> %d)" % [booster, coins0, session.coins()], "SaveService.use_hero_booster")
-	if save.hero_free_available(booster):
-		_problem(3, n, "free use of %s still available after using it" % booster, "SaveService._free_spent")
-	notes.append("%s used free (moves %d -> %d)" % [booster, moves0, session.board().moves])
+	if uses0 > 0 and save.booster_uses(booster) != uses0 - 1:
+		_problem(2, n, "stored uses of %s went %d -> %d, expected one less" % [booster, uses0, save.booster_uses(booster)], "SaveService.use_hero_booster")
+	notes.append("%s used from store (moves %d -> %d)" % [booster, moves0, session.board().moves])
 
 
 func _middle_cell(board: BoardModel) -> Vector2i:

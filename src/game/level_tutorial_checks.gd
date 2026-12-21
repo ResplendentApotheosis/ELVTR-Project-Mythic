@@ -6,7 +6,8 @@
 class_name LevelTutorialChecks
 extends RefCounted
 
-const TEACH: Array[String] = ["rocket", "firecracker", "crane", "orb", "rocket_rocket", "rocket_firecracker"]
+# "match" is PROVISIONAL (OQ-213 b, owner yes pending): level 1 teaches a plain match that hits a bramble.
+const TEACH: Array[String] = ["match", "rocket", "firecracker", "crane", "orb", "rocket_rocket", "rocket_firecracker"]
 ## The combo tutorials (IR-89, GDD row 119): their two hint cells must hold pinned specials.
 const COMBO_TEACH: Array[String] = ["rocket_rocket", "rocket_firecracker"]
 const ROCKET_TILES: Array[String] = ["line_h", "line_v"]

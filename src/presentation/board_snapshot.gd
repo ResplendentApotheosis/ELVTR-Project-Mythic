@@ -27,7 +27,7 @@ static func look_at(board: BoardModel, cell: Vector2i) -> Dictionary:
 
 
 ## The obstacle layers: {"underlay": {cell: {"id", "hp"}}, "overlay": {cell: {"id", "hp"}},
-## "content": {top_left_cell: {"id", "hp", "rect", "fragment", "needs", "color"}}}.
+## "content": {top_left_cell: {"id", "hp", "rect", "fragment", "needs", "needs_total", "lit", "color"}}}.
 ## A multi-cell obstacle (pillar, shrine) is one "content" entry keyed by its top-left cell.
 static func obstacle_grid(board: BoardModel) -> Dictionary:
 	var under: Dictionary = {}
@@ -42,7 +42,7 @@ static func obstacle_grid(board: BoardModel) -> Dictionary:
 	for c in board.all_contents():
 		content[c.rect.position] = {
 			"id": c.id, "hp": c.hp, "rect": c.rect, "fragment": c.fragment,
-			"needs": c.needs.duplicate(), "color": c.color,
+			"needs": c.needs.duplicate(), "needs_total": c.needs_total.duplicate(), "lit": c.lit, "color": c.color,
 		}
 	return {"underlay": under, "overlay": over, "content": content}
 

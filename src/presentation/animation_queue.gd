@@ -1,6 +1,7 @@
 # Plays a move's events on screen, strictly in order, AFTER the game logic has already resolved them.
 # It turns events into steps (AnimationSteps), hands each step to a "stage" (the board view, which owns the
 # tweens) and waits that step's duration before the next one. Emits `finished` at the end.
+# A win finale is spaced out by AnimationSteps.retime_finale (IR-109); skip() jumps to the end of the move.
 # Check: F5 the greybox scene, make a match: pieces swap, pop, fall and drop in one after another.
 class_name AnimationQueue
 extends Node
@@ -15,38 +16,75 @@ signal goal_reached(step: Dictionary)
 ## The node that draws steps. It must have `play_step(step: Dictionary) -> void`.
 var stage: Node = null
 
+## True while the move being played has a win finale (the screen shows its Skip button).
+var finale_playing: bool = false
+
 var _playing: bool = false
+var _skip: bool = false
 
 
 func is_playing() -> bool:
 	return _playing
 
 
+## Skip (IR-109): the rest of the move is not drawn; the board is shown as it ends and `finished` is sent.
+func skip() -> void:
+	if _playing:
+		_skip = true
+
+
 ## Builds the steps for these events and plays them. `before` = BoardSnapshot.piece_grid(board) taken
 ## before the move; `board` = the board after it.
 func play(events: Array[BoardEvent], before: Dictionary, board: BoardModel) -> void:
-	await play_steps(AnimationSteps.build(events, before, board))
+	var steps: Array[Dictionary] = AnimationSteps.build(events, before, board)
+	finale_playing = not AnimationSteps.retime_finale(steps).is_empty()
+	await play_steps(steps)
 
 
 ## Plays ready-made steps. Each goes to the stage at its start time (a step with "with" starts together
 ## with that earlier step); the queue waits from one start time to the next.
 func play_steps(steps: Array[Dictionary]) -> void:
 	_playing = true
+	_skip = false
 	var starts: Array[float] = AnimationSteps.start_times(steps)
 	var clock: float = 0.0
+	var played: Dictionary = {}
 	for index in AnimationSteps.play_order(steps):
 		var step: Dictionary = steps[index]
 		var seconds: float = (starts[index] - clock) * slow_motion
 		if seconds > 0.0:
-			await get_tree().create_timer(seconds).timeout
+			await _wait(seconds)
+		if _skip:
+			break
 		clock = starts[index]
+		played[index] = true
 		if String(step.get("type", "")) == "goal_done":
 			goal_reached.emit(step)
 		if stage != null:
 			stage.play_step(step)
-	# Let the last step finish drawing before saying we are done.
-	var rest: float = (AnimationSteps.total_duration(steps) - clock) * slow_motion
-	if rest > 0.0:
-		await get_tree().create_timer(rest).timeout
+	if _skip:
+		# Jump to the end: goals not announced yet are announced, then the last "sync" makes the picture match the board.
+		for index in range(steps.size()):
+			var step: Dictionary = steps[index]
+			if played.has(index):
+				continue
+			if String(step.get("type", "")) == "goal_done":
+				goal_reached.emit(step)
+			elif String(step.get("type", "")) == "sync" and stage != null:
+				stage.play_step(step)
+	else:
+		# Let the last step finish drawing before saying we are done.
+		var rest: float = (AnimationSteps.total_duration(steps) - clock) * slow_motion
+		if rest > 0.0:
+			await _wait(rest)
 	_playing = false
+	_skip = false
+	finale_playing = false
 	finished.emit()
+
+
+## Waits `seconds`, or less when skip() is called meanwhile.
+func _wait(seconds: float) -> void:
+	var until: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < until and not _skip:
+		await get_tree().process_frame

@@ -6,6 +6,7 @@ extends GutTest
 const GOOD: String = "res://tests/level_loader/fixtures/level_fixture_012.json"
 const BAD: String = "res://tests/greybox/fixtures/level_fixture_bad_012.json"
 const MESSAGE: String = "This level couldn't be loaded"
+const BA = preload("res://tests/helpers/booster_api.gd")
 
 class FakeClock:
 	extends RefCounted
@@ -174,35 +175,38 @@ func test_IR88_chest_waits_again_and_is_placed_on_the_next_board_that_builds() -
 		"and its Rocket")
 
 
-func test_IR88_level_11_hero_booster_locked_again_then_unlocks_on_the_next_real_start() -> void:
-	_save.debug_set({"next_level": 11, "coins": 500})
-	_write_level(BAD, 11)
+func test_IR88_hero_booster_locked_again_then_unlocks_with_3_stored_on_the_next_real_start() -> void:
+	var l: int = BA.lv(self, "hoof_tap")
+	_save.debug_set({"next_level": l, "coins": 500})
+	_write_level(BAD, l)
 	var s: LevelSession = LevelSession.new(_level_file, _save)
 	assert_false(s.start({"seed": 7}))
 	assert_false(_save.hero_unlocked("hoof_tap"))
+	assert_eq(BA.stored(self, _save, "hoof_tap"), 0, "the grant is undone")
 	assert_false(_save.use_hero_booster("hoof_tap"), "a locked booster can't be used")
 	assert_eq(_save.coins(), 500, "nothing charged")
-	_write_level(GOOD, 11)
+	_write_level(GOOD, l)
 	assert_true(s.start({"seed": 7}), s.last_error)
 	assert_true(_save.hero_unlocked("hoof_tap"))
-	assert_true(bool(_save.call("hero_free_available", "hoof_tap")) if _save.has_method("hero_free_available") else false,
-		"its one free use is still available (the cancelled attempt spent none, OQ-146)")
+	assert_eq(BA.stored(self, _save, "hoof_tap"), 3, "3 stored again (the cancelled attempt gave none away)")
 	assert_true(_save.use_hero_booster("hoof_tap"), "usable in that attempt")
-	assert_eq(_save.coins(), 500, "the first use is free (OQ-146)")
-	assert_true(_save.use_hero_booster("hoof_tap"))
-	assert_eq(_save.coins(), 400, "later uses cost 100")
+	assert_eq(_save.coins(), 500, "a stored use")
+	assert_eq(BA.stored(self, _save, "hoof_tap"), 2)
 
 
-func test_IR88_level_11_cancelled_start_gives_no_free_use_away_and_button_state_follows() -> void:
-	_save.debug_set({"next_level": 11, "coins": 500})
-	_write_level(BAD, 11)
+func test_IR88_cancelled_unlock_start_leaves_coins_alone_and_the_button_state_follows() -> void:
+	var l: int = BA.lv(self, "hoof_tap")
+	_save.debug_set({"next_level": l, "coins": 500})
+	_write_level(BAD, l)
 	var s: LevelSession = LevelSession.new(_level_file, _save)
 	assert_false(s.start({"seed": 7}))
 	assert_eq(_save.coins(), 500, "coins unchanged by the cancelled start")
 	assert_false(bool(s.hero_booster_state("hoof_tap").get("unlocked", true)), "locked again")
-	assert_false(bool(s.hero_booster_state("hoof_tap").get("free", true)), "no free use while locked")
-	_write_level(GOOD, 11)
+	assert_eq(int(s.hero_booster_state("hoof_tap").get("stored", -1)), 0, "no stored uses while locked")
+	assert_eq(BA.pending(self, s), "", "no tutorial step for a cancelled attempt")
+	_write_level(GOOD, l)
 	assert_true(s.start({"seed": 7}), s.last_error)
 	assert_true(bool(s.hero_booster_state("hoof_tap").get("unlocked", false)))
-	assert_true(bool(s.hero_booster_state("hoof_tap").get("free", false)), "free use available")
+	assert_eq(int(s.hero_booster_state("hoof_tap").get("stored", -1)), 3, "3 stored")
+	assert_eq(BA.pending(self, s), "hoof_tap", "and the tutorial step is pending")
 	assert_eq(_save.coins(), 500)

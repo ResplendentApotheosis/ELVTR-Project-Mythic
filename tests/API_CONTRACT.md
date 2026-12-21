@@ -1072,3 +1072,115 @@ static func next_was_done(was_done: bool, goal_done_in_model: bool, playing: boo
 ```
 
 Integration test: levels 30 and 38, seeds 11, 12, 13, `LevelBot.choose_move`, `AnimationSteps.build`, steps walked in `play_order`; for the OB04 goal the HUD is not DONE before its `goal_done` step (unless it was DONE before the move), is DONE from that step on, and DONE after the queue finishes.
+
+
+## 37. IR-108 to IR-115 (owner playtest, 21 Dec 2026): presentation, hints, background, debug aids - NEW API (all assumed; tests written first)
+
+Tests: tests/presentation/test_special_fire_steps_ir108.gd, test_finale_plan_ir109.gd, test_shrine_pips_ir112.gd;
+tests/game/test_idle_hint_ir110.gd, test_hint_finder_ir111.gd; tests/save_service/test_debug_refill_lives_ir113.gd;
+tests/theme/test_background_choice_ir114.gd; tests/match_resolver/test_crane_trace_ir115.gd; helper tests/helpers/new_api.gd.
+Changed test: tests/game/test_home_progress_ir107.gd (thumbnail is decayed until the area is complete, IR-114).
+
+### 37.1 AnimationSteps.build, extra data on existing "fire" steps and one new step type (IR-108)
+```
+# fire step, name "rocket_fire":    + "direction": "row" | "column"        (cell, cells = the whole line already there); duration 0.15..0.40
+# fire step, name "blast":          + "size": 3 | 5                        (cell = centre, cells = footprint cut at the edge); duration >= 0.20
+# fire step, name "crane_takeoff":  + "from": Vector2i, "to": Vector2i (landing cell, never == from), "carried": "none"|"rocket"|"firecracker",
+#                                   "path": Array[Vector2i] with >= 3 positions, path[0] == from, path[-1] == to; duration >= 0.40
+#   (the carried kind has to come from the events: e.g. data.carried on crane_takeoff)
+# NEW step type "convert" (Jade Orb + special, IR-25/IR-94): {"type": "convert", "cells": Array[Vector2i], "kinds": Array[String] (parallel:
+#   "rocket_row"|"rocket_col"|"firecracker"|"crane"), "duration": <= 0.30}. ONE step per Orb combo; the old one-by-one "special" steps are
+#   not made for the converted pieces. No {"type": "wait"} of LIFT_HOLD (0.25) inside an Orb combo. Start of fire k+1 <= start of fire k + 0.15
+#   (rocket_fire / blast steps). Orb + Crane: each crane_takeoff starts <= 0.15 s after the end of the previous crane_takeoff/crane_landing step, never before it.
+```
+### 37.2 FinalePlan (IR-109) - src/presentation/finale_plan.gd, class_name FinalePlan, all static, pure
+```
+const INTRO: float = 2.0; GAP: float = 0.08; EFFECT_MAX: float = 0.25; CAP: float = 6.0
+static func build(rockets: int) -> Dictionary
+#   {"has_finale": bool (rockets > 0), "has_skip": bool (same), "skip_visible_from": 0.0, "flight_starts": Array[float] (n entries, each <= 0.5),
+#    "intro_end": 2.0, "fire_starts": Array[float] (n entries: intro_end + k * gap), "gap": float (0.08, or (4.0 - 0.25) / (n - 1) when n > 47),
+#    "fire_duration": <= 0.25, "end": float (last fire start + fire_duration; 0.0 when n == 0; <= 6.0), "coins": 20 + 5 * n (== GoalTracker.win_coins(n))}
+static func skip_at(plan: Dictionary, t: float) -> Dictionary    # {"result_at": t, "coins": plan.coins, "fires_applied": n}
+```
+### 37.3 IdleHint (IR-110) - src/game/idle_hint.gd, class_name IdleHint extends RefCounted, driven by a fake clock
+```
+const IDLE_SECONDS: float = 5.0
+func set_playing(v: bool) -> void       # false = move resolving / finale / result; going false -> true restarts the clock at 0 and hides the hand. A NEW instance is not playing.
+func set_blocked(v: bool) -> void       # pop-up, story scene, armed booster; true hides the hand; true -> false restarts the clock at 0
+func set_hint_available(v: bool) -> void  # false when the finder has no legal swap (default true); the hand shows only when available
+func tick(delta: float) -> void         # advances the clock only while playing and not blocked; the hand shows when idle >= 5.0 and available
+func touch() -> void                    # hides the hand, clock back to 0
+func move_made() -> void                # same as touch()
+func is_showing() -> bool
+func shown_count() -> int               # how many times the hand appeared (idle -> showing transitions)
+```
+### 37.4 HintFinder (IR-111) - src/game/hint_finder.gd, class_name HintFinder, static, pure (works on board.copy(); never touches the board or board.rng)
+```
+static func find(board: BoardModel, level: Dictionary = {}) -> Array[Vector2i]
+#   [] when no legal swap. Else the two cells. level.tutorial {teach, hint_cells} is used when the cells are a legal swap NOW (both playable,
+#   unlocked (moss), adjacent, accepted by the resolver); otherwise the finder: candidates = every swap MatchResolver would accept;
+#   score = (taught-kind flag if the level has a tutorial block, goal obstacles hit by the swap's first resolve (each obstacle once, from the
+#   tracker's unfinished goals), then top-most, left-most, first cell left/top). Taught kinds: rocket (level with a gourd goal: its line must pass a
+#   gourd), crane, firecracker, orb, rocket_rocket, rocket_firecracker, and NEW "match" (a match that hits a bramble).
+```
+`LevelTutorialChecks.TEACH` also needs "match" if level 1's file keeps `"teach": "match"` (the file already has it; owner yes pending, OQ-213 b).
+### 37.5 ShrinePips (IR-112) - src/presentation/shrine_pips.gd, class_name ShrinePips, static
+```
+static func pips(content: BoardContent) -> Array[Dictionary]   # {"color": "R", "filled": bool}; grouped by colour in needs_total order; filled first in a group; lit -> all filled
+static func layout(pip_count: int, area: Rect2) -> Array[Rect2] # each width >= 12, inside `area`, no overlap
+# BoardContent.needs_total: Dictionary - copy of the needs at the start; BoardModel.set_shrine_needs sets it (needs stays "still needed").
+```
+### 37.6 Debug Refill lives (IR-113)
+```
+SaveService.debug_refill_lives() -> void     # lives = 5, refill clock cleared, coins / streak / next level / unlimited_until unchanged, saved, no purchase logged, no guard
+LevelSession.debug_refill_lives() -> bool    # false and nothing changed when debug_enabled is false; else calls the save and returns true
+```
+### 37.7 BackgroundChoice (IR-114) - src/theme/background_choice.gd, class_name BackgroundChoice, static
+```
+const STRENGTH: float = 0.3
+static func world_of(level: int) -> int                              # ceil(level / 10), 1..5
+static func world_restored(world: int, next_level: int) -> bool      # next_level > 10 * world
+static func for_level(level: int, next_level: int) -> Dictionary     # {"key": "BG_11_20_decayed", "strength": 0.3}  (restored key only when the world is restored)
+static func thumbnail_key(area: int, next_level: int) -> String      # "" not visited; decayed while the area is not complete; restored when next_level > 10 * area
+# HomeScreen.areas()[k-1].thumbnail_key must equal thumbnail_key(k, save.next_level()). Existing key style kept (BG_01_10_decayed).
+```
+### 37.8 Crane trace (IR-115)
+```
+BoardModel.debug_trace: bool = false (copied by copy());  BoardModel.crane_trace: Array[Dictionary] = []
+# one record per Crane flight carrying a Rocket or Firecracker, only while debug_trace; written before the landing, no rng draw:
+# {"from": Vector2i, "carried": "rocket_row"|"rocket_col"|"firecracker", "goal": "OB02", "reason": "unfreed fragment first"|"fewest hits left",
+#  "candidates": [{"cell": Vector2i, "value": int, "distance": int}], "winner": Vector2i, "tie_break": "most targets"|"closest"|"top-most"|"left-most"}
+```
+
+## 38. Hero booster stored uses (IR-116 to IR-120, IR-78, IR-82, IR-90; 21 Dec 2026) - assumed API
+Replaces the one free use (12.6 "free", `hero_free_available`, `hero_booster_state.free`). Tests: tests/save_service/test_booster_uses_ir116_120.gd, test_hero_boosters_ir82.gd, tests/greybox/test_level_session_booster_tutorial_ir119.gd and the rewritten hoof_tap_ir90 / tail_slam_ir97 / peach_toss_ir99 / feather_fan_ir101 / cancel_restore_ir88 / debug_reset tests. Helpers: tests/helpers/booster_api.gd (calls everything through call(), so a missing method fails one test).
+### 38.1 MetaRules (src/game/meta_rules.gd), static
+```
+static func booster_unlock_level(id: String) -> int   # IR-116: hoof_tap 11, tail_slam 23, peach_toss 29, feather_fan 36 (today); ONE table; unknown id -> error / refusal (push_error and a return <= 0), no default
+static func debug_set_booster_unlock_level(id: String, level: int) -> void   # TEST SEAM: overrides one value (every reader must use booster_unlock_level, no copy of the numbers)
+static func debug_reset_booster_unlock_levels() -> void                      # TEST SEAM: back to the table (tests call it in after_each)
+# HERO_BOOSTERS[id].price stays (100 / 200 / 150 / 100). SaveService, LevelSession, the migration and the buttons all read the level through booster_unlock_level.
+```
+### 38.2 SaveService
+```
+func booster_uses(id: String) -> int                  # stored count 0..3; locked or never granted -> 0 (no file entry for a locked booster)
+func grant_booster(id: String) -> void                # sets 3 if not yet granted (no entry yet); a second call changes nothing; written at once
+func spend_booster_use(id: String) -> bool            # count > 0 -> count - 1, saved, true; 0 or unknown/locked -> false, nothing changes; never touches coins
+func is_booster_tutorial_done(id: String) -> bool
+func mark_booster_tutorial_done(id: String) -> void   # saved at once
+func use_hero_booster(booster: String) -> bool        # CHANGED: a stored use first (no coins, not refused at 0 coins), else the price from tracker.coins as 12.6; false and nothing changed when locked or coins short
+# REMOVED: hero_free_available. The in-memory free-use memory is gone.
+```
+- `start_attempt(level)`: when `level == MetaRules.booster_unlock_level(b)` and `b` is not unlocked: unlock AND grant 3 in the same step, written at once. A retry / later start / restart never grants again. `cancel_attempt()` (IR-88) undoes the unlock and removes the count (and nothing else of the earlier real attempts).
+- `end_attempt("fail"|"quit"|"win")` never changes a count (no give-back, OQ-220 provisional).
+- File: `"boosters": [ids]` (kept), `"booster_uses": {id: int}` (no key for a locked booster), `"booster_tutorial_done": [ids]`, `schema_version` = old + 1. Loading an older file migrates once (IR-120 steps 1 to 5, reading the unlock levels at load time); a file already at the new version is not changed; corrupt -> new player.
+- `debug_set` new keys: `"booster_uses": {id: n}`, `"booster_tutorial_done": [ids]`. The existing `"hero_unlocked": [ids]` key unlocks those boosters, sets their stored count to 0 and marks their tutorial done (a "debug-unlocked" booster is past its tutorial), unless `booster_uses` / `booster_tutorial_done` are also given in the same call. `debug_reset()` clears counts and marks.
+### 38.3 LevelSession
+```
+func booster_tutorial_pending() -> String   # booster id while the step is pending in the running attempt on its unlock level and the tutorial is not done; "" otherwise (no attempt, other level, done, just taken)
+func hero_booster_state(id) -> Dictionary   # CHANGED: exactly 5 keys: unlocked, price, armed, usable, stored (int). "free" is gone.
+# use_hero_booster(cell), pick_line(line), use_feather_fan(): the result Dictionary gets "paid_with": "stored" | "coins" when ok (absent when refused).
+```
+- While `booster_tutorial_pending() != ""`: `swap` and `tap` return `[]` with board, moves and coins untouched; `arm_hero_booster(other)` returns false; the pending booster can be armed, cancelled and re-armed. A refused use (hole, busy, no coins can't happen, Fan with no arrangement) leaves it pending (OQ-221 A).
+- The use that goes through (Hoof Tap / Tail Slam: the cell tap; Peach Toss: the pick, not the cell tap; Fan: the one button tap) spends a stored use via the save, calls `mark_booster_tutorial_done`, costs no move, and the session returns to normal at once.
+- `tutorial` data (IR-89 / IR-111) for a level with a pending booster step is not shown until the step is done (OQ-221 A, not tested here).

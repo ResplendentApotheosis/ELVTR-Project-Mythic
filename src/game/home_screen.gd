@@ -92,7 +92,7 @@ static func guardians_restored(save: SaveService) -> Array:
 
 
 ## Five entries (PROVISIONAL names and pictures): {"index", "name", "visited", "current", "complete", "won",
-## "thumbnail_key"}. A not-visited area has won 0 and no thumbnail.
+## "thumbnail_key"}. A not-visited area has won 0 and no thumbnail; a visited one shows the decayed picture until complete (IR-114).
 static func areas(save: SaveService) -> Array[Dictionary]:
 	var won: int = levels_won(save)
 	var highest: int = mini(save.next_level(), MetaRules.LAST_LEVEL)
@@ -109,6 +109,6 @@ static func areas(save: SaveService) -> Array[Dictionary]:
 			"current": k == current,
 			"complete": visited and area_won == LEVELS_PER_AREA,
 			"won": area_won if visited else 0,
-			"thumbnail_key": "BG_%s_restored" % CharacterArt.BACKGROUND_RANGES[k - 1] if visited else "",
+			"thumbnail_key": BackgroundChoice.thumbnail_key(k, save.next_level()),
 		})
 	return out

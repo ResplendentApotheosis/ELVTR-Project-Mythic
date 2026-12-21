@@ -10,16 +10,14 @@ var _clock: Callable
 var _data: Dictionary
 var _tracker: GoalTracker = null   # the open attempt's tracker; its coins are the live balance
 var _before_start: Dictionary = {}   # the save just before start_attempt changed it (cancel_attempt puts it back)
-# Hero boosters whose one free use is spent (owner decision, 5 Dec 2026, OQ-146). Lives on this object only,
-# never in the save file: a new SaveService has every free use again.
-var _free_spent: Dictionary = {}
-var _free_spent_before_start: Dictionary = {}   # its value just before start_attempt (IR-88)
 
 
 func _init(save_path: String, clock: Callable) -> void:
 	_path = save_path
 	_clock = clock
 	_data = SaveFile.read(_path)
+	if SaveFile.last_read_migrated:
+		_save()   # an older file is migrated once and written back (IR-120)
 	var open: Dictionary = _data.open_attempt
 	if not open.is_empty():
 		_finish_attempt(int(open.get("level", 0)), bool(open.get("first_try", false)), "quit", 0)
@@ -49,7 +47,6 @@ func start_attempt(level: int, tracker: GoalTracker = null, pre_boosters: Array 
 	if reason != "":
 		return {"ok": false, "reason": reason}
 	_before_start = _data.duplicate(true)   # kept in memory only, for cancel_attempt (IR-88)
-	_free_spent_before_start = _free_spent.duplicate()
 	_unlock_boosters(level)
 	var pre_specials: Array = []
 	for item in MetaRules.PRE_ITEMS:   # fixed order, whatever order the caller listed them (owner decision, 5 Dec 2026, OQ-136)
@@ -122,7 +119,6 @@ func cancel_attempt() -> void:
 		_data.open_attempt = {}
 	else:
 		_data = _before_start
-	_free_spent = _free_spent_before_start.duplicate()   # a free use spent in this attempt is back (IR-88)
 	_before_start = {}
 	_tracker = null
 	_save()
@@ -175,29 +171,49 @@ func hero_unlocked(booster: String) -> bool:
 	return (_data.boosters_unlocked as Array).has(booster)
 
 
-## Owner decision, 5 Dec 2026 (OQ-146): each hero booster has ONE free use, in its tutorial level only.
-## True while it is unlocked, an attempt is open on that level, and the free use is not spent.
-func hero_free_available(booster: String) -> bool:
-	if not MetaRules.HERO_BOOSTERS.has(booster) or not hero_unlocked(booster):
-		return false
-	var open: Dictionary = _data.open_attempt
-	if open.is_empty():
-		return false
-	if int(open.get("level", 0)) != int(MetaRules.HERO_BOOSTERS[booster].level):
-		return false
-	return not _free_spent.has(booster)
+## IR-118: stored uses left (0 to 3). 0 for a locked booster or one never granted.
+func booster_uses(id: String) -> int:
+	return clampi(int(_data.booster_uses.get(id, 0)), 0, MetaRules.STORED_USES_ON_UNLOCK)
 
 
-## Uses the free use if available (no coins, works at 0 coins), else pays the price.
-## False (nothing changes, free use untouched) when locked or short of coins.
+## IR-117: sets the count to 3 if the booster has no entry yet. A second call changes nothing.
+func grant_booster(id: String) -> void:
+	if not MetaRules.HERO_BOOSTERS.has(id) or (_data.booster_uses as Dictionary).has(id):
+		return
+	_data.booster_uses[id] = MetaRules.STORED_USES_ON_UNLOCK
+	_save()
+
+
+## IR-118: takes one stored use. False (nothing changes) at 0, for a locked booster (it has no count) or an unknown one. Never touches coins.
+func spend_booster_use(id: String) -> bool:
+	if booster_uses(id) <= 0:
+		return false
+	_data.booster_uses[id] = booster_uses(id) - 1
+	_save()
+	return true
+
+
+func is_booster_tutorial_done(id: String) -> bool:
+	return (_data.booster_tutorial_done as Array).has(id)
+
+
+func mark_booster_tutorial_done(id: String) -> void:
+	if not is_booster_tutorial_done(id):
+		(_data.booster_tutorial_done as Array).append(id)
+		_save()
+
+
+## IR-118: a stored use first (no coins, even at 0 coins), else the price in coins.
+## False (nothing changes) when locked or short of coins.
 func use_hero_booster(booster: String) -> bool:
 	if not _data.open_attempt.is_empty():
 		_take_tracker_coins()
 	var ok: bool = false
-	if hero_free_available(booster):
-		_free_spent[booster] = true
+	if not hero_unlocked(booster) or not MetaRules.HERO_BOOSTERS.has(booster):
+		ok = false
+	elif spend_booster_use(booster):
 		ok = true
-	elif hero_unlocked(booster) and MetaRules.HERO_BOOSTERS.has(booster):
+	else:
 		var price: int = int(MetaRules.HERO_BOOSTERS[booster].price)
 		if coins() >= price:
 			_data.coins = coins() - price
@@ -277,7 +293,15 @@ func debug_set(values: Dictionary) -> void:
 			"chest_waiting": _data.chest_waiting = bool(v)
 			"fragments_rat": _data.fragments.rat = int(v)
 			"restored": _data.restored = (v as Array).duplicate()
-			"hero_unlocked": _data.boosters_unlocked = (v as Array).duplicate()
+			"hero_unlocked":
+				# a debug-unlocked booster: 0 stored uses, tutorial done (unless the same call says otherwise, below)
+				_data.boosters_unlocked = (v as Array).duplicate()
+				var kept: Dictionary = {}
+				for b in _data.boosters_unlocked:
+					kept[b] = 0
+				_data.booster_uses = kept
+				_data.booster_tutorial_done = (v as Array).duplicate()
+			"booster_uses", "booster_tutorial_done": pass   # applied after "hero_unlocked", below
 			"pre_unlocked": _data.pre_boosters_unlocked = bool(v)
 			"pre_owned":
 				for b in v:
@@ -286,8 +310,25 @@ func debug_set(values: Dictionary) -> void:
 				_data.seen_beats = (v as Array).duplicate()
 				(_data.seen_beats as Array).sort()
 			_: push_error("SaveService.debug_set: unknown key '%s'" % key)
+	if values.has("booster_uses"):
+		var uses: Dictionary = values.booster_uses
+		if values.has("hero_unlocked"):
+			for b in (_data.booster_uses as Dictionary).keys():
+				_data.booster_uses[b] = 0
+		for b in uses:
+			_data.booster_uses[b] = clampi(int(uses[b]), 0, MetaRules.STORED_USES_ON_UNLOCK)
+	if values.has("booster_tutorial_done"):
+		_data.booster_tutorial_done = (values.booster_tutorial_done as Array).duplicate()
 	if values.has("refill_started_at"):
 		_data.refill_started_at = int(values.refill_started_at)
+	_save()
+
+
+## DEBUG BUILDS ONLY (IR-113): lives back to 5 and the refill countdown cleared. Free, not logged as a purchase;
+## coins, streak, next level and unlimited lives stay as they are. LevelSession checks the debug gate before calling.
+func debug_refill_lives() -> void:
+	_data.lives = MetaRules.MAX_LIVES
+	_data.refill_started_at = 0
 	_save()
 
 
@@ -297,8 +338,6 @@ func debug_reset() -> void:
 	_data = SaveFile.new_save()
 	_tracker = null
 	_before_start = {}
-	_free_spent = {}
-	_free_spent_before_start = {}
 	_save()
 
 
@@ -341,11 +380,12 @@ func _start_refusal(level: int, pre_boosters: Array) -> String:
 	return ""
 
 
-## Unlocks every booster whose level is <= `level`; (IR-82, IR-83).
+## IR-116, IR-117: the booster whose unlock level this is unlocks and gets 3 stored uses in the same step.
 func _unlock_boosters(level: int) -> void:
 	for b in MetaRules.HERO_BOOSTERS:
-		if int(MetaRules.HERO_BOOSTERS[b].level) <= level and not hero_unlocked(b):
+		if MetaRules.booster_unlock_level(b) == level and not hero_unlocked(b):
 			(_data.boosters_unlocked as Array).append(b)
+			_data.booster_uses[b] = MetaRules.STORED_USES_ON_UNLOCK
 	if level >= MetaRules.PRE_BOOSTER_LEVEL and not pre_boosters_unlocked():
 		_data.pre_boosters_unlocked = true
 
@@ -353,8 +393,6 @@ func _unlock_boosters(level: int) -> void:
 ## Logs and closes the attempt, then applies the win or fail rules (IR-38, IR-58, IR-60, IR-81, IR-84, IR-85).
 func _finish_attempt(level: int, first_try: bool, outcome: String, finale_rockets: int) -> void:
 	var won: bool = outcome == "win"
-	if won:
-		_free_spent.clear()   # owner decision, 5 Dec 2026: a win gives the free use back for any replay
 	(_data.attempt_log as Array).append({"level": level, "won": won, "quit": outcome == "quit", "first_try": first_try})
 	_data.open_attempt = {}
 	_tracker = null

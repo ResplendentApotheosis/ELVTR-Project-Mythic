@@ -127,6 +127,7 @@ static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireO
 	events.append(e_target)
 	var e_off: BoardEvent = BoardEvent.new("crane_takeoff")
 	e_off.cell = order.cell
+	e_off.data = {"carried": carried}   # IR-108: "rocket_row", "rocket_col", "firecracker" or "" (the view shows what it carries)
 	events.append(e_off)
 	if pick_up.x >= 0:
 		board.clear_piece(pick_up.x, pick_up.y)   # carried away: no hit, no dew, the cell just refills

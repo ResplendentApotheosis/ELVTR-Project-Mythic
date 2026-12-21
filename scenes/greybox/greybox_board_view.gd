@@ -23,9 +23,11 @@ var _fx_layer: Node2D
 var _ghosts: Dictionary = {}       # cell -> GreyboxPieceTile of a lifted special waiting to fire
 var _ghost_layer: Node2D
 var _target_marker: Control = null # the Crane's target while it is in the air
-var _flyer: GreyboxPieceTile = null
+var _flyer: FireFx = null          # the Crane in the air
 var _glow_time: float = 0.0        # seconds the view has run, for the fragment glow pulse
 var _opened_gourds: Dictionary = {}   # cell -> true: gourds opened this move, no longer drawn (cleared on sync)
+var _finale_flyers: Array = []     # win finale: the Rocket pictures flying in, one per leftover move
+var finale_origin: Vector2 = Vector2.ZERO   # where those Rockets fly in from (board pixels), set by the screen
 
 
 func _ready() -> void:
@@ -193,10 +195,16 @@ func play_step(step: Dictionary) -> void:
 				if not lifted.has(c):
 					_pop_away(c, d)
 		"special":
+			if step.has("finale_index"):
+				_free_finale_flyer(int(step.finale_index))
 			_remove_tile(step.cell)
 			var t: GreyboxPieceTile = _add_tile(step.cell, step.look)
 			t.scale = Vector2(0.3, 0.3)
 			t.create_tween().tween_property(t, "scale", Vector2.ONE, d)
+		"convert":
+			_play_convert(step.cells, step.kinds, d)
+		"finale_intro":
+			_play_finale_intro(step.cells, step.kinds, step.flights, d)
 		"fall":
 			_play_fall(step.moves, d)
 		"spawn":
@@ -287,15 +295,33 @@ func _play_fire(step: Dictionary, d: float) -> void:
 			return
 		"crane_takeoff":
 			_release_ghost(cell)
-			_fly_crane(cell, step.get("target", NO_CELL), String(step.get("color", "")), d)
+			_fly_crane(step, d)
 			return
 		"crane_landing":
 			_land_crane(cell, d)
 			return
 	_release_ghost(cell)   # a waiting special fires from where it sat
 	_flash(step.cells, d)
-	if fire_name == "blast":
+	if fire_name == "rocket_fire":
+		_rocket_streak(cell, step.cells, String(step.get("direction", "")), d)
+	elif fire_name == "blast":
+		FireFx.blast(_fx_layer, _center(cell), int(step.get("size", 3)), cell_size, d)
 		_shake(d)
+
+
+## A bright Rocket head leaves the Rocket's cell toward both ends of its line (the step's cells) and crosses it
+## end to end within the step.
+func _rocket_streak(cell: Vector2i, line: Array, direction: String, d: float) -> void:
+	var vertical: bool = direction == "column"
+	var low: Vector2i = cell
+	var high: Vector2i = cell
+	for c in line:
+		var v: Vector2i = c
+		if (v.y if vertical else v.x) < (low.y if vertical else low.x):
+			low = v
+		if (v.y if vertical else v.x) > (high.y if vertical else high.x):
+			high = v
+	FireFx.rocket(_fx_layer, _center(cell), _center(low), _center(high), vertical, cell_size, d)
 
 
 ## Moves the piece at `cell` out of the normal tiles into the "waiting" layer and makes it glow.
@@ -325,9 +351,8 @@ func _clear_waiting_effects() -> void:
 	if _target_marker != null:
 		_target_marker.queue_free()
 		_target_marker = null
-	if _flyer != null:
-		_flyer.queue_free()
-		_flyer = null
+	_free_flyer()
+	_free_finale_flyers()
 
 
 func _show_target(cell: Vector2i) -> void:
@@ -349,24 +374,27 @@ func _show_target(cell: Vector2i) -> void:
 	tw.tween_property(m, "modulate:a", 1.0, 0.15)
 
 
-## The Crane leaves its cell and flies to the target over the step's time (it lands on the next step).
-func _fly_crane(from: Vector2i, target: Vector2i, color: String, d: float) -> void:
+## The Crane leaves its cell and flies along the step's path in an arc, with a trail and (if it carries one) its
+## Rocket or Firecracker riding on it. It lands on the next step.
+func _fly_crane(step: Dictionary, d: float) -> void:
+	var from: Vector2i = step.get("from", step.get("cell", NO_CELL))
+	var target: Vector2i = step.get("to", step.get("target", NO_CELL))
 	_remove_tile(from)
+	_free_flyer()
 	if target == NO_CELL:
 		return
-	if _flyer != null:
-		_flyer.queue_free()
-	var f: GreyboxPieceTile = GreyboxPieceTile.new()
-	f.size = cell_size - 6.0
-	f.set_look({"kind": "crane", "color": color, "item": ""})
-	f.position = _center(from)
-	_fx_layer.add_child(f)
-	_flyer = f
-	var tw: Tween = f.create_tween().set_parallel(true)
-	_track_move(f, tw)
-	tw.tween_property(f, "position", _center(target), d).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(f, "scale", Vector2(1.4, 1.4), d / 2.0)
-	tw.chain().tween_property(f, "scale", Vector2.ONE, d / 2.0)
+	var points: Array[Vector2] = []
+	for c in step.get("path", [from, target]):
+		points.append(_center(c))
+	var carried_look: Dictionary = {}
+	match String(step.get("carried", "none")):
+		"rocket":
+			carried_look = {"kind": "rocket_col", "color": "", "item": ""}
+		"firecracker":
+			carried_look = {"kind": "firecracker", "color": "", "item": ""}
+	_flyer = FireFx.crane(_fx_layer, points, String(step.get("color", "")), carried_look, cell_size, d)
+	if _flyer.carried != null and String(carried_look.kind) == "rocket_col":
+		_flyer.carried.set_facing("up")
 
 
 func _land_crane(target: Vector2i, d: float) -> void:
@@ -374,14 +402,65 @@ func _land_crane(target: Vector2i, d: float) -> void:
 		_target_marker.queue_free()
 		_target_marker = null
 	if _flyer != null:
-		_flyer.position = _center(target) if target != NO_CELL else _flyer.position
-		var f: GreyboxPieceTile = _flyer
+		var f: FireFx = _flyer
 		_flyer = null
-		var tw: Tween = f.create_tween()
-		tw.tween_property(f, "scale", Vector2.ZERO, d)
-		tw.tween_callback(f.queue_free)
+		f.progress = 1.0
+		f.land(d)
 	if target != NO_CELL:
 		_flash([target], d)
+		FireFx.ring(_fx_layer, _center(target), cell_size, maxf(d, 0.25))
+
+
+func _free_flyer() -> void:
+	if _flyer != null and is_instance_valid(_flyer):
+		_flyer.queue_free()
+	_flyer = null
+
+
+## Jade Orb + special (IR-25): every piece in `cells` turns into its special kind at the same moment, with a quick pop.
+func _play_convert(cells: Array, kinds: Array, d: float) -> void:
+	for i in range(cells.size()):
+		var cell: Vector2i = cells[i]
+		var color: String = ""
+		if _tiles.has(cell):
+			color = String((_tiles[cell] as GreyboxPieceTile).look.get("color", ""))
+		var look: Dictionary = {"kind": String(kinds[i]), "color": color, "item": ""}
+		var t: GreyboxPieceTile
+		if _tiles.has(cell):
+			t = _tiles[cell]
+			t.set_look(look)
+		else:
+			t = _add_tile(cell, look)
+		face_rocket(t)
+		t.scale = Vector2(0.6, 0.6)
+		var tw: Tween = t.create_tween()
+		tw.tween_property(t, "scale", Vector2(1.3, 1.3), d * 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(t, "scale", Vector2.ONE, d * 0.5)
+		FireFx.ring(_fx_layer, _center(cell), cell_size, maxf(d, 0.2))
+
+
+## Win finale: one Rocket picture per leftover move flies from the moves counter to its cell and waits there for
+## its special. `flights` = when each takes off (seconds after the start); `d` = the intro's length.
+func _play_finale_intro(cells: Array, kinds: Array, flights: Array, d: float) -> void:
+	_free_finale_flyers()
+	for k in range(cells.size()):
+		var look: Dictionary = {"kind": String(kinds[k]), "color": "", "item": ""}
+		var cell: Vector2i = cells[k]
+		var f: GreyboxPieceTile = FireFx.flyer_to(_fx_layer, look, finale_origin, _center(cell), cell_size, float(flights[k]), maxf(d * 0.5, 0.3))
+		face_rocket(f)
+		_finale_flyers.append(f)
+
+
+func _free_finale_flyer(index: int) -> void:
+	if index >= 0 and index < _finale_flyers.size() and is_instance_valid(_finale_flyers[index]):
+		(_finale_flyers[index] as Node).queue_free()
+
+
+func _free_finale_flyers() -> void:
+	for f in _finale_flyers:
+		if is_instance_valid(f):
+			(f as Node).queue_free()
+	_finale_flyers.clear()
 
 
 func _play_swap(a: Vector2i, b: Vector2i, d: float) -> void:

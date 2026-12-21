@@ -13,13 +13,37 @@ const BUY_LIVES_PRICE: int = 150           # buy all 5 lives back (IR-80, IR-81)
 const STREAK_FOR_CHEST: int = 6            # IR-84
 const RAT_FRAGMENTS_NEEDED: int = 8        # IR-85
 
-# Hero boosters (IR-82): level that unlocks it (also its one free-use level, owner decision, 5 Dec 2026, OQ-146), price per paid use.
+# Hero boosters (IR-82): price per paid use. Each booster's unlock level is ONE value in UNLOCK_LEVELS (IR-116):
+# read it with booster_unlock_level(), never copy the numbers. Hoof Tap 11 is PROVISIONAL (OQ-219: 11 or 12).
 const HERO_BOOSTERS: Dictionary = {
-	"hoof_tap": {"level": 11, "price": 100},
-	"tail_slam": {"level": 23, "price": 200},
-	"peach_toss": {"level": 29, "price": 150},
-	"feather_fan": {"level": 36, "price": 100},
+	"hoof_tap": {"price": 100},
+	"tail_slam": {"price": 200},
+	"peach_toss": {"price": 150},
+	"feather_fan": {"price": 100},
 }
+const UNLOCK_LEVELS: Dictionary = {"hoof_tap": 11, "tail_slam": 23, "peach_toss": 29, "feather_fan": 36}
+const STORED_USES_ON_UNLOCK: int = 3   # IR-117
+
+static var _unlock_overrides: Dictionary = {}   # test seam only
+
+
+## IR-116: the level that unlocks this booster. An unknown id returns 0 (a refusal, no default; no push_error, which would fail GUT tests).
+static func booster_unlock_level(id: String) -> int:
+	if _unlock_overrides.has(id):
+		return int(_unlock_overrides[id])
+	if not UNLOCK_LEVELS.has(id):
+		return 0
+	return int(UNLOCK_LEVELS[id])
+
+
+## TEST SEAM: overrides one unlock level.
+static func debug_set_booster_unlock_level(id: String, level: int) -> void:
+	_unlock_overrides[id] = level
+
+
+## TEST SEAM: back to the table.
+static func debug_reset_booster_unlock_levels() -> void:
+	_unlock_overrides = {}
 
 # Pre-level boosters (IR-83, OQ-135): three separate items, 150 coins each unless one is owned. None is free.
 # Each item is also the special LevelLoader places (IR-77). The fixed order is the order of this list.
