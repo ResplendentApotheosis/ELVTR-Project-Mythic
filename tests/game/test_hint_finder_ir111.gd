@@ -252,7 +252,7 @@ func test_IR111_level_4_file_gives_a_tap_hint_on_the_pinned_rocket() -> void:
 func test_IR111_tap_hint_while_the_cell_holds_a_special_on_a_synthetic_board() -> void:
 	var board: BoardModel = _board()
 	BB.put(board, "R", [[4, 4]])
-	board.set_piece(4, 4, "line_h", "R")
+	board.set_piece(4, 4, "rocket_row", "R")
 	_match_at(board, 1, 6, "Y")
 	var r: Dictionary = _find_full(board, _tap_level())
 	assert_eq(String(r.get("kind", "")), "tap")

@@ -23,3 +23,13 @@ static func next_was_done(was_done: bool, goal_done_in_model: bool, playing: boo
 	if playing:
 		return was_done
 	return goal_done_in_model
+
+
+## IR-122: the goal's number as words. Pangolins (OB07) are "freed", hatchlings (OB11) are "saved"; any other goal is "done / total".
+static func progress_text(obstacle: String, done: int, total: int) -> String:
+	match obstacle:
+		"OB07":
+			return "%d / %d freed" % [done, total]
+		"OB11":
+			return "%d / %d saved" % [done, total]
+	return "%d / %d" % [done, total]

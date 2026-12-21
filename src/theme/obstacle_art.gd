@@ -188,39 +188,11 @@ static func _shrine(canvas: CanvasItem, rect: Rect2, content: Dictionary, hp: in
 	draw_shrine_needs(canvas, rect, content, hp, font)
 
 
-## IR-112: the shrine's pips along the bottom of `rect`: one coloured pip per piece it needed, grouped by colour.
-## A filled pip (the colour's shape in colour) is a piece already fed; an empty one is a dark hole with a coloured rim.
-static func _draw_shrine_pips(canvas: CanvasItem, rect: Rect2, content: Dictionary) -> void:
-	var data: BoardContent = BoardContent.new()
-	data.needs = content.get("needs", {}) as Dictionary
-	data.needs_total = content.get("needs_total", {}) as Dictionary
-	data.lit = bool(content.get("lit", false))
-	var pips: Array[Dictionary] = ShrinePips.pips(data)
-	var a: Rect2 = rect.grow(-4.0)
-	var area: Rect2 = Rect2(a.position.x, a.position.y + a.size.y * 0.5, a.size.x, a.size.y * 0.5)
-	var boxes: Array[Rect2] = ShrinePips.layout(pips.size(), area)
-	for i in range(pips.size()):
-		var center: Vector2 = boxes[i].get_center()
-		var h: float = boxes[i].size.x * 0.5
-		var color: String = String(pips[i].color)
-		if bool(pips[i].filled):
-			PieceArt.draw_shape(canvas, color, center, h, 1.5, false)
-		else:
-			var pts: PackedVector2Array = PieceArt.shape_points(color, h)
-			for k in range(pts.size()):
-				pts[k] += center
-			var base: Color = PieceArt.COLORS.get(color, PieceArt.NEUTRAL)
-			canvas.draw_colored_polygon(pts, base.darkened(0.65))
-			pts.append(pts[0])
-			canvas.draw_polyline(pts, base.lightened(0.25), 3.0)
-
-
 ## The shrine's "colours still needed" row along the bottom third of `rect`: one colour shape and a count per
 ## colour, or one flame per hp when no colours are needed. Drawn on placeholder and final shrine art alike.
 static func draw_shrine_needs(canvas: CanvasItem, rect: Rect2, content: Dictionary, hp: int, font: Font) -> void:
 	if not (content.get("needs_total", {}) as Dictionary).is_empty():
-		_draw_shrine_pips(canvas, rect, content)   # IR-112: one pip per piece, not a number
-		return
+		return   # IR-112: the board view draws the real piece pictures and counts on its top layer (ObstacleTheme.draw_shrine_row)
 	var a: Rect2 = rect.grow(-4.0)
 	var needs: Dictionary = content.get("needs", {}) as Dictionary
 	var kinds: Array[String] = []

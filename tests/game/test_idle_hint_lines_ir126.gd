@@ -82,6 +82,13 @@ func test_IR126_a_new_attempt_starts_again_with_the_first_line() -> void:
 	assert_eq(String(_show(retry).get("text", "")), TA.IDLE[0])
 
 
+func test_IR126_level_3_first_showing_is_from_red_panda() -> void:
+	var h: Object = _hint(3)
+	if h == null:
+		return
+	assert_eq(String(_show(h).get("speaker", "")), "Red Panda", "the speaker of 3.start, not Kancil")
+
+
 func test_IR126_level_10_first_showing_is_from_peafowl() -> void:
 	var h: Object = _hint(10)
 	if h == null:

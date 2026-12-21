@@ -83,7 +83,8 @@ func test_IR98_delivery_kinds_of_25_15_20_17() -> void:
 
 
 func test_IR98_no_file_for_non_beat_levels_and_every_file_names_a_beat_level() -> void:
-	assert_false(FileAccess.file_exists("res://data/story/beat_016.json"))
+	assert_true(FileAccess.file_exists("res://data/story/beat_016.json"))
+	assert_false(FileAccess.file_exists("res://data/story/beat_018.json"))
 	var dir: DirAccess = DirAccess.open("res://data/story")
 	assert_not_null(dir, "data/story exists")
 	if dir == null:
@@ -171,7 +172,7 @@ func test_IR98_load_of_a_level_without_a_file_is_not_loaded() -> void:
 	var sc: Variant = _sp()
 	if sc == null:
 		return
-	var p: Variant = sc.new(16, _save)
+	var p: Variant = sc.new(18, _save)
 	assert_false(p.is_loaded())
 	assert_false(p.is_open())
 	assert_eq(_save.seen_story_beats(), [], "nothing marked")

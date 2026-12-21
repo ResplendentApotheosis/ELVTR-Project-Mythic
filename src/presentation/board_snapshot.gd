@@ -53,7 +53,7 @@ static func apply_step(obstacles: Dictionary, step: Dictionary, board: BoardMode
 	match String(step.get("type", "")):
 		"hit":
 			apply_hit(obstacles, String(step.layer), step.cell, String(step.id), int(step.hp))
-		"obstacle_cleared":
+		"obstacle_cleared", "light_up":   # a lit lantern leaves the copy like a cleared obstacle (IR-121)
 			apply_cleared(obstacles, step.cell, String(step.id))
 		"dew_given":
 			(obstacles.underlay as Dictionary)[step.cell] = {"id": "OB04", "hp": 1}

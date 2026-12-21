@@ -237,7 +237,15 @@ func set_goals(rows: Array[Dictionary]) -> void:
 		var g: Dictionary = rows[i]
 		root.visible = true
 		(slot.icon as GoalIcon).show_goal(String(g.id), bool(g.fragment))
-		(slot.count as Label).text = "%d / %d" % [int(g.shown), int(g.total)]
+		var text: String = GoalHud.progress_text(String(g.id), int(g.shown), int(g.total))   # IR-122: "3 / 24 freed" for pangolins
+		var label: Label = slot.count
+		label.text = text
+		var long_text: bool = text.length() > 8
+		label.add_theme_font_size_override("font_size", UiKit.FONT_SMALL - 4 if long_text else UiKit.FONT_SMALL)
+		var plate: PanelContainer = slot.plate
+		var text_w: float = UiKit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.FONT_SMALL - 4 if long_text else UiKit.FONT_SMALL).x
+		plate.size.x = maxf(COUNT_PLATE.x, text_w + 2.0 * PLATE_PAD)   # the plate grows for words, centred on the slot
+		plate.position.x = (SLOT_SIZE - plate.size.x) / 2.0
 		(slot.tick as TextureRect).visible = bool(g.done)
 
 
@@ -423,3 +431,15 @@ func _process(delta: float) -> void:
 	var alpha: float = 0.55 + 0.45 * sin(_pulse_time * 5.0)
 	for booster in _pulsing:
 		((_boosters[booster] as Dictionary).glow as Panel).modulate.a = alpha
+
+
+## The moves plate's rectangle in view pixels: the win finale's Rockets fly in from here (IR-109).
+func moves_counter_rect() -> Rect2:
+	return _moves_plate.get_global_rect()
+
+
+## A hero booster button's rectangle in view pixels (the tutorial hand points at it, IR-124).
+func booster_rect(booster: String) -> Rect2:
+	if not _boosters.has(booster):
+		return Rect2()
+	return ((_boosters[booster] as Dictionary).button as Control).get_global_rect()

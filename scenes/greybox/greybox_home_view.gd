@@ -39,6 +39,9 @@ var _areas_row: HBoxContainer
 var _areas: Array[Dictionary] = []   # per area: {"root", "thumb", "grey", "lock", "rim", "name", "progress"}
 var _safe_top: float = 0.0
 var _safe_bottom: float = 0.0
+var _welcome: PromptBubble = null      # IR-127: the hero's line on the home page
+var _welcome_hand: TutorialHand = null # the hand on Play (first visit only)
+var _welcome_kind: String = ""         # "first_visit", "welcome_back" or "no_lives"
 
 
 func _ready() -> void:
@@ -94,6 +97,13 @@ func _ready() -> void:
 		if is_visible_in_tree():
 			second_passed.emit())
 	add_child(timer)
+	_welcome = PromptBubble.new()
+	_welcome.name = "WelcomeBubble"
+	add_child(_welcome)
+	_welcome_hand = TutorialHand.new()
+	_welcome_hand.name = "WelcomeHand"
+	add_child(_welcome_hand)
+	_welcome_hand.z_index = 4
 	resized.connect(_layout)
 	_layout()
 
@@ -111,11 +121,12 @@ func set_message(text: String) -> void:
 	_message.visible = text != ""
 
 
-## Shows the home screen with the save's values; the message is cleared.
+## Shows the home screen with the save's values and the hero's welcome line (IR-127); the message is cleared.
 func show_home(save: SaveService) -> void:
 	visible = true
 	set_message("")
 	refresh(save)
+	show_welcome(save)   # IR-127
 
 
 ## Fills every label from the save (reads only, via HomeScreen).
@@ -144,6 +155,7 @@ func refresh(save: SaveService) -> void:
 	for i in range(areas.size()):
 		_show_area(_areas[i], areas[i])
 	_set_picture(current_key)
+	_follow_lives(save)
 
 
 # ---------------------------------------------------------------- building
@@ -359,3 +371,44 @@ func _layout() -> void:
 		(parts.name as Label).custom_minimum_size = Vector2(tile, 0)
 		(parts.progress as Label).custom_minimum_size = Vector2(tile, 0)
 	_message.custom_minimum_size = Vector2(content, 0)
+	_place_welcome.call_deferred()
+
+
+# ---------------------------------------------------------------- welcome page (IR-127)
+
+## The hero's line on the home page: first visit (with a hand on Play), welcome back, or out of lives. `mark` is false to look
+## without marking the first visit as seen. The line is chosen once per visit; refresh() only swaps to or from "no_lives".
+func show_welcome(save: SaveService, mark: bool = true) -> void:
+	var page: Dictionary = HomeScreen.welcome(save, "", mark)
+	_show_welcome_kind(String(page.kind), String(page.speaker), String(page.text))
+
+
+func _show_welcome_kind(kind: String, speaker: String, text: String) -> void:
+	_welcome_kind = kind
+	_welcome.show_line(speaker, text)
+	_place_welcome.call_deferred()
+
+
+## Sizes and places the bubble above the Play button and the hand on it (after the column has settled).
+func _place_welcome() -> void:
+	if _welcome == null or not _welcome.visible or play_button == null:
+		return
+	var play: Rect2 = play_button.get_global_rect()
+	_welcome.place(size.x, size.x / 2.0, play.position.y - PromptBubble.HEIGHT - 48.0)
+	if _welcome_kind == "first_visit":
+		_welcome_hand.tap(play.get_center() + Vector2(120, 10) - global_position)
+	else:
+		_welcome_hand.stop()
+
+
+## While the home page is open the line follows the lives: 0 lives shows the out-of-lives line, and back to a welcome when they return.
+func _follow_lives(save: SaveService) -> void:
+	if _welcome == null or _welcome_kind == "":
+		return
+	var out: bool = save.lives() <= 0 and not save.unlimited_lives_active()
+	if out and _welcome_kind != "no_lives":
+		var line: Dictionary = TutorialPrompts.home_line("no_lives")
+		_show_welcome_kind("no_lives", String(line.get("speaker", "")), String(line.get("text", "")))
+	elif not out and _welcome_kind == "no_lives":
+		var back: Dictionary = TutorialPrompts.home_line("welcome_back")
+		_show_welcome_kind("welcome_back", String(back.get("speaker", "")), String(back.get("text", "")))

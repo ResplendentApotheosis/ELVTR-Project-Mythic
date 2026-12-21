@@ -2365,3 +2365,10 @@ Yes, they are planned: `research/match-villains/levels_1_100_plan.csv` has rows 
 
 ### OQ-228 · The GDD file on this branch did not contain the art PR's text — ANSWERED 21 Dec 2026: the art PR is merged, the spec was re-checked against it (round 13 rewritten). Old text for the record:
 The owner says the GDD was updated in the last art PR (names, row 98, Hoof Tap 3 free uses, Legendary, Fallen pillar, "Allies and goals"). In `docs/gdd/zodiac-forest-gdd-final.md` on `wire/story-beats` those are mostly missing: row 98 is the old text; row 146 says one free use; no "Allies and goals" section or "Fallen pillar" exists; only the Art change log has "Legendary!" and a 21 Dec line about 3 free Hoof Taps. A branch `art/gdd-allies-and-tutorials` exists in the git folder and is probably where the text is. The spec cites the owner's decisions, not the missing GDD text. Please merge that branch (the owner merges `docs/`), then ask me to re-check round 13 and strike what it covers.
+
+### OQ-229 · Level 16 scene: where exactly "after the win" plays, and the intro sentence that omits it (IR-87, IR-98) — OPEN, provisional default in use
+GDD › Story › Story beats, row 16: "A sleeping pangolin lies wrapped in creep goo... | Story scene (after the win)". The intro sentence above the table: "Levels 1 and 15: ... before Play... Levels 17, 20, 30, 35, 40 and 45: right after Play... Finales 25 and 50: after the level is won, on the board, after the win finale and before the win result screen". It names no slot for 16. The handoff (§ 23) says only "It plays after level 16 is won."
+Spec default (PROVISIONAL): level 16 follows the finales' slot: win finale, then the scene on the board, then the result screen (2 screens after the win); a failed attempt never plays it; marked seen when it starts.
+- Option A: the finales' slot as above (current default).
+- Option B: after the result screen, when the player taps Next or returns to the map (3 screens after the win, which breaks the "at most 2 screens after a win" fairness rule unless that rule is relaxed).
+Owner decides. If A, the GDD intro sentence should add 16 to the finales' list; I may not edit the GDD.

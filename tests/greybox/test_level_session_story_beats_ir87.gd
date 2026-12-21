@@ -103,7 +103,7 @@ func test_IR87_story_moment_table() -> void:
 			want = "before_board"
 		elif [4, 17, 20, 30, 35, 40, 45].has(lv):
 			want = "after_play"
-		elif lv == 25 or lv == 50:
+		elif lv == 16 or lv == 25 or lv == 50:
 			want = "after_win"
 		var mr: Variant = MetaRules
 		assert_eq(mr.call("story_moment", lv), want, "level %d" % lv)

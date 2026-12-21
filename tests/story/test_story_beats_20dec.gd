@@ -5,7 +5,7 @@
 extends GutTest
 
 const SC := "res://src/story/story_scene.gd"
-const LEVELS: Array[int] = [1, 4, 15, 17, 20, 25, 30, 35, 40, 45, 50]
+const LEVELS: Array[int] = [1, 4, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50]
 
 
 func _call(method: String, args: Array) -> Variant:
@@ -34,24 +34,30 @@ func _beat_files() -> Array[String]:
 
 # ---------------------------------------------------------------- IR-87 lists and moments
 
-func test_IR87_beat_levels_are_exactly_the_eleven() -> void:
+func test_IR87_beat_levels_are_exactly_the_twelve() -> void:
 	assert_eq(MetaRules.STORY_BEAT_LEVELS, LEVELS)
+	assert_eq(MetaRules.STORY_BEAT_LEVELS, [1, 4, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50] as Array[int])
 	assert_eq(MetaRules.STORY_BEFORE_BOARD, [1, 15] as Array[int])
 	assert_eq(MetaRules.STORY_AFTER_PLAY, [4, 17, 20, 30, 35, 40, 45] as Array[int])
-	assert_eq(MetaRules.STORY_AFTER_WIN, [25, 50] as Array[int])
+	assert_eq(MetaRules.STORY_AFTER_WIN, [16, 25, 50] as Array[int])
+	assert_eq(MetaRules.STORY_AT_LAUNCH, [1] as Array[int])
 
 
 func test_IR87_story_moment_for_every_level_1_to_50() -> void:
+	assert_eq(MetaRules.story_moment(1), "launch")
+	assert_eq(MetaRules.story_moment(16), "after_win")
 	for lv in range(1, 51):
 		var want: String = ""
-		if [1, 15].has(lv):
+		if lv == 1:
+			want = "launch"
+		elif lv == 15:
 			want = "before_board"
 		elif [4, 17, 20, 30, 35, 40, 45].has(lv):
 			want = "after_play"
-		elif [25, 50].has(lv):
+		elif [16, 25, 50].has(lv):
 			want = "after_win"
 		assert_eq(MetaRules.story_moment(lv), want, "level %d" % lv)
-	for lv in [2, 3, 5, 16, 19, 49]:
+	for lv in [2, 3, 5, 18, 19, 49]:
 		assert_eq(MetaRules.story_moment(lv), "", "level %d has no beat" % lv)
 
 
@@ -68,9 +74,9 @@ func test_IR87_celebration_only_after_level_50() -> void:
 
 # ---------------------------------------------------------------- IR-98 files
 
-func test_IR98_exactly_eleven_beat_files_and_each_names_its_level() -> void:
+func test_IR98_exactly_twelve_beat_files_and_each_names_its_level() -> void:
 	var files: Array[String] = _beat_files()
-	assert_eq(files.size(), 11, "11 beat files in data/story")
+	assert_eq(files.size(), 12, "12 beat files in data/story")
 	for lv in LEVELS:
 		var name: String = "beat_%03d.json" % lv
 		assert_true(files.has(name), name + " exists")
@@ -80,8 +86,15 @@ func test_IR98_exactly_eleven_beat_files_and_each_names_its_level() -> void:
 		assert_gte(panels.size(), 1, name + " has a page")
 		for p in panels:
 			assert_ne(String((p as Dictionary).get("text", "")).strip_edges(), "", name + ": no empty page")
-	for lv in [2, 3, 5, 16, 19, 49]:
+	for lv in [2, 3, 5, 18, 19, 49]:
 		assert_false(FileAccess.file_exists("res://data/story/beat_%03d.json" % lv))
+
+
+func test_IR98_beat_16_is_a_scene_with_pages() -> void:
+	var d: Dictionary = _beat(16)
+	assert_eq(int(d.get("level", -1)), 16)
+	assert_eq(String(d.get("delivered_as", "")), "scene")
+	assert_gte((d.get("panels", []) as Array).size(), 1)
 
 
 func test_IR98_delivered_as_is_comic_for_1_and_scene_for_the_rest() -> void:
@@ -127,14 +140,14 @@ func test_IR98_every_page_text_is_at_most_140_characters() -> void:
 			assert_lte(words.length(), 140, "beat %d: %s" % [lv, words])
 
 
-func test_IR98_fit_check_reads_all_eleven_files() -> void:
+func test_IR98_fit_check_reads_all_twelve_files() -> void:
 	# the build-time check (test_story_lines_fit.gd) walks every beat_*.json: make sure none would be skipped
 	var n: int = 0
 	for f in _beat_files():
 		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/story/" + f))
 		if v is Dictionary and (v as Dictionary).has("panels"):
 			n += 1
-	assert_eq(n, 11)
+	assert_eq(n, 12)
 
 
 # ---------------------------------------------------------------- sprite lookup and scale
@@ -195,6 +208,50 @@ func test_IR98_water_name_constant_and_level_30_page_4() -> void:
 	assert_gte(panels.size(), 4)
 	if panels.size() >= 4:
 		assert_string_contains(String((panels[3] as Dictionary).get("text", "")), "Purifying Water")
+
+
+# ---------------------------------------------------------------- facing rule (handoffs/crew-task-board-art-keys.md section 23)
+
+const CENTRE: float = 540.0
+const LOOKS_RIGHT: Dictionary = {
+	"HERO_kancil": ["idle", "ready", "booster", "cheer", "surprised", "try_again"],
+	"HERO_binturong": ["idle", "ready", "try_again"],
+	"HERO_red_panda": ["ready"],
+	"HERO_peafowl": ["idle", "ready", "worried", "surprised", "try_again"],
+	"MENTOR_MONKEY": ["idle", "approving", "lecturing", "pointing"],
+}
+const LOOKS_LEFT: Dictionary = {
+	"HERO_binturong": ["booster"],
+	"MENTOR_MONKEY": ["surprised"],
+}
+
+
+## "right", "left" or "front" for a sprite key, from the art table.
+func _looks(key: String) -> String:
+	if key.begins_with("GUARDIAN_rat_"):
+		return "right"
+	for table in [[LOOKS_RIGHT, "right"], [LOOKS_LEFT, "left"]]:
+		var d: Dictionary = table[0]
+		for prefix in d:
+			if key.begins_with(String(prefix) + "_") and (d[prefix] as Array).has(key.substr(String(prefix).length() + 1)):
+				return String(table[1])
+	return "front"
+
+
+func test_IR98_facing_rule_mirror_flag_is_set_exactly_when_the_sprite_faces_away_from_the_centre() -> void:
+	for lv in LEVELS:
+		if lv == 1:
+			continue
+		var i: int = 0
+		for p in _beat(lv).get("panels", []):
+			i += 1
+			for s in (p as Dictionary).get("sprites", []):
+				var sp: Dictionary = s
+				var key: String = String(sp.get("key", ""))
+				var x: float = float(sp.get("x", CENTRE))
+				var look: String = _looks(key)
+				var want: bool = (x > CENTRE and look == "right") or (x < CENTRE and look == "left")
+				assert_eq(bool(sp.get("mirror", false)), want, "beat %d page %d %s at x=%d (looks %s)" % [lv, i, key, int(x), look])
 
 
 func _has(method: String) -> bool:

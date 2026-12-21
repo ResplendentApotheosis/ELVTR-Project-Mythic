@@ -301,8 +301,9 @@ static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, f
 		else:
 			_draw_art(canvas, key, rect, false)
 			if id == "OB05":
-				_draw_needs_backing(canvas, rect)
-				ObstacleArt.draw_shrine_needs(canvas, rect, content, hp, font)
+				if (content.get("needs_total", {}) as Dictionary).is_empty():   # no colours: the old flames row (IR-112 draws colours elsewhere)
+					_draw_needs_backing(canvas, rect)
+					ObstacleArt.draw_shrine_needs(canvas, rect, content, hp, font)
 			elif bool(content.get("fragment", false)) and not fragment_art:
 				ObstacleArt.draw_fragment_marker(canvas, rect)
 	if fragment_art:
@@ -354,6 +355,50 @@ static func draw_overlay(canvas: CanvasItem, rect: Rect2, id: String, hp: int, f
 		box.set_corner_radius_all(int(rect.size.x * 0.12))
 		canvas.draw_style_box(box, rect.grow(-rect.size.x * MOSS_WASH_INSET))
 	_draw_art(canvas, key, rect, false)
+
+
+## IR-112: the shrine's needs row, drawn above the pieces: for each needed colour its real piece picture (assets/board/piece_*.png)
+## with the count still needed beside it. A fed colour is dimmed and ticked. `shrine` is the shrine's rect in the canvas's pixels,
+## `cell` one cell's side, `board_height` the board's height in pixels (a strip that would hang below the board goes above the shrine).
+static func draw_shrine_row(canvas: CanvasItem, content: Dictionary, shrine: Rect2, cell: float, board_height: float, font: Font) -> void:
+	var data: BoardContent = BoardContent.new()
+	data.needs = content.get("needs", {}) as Dictionary
+	data.needs_total = content.get("needs_total", {}) as Dictionary
+	data.lit = bool(content.get("lit", false))
+	var list: Array[Dictionary] = ShrinePips.entries(data)
+	if list.is_empty():
+		return
+	var layout: Dictionary = ShrinePips.layout_entries(list.size(), shrine, cell)
+	var shift: Vector2 = Vector2.ZERO
+	var area: Rect2 = layout.area
+	if bool(layout.strip) and area.end.y > board_height:
+		shift.y = shrine.position.y - area.size.y - area.position.y   # no room below: the strip sits right above the shrine
+	var box: StyleBoxFlat = StyleBoxFlat.new()   # a dark backing, so the row reads as a legend and not as loose pieces
+	box.bg_color = Color(0.10, 0.10, 0.12, 0.72)
+	box.set_corner_radius_all(int(minf(area.size.x, area.size.y) * 0.2))
+	canvas.draw_style_box(box, Rect2(area.position + shift, area.size).grow(-1.0 if bool(layout.strip) else -3.0))
+	for i in range(list.size()):
+		var entry: Dictionary = (layout.entries as Array)[i]
+		var picture: Rect2 = Rect2((entry.picture as Rect2).position + shift, (entry.picture as Rect2).size)
+		var count: Rect2 = Rect2((entry.count as Rect2).position + shift, (entry.count as Rect2).size)
+		var done: bool = bool(list[i].done)
+		var tex: Texture2D = _texture(String(list[i].color))
+		if tex != null:
+			canvas.draw_texture_rect(tex, picture, false, Color(1, 1, 1, 0.35) if done else Color.WHITE)
+		else:
+			PieceArt.draw_shape(canvas, String(list[i].color), picture.get_center(), picture.size.x * 0.5, 1.5, false)
+			if done:
+				canvas.draw_rect(picture, Color(0.1, 0.1, 0.12, 0.6))
+		if done:
+			var c: Vector2 = picture.get_center()
+			var s: float = picture.size.x
+			canvas.draw_polyline(PackedVector2Array([c + Vector2(-0.25, 0.02) * s, c + Vector2(-0.05, 0.22) * s, c + Vector2(0.28, -0.22) * s]), Color(0.45, 1.0, 0.5), maxf(3.0, s * 0.12), true)
+		else:
+			var font_size: int = int(maxf(count.size.y * 0.85, 12.0))
+			var pos: Vector2 = Vector2(count.position.x, count.get_center().y + font_size * 0.36)
+			var text: String = str(int(list[i].count))
+			canvas.draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 6, Color(0.10, 0.06, 0.02))
+			canvas.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
 
 
 ## A see-through dark strip under the shrine's needs row (the bottom third, as in ObstacleArt.draw_shrine_needs),

@@ -157,16 +157,16 @@ func test_IR107_scene_unlimited_lives_hide_the_countdown_and_show_the_badge() ->
 
 # ---------------------------------------------------------------- 2. Play paths
 
-func test_IR107_scene_play_on_level_1_shows_the_comic_then_the_board_with_an_attempt() -> void:
+func test_IR107_scene_play_on_level_1_goes_straight_to_the_board_with_an_attempt() -> void:
+	# IR-127: the level 1 comic plays at launch, before the home page; Play never shows it.
+	assert_eq(MetaRules.story_moment(1), "launch")
 	var scene: Control = _scene()
 	var path: String = _path()
 	_home_with(scene, {}, path)
 	_press_play(scene)
 	assert_false(_home_visible(scene))
-	assert_not_null(scene.get("_story"), "the level 1 comic first")
-	assert_eq(_open_attempt(path), {}, "no attempt before the comic closes")
-	scene.call("_on_story_skip")
-	assert_eq(int(_open_attempt(path).get("level", 0)), 1)
+	assert_null(scene.get("_story"), "no comic after Play")
+	assert_eq(int(_open_attempt(path).get("level", 0)), 1, "the attempt is open at once")
 	assert_eq((scene.get("session") as LevelSession).state, LevelSession.PLAYING)
 	assert_true((scene.get("board_view") as Control).is_visible_in_tree())
 

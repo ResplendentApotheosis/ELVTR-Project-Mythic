@@ -105,6 +105,7 @@ static func check_lit(board: BoardModel, content: BoardContent, events: Array[Bo
 	board.add_collected(content.id)
 	var e: BoardEvent = BoardEvent.new("shrine_lit")
 	e.cell = content.rect.position
+	e.cells = content.cells()   # IR-121: the whole footprint, for the light-up effect
 	events.append(e)
 	GoalHook.announce(board, events)
 

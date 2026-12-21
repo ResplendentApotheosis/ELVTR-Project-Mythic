@@ -275,6 +275,24 @@ func seen_story_beats() -> Array:
 	return (_data.seen_beats as Array).duplicate()
 
 
+# ---------------------------------------------------------------- tutorial prompts already shown (IR-125)
+
+func is_tutorial_seen(id: String) -> bool:
+	return (_data.tutorial_seen as Array).has(id)
+
+
+## Written at once; a second call for the same id changes nothing.
+func mark_tutorial_seen(id: String) -> void:
+	if is_tutorial_seen(id):
+		return
+	(_data.tutorial_seen as Array).append(id)
+	_save()
+
+
+func tutorial_seen_ids() -> Array:
+	return (_data.tutorial_seen as Array).duplicate()
+
+
 # ---------------------------------------------------------------- test seam (not for game code)
 
 ## Sets the listed fields and writes the save. Keys: tests/API_CONTRACT.md section 12.9.
@@ -306,6 +324,7 @@ func debug_set(values: Dictionary) -> void:
 			"pre_owned":
 				for b in v:
 					_data.pre_owned[b] = int(v[b])
+			"tutorial_seen": _data.tutorial_seen = (v as Array).duplicate()
 			"seen_beats":
 				_data.seen_beats = (v as Array).duplicate()
 				(_data.seen_beats as Array).sort()

@@ -53,21 +53,15 @@ func test_beat_25_darken_only_on_pages_1_and_2() -> void:
 			assert_false(p.has("darken"), "page %d has no darken" % (i + 1))
 
 
-func test_beat_25_peafowl_mirrored_on_pages_2_and_7() -> void:
+func test_beat_25_peafowl_mirrored_on_pages_2_5_and_7() -> void:
+	# Facing rule (IR-98): page 2 Peafowl worried (right), page 5 Binturong idle (right), page 7 Peafowl idle (right).
 	var ps: Array = _panels()
-	for i in ps.size():
-		for s in ps[i].get("sprites", []):
-			var peafowl: bool = String(s.get("key", "")).begins_with("HERO_peafowl")
-			if peafowl:
-				assert_true(bool(s.get("mirror", false)), "peafowl mirrored on page %d" % (i + 1))
-			else:
-				assert_false(bool(s.get("mirror", false)), "no mirror on page %d for %s" % [i + 1, s.get("key", "")])
 	var mirrored: Array = []
 	for i in ps.size():
 		for s in ps[i].get("sprites", []):
 			if bool(s.get("mirror", false)):
 				mirrored.append(i + 1)
-	assert_eq(mirrored, [2, 7])
+	assert_eq(mirrored, [2, 5, 7])
 
 
 func test_beat_25_first_and_last_lines() -> void:

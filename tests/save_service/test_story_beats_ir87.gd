@@ -63,9 +63,9 @@ func test_ir87_level_1_intro_plays_once_then_not_on_retry_or_after_reopen() -> v
 
 
 func test_ir87_level_without_a_beat_changes_nothing() -> void:
-	var s: Variant = save_with({"next_level": 16, "seen_beats": [1, 15]})
+	var s: Variant = save_with({"next_level": 18, "seen_beats": [1, 15]})
 	if s == null:
 		return
-	assert_true(started(start(s, 16)))
-	assert_false(s.should_play_story_beat(16), "no beat plays on level 16")
+	assert_true(started(start(s, 18)))
+	assert_false(s.should_play_story_beat(18), "no beat plays on level 18")
 	assert_eq(s.seen_story_beats(), [1, 15], "the seen list is unchanged")

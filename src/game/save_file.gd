@@ -4,7 +4,7 @@
 class_name SaveFile
 extends RefCounted
 
-const SCHEMA_VERSION: int = 2   # 2 = stored hero booster uses and tutorial marks (IR-120)
+const SCHEMA_VERSION: int = 3   # 2 = stored hero booster uses and tutorial marks (IR-120); 3 = tutorial_seen (IR-125)
 
 static var last_read_migrated: bool = false   # true when the last read() found an older file (SaveService then writes it back)
 
@@ -25,6 +25,7 @@ static func new_save() -> Dictionary:
 		"boosters_unlocked": [],         # written to the file as "boosters"
 		"booster_uses": {},               # id -> stored count 0..3; no entry while locked (IR-120)
 		"booster_tutorial_done": [],      # ids whose tutorial use was taken (IR-119)
+		"tutorial_seen": [],              # IR-125: the prompt ids already shown, e.g. "4.start", "home.first_visit"
 		"pre_boosters_unlocked": false,
 		"pre_owned": {"rocket": 0, "crane": 0, "firecracker": 0},   # owned counts (OQ-135); an old "pre_boosters" key is ignored (OQ-136 c)
 		"tried_levels": [],              # levels with at least one attempt started (for "first try")
@@ -85,6 +86,10 @@ static func migrate(data: Dictionary) -> Dictionary:
 				done.append(id)
 		data.booster_uses = uses
 		data.booster_tutorial_done = done
+	if version < 3:
+		data.tutorial_seen = _seen_for_old_save(int(data.get("level", 1)))
+	elif data.get("tutorial_seen") is Array:
+		data.tutorial_seen = _known_ids(data.tutorial_seen as Array)
 	data.erase("boosters")
 	data.boosters_unlocked = unlocked
 	data.schema_version = maxi(version, SCHEMA_VERSION)
@@ -158,3 +163,27 @@ static func _ints(value: Variant) -> Variant:
 			out_d[k] = _ints(value[k])
 		return out_d
 	return value
+
+
+## IR-125: an older save has already seen every prompt of the levels below its next level, and the home hint once it has played.
+static func _seen_for_old_save(next_level: int) -> Array:
+	var out: Array = []
+	var ids: Array[String] = TutorialPrompts.valid_ids()
+	for id in ids:
+		if id == TutorialPrompts.HOME_FIRST_VISIT_ID:
+			continue
+		if int(id.split(".")[0]) < next_level:
+			out.append(id)
+	if next_level > 1:
+		out.append(TutorialPrompts.HOME_FIRST_VISIT_ID)
+	return out
+
+
+## IR-125: ids the game never writes are ignored on load (no duplicates either).
+static func _known_ids(raw: Array) -> Array:
+	var valid: Array[String] = TutorialPrompts.valid_ids()
+	var out: Array = []
+	for id in raw:
+		if id is String and (valid.is_empty() or valid.has(id)) and not out.has(id):
+			out.append(id)
+	return out

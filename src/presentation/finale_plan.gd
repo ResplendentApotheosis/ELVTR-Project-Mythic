@@ -22,12 +22,17 @@ static func build(rockets: int) -> Dictionary:
 	for k in range(n):
 		flights.append(FLIGHT_SPREAD * float(k) / float(maxi(n - 1, 1)))
 		fires.append(INTRO + float(k) * gap)
+	var counter: Array[int] = []   # the number the moves counter shows after each Rocket has left
+	for k in range(n):
+		counter.append(n - 1 - k)
 	var end: float = 0.0
 	if n > 0:
 		end = fires[n - 1] + EFFECT_MAX
 	return {
 		"has_finale": n > 0,
 		"has_skip": n > 0,
+		"from": "moves_counter" if n > 0 else "",   # IR-109: every flight leaves the moves counter, never the top bar
+		"counter_after_each": counter,
 		"skip_visible_from": 0.0,
 		"flight_starts": flights,
 		"intro_end": INTRO,

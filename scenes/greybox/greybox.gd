@@ -35,6 +35,7 @@ const MILESTONE_LEVELS: Array[int] = [20, 50]
 @onready var reset_progress_button: Button = $DebugPanel/Box/ResetProgressButton
 
 
+var save_path: String = SAVE_PATH     # a screenshot or test script may point this at a throwaway file before the scene starts
 var save: SaveService
 var session: LevelSession
 var input: BoardInput = null
@@ -62,6 +63,11 @@ var combo_callout: ComboCallout = null   # the "Great!" / "Amazing!" / "Legendar
 var home_view: GreyboxHomeView = null   # the home screen (built in _ready); shown at launch and after a win, quit or fail
 var _refill_open: bool = false         # the life refill offer is open (Play or Next at 0 lives)
 var _combo_key: String = ""            # the word the playing move earned ("" = none), shown when it finishes
+var prompt_bubble: PromptBubble = null   # the hero's speech bubble: a tutorial prompt (IR-124) or the idle hint line (IR-126)
+var prompt_hand: TutorialHand = null    # the hand a tutorial prompt points with (swap, tap or button)
+var skip_link: Button = null            # IR-119: "Skip" while the booster tutorial step cannot be done
+var _bubble_key: String = ""            # what the bubble shows now: a prompt id, "idle:N" or ""
+var _allies_played: int = 0             # pangolins whose bubble and roll were already played this attempt (IR-122)
 ## PROVISIONAL (AI, 19 Dec): sound and music switches. There are no sounds yet: they only mute the "SFX" and
 ## "Music" audio buses if those exist, and are not saved. Wire them to the save when the sound library lands.
 var _layout_queued: bool = false       # a _layout call is waiting for the end of the frame (_queue_layout)
@@ -72,7 +78,7 @@ var _music_on: bool = true
 func _ready() -> void:
 	theme = UiKit.theme()
 	_style_debug_panel()
-	save = SaveService.new(SAVE_PATH, Callable(self, "_now"))
+	save = SaveService.new(save_path, Callable(self, "_now"))
 	session = LevelSession.new(LEVEL_PATH, save)
 	queue.stage = board_grid
 	queue.finished.connect(_on_queue_finished)
@@ -91,6 +97,7 @@ func _ready() -> void:
 	hud.pause_pressed.connect(_on_pause)
 	hud.booster_pressed.connect(_on_hero_button)
 	_build_skip_button()
+	_build_prompt_views()
 	_build_debug_extras()
 	_build_home_view()
 	_build_story_view()
@@ -106,6 +113,9 @@ func _ready() -> void:
 	hud.strips_moved.connect(_queue_layout)   # the HUD's containers settle a frame later; the board follows them
 	_show_debug_moves()
 	show_home()   # IR-107: the game opens on the home screen; no attempt starts until Play
+	var plan: Dictionary = HomeScreen.launch_plan(save)   # IR-127: the level 1 comic plays at launch, before the home page
+	if plan.comic:
+		_show_story(int(plan.beat), Callable())
 	_layout()
 
 
@@ -220,6 +230,7 @@ func show_home() -> void:
 	hand.stop()
 	idle.touch()
 	_combo_key = ""
+	_clear_prompt_views()
 	hand.stop()
 	combo_callout.clear()
 	board_view.visible = false
@@ -336,6 +347,9 @@ func _start_with(pre_boosters: Array, is_retry: bool) -> void:
 		home_view.set_message(session.notice)
 		return
 	_note = "" if started else _session_message()
+	_allies_played = 0
+	idle.set_level(_level_number())
+	_clear_prompt_views()
 	_was_done.clear()
 	_done_now.clear()
 	_hint_dirty = true
@@ -374,6 +388,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) or event is InputEventScreenTouch \
 			or (event is InputEventMouseMotion and ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0):
 		idle.touch()   # IR-110: any touch hides the hand and starts the 5 s again
+		session.dismiss_tutorial_prompt()   # IR-124: any touch dismisses a tutorial prompt (the touch still plays as usual)
 	if _debug_key(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -471,8 +486,9 @@ func _play(events: Array[BoardEvent], before: Dictionary, combo_word: bool = tru
 	idle.move_made()   # the hand goes away after a move and comes back after 5 s idle again
 	_hint_dirty = true
 	session.set_busy(true)   # no button or cell taps until the animation is done
-	board_grid.finale_origin = board_grid.to_local(hud.top_strip_rect().get_center())   # finale Rockets fly in from the top
-	queue.play(events, before, session.board())
+	board_grid.finale_origin = board_grid.to_local(hud.moves_counter_rect().get_center())   # IR-109: finale Rockets fly in from the moves counter
+	queue.play(events, before, session.board(), _allies_played)
+	_allies_played = session.allies_freed
 	skip_button.visible = queue.finale_playing   # IR-109: Skip shows from the start of the finale
 	_show_crane_trace()
 	_refresh()   # coins, goal marks and free uses show at once
@@ -749,6 +765,7 @@ func _on_reset_progress() -> void:
 	_was_done.clear()
 	_done_now.clear()
 	hand.stop()
+	_clear_prompt_views()
 	combo_callout.clear()
 	board_grid.clear()
 	input = null
@@ -756,7 +773,12 @@ func _on_reset_progress() -> void:
 	next.set_debug_moves(session.debug_moves)
 	session = next
 	_level_path = "res://levels/level_001.json"
-	_begin_attempt(false)
+	var plan: Dictionary = HomeScreen.launch_plan(save)   # IR-127: the level 1 comic plays first, once
+	if plan.comic:
+		_enter_level()   # the comic shows over the level screen, not the home page
+		_show_story(int(plan.beat), _begin_attempt.bind(false))
+	else:
+		_begin_attempt(false)
 
 
 # ---------------------------------------------------------------- pause (owner decision, 19 Dec)
@@ -840,6 +862,7 @@ func _on_play_again() -> void:
 		_note = _session_message()
 	_was_done.clear()
 	_hint_dirty = true
+	_allies_played = 0
 	_show_board()
 	_refresh()
 
@@ -1044,7 +1067,11 @@ func _last_attempt_was_a_quit() -> bool:
 ## IR-110 / IR-111: the hand shows from the first hint cell to the second while the idle clock says so (5 s with no
 ## touch or move, nothing covering the board) and hides at once otherwise. Called every frame and after each refresh.
 func _update_hand() -> void:
-	if idle.is_showing() and not hand.visible:
+	if idle.is_showing():
+		session.notify_hint_shown()   # IR-124: level 5's prompt waits for the first showing of the hint hand
+	if prompt_hand != null and prompt_hand.visible:
+		hand.stop()   # a tutorial prompt is pointing already: one hand at a time
+	elif idle.is_showing() and not hand.visible:
 		if _hint_cells.size() == 2:
 			hand.point(BoardInput.cell_center(_hint_cells[0], board_grid.cell_size), BoardInput.cell_center(_hint_cells[1], board_grid.cell_size))
 	elif not idle.is_showing() and hand.visible:
@@ -1054,7 +1081,10 @@ func _update_hand() -> void:
 ## Every frame: tells the idle clock what the screen is doing (IR-110) and moves it on. The hint cells (IR-111) are
 ## worked out when the board has changed and the player can move again.
 func _process(delta: float) -> void:
-	if session == null or home_view == null or input == null:
+	if session == null or home_view == null:
+		return
+	_update_prompt()
+	if input == null:
 		return
 	var in_level: bool = not home_view.visible and session.board() != null and session.state == LevelSession.PLAYING
 	var calm: bool = in_level and not queue.is_playing() and not _celebrating
@@ -1072,7 +1102,10 @@ func _process(delta: float) -> void:
 func _find_hint() -> void:
 	_hint_dirty = false
 	var tutorial: Dictionary = session.attempt.tutorial if session.attempt != null else {}
-	_hint_cells = HintFinder.find(session.board(), {"tutorial": tutorial})
+	var found: Dictionary = HintFinder.find(session.board(), {"tutorial": tutorial})
+	_hint_cells.assign(found.cells)
+	if found.kind == "tap":
+		_hint_cells = [found.cells[0], found.cells[0]] as Array[Vector2i]   # the hand rests on the one cell (the second pass draws a tap hint)
 	idle.set_hint_available(_hint_cells.size() == 2)
 
 
@@ -1193,3 +1226,131 @@ func _show_crane_trace() -> void:
 		print(line)
 		crane_trace_label.text = line
 		_trace_seen += 1
+
+
+# ---------------------------------------------------------------- tutorial prompts and idle line (IR-119, IR-123, IR-124, IR-126)
+# LevelSession decides what shows and when (tutorial_prompt_due, tutorial_prompt_showing, dismiss_tutorial_prompt); this only draws it:
+# PromptBubble (hero portrait, name ribbon, words) near the board, a TutorialHand on the target, and the booster tutorial's Skip link.
+
+## Makes the bubble, the prompt hand and the Skip link; they sit over the board and HUD, under the pop-ups and story.
+func _build_prompt_views() -> void:
+	prompt_bubble = PromptBubble.new()
+	prompt_bubble.name = "PromptBubble"
+	prompt_bubble.touched.connect(func() -> void: session.dismiss_tutorial_prompt())
+	add_child(prompt_bubble)
+	move_child(prompt_bubble, popups.get_index())
+	prompt_hand = TutorialHand.new()
+	prompt_hand.name = "PromptHand"
+	add_child(prompt_hand)
+	prompt_hand.z_index = 4   # over the HUD (the hand may point at a booster button), under nothing that can be open at the same time
+	move_child(prompt_hand, popups.get_index())
+	skip_link = UiKit.button("Skip", true, Vector2(200, 92))
+	skip_link.name = "SkipTutorialLink"
+	skip_link.visible = false
+	skip_link.pressed.connect(_on_skip_booster_tutorial)
+	add_child(skip_link)
+	move_child(skip_link, popups.get_index())
+
+
+func _on_skip_booster_tutorial() -> void:
+	if session.skip_booster_tutorial():
+		_note = ""
+	_refresh()
+
+
+## Hides the bubble, the hand and the Skip link (a new attempt, the home screen).
+func _clear_prompt_views() -> void:
+	if prompt_bubble == null:
+		return
+	_bubble_key = ""
+	prompt_bubble.hide_line()
+	prompt_hand.stop()
+	skip_link.visible = false
+
+
+## Every frame: shows the due tutorial prompt (or the idle hint's line), places the bubble and the hand, hides them when a pop-up or
+## story covers the board. IR-124: a prompt waits while a story, pop-up or move is up, and shows when the board next takes input.
+func _update_prompt() -> void:
+	if session == null or home_view == null or prompt_bubble == null:
+		return
+	if home_view.visible or session.board() == null:
+		_clear_prompt_views()
+		return
+	var page: String = _current_page()
+	session.set_story_scene_open(_story != null or _celebrating)
+	session.set_popup_open(page != "" or _paused or _choosing)
+	var covered: bool = page != "" or _story != null or _paused or _choosing or _celebrating
+	var prompt: Dictionary = session.tutorial_prompt_showing()
+	if prompt.is_empty() and input != null and not queue.is_playing() and not combo_callout.is_showing():
+		prompt = session.show_tutorial_prompt()
+	idle.set_prompt_showing(not prompt.is_empty())
+	var line: Dictionary = {}
+	var key: String = ""
+	if not prompt.is_empty():
+		line = prompt
+		key = String(prompt.id)
+	elif idle.is_showing() and not idle.current_line().is_empty():
+		line = idle.current_line()
+		key = "idle:%d" % idle.shown_count()
+	skip_link.visible = session.booster_tutorial_skippable() and not covered
+	if skip_link.visible:
+		var s: Vector2 = skip_link.get_combined_minimum_size()
+		skip_link.size = s
+		skip_link.position = Vector2(size.x - s.x - 24.0, hud.booster_bar_top() - s.y - 14.0)
+	if line.is_empty() or covered:
+		prompt_bubble.hide_line()
+		prompt_hand.stop()
+		_bubble_key = ""
+		return
+	if key != _bubble_key:
+		_bubble_key = key
+		prompt_bubble.show_line(String(line.speaker), String(line.text))
+		var target: Dictionary = {"kind": "idle", "cells": _hint_cells, "button": ""}   # the idle hint's own hand points; only the bubble is placed
+		if not prompt.is_empty():
+			target = prompt.target
+			_point_prompt_hand(target)
+		else:
+			prompt_hand.stop()
+		_place_prompt_bubble(target)
+
+
+## The hand of a prompt (IR-111, IR-124): a swap slides between its two cells, a tap or a single cell is tapped, a button is tapped.
+## The idle hint's own hand is not used while a prompt hand shows (_update_hand), so two hands never point at the same swap.
+func _point_prompt_hand(target: Dictionary) -> void:
+	var cells: Array = target.get("cells", [])
+	match String(target.get("kind", "none")):
+		"swap":
+			if cells.size() == 2:
+				prompt_hand.point(_cell_point(cells[0]), _cell_point(cells[1]))
+				return
+		"tap", "cell", "needs_row":
+			if not cells.is_empty():
+				prompt_hand.tap(_cell_point(cells[0]) if String(target.kind) != "needs_row" else _cell_point(cells[cells.size() - 1]))
+				return
+		"button":
+			var r: Rect2 = hud.booster_rect(String(target.get("button", "")))
+			if r.size.x > 0.0:
+				prompt_hand.tap(r.get_center())
+				return
+	prompt_hand.stop()
+
+
+## A board cell's centre in view pixels.
+func _cell_point(cell: Vector2i) -> Vector2:
+	return board_grid.to_global(BoardInput.cell_center(cell, board_grid.cell_size))
+
+
+## The bubble goes at the top of the board band when the target is in the board's lower half or is a button, else at its bottom,
+## so it does not sit on what it points at.
+func _place_prompt_bubble(target: Dictionary) -> void:
+	var cells: Array = target.get("cells", [])
+	var band_top: float = hud.goal_row_bottom() + 36.0   # clear of the goal count plates, which hang below the strip
+	var band_bottom: float = hud.booster_bar_top() - 10.0
+	var middle: float = board_grid.position.y + board_grid.board_pixel_size().y / 2.0
+	var top: bool = String(target.get("kind", "")) == "button" or cells.is_empty()
+	if not cells.is_empty() and String(target.get("kind", "")) != "button":
+		var y: float = 0.0
+		for c in cells:
+			y += _cell_point(c).y
+		top = y / float(cells.size()) > middle
+	prompt_bubble.place(size.x, size.x / 2.0, band_top if top else band_bottom - PromptBubble.HEIGHT)

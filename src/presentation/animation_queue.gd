@@ -35,8 +35,8 @@ func skip() -> void:
 
 ## Builds the steps for these events and plays them. `before` = BoardSnapshot.piece_grid(board) taken
 ## before the move; `board` = the board after it.
-func play(events: Array[BoardEvent], before: Dictionary, board: BoardModel) -> void:
-	var steps: Array[Dictionary] = AnimationSteps.build(events, before, board)
+func play(events: Array[BoardEvent], before: Dictionary, board: BoardModel, allies_freed_before: int = 0) -> void:
+	var steps: Array[Dictionary] = AnimationSteps.build(events, before, board, allies_freed_before)
 	finale_playing = not AnimationSteps.retime_finale(steps).is_empty()
 	await play_steps(steps)
 

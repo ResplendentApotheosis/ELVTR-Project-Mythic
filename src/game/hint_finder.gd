@@ -1,5 +1,5 @@
-# Finds the swap the idle hint hand points at (IR-111). Uses the level's teaching swap while it is still legal,
-# otherwise tries every swap on a COPY of the board and picks the best one. Never changes the real board or its rng.
+# Finds what the idle hint hand points at (IR-111): a TAP on a special (level 4's tutorial), the level's teaching swap while it
+# is still legal, otherwise the best swap found on a COPY of the board. Never changes the real board or its rng.
 # Check: run the GUT suite on res://tests/game (test_hint_finder_ir111.gd).
 class_name HintFinder
 extends RefCounted
@@ -7,16 +7,45 @@ extends RefCounted
 const WaterGourd: GDScript = preload("res://src/obstacles/ob17_water_gourd.gd")
 
 
-## The two cells to point at, or [] when no swap is legal. A finder pick is ordered left/top first.
-static func find(board: BoardModel, level: Dictionary = {}) -> Array[Vector2i]:
+## {"kind": "swap"|"tap"|"none", "cells": [...]}. "tap" has one cell: only for a tutorial {"teach": "tap_special"} while that
+## cell still holds a special. "swap" has two cells (a finder pick is ordered left/top first). "none" = no legal swap.
+static func find(board: BoardModel, level: Dictionary = {}) -> Dictionary:
 	var teach: String = ""
 	var tutorial: Variant = level.get("tutorial")
 	if tutorial is Dictionary:
 		var t: Dictionary = tutorial
 		teach = str(t.get("teach", ""))
+		if teach == "tap_special":
+			var tap: Array[Vector2i] = _tap_cell(board, t)
+			if not tap.is_empty():
+				return {"kind": "tap", "cells": tap}
 		var pair: Array[Vector2i] = _hint_cells(t)
 		if pair.size() == 2 and not _events_of(board, pair[0], pair[1]).is_empty():
-			return pair
+			return {"kind": "swap", "cells": pair}
+	var picked: Array[Vector2i] = _best_swap(board, teach)
+	if picked.is_empty():
+		return {"kind": "none", "cells": [] as Array[Vector2i]}
+	return {"kind": "swap", "cells": picked}
+
+
+## The one hint cell when it still holds a special the player can tap (playable, not under moss); else [].
+static func _tap_cell(board: BoardModel, tutorial: Dictionary) -> Array[Vector2i]:
+	var cells: Variant = tutorial.get("hint_cells")
+	if not cells is Array or (cells as Array).size() != 1 or not (cells as Array)[0] is Array:
+		return [] as Array[Vector2i]
+	var c: Array = (cells as Array)[0]
+	if c.size() != 2:
+		return [] as Array[Vector2i]
+	var cell: Vector2i = Vector2i(int(c[0]), int(c[1]))
+	if not board.in_bounds(cell.x, cell.y) or not board.is_playable(cell.x, cell.y):
+		return [] as Array[Vector2i]
+	if board.is_locked(cell.x, cell.y) or not board.is_special(cell.x, cell.y):
+		return [] as Array[Vector2i]
+	return [cell] as Array[Vector2i]
+
+
+## The best swap by the score below; [] when no swap is legal.
+static func _best_swap(board: BoardModel, teach: String) -> Array[Vector2i]:
 	var goal_ids: Array[String] = _unfinished_goal_ids(board)
 	var has_gourd: bool = _has_gourd(board)
 	var best: Array[Vector2i] = []

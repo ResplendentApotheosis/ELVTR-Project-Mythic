@@ -31,6 +31,9 @@ const GOURD_OPEN: float = 0.2     # provisional: a water gourd opening
 const ROCKET_FIRE: float = 0.25   # provisional: the mark crosses the Rocket's line (IR-108: 0.15 to 0.40 s)
 const CONVERT: float = 0.25       # provisional: a Jade Orb turns its pieces into specials, all at once (IR-108: at most 0.30 s)
 const ORB_PACE: float = 0.15      # IR-108: inside a Jade Orb combo the next special starts at most this long after the one before
+const LIGHT_UP: float = 0.6       # IR-121: a lit lantern glows, sparkles and fades for about this long (0.55 to 0.65)
+const ALLY_BUBBLE: float = 0.8    # IR-122: how long a freed pangolin's bubble stays (0.7 to 0.9)
+const ALLY_ROLL: float = 0.9      # IR-122: how long it rolls off the board (at most 1.0)
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 
 ## A new piece whose colour can't be known from the events (it was refilled, then destroyed by a special
@@ -44,7 +47,8 @@ const FIRE_EVENTS: Array[String] = ["rocket_fire", "orb_fire", "combo", "crane_t
 ## `after` = the board after the move (used to colour new pieces that are still there at the end).
 ## Step types: swap, invalid_swap, clear, special, fall, spawn, fire, hit, obstacle_cleared, collect,
 ## shuffle, wait, goal_done, outcome, and a final sync (the view then matches the real board exactly).
-static func build(events: Array[BoardEvent], before: Dictionary, after: BoardModel) -> Array[Dictionary]:
+## `allies_freed_before` = pangolins already freed in this attempt (IR-122: they say "Thank you!" and "Yay!" in turn).
+static func build(events: Array[BoardEvent], before: Dictionary, after: BoardModel, allies_freed_before: int = 0) -> Array[Dictionary]:
 	var new_pieces: Dictionary = new_piece_looks(events, before, after)
 	var steps: Array[Dictionary] = []
 	# Chained specials stay drawn until they fire. `looks` follows what is at each cell (only to spot specials),
@@ -63,6 +67,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 	var orb_first: int = -1
 	var orb_kind: String = ""
 	var last_combo: String = ""
+	var allies: int = 0   # IR-122: creatures freed so far in this list of events
 	for i in range(events.size()):
 		var e: BoardEvent = events[i]
 		match e.type:
@@ -125,11 +130,15 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				steps.append({"type": "hit", "cell": e.cell, "layer": String(e.data.get("layer", "")),
 					"id": String(e.data.get("id", "")), "hp": int(e.data.get("hp", 0)), "duration": HIT})
 			"obstacle_cleared":
-				steps.append({"type": "obstacle_cleared", "cell": e.cell, "id": String(e.data.get("id", "")), "duration": OBSTACLE_GONE})
+				var cleared_id: String = String(e.data.get("id", ""))
+				steps.append({"type": "obstacle_cleared", "cell": e.cell, "id": cleared_id, "duration": OBSTACLE_GONE})
+				if cleared_id == "OB07":
+					steps.append(_ally_step(e.cell, steps.size() - 1, allies_freed_before + allies, after.width))
+					allies += 1
 			"shrine_lit":
-				steps.append({"type": "obstacle_cleared", "cell": e.cell, "id": "OB05", "duration": OBSTACLE_GONE})
+				steps.append(_light_up_step("OB05", e))
 			"lantern_lit":
-				steps.append({"type": "obstacle_cleared", "cell": e.cell, "id": "OB08", "duration": OBSTACLE_GONE})
+				steps.append(_light_up_step("OB08", e))
 			"crane_bump":
 				# IR-96: a short pause so the player sees the bump; the bumped Crane stays on screen until it takes off.
 				steps.append({"type": "wait", "duration": CRANE_BUMP})
@@ -205,6 +214,27 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 		_pace_orb_combo(steps, orb_first, orb_kind)
 	steps.append({"type": "sync", "duration": 0.0})
 	return steps
+
+
+## IR-121: one light-up effect over the lit lantern's whole footprint: glow, then sparkles, then a fade (about 0.6 s in all).
+## It never blocks: the next step starts when the old plain "obstacle_cleared" step would have ended (`lead`).
+static func _light_up_step(id: String, e: BoardEvent) -> Dictionary:
+	var cells: Array[Vector2i] = e.cells.duplicate()
+	if cells.is_empty():
+		cells.append(e.cell)
+	return {"type": "light_up", "id": id, "cell": e.cell, "cells": cells, "duration": LIGHT_UP,
+		"glow": LIGHT_UP * 0.35, "sparkles": LIGHT_UP * 0.4, "fade": LIGHT_UP * 0.25, "sparkle_count": 5,
+		"blocks": false, "lead": OBSTACLE_GONE}
+
+
+## IR-122: a freed pangolin says its line in a bubble and rolls to the nearer side of the board. It plays with the
+## obstacle's clear step (`with`) and never blocks. Line k of the attempt is ally_lines[k mod 2] from the prompts file.
+static func _ally_step(cell: Vector2i, clear_step: int, number: int, board_width: int) -> Dictionary:
+	var lines: Array[String] = TutorialPrompts.ally_lines()
+	var line: String = lines[number % lines.size()] if not lines.is_empty() else ""
+	var left: bool = 2 * cell.x <= board_width - 1   # the middle column of an odd width counts as left
+	return {"type": "ally_free", "cell": cell, "line": line, "bubble": ALLY_BUBBLE, "roll_to": "left" if left else "right",
+		"roll_seconds": ALLY_ROLL, "duration": maxf(ALLY_BUBBLE, ALLY_ROLL), "blocks": false, "lead": 0.0, "with": clear_step}
 
 
 ## IR-108: the Crane's carried special as the step names it ("none", "rocket" or "firecracker").
@@ -360,7 +390,10 @@ static func start_times(steps: Array[Dictionary]) -> Array[float]:
 		elif steps[i].has("with"):
 			start = starts[int(steps[i].with)]
 		starts.append(start)
-		latest_end = maxf(latest_end, start + float(steps[i].get("duration", 0.0)))
+		if steps[i].get("blocks", true):
+			latest_end = maxf(latest_end, start + float(steps[i].get("duration", 0.0)))
+		else:
+			latest_end = maxf(latest_end, start + float(steps[i].get("lead", 0.0)))   # IR-121/122: a step that does not block
 	return starts
 
 

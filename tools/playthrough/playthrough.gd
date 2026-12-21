@@ -118,6 +118,10 @@ func _play_level(n: int, path: String, save: SaveService, clock: Clock) -> Dicti
 		if MetaRules.booster_unlock_level(b) > n and save.hero_unlocked(b):
 			_problem(2, n, "hero booster %s unlocked before its level" % b, "SaveService._unlock_boosters")
 
+	# IR-127: the level 1 comic plays at launch, before the home page
+	if moment == "launch":
+		HomeScreen.launch_plan(save)
+
 	# before_board story beat
 	if moment == "before_board":
 		_walk_beat(session, n, "before_board", notes)

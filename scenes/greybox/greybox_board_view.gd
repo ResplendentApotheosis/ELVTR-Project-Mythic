@@ -218,6 +218,10 @@ func play_step(step: Dictionary) -> void:
 		"obstacle_cleared":
 			BoardSnapshot.apply_step(_obstacles, step)
 			_redraw_all()
+		"light_up":
+			_play_light_up(step)
+		"ally_free":
+			_play_ally_free(step)
 		"dew_given":
 			BoardSnapshot.apply_step(_obstacles, step)
 			_redraw_all()
@@ -244,6 +248,38 @@ func _redraw_all() -> void:
 	queue_redraw()
 	if _overlay_layer != null:
 		_overlay_layer.queue_redraw()
+
+
+## IR-121: a lit lantern glows, sparkles and fades over its whole footprint, once. The view keeps a copy of the lantern's picture
+## for the effect, then drops it from its obstacle copy at once (as the model did). Never blocks: the next step starts on its own.
+func _play_light_up(step: Dictionary) -> void:
+	var cell: Vector2i = step.cell
+	var key: Variant = BoardSnapshot.content_key_at(_obstacles, cell)
+	var content: Dictionary = {}
+	var footprint: Rect2 = Rect2(Vector2(cell) * cell_size, Vector2(cell_size, cell_size))
+	if key != null:
+		content = (_obstacles.content[key] as Dictionary).duplicate()
+		var rect: Rect2i = content.rect
+		footprint = Rect2(Vector2(rect.position) * cell_size, Vector2(rect.size) * cell_size)
+	BoardSnapshot.apply_step(_obstacles, step)
+	_redraw_all()
+	if _fx_layer == null:
+		return
+	var fx: LightUpFx = LightUpFx.new()
+	_fx_layer.add_child(fx)
+	fx.start(footprint, content, float(step.get("glow", 0.2)), float(step.get("sparkles", 0.2)), float(step.get("fade", 0.2)), int(step.get("sparkle_count", 5)))
+
+
+## IR-122: the freed pangolin says its line, then rolls along its row off the nearer side of the board. It sits on the effects
+## layer (above the board), so it can leave the board's edge.
+func _play_ally_free(step: Dictionary) -> void:
+	if _fx_layer == null:
+		return
+	var cell: Vector2i = step.cell
+	var edge: float = -cell_size if String(step.get("roll_to", "left")) == "left" else board_pixel_size().x + cell_size
+	var fx: AllyFx = AllyFx.new()
+	_fx_layer.add_child(fx)
+	fx.start(_center(cell), edge, cell_size, String(step.get("line", "")), float(step.get("bubble", 0.8)), float(step.get("roll_seconds", 0.9)))
 
 
 ## Placeholder dew splash: a dew drop on the cell pops up and fades. Not a moving tile.
@@ -623,6 +659,12 @@ func _draw_overlays() -> void:
 	for cell in _obstacles.overlay:
 		var o: Dictionary = _obstacles.overlay[cell]
 		ObstacleTheme.draw_overlay(_overlay_layer, _cell_rect(cell).grow(-2.0), String(o.id), int(o.hp), font)
+	for key in _obstacles.content:   # IR-112: each lantern shrine's needs row, above the pieces
+		var c: Dictionary = _obstacles.content[key]
+		if String(c.id) == "OB05":
+			var rect: Rect2i = c.rect
+			var shrine: Rect2 = Rect2(Vector2(rect.position) * cell_size, Vector2(rect.size) * cell_size)
+			ObstacleTheme.draw_shrine_row(_overlay_layer, c, shrine, cell_size, board_pixel_size().y, font)
 	for cell in highlighted:
 		_overlay_layer.draw_rect(_cell_rect(cell), HIGHLIGHT_COLOR, true)
 	if selected != NO_CELL:

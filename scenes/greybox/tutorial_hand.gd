@@ -1,6 +1,6 @@
-# The tutorial hand (UI_HAND, about 120 px): points its fingertip at the first hint cell and slides toward the
-# second, again and again, until stop() is called (the player's first move). Looks only; provisional look.
-# Check: F5 the greybox scene, press L, type 2, Enter: the hand slides between the two hint cells; make a move.
+# The tutorial hand (UI_HAND, about 120 px): point() slides its fingertip from one cell to another, tap() taps one spot, again and again,
+# until stop() is called (the player's first move). Looks only; provisional look.
+# Check: F5 the greybox scene, press L, type 2, Enter: the hand slides between the two hint cells; type 4: it taps the Rocket.
 class_name TutorialHand
 extends Sprite2D
 
@@ -42,3 +42,18 @@ func stop() -> void:
 		_tween.kill()
 		_tween = null
 	visible = false
+
+
+## A tap hint (IR-111, IR-124): the hand rests on the one point `at` and taps it again and again (it dips and comes back).
+func tap(at: Vector2) -> void:
+	stop()
+	if texture == null:
+		return
+	position = at + Vector2(0, 18)
+	modulate.a = 1.0
+	visible = true
+	_tween = create_tween().set_loops()
+	_tween.tween_interval(PAUSE_SECONDS)
+	_tween.tween_property(self, "position", at, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_tween.tween_interval(0.12)
+	_tween.tween_property(self, "position", at + Vector2(0, 18), 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

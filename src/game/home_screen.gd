@@ -1,5 +1,5 @@
 # The home screen's logic (IR-107): what the game opens on, what Play leads to, and the coins, lives, countdown,
-# progress and the five 10-level areas shown there. Every function only READS the save and never writes.
+# progress and the five 10-level areas shown there. Every function only READS the save, except launch_plan and welcome (IR-127), which mark what they show as seen.
 # Names and thumbnails of the areas are PROVISIONAL (OQ-210 h). The scene (greybox_home_view.gd) only draws this.
 # Check: run the GUT suite; tests/game/test_home_screen_ir107.gd and test_home_progress_ir107.gd must pass.
 class_name HomeScreen
@@ -112,3 +112,37 @@ static func areas(save: SaveService) -> Array[Dictionary]:
 			"thumbnail_key": BackgroundChoice.thumbnail_key(k, save.next_level()),
 		})
 	return out
+
+
+# ---------------------------------------------------------------- launch and welcome page (IR-127)
+
+## What the game does when it opens: {"comic": bool, "beat": 1}. The level 1 comic plays first, once; it is marked
+## seen the moment it starts (so a killed app does not replay it). Every later launch goes straight to the home page.
+static func launch_plan(save: SaveService) -> Dictionary:
+	var comic: bool = save.should_play_story_beat(1)
+	if comic:
+		save.mark_story_beat_seen(1)
+	return {"comic": comic, "beat": 1}
+
+
+## The hero's line on the home page. no_lives (0 lives, no unlimited lives running) beats first_visit beats welcome_back.
+## Only first_visit marks itself seen (when `mark` is true), at the moment it shows.
+## Returns {"kind", "speaker", "text", "hand_on_play", "next_level", "next_level_text"}.
+static func welcome(save: SaveService, prompts_path: String = "", mark: bool = true) -> Dictionary:
+	var kind: String = "welcome_back"
+	if save.lives() <= 0 and not save.unlimited_lives_active():
+		kind = "no_lives"
+	elif not save.is_tutorial_seen(TutorialPrompts.HOME_FIRST_VISIT_ID):
+		kind = "first_visit"
+		if mark:
+			save.mark_tutorial_seen(TutorialPrompts.HOME_FIRST_VISIT_ID)
+	var line: Dictionary = TutorialPrompts.home_line(kind, prompts_path)
+	var level: int = save.next_level()
+	return {
+		"kind": kind,
+		"speaker": String(line.get("speaker", "")),
+		"text": String(line.get("text", "")),
+		"hand_on_play": kind == "first_visit",
+		"next_level": level,
+		"next_level_text": "Level %d" % level if level <= MetaRules.LAST_LEVEL else "All levels won",
+	}
