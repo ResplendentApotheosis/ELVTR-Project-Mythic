@@ -22,7 +22,7 @@
       "speaker": "Kancil",
       "sprites": [
         {"key": "HERO_kancil_ready", "x": 300},
-        {"key": "HERO_red_panda_ready", "x": 780}
+        {"key": "HERO_red_panda_ready", "x": 780, "mirror": true}
       ],
       "text": "It wants to smash the Rat's statue! Quick, we have to trick it!"
     },
