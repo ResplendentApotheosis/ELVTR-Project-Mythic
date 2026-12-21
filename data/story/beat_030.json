@@ -7,7 +7,7 @@
       "speaker": "Binturong",
       "sprites": [
         {"key": "HERO_binturong_worried", "x": 300},
-        {"key": "MENTOR_MONKEY_idle", "x": 780}
+        {"key": "MENTOR_MONKEY_idle", "x": 780, "mirror": true}
       ],
       "text": "If the guardians are stone, who will save the forest now?"
     },
@@ -15,7 +15,7 @@
       "speaker": "Kancil",
       "sprites": [
         {"key": "HERO_kancil_ready", "x": 300},
-        {"key": "HERO_red_panda_ready", "x": 780}
+        {"key": "HERO_red_panda_ready", "x": 780, "mirror": true}
       ],
       "text": "We will. The four of us will wake the guardians ourselves."
     },

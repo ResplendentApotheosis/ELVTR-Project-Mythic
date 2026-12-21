@@ -376,3 +376,16 @@ Answer to open question 8 in `handoffs/ui-art-inventory.md`: use the scene forma
 - **Speaker ribbons:** four new speaker names need ribbon colours: Pangolin (warm amber), Creep Wraith (dark purple), Stone Golem (grey brown), Rat (warm sand). The owner has accepted the current hero ribbon colours as final, so this replaces the "real ribbon colours not decided" note in section 21.
 - **Purifying Water:** the water in the water gourds is called "Purifying Water". Use that name anywhere the player reads it (tutorial text, tooltips). The level 30 page 4 line uses it.
 - **Level 4:** the first scene that shows the water gourd. The tutorial for opening a gourd with a special is yours; the scene only introduces the idea.
+
+## 23. Facing rule, level 16 scene, tutorial scripts (added 21 Dec)
+
+- **Facing rule (owner, 21 Dec):** in every story scene a character on the left looks right and a character on the right looks left. The ten beat files (`beat_004` to `beat_050`) now carry `"mirror": true` on exactly the sprites that need it, so no code change is needed. For new scenes, use this table: a sprite is mirrored when it stands on the right and its picture looks right, or stands on the left and its picture looks left. Front-facing pictures are never mirrored.
+
+| Looks right (mirror when on the right) | Looks left (mirror when on the left) | Front-facing (never mirror) |
+|---|---|---|
+| Kancil: idle, ready, booster, cheer, surprised, try_again. Binturong: idle, ready, try_again. Red Panda: ready. Peafowl: idle, ready, worried, surprised, try_again. Monkey: idle, approving, lecturing, pointing. Rat (`GUARDIAN_rat_cracked`, `_restored`) | Binturong: booster. Monkey: surprised | Kancil worried; Binturong cheer, surprised, worried, gourd; Red Panda: all other poses; Peafowl: booster, cheer; Monkey reveal; Creep Wraith; Stone Golem; pangolin; the sleeping pangolin |
+
+- **New scene:** `data/story/beat_016.json`: the sleeping pangolin before level 17 ("Look, what have we here?"). It plays after level 16 is won. It uses `STORY_SLEEPING_PANGOLIN` (`assets/story/sleeping_pangolin.png`, 512 x 512), centred.
+- **Tutorial, hint and welcome-page words:** all in `handoffs/tutorial-and-welcome-scripts.md` (draft, to be approved by the owner). Build the tutorials from it.
+- **Hoof Tap tutorial (level 11):** the player gets **3 free Hoof Taps** on that level and the tutorial forces the first move to be one of them (owner, 21 Dec). This replaces "one free use" in GDD row 146 for Hoof Tap only.
+- **Idle hint:** the owner wants it after 10 seconds without a move (the GDD says 5 s; please confirm and tell the owner which one you built).
