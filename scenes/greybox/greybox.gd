@@ -69,6 +69,7 @@ var prompt_hand: TutorialHand = null    # the hand a tutorial prompt points with
 var skip_link: Button = null            # IR-119: "Skip" while the booster tutorial step cannot be done
 var _bubble_key: String = ""            # what the bubble shows now: a prompt id, "idle:N" or ""
 var _band_plan: Dictionary = {}         # IR-161: PromptBubble.plan() of this level screen ({} = the level has no prompts, no band reserved)
+var _band_state: bool = false   # booster_needed() as the last layout saw it; a change runs the layout again
 var _last_target: Dictionary = {}       # what the showing prompt points at, so a resize can place the bubble and hand again
 var _allies_played: int = 0             # pangolins whose bubble and roll were already played this attempt (IR-122)
 ## PROVISIONAL (AI, 19 Dec): sound and music switches. There are no sounds yet: they only mute the "SFX" and
@@ -176,10 +177,11 @@ func _layout() -> void:
 	# owner decision 20 Dec 2026 (second round): the board is centred up-down between the goal row and the boosters
 	var rect: Rect2 = UiLayout.board_rect_between(view, hud.goal_row_bottom(), hud.booster_bar_top(), w, h)
 	_band_plan = {}
+	_band_state = booster_needed()
 	if board != null and _level_has_prompts():
 		# IR-161: the board leaves a band under it for the prompt (to the booster row, or to the bottom edge on levels 1 to 10)
-		var bottom_y: float = hud.booster_bar_top() if session.level_id() >= 11 else view.y - _safe_margins().y - 16.0
-		_band_plan = PromptBubble.plan(view, hud.goal_row_bottom(), bottom_y, w, h)
+		var bottom_y: float = hud.booster_bar_top() if booster_needed() else view.y - _safe_margins().y - 16.0
+		_band_plan = PromptBubble.plan(view, hud.goal_row_bottom(), bottom_y, w, h, _band_state)
 		var side: float = float(w) * float(_band_plan.cell)
 		rect = Rect2(Vector2((view.x - side) / 2.0, float(_band_plan.board_top)), Vector2(side, float(h) * float(_band_plan.cell)))
 	board_grid.position = rect.position
@@ -215,6 +217,57 @@ func set_view_size(vp: Vector2) -> void:
 func board_scale() -> float:
 	return board_grid.cell_size / UiLayout.CELL_SIZE
 
+
+## IR-161 (relaxed 22 Dec 2026): must a booster be tapped right now? Then the booster row stays clear of the banner.
+## True while: the IR-119 forced booster step is pending (levels 11, 23, 29, 36), the showing prompt points at a booster
+## button, a hero booster is armed, or the Peach Toss line pop-up is open. Otherwise the banner may cover the row.
+func booster_needed() -> bool:
+	if session == null or session.board() == null or (home_view != null and home_view.visible):
+		return false
+	if session.booster_tutorial_pending() != "" or session.armed_hero_booster() != "":
+		return true
+	if session.line_choice_cell() != LevelSession.NO_CELL:
+		return true
+	var target: Variant = session.tutorial_prompt_showing().get("target", {})
+	return target is Dictionary and String((target as Dictionary).get("kind", "")) == "button"
+
+
+## Runs the layout again when booster_needed() has changed since the last one (the board and banner move only then).
+func _sync_band_state() -> void:
+	if booster_needed() != _band_state:
+		_layout()
+
+
+## IR-161: a touch at view point `p`, handled the way a real touch is. A touch on a booster button (even one under the banner)
+## hides the banner and presses the button; a touch on the banner itself dismisses it. No move is spent by the touch.
+func tap_view_point(p: Vector2) -> void:
+	for booster in GreyboxHud.BOOSTERS:
+		var r: Rect2 = hud.booster_rect(booster)
+		if r.size.x > 0.0 and r.has_point(p):
+			_hide_prompt_now()
+			_on_hero_button(booster)
+			return
+	if prompt_bubble != null and prompt_bubble.visible and prompt_bubble.prompt_rect().has_point(p):
+		_hide_prompt_now()
+
+
+## Dismisses the showing prompt and hides the banner and hand at once (not a frame later).
+func _hide_prompt_now() -> void:
+	session.dismiss_tutorial_prompt()
+	prompt_bubble.hide_line()
+	prompt_hand.stop()
+	_bubble_key = ""
+	_last_target = {}
+
+
+
+## A touch on the banner: over a booster button it presses the button (IR-161), anywhere else it dismisses the prompt (IR-124).
+func _on_prompt_touched() -> void:
+	var p: Vector2 = prompt_bubble.last_touch
+	prompt_bubble.last_touch = Vector2(-1.0, -1.0)
+	tap_view_point(p)
+	if not session.tutorial_prompt_showing().is_empty():
+		_hide_prompt_now()
 
 ## IR-161: does this level have tutorial prompts? Then the board leaves a band for the bubble under it, so the board never moves when one shows.
 func _level_has_prompts() -> bool:
@@ -1292,7 +1345,7 @@ func _show_crane_trace() -> void:
 func _build_prompt_views() -> void:
 	prompt_bubble = PromptBubble.new()
 	prompt_bubble.name = "PromptBubble"
-	prompt_bubble.touched.connect(func() -> void: session.dismiss_tutorial_prompt())
+	prompt_bubble.touched.connect(_on_prompt_touched)
 	add_child(prompt_bubble)
 	move_child(prompt_bubble, popups.get_index())
 	prompt_hand = TutorialHand.new()
@@ -1341,6 +1394,7 @@ func _update_prompt() -> void:
 	if prompt.is_empty() and input != null and not queue.is_playing() and not combo_callout.is_showing():
 		prompt = session.show_tutorial_prompt()
 	idle.set_prompt_showing(not prompt.is_empty())
+	_sync_band_state()   # IR-161: a booster-needed change moves the board and banner before the bubble is placed
 	var line: Dictionary = {}
 	var key: String = ""
 	if not prompt.is_empty():

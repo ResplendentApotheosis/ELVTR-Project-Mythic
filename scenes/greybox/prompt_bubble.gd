@@ -8,6 +8,7 @@ class_name PromptBubble
 extends Control
 
 signal touched
+var last_touch: Vector2 = Vector2.ZERO   # where the touch that sent `touched` landed (view pixels), so the scene can pass it on to a booster button under the banner
 
 const MAX_WIDTH: float = 980.0
 const HEIGHT: float = 250.0   # the dialogue box itself; the hero stands above it (see total_height)
@@ -210,8 +211,10 @@ func _layout() -> void:
 
 func _on_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		last_touch = get_global_transform() * (event as InputEventMouse).position
 		touched.emit()
 	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		last_touch = get_global_transform() * (event as InputEventScreenTouch).position
 		touched.emit()
 
 
@@ -307,7 +310,7 @@ static func band_height(viewport: Vector2, k: float) -> float:
 ## Works out a level screen that holds the board AND the prompt band (IR-161). `top_y` / `bottom_y` are the room between the goal row and the
 ## booster row (or the bottom edge). Short screen: the board shrinks first (to BOARD_FLOOR), then the bubble (to BUBBLE_FLOOR), then both together.
 ## Returns {"cell": cell size, "board_top": y of the first cell row, "k": bubble scale, "bubble_top": y of the tallest bubble's top}.
-static func plan(view: Vector2, top_y: float, bottom_y: float, width: int, height: int) -> Dictionary:
+static func plan(view: Vector2, top_y: float, bottom_y: float, width: int, height: int, board_first: bool = true) -> Dictionary:
 	var cell0: float = UiLayout.board_rect(view, width, height).size.x / float(maxi(width, 1))
 	var frame2: float = 2.0 * UiLayout.FRAME_THICKNESS
 	var k0: float = clampf(minf(view.x / UiLayout.DESIGN_SIZE.x, view.y / UiLayout.DESIGN_SIZE.y), 0.05, 1.0)
@@ -318,13 +321,18 @@ static func plan(view: Vector2, top_y: float, bottom_y: float, width: int, heigh
 	var cell: float = cell0
 	var k: float = k0
 	if h * cell + k * a > left:
-		cell = clampf((left - k * a) / h, cell0 * BOARD_FLOOR, cell0)
-		if h * cell + k * a > left:
+		if board_first:   # the booster row is needed: the board shrinks first, then the bubble
+			cell = clampf((left - k * a) / h, cell0 * BOARD_FLOOR, cell0)
+			if h * cell + k * a > left:
+				k = clampf((left - h * cell) / a, k0 * BUBBLE_FLOOR, k0)
+		else:   # IR-161 relaxed: the board stays full size while the bubble can still shrink (to its floor), then the board
 			k = clampf((left - h * cell) / a, k0 * BUBBLE_FLOOR, k0)
 			if h * cell + k * a > left:
-				var f: float = clampf(left / (h * cell + k * a), 0.05, 1.0)
-				cell *= f
-				k *= f
+				cell = clampf((left - k * a) / h, cell0 * BOARD_FLOOR, cell0)
+		if h * cell + k * a > left:
+			var f: float = clampf(left / (h * cell + k * a), 0.05, 1.0)
+			cell *= f
+			k *= f
 	var total: float = h * cell + frame2 + BAND_PAD + band_height(view, k)
 	var frame_top: float = top_y + 6.0 + maxf(room - total, 0.0) / 2.0
 	return {

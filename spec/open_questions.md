@@ -2540,6 +2540,7 @@ Owner said: the bubble should sit further outside the board; the GDD names no sc
 (b) Small-phone limits. When the band is too short (for example 360x800), the layout shrinks the board, then the text. Option A (default): the engineer picks the least text size and the largest board shrink that keep all cells tappable (IR-02) and reports the numbers for the owner to approve. Option B: the owner gives the numbers now (a least text size and a most board shrink).
 (c) Tail. Option A (default): the tail may reach into the board as a thin pointer (at most 0.25 cell wide, under the hint hand). Option B: the tail stops at the board's edge; only the hint hand points into the board.
 Not blocking; the rule IR-161 holds for either choice of (a).
+Update 22 Dec 2026 (owner, "relax banner rule"; Human decision): this settles part of (a) and (b). (a) stays A, and the band's lower limit is now the bottom safe edge on every level; it stops at the booster row's top only in the booster-needed state (unlock levels 11/23/29/36 while the IR-119 step is pending, a prompt pointing at a booster, a booster armed or its pop-up open). (b) The board is not shrunk for the booster row any more (scale 1.0 on level 12); shrink applies only in the booster-needed state or if the full band is still too short. STILL OPEN: the least text size and most board shrink numbers in (b), and (c) the tail.
 
 ## GDD text to update (round 15, owner only): the pull-to-bump decision, 22 Dec 2026 (OQ-244, OQ-245 to OQ-247)
 

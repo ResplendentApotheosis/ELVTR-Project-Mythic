@@ -651,6 +651,9 @@ func _drop(tile: GreyboxPieceTile, target: Vector2, d: float, delay: float, ease
 	tw.tween_property(tile, "position", target, d).set_trans(curve.trans).set_ease(curve.ease)
 	if not land.is_empty():
 		var total: float = float(land.squash_time) + float(land.return_time)
+		tw.tween_callback(func() -> void:   # a small dust puff where the piece lands
+			if _fx_layer != null and is_instance_valid(tile):
+				FireFx.dust(_fx_layer, target + Vector2(0.0, cell_size * 0.2), cell_size * 0.55, 0.3))
 		tw.tween_method(_land_piece.bind(tile, target), 0.0, total, total)
 		tw.tween_callback(func() -> void:
 			if is_instance_valid(tile):

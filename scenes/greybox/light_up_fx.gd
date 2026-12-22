@@ -48,8 +48,8 @@ func _draw() -> void:
 	if not _content.is_empty():
 		ObstacleTheme.draw_content(self, _rect.grow(-3.0), _content, ThemeDB.fallback_font)
 	var glow_strength: float = clampf(t / _glow, 0.0, 1.0) * alpha   # glow: rises in the first part, then goes with the fade
-	for i in range(4):
-		draw_circle(c, r * (1.25 - 0.2 * float(i)), Color(1.0, 0.85, 0.35, 0.16 * glow_strength))
+	var spark: String = FxArt.kind_name(&"spark")
+	_pic(spark, c, r * 3.0, 0.0, Color(1, 1, 1, 0.45 * glow_strength))   # the warm glow: one big soft spark behind the lantern
 	if t >= _glow:   # sparkles: each pops in turn, spread round the footprint
 		var s_t: float = clampf((t - _glow) / _sparkles, 0.0, 1.0)
 		for k in range(_count):
@@ -59,11 +59,10 @@ func _draw() -> void:
 			var grow: float = clampf((s_t - born) / 0.4, 0.0, 1.0)
 			var angle: float = TAU * float(k) / float(_count) + 0.4
 			var spot: Vector2 = c + Vector2.from_angle(angle) * r * (0.55 + 0.35 * float(k % 2))
-			_star(spot, r * 0.16 * (0.4 + 0.6 * grow), Color(1.0, 0.97, 0.7, alpha))
+			_pic(spark, spot, r * 0.7 * (0.4 + 0.6 * grow), 0.0, Color(1, 1, 1, alpha))
 
 
-func _star(at: Vector2, size_px: float, colour: Color) -> void:
-	var pts: PackedVector2Array = PackedVector2Array()
-	for i in range(8):
-		pts.append(at + Vector2.from_angle(TAU * float(i) / 8.0 - PI / 2.0) * (size_px if i % 2 == 0 else size_px * 0.3))
-	draw_colored_polygon(pts, colour)
+func _pic(name: String, at: Vector2, px: float, rot: float, tint: Color) -> void:
+	draw_set_transform(at, rot, Vector2.ONE)
+	draw_texture_rect(FxArt.texture_for_size(name, px), Rect2(Vector2(-px, -px) * 0.5, Vector2(px, px)), false, tint)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

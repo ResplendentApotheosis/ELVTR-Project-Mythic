@@ -12,13 +12,17 @@
 #   PromptBubble.text_size() -> int, text_fits() -> bool
 # Existing API read as it is: GreyboxScene.board_frame, board_grid, hud (top_strip_rect, bottom_strip_rect, booster_bar_top), prompt_bubble, prompt_hand,
 # LevelSession.tutorial_prompt_showing / dismiss_tutorial_prompt / swap.
+# RELAXED 22 Dec 2026 ("relax banner rule"): from level 11 the band runs to the bottom safe edge and may cover the booster row; only in the
+# booster-needed state (IR-119 forced step on 11/23/29/36, an "unlock" prompt, an armed booster, an open Peach Toss pop-up) is the row kept clear.
+# More NEW API (section 44.4): GreyboxScene.booster_needed() -> bool, GreyboxScene.tap_view_point(p: Vector2) -> void (a touch the way a real one goes).
 # Check: run res://tests/greybox/test_prompt_band_ir161.gd.
 extends GutTest
 
 const SCENE: String = "res://scenes/greybox/greybox.tscn"
-# The five phone windows (390x844, 360x800, 540x960, 820x1180, 768x1024). The game scales the scene to a width of 1080
-# (540x960 -> 1080x1920, 360x800 -> 1080x2400), so the tests use those scene sizes.
-const SIZES: Array[Vector2] = [Vector2(1080, 1080.0 * 844.0 / 390.0), Vector2(1080, 2400), Vector2(1080, 1920), Vector2(1080, 1080.0 * 1180.0 / 820.0), Vector2(1080, 1440)]
+# The five windows (390x844, 360x800, 540x960, 820x1180, 768x1024). project.godot: base 1080x1920, canvas_items, aspect expand.
+# Taller than 9:16 -> width 1080 (390x844 -> 1080x2337, 360x800 -> 1080x2400, 540x960 -> 1080x1920).
+# Wider than 9:16 -> height 1920, width = 1920*w/h (820x1180 -> 1334x1920, 768x1024 -> 1440x1920).
+const SIZES: Array[Vector2] = [Vector2(1080, 1080.0 * 844.0 / 390.0), Vector2(1080, 2400), Vector2(1080, 1920), Vector2(1920.0 * 820.0 / 1180.0, 1920), Vector2(1920.0 * 768.0 / 1024.0, 1920)]
 const LONGEST: String = "Swap two neighbouring pieces to line up three of one kind, then watch the brambles break. Match next to the brambles to clear a path to the shrine!"
 
 var _scratch: Array[String] = []
@@ -52,7 +56,7 @@ func after_each() -> void:
 # ---------------------------------------------------------------- helpers
 
 ## Opens `level` at viewport `vp` with every story beat seen and `tutorial_seen` as given, so the level's first prompt shows after Play.
-func _open(level: int, vp: Vector2, tutorial_seen: Array = []) -> Control:
+func _open(level: int, vp: Vector2, tutorial_seen: Array = [], extra: Dictionary = {}) -> Control:
 	var scene: Control = (load(SCENE) as PackedScene).instantiate() as Control
 	var path: String = "user://zf_ir161_%d_%d.json" % [Time.get_ticks_usec(), _scratch.size()]
 	_scratch.append(path)
@@ -62,7 +66,9 @@ func _open(level: int, vp: Vector2, tutorial_seen: Array = []) -> Control:
 	var beats: Array = []
 	for i in range(1, 51):
 		beats.append(i)
-	s.debug_set({"next_level": level, "seen_beats": beats, "tutorial_seen": tutorial_seen, "coins": 1000, "lives": 5})
+	var data: Dictionary = {"next_level": level, "seen_beats": beats, "tutorial_seen": tutorial_seen, "coins": 1000, "lives": 5}
+	data.merge(extra, true)
+	s.debug_set(data)
 	scene.save = s
 	scene.session = LevelSession.new(LevelLoader.level_path(level), s)
 	if scene.has_method("set_view_size"):
@@ -103,12 +109,37 @@ func _cell_rect(scene: Control, cell: Vector2i) -> Rect2:
 	return Rect2(grid.to_global(Vector2(cell) * cs), Vector2(cs, cs))
 
 
+## The bottom safe edge in view pixels (the scene's own safe margin; zero in a headless run).
+func _bottom_edge(scene: Control, vp: Vector2) -> float:
+	if scene.has_method("_safe_margins"):
+		return vp.y - float((scene.call("_safe_margins") as Vector2).y)
+	return vp.y
+
+
+## Save fields that make every booster before `level` unlocked and past its tutorial step (as the IR-119 tests do).
+func _earlier(level: int) -> Dictionary:
+	var unlocked: Array = []
+	var uses: Dictionary = {}
+	for b in ["hoof_tap", "tail_slam", "peach_toss", "feather_fan"]:
+		if MetaRules.booster_unlock_level(b) < level:
+			unlocked.append(b)
+			uses[b] = 2
+	return {"hero_unlocked": unlocked, "booster_uses": uses, "booster_tutorial_done": unlocked.duplicate()}
+
+
+func _needed(scene: Control) -> bool:
+	if not scene.has_method("booster_needed"):
+		fail_test("missing API: GreyboxScene.booster_needed() (API_CONTRACT.md section 44.4)")
+		return false
+	return bool(scene.call("booster_needed"))
+
+
 func _area(r: Rect2) -> float:
 	return maxf(r.size.x, 0.0) * maxf(r.size.y, 0.0)
 
 
 ## The checks of test cases 1 to 3 on whatever prompt shows now; `label` names the case.
-func _check_clear(scene: Control, vp: Vector2, label: String, level: int) -> void:
+func _check_clear(scene: Control, vp: Vector2, label: String, _level: int, protect_row: bool = false) -> void:
 	var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
 	assert_true(bubble.visible, "%s: a prompt shows" % label)
 	var board: Rect2 = _board(scene)
@@ -122,14 +153,14 @@ func _check_clear(scene: Control, vp: Vector2, label: String, level: int) -> voi
 	assert_true(Rect2(Vector2.ZERO, vp).encloses(union), "%s: the prompt (tail included) is inside the viewport %s, got %s" % [label, vp, union])
 	var hud: GreyboxHud = scene.get("hud") as GreyboxHud
 	assert_lte(_area(prompt.intersection(hud.top_strip_rect())), 0.01, "%s: the goal counter and top bar are not covered" % label)
-	if level >= 11:
-		assert_lte(_area(prompt.intersection(hud.bottom_strip_rect())), 0.01, "%s: the booster row is not covered" % label)
+	if protect_row:   # only in the booster-needed state (IR-161 (4)); otherwise the banner may cover the row
+		assert_lte(_area(prompt.intersection(_row_rect(hud))), 0.01, "%s: the booster row is not covered" % label)
 	# the tail is a thin pointer
 	if tail.size != Vector2.ZERO:
 		var cs: float = float((scene.get("board_grid") as Node2D).get("cell_size"))
 		assert_lte(minf(tail.size.x, tail.size.y), 0.25 * cs + 0.01, "%s: the tail is at most 0.25 cell wide" % label)
 	# the fixed band
-	var booster_top: float = hud.booster_bar_top() if level >= 11 else vp.y
+	var booster_top: float = hud.booster_bar_top() if protect_row else _bottom_edge(scene, vp)
 	var band: Rect2 = _band(vp, board, booster_top)
 	assert_gte(band.position.y, board.end.y - 0.01, "%s: the band starts at or under the board's bottom edge" % label)
 	assert_lte(band.end.y, booster_top + 0.01, "%s: the band ends at the booster row (or the bottom edge)" % label)
@@ -376,3 +407,190 @@ func _band(vp: Vector2, board: Rect2, booster_top: float) -> Rect2:
 	if not _static_has("band_rect"):
 		return Rect2()
 	return (PromptBubble as Script).call("band_rect", vp, board, booster_top) as Rect2
+
+
+# ================================================================ RELAXED IR-161 (22 Dec 2026): tests 7 to 11
+# The banner may cover the booster row; only the booster-needed state keeps it clear.
+
+const ROW_BOOSTERS: Array[String] = ["hoof_tap", "tail_slam", "peach_toss", "feather_fan"]
+
+
+func _showing_id(scene: Control) -> String:
+	return String((scene.get("session") as LevelSession).tutorial_prompt_showing().get("id", ""))
+
+
+func _settle() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+## Test 7: level 12, no booster needed -> board scale 1.0, the prompt may sit over the booster row, the band runs to the safe edge.
+func test_IR161_T7_level_12_at_all_five_sizes_keeps_board_scale_1_and_the_band_runs_to_the_safe_edge() -> void:
+	for vp in SIZES:
+		var label: String = "12.start at %dx%d" % [int(vp.x), int(vp.y)]
+		var scene: Control = await _open(12, vp, [], _earlier(12))
+		if not _has_api(scene):
+			return
+		assert_eq(_showing_id(scene), "12.start", "%s: shows" % label)
+		assert_false(_needed(scene), "%s: no booster is needed on level 12 (no booster-needed state)" % label)
+		assert_almost_eq(float(scene.call("board_scale")), 1.0, 0.001, "%s: the board is at scale 1.0 (not 0.75)" % label)
+		# no overlap with board, goal counter, top bar; the band bottom is the safe edge (the booster row is NOT protected)
+		_check_clear(scene, vp, label, 12, false)
+		var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
+		var edge: float = _bottom_edge(scene, vp)
+		assert_lte((bubble.call("prompt_rect") as Rect2).end.y, edge + 0.01, "%s: the prompt ends at or above the bottom safe edge %s" % [label, edge])
+
+
+## Test 8: the IR-119 forced booster step pending on 11, 23, 29, 36 -> the booster row is clear and the buttons can be tapped.
+func test_IR161_T8_forced_booster_step_levels_leave_the_booster_row_clear_and_buttons_tappable() -> void:
+	for level in [11, 23, 29, 36]:
+		var pending_booster: String = ROW_BOOSTERS[[11, 23, 29, 36].find(level)]
+		for vp in SIZES:
+			var label: String = "level %d at %dx%d" % [level, int(vp.x), int(vp.y)]
+			var scene: Control = await _open(level, vp, [], _earlier(level))
+			if not _has_api(scene):
+				return
+			var session: LevelSession = scene.get("session") as LevelSession
+			assert_eq(session.booster_tutorial_pending(), pending_booster, "%s: the forced step is pending" % label)
+			assert_true(_needed(scene), "%s: the booster-needed state is on" % label)
+			var hud: GreyboxHud = scene.get("hud") as GreyboxHud
+			var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
+			if bubble.visible:
+				var prompt: Rect2 = bubble.call("prompt_rect")
+				assert_lte(_area(prompt.intersection(_row_rect(hud))), 0.01, "%s: the prompt does not cover the booster row" % label)
+				_check_clear(scene, vp, label, level, true)
+			var rect: Rect2 = hud.booster_rect(pending_booster)
+			assert_gt(rect.size.x, 0.0, "%s: the %s button has a rect" % [label, pending_booster])
+			assert_true(Rect2(Vector2.ZERO, vp).encloses(rect), "%s: the button is on screen" % label)
+			if bubble.visible:
+				assert_false((bubble.call("prompt_rect") as Rect2).intersects(rect), "%s: nothing of the prompt is over the button" % label)
+			if pending_booster != "feather_fan":
+				hud.booster_pressed.emit(pending_booster)
+				assert_eq(session.armed_hero_booster(), pending_booster, "%s: tapping the button arms it" % label)
+
+
+## Test 9a: a prompt that points at a booster button (an "unlock" prompt) -> booster row clear.
+func test_IR161_T9a_an_unlock_prompt_that_points_at_a_booster_button_leaves_the_row_clear() -> void:
+	for vp in SIZES:
+		var level: int = MetaRules.booster_unlock_level("hoof_tap")
+		var label: String = "unlock prompt (level %d) at %dx%d" % [level, int(vp.x), int(vp.y)]
+		var scene: Control = await _open(level, vp, [], _earlier(level))
+		if not _has_api(scene):
+			return
+		var session: LevelSession = scene.get("session") as LevelSession
+		# let every other prompt of the level pass until the unlock prompt (one that targets a button) shows
+		var guard: int = 0
+		while guard < 6 and String((session.tutorial_prompt_showing().get("target", {}) as Dictionary).get("kind", "")) != "button" and not session.tutorial_prompt_showing().is_empty():
+			session.dismiss_tutorial_prompt()
+			await _settle()
+			guard += 1
+		var target: Dictionary = session.tutorial_prompt_showing().get("target", {})
+		assert_eq(String(target.get("kind", "")), "button", "%s: a prompt that points at a booster button shows" % label)
+		assert_true(_needed(scene), "%s: booster-needed state" % label)
+		_check_clear(scene, vp, label, level, true)
+
+
+## Test 9b: a booster is armed while a prompt is up -> booster row clear.
+func test_IR161_T9b_an_armed_booster_keeps_the_row_clear_while_a_prompt_is_up() -> void:
+	for vp in SIZES:
+		var label: String = "armed Hoof Tap, level 12 at %dx%d" % [int(vp.x), int(vp.y)]
+		var scene: Control = await _open(12, vp, [], _earlier(12))
+		if not _has_api(scene):
+			return
+		var session: LevelSession = scene.get("session") as LevelSession
+		assert_false(_needed(scene), "%s: before arming no booster is needed" % label)
+		assert_true(session.arm_hero_booster("hoof_tap"), "%s: arming works" % label)
+		scene.call("set_view_size", vp)
+		await _settle()
+		assert_true(_needed(scene), "%s: an armed booster is the booster-needed state" % label)
+		var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
+		if bubble.visible:
+			_check_clear(scene, vp, label, 12, true)
+		else:
+			assert_true(true, "the banner is hidden: it is not over the row")
+
+
+## Test 9c: the Peach Toss line pop-up is open while a prompt is up -> booster row clear.
+func test_IR161_T9c_the_open_peach_toss_popup_keeps_the_row_clear_while_a_prompt_is_up() -> void:
+	for vp in SIZES:
+		var label: String = "Peach Toss pop-up, level 26 at %dx%d" % [int(vp.x), int(vp.y)]
+		var scene: Control = await _open(26, vp, [], {"hero_unlocked": ROW_BOOSTERS.duplicate(), "booster_uses": {"peach_toss": 3}, "booster_tutorial_done": ROW_BOOSTERS.duplicate()})
+		if not _has_api(scene):
+			return
+		var session: LevelSession = scene.get("session") as LevelSession
+		assert_true(session.arm_hero_booster("peach_toss"), "%s: armed" % label)
+		session.use_hero_booster(Vector2i(3, 3))
+		assert_ne(session.line_choice_cell(), LevelSession.NO_CELL, "%s: the line pop-up is open" % label)
+		scene.call("set_view_size", vp)
+		await _settle()
+		assert_true(_needed(scene), "%s: an open Peach Toss pop-up is the booster-needed state" % label)
+		var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
+		if bubble.visible:
+			_check_clear(scene, vp, label, 26, true)
+
+
+## Test 10: level 12, a touch on a booster button under the banner dismisses the banner and the booster acts; the tap spends no move.
+func test_IR161_T10_tapping_a_booster_under_the_banner_dismisses_it_and_the_booster_acts_without_a_move() -> void:
+	for vp in SIZES:
+		var label: String = "level 12 at %dx%d" % [int(vp.x), int(vp.y)]
+		var scene: Control = await _open(12, vp, [], _earlier(12))
+		if not _has_api(scene):
+			return
+		if not scene.has_method("tap_view_point"):
+			fail_test("missing API: GreyboxScene.tap_view_point(p) (API_CONTRACT.md section 44.4)")
+			return
+		var session: LevelSession = scene.get("session") as LevelSession
+		var hud: GreyboxHud = scene.get("hud") as GreyboxHud
+		var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
+		assert_eq(_showing_id(scene), "12.start", "%s: the banner shows" % label)
+		var moves: int = session.moves_left()
+		var coins: int = session.coins()
+		var point: Vector2 = hud.booster_rect("hoof_tap").get_center()
+		scene.call("tap_view_point", point)
+		await get_tree().process_frame
+		assert_false(bubble.visible, "%s: the banner is gone at once" % label)
+		assert_ne(_showing_id(scene), "12.start", "%s: the prompt is dismissed" % label)
+		assert_eq(session.armed_hero_booster(), "hoof_tap", "%s: the touched booster is armed (it works at once)" % label)
+		assert_eq(session.moves_left(), moves, "%s: the tap itself spends no move" % label)
+		assert_eq(session.coins(), coins, "%s: the tap itself spends no coins" % label)
+
+
+## Test 11: board scale is 1.0 before, during and after a level 12 prompt, and returns to 1.0 after the booster-needed state ends.
+func test_IR161_T11_board_scale_stays_1_around_a_level_12_prompt_and_returns_after_the_booster_needed_state() -> void:
+	var seen: Array = []
+	for id in TutorialPrompts.valid_ids():
+		if id.begins_with("12."):
+			seen.append(id)
+	for vp in SIZES:
+		var label: String = "level 12 at %dx%d" % [int(vp.x), int(vp.y)]
+		var quiet: Control = await _open(12, vp, seen, _earlier(12))
+		if not _has_api(quiet):
+			return
+		assert_almost_eq(float(quiet.call("board_scale")), 1.0, 0.001, "%s: before any prompt the board is at 1.0" % label)
+		var scene: Control = await _open(12, vp, [], _earlier(12))
+		var session: LevelSession = scene.get("session") as LevelSession
+		assert_eq(_showing_id(scene), "12.start", "%s: a prompt shows" % label)
+		assert_almost_eq(float(scene.call("board_scale")), 1.0, 0.001, "%s: during the prompt the board is at 1.0" % label)
+		var guard: int = 0
+		while not session.tutorial_prompt_showing().is_empty() and guard < 6:
+			assert_almost_eq(float(scene.call("board_scale")), 1.0, 0.001, "%s: still 1.0 while %s shows" % [label, _showing_id(scene)])
+			session.dismiss_tutorial_prompt()
+			await _settle()
+			guard += 1
+		assert_almost_eq(float(scene.call("board_scale")), 1.0, 0.001, "%s: after the prompts the board is at 1.0" % label)
+		# the booster-needed state may shrink the board; ending it brings it back to 1.0
+		session.arm_hero_booster("hoof_tap")
+		scene.call("set_view_size", vp)
+		await _settle()
+		assert_lte(float(scene.call("board_scale")), 1.0, "%s: armed: at most 1.0" % label)
+		session.cancel_hero_booster()
+		scene.call("set_view_size", vp)
+		await _settle()
+		assert_false(_needed(scene), "%s: the state has ended" % label)
+		assert_almost_eq(float(scene.call("board_scale")), 1.0, 0.001, "%s: the board returns to 1.0" % label)
+
+
+## The booster row proper: from its top edge (hud.booster_bar_top) to the bottom of the bottom strip (the strip also holds the toast and the hint line above it).
+func _row_rect(hud: GreyboxHud) -> Rect2:
+	var strip: Rect2 = hud.bottom_strip_rect()
+	return Rect2(strip.position.x, hud.booster_bar_top(), strip.size.x, maxf(strip.end.y - hud.booster_bar_top(), 0.0))

@@ -1,12 +1,12 @@
 # Short-lived effects drawn when a special fires: a Rocket streak along its line, a Firecracker explosion ring,
 # a Crane flying along an arc with a trail, and the little flyers of the win finale. Looks only: each one is a
-# Node2D that animates its own `progress` from 0 to 1 and then deletes itself.
+# Node2D that animates its own `progress` from 0 to 1 and then deletes itself. Pictures come from FxArt (assets/fx/).
 # Check: F5 the greybox scene, level 4: swap into a Rocket and fire it; the streak crosses the whole row or column.
 class_name FireFx
 extends Node2D
 
-const HOT: Color = Color(1.0, 0.75, 0.25)
-const WHITE_HOT: Color = Color(1.0, 0.97, 0.85)
+
+
 
 var kind: String = ""
 var cell_px: float = 100.0
@@ -123,7 +123,7 @@ static func flyer_to(parent: Node, look: Dictionary, from_px: Vector2, to_px: Ve
 	return t
 
 
-## The Crane arrives: it pops (grows, then shrinks away), then deletes itself.
+## The Crane arrives: it pops (grows, then shrinks away), then deletes itself. Pictures come from FxArt (assets/fx/).
 func land(seconds: float) -> void:
 	var tw: Tween = create_tween().set_parallel(true)
 	_landed = true
@@ -211,50 +211,63 @@ func _draw() -> void:
 			_draw_dust()
 
 
+## Draws one effect picture centred on `at`, `px` wide, turned by `rot` radians.
+func _pic(name: String, at: Vector2, px: float, rot: float = 0.0, tint: Color = Color.WHITE) -> void:
+	draw_set_transform(at, rot, Vector2.ONE)
+	draw_texture_rect(FxArt.texture_for_size(name, px), Rect2(Vector2(-px, -px) * 0.5, Vector2(px, px)), false, tint)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Rocket: a flame picture leaves `origin` toward each end of the line, with fainter flames behind it. The flame
+## picture points down, so FxArt turns it to point the way the flame trails (backwards).
 func _draw_rocket() -> void:
 	var p: float = clampf(progress, 0.0, 1.0)
 	var eased: float = 1.0 - pow(1.0 - p, 2.0)
 	var fade: float = 1.0 - smoothstep(0.7, 1.0, p)
+	var flame: String = FxArt.kind_name(&"rocket_flame")
 	for e in ends:
-		# the beam the head leaves behind, fading from the start
+		var travel: Vector2 = (e - origin).normalized()
+		var rot: float = FxArt.flame_rotation(-travel)
 		var head: Vector2 = origin.lerp(e, eased)
-		draw_line(origin, head, Color(1.0, 0.6, 0.2, 0.35 * fade), cell_px * 0.5)
-		draw_line(origin, head, Color(1.0, 0.9, 0.6, 0.7 * fade), cell_px * 0.2)
-		# a short, brighter trail right behind the head
-		var back: Vector2 = origin.lerp(e, maxf(eased - 0.25, 0.0))
-		draw_line(back, head, Color(WHITE_HOT.r, WHITE_HOT.g, WHITE_HOT.b, fade), cell_px * 0.3)
-		draw_circle(head, cell_px * 0.42, Color(HOT.r, HOT.g, HOT.b, 0.45 * fade))
-		draw_circle(head, cell_px * 0.26, Color(WHITE_HOT.r, WHITE_HOT.g, WHITE_HOT.b, fade))
-	draw_circle(origin, cell_px * 0.5 * (1.0 - p), Color(1.0, 0.9, 0.5, 0.6 * (1.0 - p)))
+		var size: float = cell_px * 1.3
+		for k in range(4, 0, -1):   # the trail: smaller, fainter flames left behind
+			var back: Vector2 = head - travel * cell_px * 0.55 * float(k)
+			if (back - origin).dot(travel) < 0.0:
+				continue
+			_pic(flame, back - travel * size * 0.4, size * (1.0 - 0.15 * float(k)), rot, Color(1, 1, 1, 0.55 * fade * (1.0 - 0.2 * float(k))))
+		_pic(flame, head - travel * size * 0.4, size, rot, Color(1, 1, 1, fade))
+	_pic(FxArt.kind_name(&"spark"), origin, cell_px * 1.1 * (1.0 - p), p * 2.0, Color(1, 1, 1, 1.0 - p))   # take-off flash
 
 
+## Firecracker (and Rocket + Firecracker): the burst picture grows out from the centre and fades. Never drawn under 48 px.
 func _draw_blast() -> void:
 	var p: float = clampf(progress, 0.0, 1.0)
 	var out: float = 1.0 - pow(1.0 - p, 3.0)
-	var alpha: float = 1.0 - p * p
-	draw_circle(Vector2.ZERO, radius * (0.4 + 0.5 * out), Color(1.0, 0.85, 0.4, 0.6 * alpha * alpha))
-	draw_circle(Vector2.ZERO, radius * 0.45 * (1.0 - p * 0.6), Color(1.0, 1.0, 0.9, 0.9 * alpha))
-	draw_arc(Vector2.ZERO, radius * out, 0.0, TAU, 48, Color(1.0, 0.55, 0.15, alpha), maxf(cell_px * 0.22 * alpha, 2.0))
-	draw_arc(Vector2.ZERO, radius * out * 0.75, 0.0, TAU, 40, Color(1.0, 0.95, 0.7, alpha * 0.8), maxf(cell_px * 0.1 * alpha, 1.0))
-	for i in range(12):
-		var dir: Vector2 = Vector2.from_angle(TAU * float(i) / 12.0)
-		draw_line(dir * radius * out * 0.55, dir * radius * out * 1.05, Color(1.0, 0.8, 0.3, alpha), 4.0)
+	var full: float = FxArt.burst_draw_size(cell_px, int(round(radius * 2.0 / cell_px)))
+	_pic(FxArt.kind_name(&"firecracker_burst"), Vector2.ZERO, full * (0.55 + 0.45 * out), 0.0, Color(1, 1, 1, 1.0 - p * p))
 
 
+## A converted piece's pop: a gold spark grows and fades.
 func _draw_ring() -> void:
 	var p: float = clampf(progress, 0.0, 1.0)
-	draw_arc(Vector2.ZERO, radius * (0.4 + 0.8 * p), 0.0, TAU, 32, Color(1.0, 1.0, 0.8, 1.0 - p), maxf(cell_px * 0.1 * (1.0 - p), 1.0))
+	_pic(FxArt.kind_name(&"spark"), Vector2.ZERO, radius * 2.0 * (0.5 + 0.7 * p), p * 1.2, Color(1, 1, 1, 1.0 - p))
 
 
-## A fading line of dots behind the flying Crane.
+## A wing swish behind the flying Crane: a darker strip first (cream on the beige board is nearly invisible), then the
+## brightened swish picture turned to the way the Crane is flying.
 func _draw_trail() -> void:
-	for i in range(1, 9):
-		var step: float = trail_share / 9.0 if trail_share > 0.0 else 0.04
-		var t: float = progress - float(i) * step
-		if t <= 0.0:
-			break
-		var a: float = 0.6 * (1.0 - float(i) / 9.0)
-		draw_circle(_flight_point(t), cell_px * 0.22 * (1.0 - float(i) / 12.0), Color(0.9, 0.97, 1.0, a))
+	var span: float = trail_share if trail_share > 0.0 else 0.2
+	var head: Vector2 = _flight_point(progress)
+	var tail: Vector2 = _flight_point(maxf(progress - span, 0.0))
+	var travel: Vector2 = head - tail
+	if travel.length() < 2.0:
+		return
+	var back: Color = FxArt.swish_backdrop()
+	var fade: float = 1.0 - smoothstep(0.85, 1.0, progress)
+	draw_line(tail, head, Color(back.r, back.g, back.b, back.a * fade), cell_px * 0.55, true)
+	var size: float = maxf(cell_px * 2.2, travel.length() * 0.9)
+	var tint: Color = FxArt.swish_tint()
+	_pic(FxArt.kind_name(&"wing_swish"), tail.lerp(head, 0.5), size, travel.angle(), Color(tint.r, tint.g, tint.b, fade))
 
 
 ## IR-129: Jade Orb + Jade Orb. A bright ring runs out from `center` through `rings` cells in `seconds`.
@@ -306,19 +319,17 @@ static func ball(parent: Node, points: Array[Vector2], delay: float, seconds: fl
 
 
 func _draw_ball() -> void:
+	var name: String = FxArt.kind_name(&"orb_ball")
 	for i in range(1, 7):
 		var t: float = progress - float(i) * trail_share / 7.0
 		if t <= 0.0:
 			break
 		var k: float = 1.0 - float(i) / 7.0
-		draw_circle(_flight_point(t), cell_px * 0.2 * k, Color(0.6, 1.0, 0.85, 0.45 * k))
-	var head: Vector2 = _flight_point(progress)
-	draw_circle(head, cell_px * 0.36, Color(0.5, 1.0, 0.8, 0.35))
-	draw_circle(head, cell_px * 0.22, Color(0.8, 1.0, 0.95, 0.8))
-	draw_circle(head, cell_px * 0.11, Color(1.0, 1.0, 1.0, 1.0))
+		_pic(name, _flight_point(t), cell_px * 1.0 * k, 0.0, Color(1, 1, 1, 0.5 * k))
+	_pic(name, _flight_point(progress), cell_px * 1.4)
 
 
-## IR-152: a dust puff made of code (assets/fx has no picture): small grey-beige circles drift out and fade over `life` seconds.
+## IR-152: a dust puff: dust pictures drift out and fade over `life` seconds.
 static func dust(parent: Node, center: Vector2, cell: float, life: float) -> FireFx:
 	var fx: FireFx = FireFx.new()
 	fx.kind = "dust"
@@ -332,7 +343,8 @@ static func dust(parent: Node, center: Vector2, cell: float, life: float) -> Fir
 
 func _draw_dust() -> void:
 	var p: float = clampf(progress, 0.0, 1.0)
-	for i in range(8):
-		var dir: Vector2 = Vector2.from_angle(TAU * float(i) / 8.0 + 0.3)
-		var out: float = cell_px * (0.25 + 0.4 * (1.0 - pow(1.0 - p, 2.0)))
-		draw_circle(dir * out + Vector2(0.0, -p * cell_px * 0.15), cell_px * (0.10 + 0.10 * p), Color(0.82, 0.76, 0.66, 0.6 * (1.0 - p)))
+	var out: float = 1.0 - pow(1.0 - p, 2.0)
+	var name: String = FxArt.kind_name(&"dust_puff")
+	for i in range(3):
+		var dir: float = float(i - 1)   # left, middle, right
+		_pic(name, Vector2(dir * cell_px * (0.15 + 0.4 * out), cell_px * 0.3 - p * cell_px * 0.2 - absf(dir) * cell_px * 0.1), cell_px * (0.8 + 0.4 * p), 0.0, Color(1, 1, 1, 0.9 * (1.0 - p)))

@@ -1481,3 +1481,40 @@ Cases: 1 no overlap with the board (box, ribbon, portrait, prompt rect) for 1.st
 4 a 140-character line at 360x800 fits (text_fits), text_size <= normal, board_scale <= 1.0, every cell on screen and tappable; 5 gap 4% to 5% in the scene, a first-move touch on cells (4,0), (4,1), (1,0), (7,1)
 is accepted (BoardInput.selected == cell) and is not under the bubble; 6 events, board and moves are identical with and without the prompt; the bubble's own touch still dismisses it (IR-124).
 ```
+
+## 45. Effect pictures (assets/fx/; IR-133, IR-139, IR-140, IR-152; owner handoff 22 Dec 2026, board-art keys section 27) - NEW API, presentation only
+Tests: tests/fx/test_fx_art_ir133_139_140_152.gd. Pictures: assets/fx/<name>.png (256 px) and <name>_128.png.
+```
+src/presentation/fx_art.gd   class_name FxArt   (all static)
+FxArt.kind_name(kind: StringName) -> String      &"orb_ball"->"fx_orb_ball", &"spark"->"fx_spark", &"dust_puff"->"fx_dust_puff" (Crane landing thud, landing pieces),
+                                                 &"rocket_flame"->"fx_rocket_flame", &"firecracker_burst"->"fx_firecracker_burst" (blast and Rocket + Firecracker), &"wing_swish"->"fx_wing_swish"
+FxArt.texture(name: String) -> Texture2D         the 256 picture from assets/fx/<name>.png; if the file is missing a plain code-drawn shape (never null)
+FxArt.is_fallback(name: String) -> bool          true only when the file is missing
+FxArt.file_for_size(name: String, draw_px: float) -> String   "res://assets/fx/<name>_128.png" when draw_px < 128, else "res://assets/fx/<name>.png"
+FxArt.texture_for_size(name: String, draw_px: float) -> Texture2D   the picture of that file (128x128 or 256x256), same fallback
+FxArt.break_name(obstacle: String) -> String     accepts "OB-nn" ids and words. DEFAULT MAPPING (the spec only says wood shards for a bramble):
+     rock/stone: OB-06 pillar, OB-12 frozen idol -> fx_break_rock;  goo/dew/moss: OB-03, OB-04, OB-10 -> fx_break_goo;
+     gourd, mummy, shrine: OB-17, OB-07, OB-05 -> fx_break_dust;  wood: OB-02 bramble, OB-08 paper screen, "crate" -> fx_break_splinter;  unknown -> fx_break_dust
+FxArt.flame_rotation(direction: Vector2) -> float   radians to rotate fx_rocket_flame (it points DOWN): (0,1) -> 0, (0,-1) -> +-PI, (1,0) -> -PI/2, (-1,0) -> PI/2
+FxArt.burst_draw_size(cell_px: float, footprint: int) -> float   max(48.0, cell_px * footprint): the Firecracker burst is never drawn under 48 px
+FxArt.swish_tint() -> Color                      no channel below 0.95 and at least one at 1.0 or more (brightened); tint * raw mean colour (clamped) is at least as bright as the raw picture
+FxArt.swish_backdrop() -> Color                  darker strip colour with alpha in (0, 0.6] laid under the swish on the board
+```
+- **Swish contrast (documented threshold):** relative luminance (sRGB to linear, Rec.709), ratio (hi+0.05)/(lo+0.05) between the tinted swish's mean opaque colour and the beige board (236,224,200) blended with `swish_backdrop()` must be >= 1.6. The raw cream swish on plain beige is about 1.0, which is why brightening alone cannot work and a darker backdrop is part of the API.
+- **Orb ball:** `kind_name(&"orb_ball")` is `fx_orb_ball`; no kind or break name is ever `fx_orb_glitter`, and no .gd under src/ or scenes/ (except fx_art.gd) may contain the text `fx_orb_glitter`.
+
+### 44.4 RELAXED IR-161 (22 Dec 2026, "relax banner rule") - details (2), (4), (6), tests 3 and 7 to 11
+From level 11 the band runs to the bottom safe edge and the banner may cover the booster row; board scale is 1.0 on level 12. Only the booster-needed state keeps the row clear
+(band bottom = hud.booster_bar_top(), board may shrink): IR-119 forced step pending on 11/23/29/36, a prompt whose target kind is "button" (the "unlock" prompts), a booster armed, or the Peach Toss pop-up open.
+```
+GreyboxScene.booster_needed() -> bool          true exactly in the booster-needed state above (the layout reads the same value)
+GreyboxScene.tap_view_point(p: Vector2) -> void a touch at view point p routed as a real touch is: a touch on the bubble dismisses it; a touch that lands on a booster button
+                                                (also one under the banner) dismisses/hides the banner at once and presses that button; no move is spent by the touch itself
+```
+Tests (tests/greybox/test_prompt_band_ir161.gd): T3 (levels 3, 12, 26) no longer checks the booster row; T7 level 12 at five sizes: board_scale 1.0, booster_needed false, prompt end <= safe edge; T8 levels 11/23/29/36 forced step: booster_needed true,
+row clear, button rect on screen and not under the prompt, pressing arms it; T9a/b/c unlock prompt / armed Hoof Tap (level 12) / open Peach Toss pop-up (level 26, all four boosters unlocked): booster_needed true, row clear;
+T10 level 12: tap_view_point on the Hoof Tap button -> banner gone, armed_hero_booster()=="hoof_tap", moves and coins unchanged; T11 board_scale 1.0 before (prompts seen), during, after the prompts, and 1.0 again after cancelling an armed booster.
+Save fields used to set up: hero_unlocked, booster_uses, booster_tutorial_done (as the IR-119 tests). Removed: the old "booster row clear on every level 11+" check; no test expected scale 0.75.
+
+### 44.5 Scene sizes used by the IR-161 tests (fix, 22 Dec 2026)
+Derived from project.godot (viewport 1080x1920, stretch mode canvas_items, aspect expand): a window taller than 9:16 keeps width 1080 and grows in height (390x844 -> 1080x2337, 360x800 -> 1080x2400, 540x960 -> 1080x1920); a window wider than 9:16 keeps height 1920 and width = 1920 * w / h (820x1180 -> 1334x1920, 768x1024 -> 1440x1920). The earlier "width 1080" for the tablets was wrong. All checks unchanged.
