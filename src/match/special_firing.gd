@@ -58,6 +58,10 @@ static func fire(board: BoardModel, order: FireOrder, waiting: Array[FireOrder],
 
 static func _fire_rocket(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent]) -> void:
 	var own: Array[Vector2i] = take_off_board(board, order)
+	if order.launch == "edge":   # IR-16: flies in from outside the board along `line`, replaces nothing
+		var edge_cells: Array[Vector2i] = row_cells(board, order.line) if order.kind == "rocket_row" else col_cells(board, order.line)
+		fire_rocket_line(board, order, edge_cells, {}, "special", waiting, events, own)
+		return
 	var cells: Array[Vector2i] = row_cells(board, order.cell.y) if order.kind == "rocket_row" else col_cells(board, order.cell.x)
 	fire_rocket_line(board, order, cells, BoardDamage.new_hitset(board, order.cell), "special", waiting, events, own)
 
@@ -70,6 +74,8 @@ static func fire_rocket_line(board: BoardModel, order: FireOrder, cells: Array[V
 	e.kind = order.kind
 	e.color = order.color
 	e.cells = cells
+	if order.launch != "":
+		e.data = {"launch": order.launch, "line": order.line}
 	events.append(e)
 	cover(board, cells, hitset, source, waiting, events, own)
 

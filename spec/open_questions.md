@@ -2572,3 +2572,37 @@ The owner's round 4 numbers that differ from the GDD (the GDD is not edited by a
 4. Feel and animation › Win finale "A Skip button shows while it plays": add "a Skip button also shows for any animation longer than 1.5 s" (IR-154; earlier round 13 item 1 already asks for the finale text).
 5. Combos › Jade Orb rows: add "each affected piece is hit by a small glowing ball that flies from the Orb in 0.25 s" (IR-139); Combos › Rocket + Firecracker: "the two pieces spin together for 0.4 s, then 3 row lines and 3 column lines fly to the edges in 0.35 s" (IR-141).
 6. Story scenes (Story, art notes): hero feet at least 4% of the screen height above the dialogue box (IR-150).
+
+## Playtest round 7 and 5b (22 Dec 2026): OQ-249 to OQ-252
+
+### OQ-249 · Where a finale Rocket goes when no uncovered plain piece is left (IR-16, IR-162) — OPEN, provisional default in use (22 Dec 2026)
+Owner decided (Human): a finale Rocket must not appear on a cell holding a special, fragment, drop item, hatchling or obstacle ("final specials should not override existing specials"; they must REPLACE tiles). GDD Core gameplay line 154 and row 58 say "if none is left, it still pays 5 coins and fires from a random playable cell without replacing anything"; row 60 says "It replaces nothing and fires from its cell, hitting what's there like any special". The two disagree, so the owner's decision wins (IR-16 changed) but the fallback needs your choice. Note: a cell with no special, fragment, drop item, hatchling, obstacle or cover IS an uncovered plain piece, so the "random playable cell with nothing on it" fallback you proposed is always empty when the plain-piece draw is empty.
+(a) What happens then. Option A (default in IR-16): the Rocket fires from just outside the board edge along a row or column, replaces nothing, hits every cell on its line as IR-09, IR-41 and IR-28 say, and still pays 5 coins. Option B: the Rocket still pays 5 coins but does not fire and shows nothing on the board.
+(b) Which line, under A. Default: a third seeded draw, uniform over the board's rows (for a row Rocket) or columns (for a column Rocket); a row Rocket enters from the left, a column Rocket from the top (view only). Option: the owner picks another rule (for example the line with the most obstacles, or the middle line).
+Not blocking: the edge launch only happens on a board with no plain piece, which is rare.
+
+### OQ-250 · May a finale flight pass over a special on its way to its cell? (IR-162) — OPEN, provisional default in use (22 Dec 2026)
+Owner: "an existing special/Orb on the board is never covered, hidden or drawn over by a finale Rocket". The flights from the moves counter are in the air and cross cells. Option A (default): the flight is an effect drawn above the board for a moment, it may cross a special in the air and never stops or lands on one; only standing pictures count. Option B: flights are drawn under the board's special pictures, or fly along a path that avoids special cells, so a special is never drawn over, even for a moment (more art and path work).
+
+### OQ-251 · Small readings in the Crane carry look and the smoothness rule (IR-163, IR-165) — OPEN, provisional defaults in use (22 Dec 2026)
+(a) Carry look numbers. Default: item at 45% (allowed 40 to 50%), top-centre at the Crane's bottom-centre, overlap at most 15% of the item, Crane in front, item grows to full size in the first 0.10 s of its fire step; the wing flap does not squash it. Option B: the owner tunes after seeing it, or the optional Gemini picture `crane_carry` replaces the composition.
+(b) Allowed holds in IR-165 (1). Default: LIFT_HOLD, a Crane's wait after its reaction, a converted special's primed wait, the finale intro, the swap-back after a refused swap. The producer said "intended holds in the timing table"; the repo has no such table, so the list is built from the spec. Owner or producer: confirm or add.
+(c) Frame limit. Default: 25 ms per frame, or twice the playback's median if the machine's median is above 16.7 ms (cannot hold 60 fps). Option B: always 25 ms (a slow machine then fails).
+(d) Not blocking.
+
+### OQ-252 · Round 5b "calm the board": four small readings (IR-166, IR-147, IR-152, IR-153, IR-140) — OPEN, provisional defaults in use (22 Dec 2026)
+(a) Firecracker shake. The GDD Feel table (line 486) gives the Firecracker a 4 px screen shake. The owner said shake is allowed only for the finale and Orb + Orb. Option A (default): the Firecracker shake is off. Option B: the Firecracker keeps its 4 px shake (then "only" in the owner's sentence would be wrong).
+(b) "Final cell". Option A (default): a piece's cell is final when no later step of the same plan moves, clears or sets it off. Option B: final only means the next step does not touch it (a piece that sits still for one step and is cleared two steps later still bounces).
+(c) Spawn growth (IR-153). The owner said bounce only at rest; the new piece's 0.6 to 1.0 growth used a back ease that passed 100% by up to 10%. Option A (default): ease-out that ends exactly at 100%, no overshoot while falling. Option B: keep the back ease (it is a scale, not a landing).
+(d) Numbers the owner did not give: the size and length of the finale and Orb + Orb shakes (default: as the build has them), and the idle pulse period (default 1.2 s or slower). Also whether idle specials should pulse at all (default: allowed, never required). Armed glow while dragging (IR-156) and the hint wiggle keep their motion (exempt; option: calm them too).
+Not blocking.
+
+## GDD text to update (round 16, owner only): playtest rounds 7 and 5b, 22 Dec 2026
+
+The owner edits `docs/`; agents do not. Places to change:
+1. Core gameplay line 154 ("Leftover moves become Bamboo Rockets...") and Rules clarifications rows 58 and 60: "fires from a random playable cell without replacing anything" and "It replaces nothing and fires from its cell, hitting what's there" no longer apply. A finale Rocket never lands on a special, fragment, drop item, hatchling or obstacle; with no uncovered plain piece it fires from the board edge (OQ-249) and still pays 5 coins. Row 53 and the Coins line (Meta, line 552) stay as they are.
+2. Feel and animation line 484, Fall: "land with a 12% squash, a 6% overshoot bounce and a 0.12 s settle" becomes "only a piece that comes to rest at its final cell lands with a 12% squash and one 4% overshoot with a 0.12 s settle; a piece passing through gets none" (IR-147, IR-166).
+3. Feel and animation line 486, Firecracker: remove "4 px screen shake" (OQ-252 (a)); add a row: "Screen shake: only in the win finale and Orb + Orb, one at a time" (IR-166).
+4. Feel and animation: add rows "Crane landing: the 4 neighbours push 3 px and settle with one overshoot in 0.18 s, a dust puff, no shake" (IR-152; this replaces item 3 of round 14 which said 6 px, elastic and a 3 px shake) and "A still board never moves: idle specials pulse at most 3% in scale" (IR-166). Round 14 item 3 should be corrected to match.
+5. Feel and animation: add "Smooth playback: no dead time over 0.05 s apart from named holds; no frame over 25 ms at 60 fps; effects pooled" (IR-165) and "A Crane carrying a Rocket or Firecracker is drawn holding it small under its body" (IR-163) next to Combos › Paper Crane + Firecracker and + Rocket.
+6. Round 14 item 2 (Fall row) already carries "6%": read it as 4% too.

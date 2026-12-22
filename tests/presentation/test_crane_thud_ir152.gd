@@ -1,13 +1,12 @@
-# GUT tests for IR-152 (playtest round 4 item 7): whenever a Paper Crane LANDS, the 4 neighbours of its landing cell push outward 6 px and spring back in
-# 0.18 s with an elastic curve, a dust puff shows at the landing cell and the screen shakes 3 px for 0.1 s. This is the CRANE LANDING THUD; it is NOT
+# GUT tests for IR-152 (playtest round 4 item 7, CHANGED 22 Dec 2026 by owner round 5b / IR-166): whenever a Paper Crane LANDS, the 4 neighbours of its landing cell push outward 3 px (was 6)
+# and settle back in 0.18 s with ONE single overshoot (TRANS_BACK, was elastic), a dust puff shows at the landing cell and the screen does NOT shake (was 3 px for 0.1 s). This is the CRANE LANDING THUD; it is NOT
 # the Crane bump (IR-157, IR-144: "crane_knock"). Presentation only: events unchanged, no time added (IR-148).
 # NEW plan step (tests/API_CONTRACT.md section 42.14), one per Crane landing, starting with that landing step (blocks: false):
-#   {"type": "crane_thud", "cell": Vector2i (the landing cell), "neighbours": Array[Vector2i] (the playable up/down/left/right cells), "push_px": 6,
-#    "duration": 0.18, "ease": "elastic", "start": float (ABSOLUTE plan seconds = the start of that Crane's "crane_landing" fire step),
-#    "dust": {"cell": Vector2i, "source": "code"|"file", "life": 0.4..0.8}, "shake_px": 3, "shake_time": 0.1}
+#   {"type": "crane_thud", "cell": Vector2i (the landing cell), "neighbours": Array[Vector2i] (the playable up/down/left/right cells), "push_px": 3,
+#    "duration": 0.18, "ease": "back", "start": float (ABSOLUTE plan seconds = the start of that Crane's "crane_landing" fire step),
+#    "dust": {"cell": Vector2i, "source": "code"|"file", "life": 0.4..0.8}, (NO shake_px or shake_time fields: removed 22 Dec 2026)}
 #   AnimationSteps.thud_offset(t: float, direction: Vector2) -> Vector2   the push of a neighbour lying in `direction` (a unit vector away from the landing cell)
-#       t seconds after the thud starts: 6 px along `direction` at its largest, an elastic spring (it passes the rest position), (0, 0) from 0.18 s on
-#   AnimationSteps.shake_at(steps: Array[Dictionary], t: float) -> float   screen shake amplitude in px at absolute plan time t (overlapping shakes do not add)
+#       t seconds after the thud starts: 3 px along `direction` at its largest, ONE overshoot past the rest position (TRANS_BACK), (0, 0) from 0.18 s on
 # Check: run the GUT suite on res://tests/presentation.
 extends GutTest
 
@@ -62,11 +61,11 @@ func test_IR152_a_crane_landing_on_4_4_pushes_its_four_neighbours() -> void:
 	var s: Dictionary = r.steps[thuds[0]]
 	assert_eq(s.cell, land)
 	assert_eq(_sorted(s.get("neighbours", [])), _sorted([Vector2i(3, 4), Vector2i(5, 4), Vector2i(4, 3), Vector2i(4, 5)]), "up, down, left and right; the landing cell itself is not moved")
-	assert_eq(int(s.get("push_px", 0)), 6, "6 px")
+	assert_eq(int(s.get("push_px", 0)), 3, "3 px (was 6)")
 	assert_almost_eq(float(s.get("duration", 0.0)), 0.18, EPS, "0.18 s")
-	assert_eq(s.get("ease", ""), "elastic", "an elastic curve")
-	assert_eq(int(s.get("shake_px", 0)), 3, "a 3 px shake")
-	assert_almost_eq(float(s.get("shake_time", 0.0)), 0.1, EPS, "for 0.1 s")
+	assert_eq(s.get("ease", ""), "back", "TRANS_BACK: one single overshoot, not an elastic oscillation")
+	for key in s:
+		assert_false(String(key).begins_with("shake"), "no shake_* field in the thud step (got %s): the screen does not shake" % key)
 	var dust: Dictionary = s.get("dust", {})
 	assert_eq(dust.get("cell", Vector2i(-9, -9)), land, "a dust puff at the landing cell")
 	assert_between(float(dust.get("life", 0.0)), 0.4 - EPS, 0.8 + EPS, "it lives 0.4 to 0.8 s")
@@ -93,7 +92,7 @@ func test_IR152_the_dust_is_drawn_by_code_while_assets_fx_has_no_picture() -> vo
 		assert_false(String(e.type).contains("dust") or String(e.type).contains("thud"), "the events never list the puff or the thud")
 
 
-func test_IR152_the_push_points_away_from_the_landing_cell_is_6_px_at_most_and_springs_back_elastically() -> void:
+func test_IR152_the_push_points_away_from_the_landing_cell_is_3_px_at_most_and_settles_with_one_overshoot() -> void:
 	if not R3.need(self, "thud_offset"):
 		return
 	var f: Callable = func(t: float, d: Vector2) -> Vector2: return NA.script(R3.AS_PATH).call("thud_offset", t, d)
@@ -101,14 +100,22 @@ func test_IR152_the_push_points_away_from_the_landing_cell_is_6_px_at_most_and_s
 		var best: float = -999.0
 		var worst: float = 999.0
 		var side: float = 0.0
+		var crossings: int = 0
+		var last_sign: int = 0
 		for i in range(0, 181):
 			var o: Vector2 = f.call(float(i) / 1000.0, d)
 			var along: float = o.dot(d)
 			best = maxf(best, along)
 			worst = minf(worst, along)
 			side = maxf(side, absf(o.cross(d)))
-		assert_almost_eq(best, 6.0, 0.5, "%s: pushed 6 px outward at its largest (within 0.5 px)" % d)
-		assert_lt(worst, -0.05, "%s: an elastic spring passes its rest position (a linear or sine return never does)" % d)
+			if absf(along) > 0.001:
+				var now: int = 1 if along > 0.0 else -1
+				if last_sign != 0 and now != last_sign:
+					crossings += 1
+				last_sign = now
+		assert_almost_eq(best, 3.0, 0.3, "%s: pushed 3 px outward at its largest (within 0.3 px)" % d)
+		assert_lte(crossings, 1, "%s: the position crosses rest at most once (one overshoot, never an oscillation)" % d)
+		assert_gt(worst, -3.0 * 0.35, "%s: the pass beyond rest is small" % d)
 		assert_lt(side, 0.001, "%s: only along the direction away from the landing cell" % d)
 		for t in [0.18, 0.2, 1.0]:
 			assert_almost_eq((f.call(t, d) as Vector2).length(), 0.0, 0.01, "%s: the rest offset at %s s is 0" % [d, t])
@@ -136,20 +143,12 @@ func test_IR152_a_neighbour_that_is_not_playable_is_skipped_without_an_error() -
 	assert_eq(_sorted(r.steps[thuds[0]].get("neighbours", [])), _sorted([Vector2i(2, 0), Vector2i(1, 1)]), "(0,0) is not playable and (1,-1) is off the board")
 
 
-func test_IR152_orb_plus_crane_four_flights_give_four_thuds_and_the_shake_never_adds_up() -> void:
+func test_IR152_orb_plus_crane_four_flights_give_four_thuds_and_no_shake() -> void:
 	var tokens: Dictionary = {"O": [[4, 4]], "RC": [[5, 4]], "R": [[0, 0], [2, 1], [6, 1], [8, 2]]}
 	var r: Dictionary = R3.check_events(self, R3.builder(tokens), R3.swap_move(Vector2i(4, 4), Vector2i(5, 4)), "orb + crane")
 	assert_eq(R3.idx(r.steps, "fire", "crane_takeoff").size(), 4)
 	assert_eq(_thuds(r.steps).size(), 4, "one thud per landing")
-	if not R3.need(self, "shake_at"):
-		return
-	var top: float = 0.0
-	var total: float = JM.total(r.steps)
-	var t: float = 0.0
-	while t <= total:
-		top = maxf(top, float(NA.script(R3.AS_PATH).call("shake_at", r.steps, t)))
-		t += 0.005
-	assert_almost_eq(top, 3.0, 0.01, "the shake reaches 3 px and never more, even when landings overlap (they do not add)")
+	assert_eq(JM.of_type(r.steps, "shake").size(), 0, "no shake step at all: four Crane landings never shake the screen (IR-166)")
 	var stripped: Variant = NA.call_static(self, R3.AS_PATH, "without_bounce", [r.steps])
 	if stripped != null:
 		assert_almost_eq(JM.total(r.steps), JM.total(stripped), EPS, "the thuds add no time to the plan (IR-148)")

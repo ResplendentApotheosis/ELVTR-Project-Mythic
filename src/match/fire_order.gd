@@ -9,6 +9,8 @@ var color: String = ""
 var cell: Vector2i = Vector2i(-1, -1)
 var on_board: bool = false
 var set_off: bool = false
+var launch: String = ""   # finale Rockets only (IR-16): "cell" or "edge"; "" for every other order
+var line: int = -1        # an edge launch: the row (row Rocket) or column (column Rocket) it flies along
 
 
 func _init(special_kind: String = "", special_color: String = "", at: Vector2i = Vector2i(-1, -1), still_on_board: bool = false) -> void:

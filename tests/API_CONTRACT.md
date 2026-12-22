@@ -1518,3 +1518,78 @@ Save fields used to set up: hero_unlocked, booster_uses, booster_tutorial_done (
 
 ### 44.5 Scene sizes used by the IR-161 tests (fix, 22 Dec 2026)
 Derived from project.godot (viewport 1080x1920, stretch mode canvas_items, aspect expand): a window taller than 9:16 keeps width 1080 and grows in height (390x844 -> 1080x2337, 360x800 -> 1080x2400, 540x960 -> 1080x1920); a window wider than 9:16 keeps height 1920 and width = 1920 * w / h (820x1180 -> 1334x1920, 768x1024 -> 1440x1920). The earlier "width 1080" for the tablets was wrong. All checks unchanged.
+
+## 46. Playtest round 7 and round 5b (IR-16 CHANGED, IR-162 to IR-166; IR-147, IR-152, IR-153, IR-140 CHANGED; owner playtest 22 Dec 2026; OQ-249 to OQ-252 defaults)
+Tests: tests/match_resolver/test_finale_rockets.gd (rewritten fallback block, seed sweep, kinds, draw order), tests/presentation/test_finale_pictures_ir162.gd, test_crane_carry_ir163.gd,
+test_no_stale_pictures_ir164.gd, test_smooth_ir165.gd, test_calm_board_ir166.gd; changed: test_land_bounce_ir147.gd (overshoot 0.04), test_spawn_scale_ir153.gd (max 1.00),
+test_crane_thud_ir152.gd (3 px, back, no shake). Helpers: tests/helpers/picture_api.gd. The 25 ms frame check of IR-165 is NOT a GUT test (engineer's measurement tool, tools/timing/).
+
+### 46.1 IR-16: edge launch (game rule, MatchResolver)
+```
+static func fire_finale(board, directions: Array = [], cells: Array = [], lines: Array = []) -> Array[BoardEvent]   # NEW 4th argument: test stub for the line draw (row or column number)
+```
+- A finale Rocket is placed ONLY on an uncovered plain piece (never on a special, fragment, drop item, hatchling, obstacle or covered cell). The old stubbed "fallback cell" (`cells[i]` with no plain piece) is gone.
+- `rocket_fire` events of the finale carry `data.launch` = `"cell"` (event.cell = the replaced cell, `data.line` = -1) or `"edge"` (event.cell = `Vector2i(-1, -1)`, `data.line` = the row number for a row Rocket / column number for a column Rocket, `cells` = the whole line).
+  An edge launch makes NO `special_created` event and never writes a Rocket onto the board. Every cell of the line is hit as IR-09/IR-41/IR-28 say (piece cleared, special set off, fragment/drop item stays, top layer one hit).
+- Draws, exactly, from `board.rng` per Rocket (a stub replaces its draw): (1) direction `randi_range(0, 1) == 0` -> row; (2a) with an uncovered plain piece: `options[randi_range(0, options.size() - 1)]`, options in reading order (y outer, x inner);
+  (2b) with none: `line = randi_range(0, n - 1)` with n = board height for a row Rocket, board width for a column Rocket. Never both (2a) and (2b). The tests replicate this with a `RandomNumberGenerator` seeded like the board.
+- Every finale special is a Bamboo Rocket (`rocket_row` / `rocket_col`): 10 leftover moves = 10 Rockets and no `blast`, `crane_takeoff` or `orb_fire` event of its own.
+
+### 46.2 PictureTimeline (IR-162, IR-163, IR-164) - src/presentation/picture_timeline.gd, class_name PictureTimeline, all static, pure (the engineer may choose the algorithm; the tests only call these)
+```
+static func pictures_at(steps: Array, cell: Vector2i, t: float, before: Dictionary = {}) -> Array[Dictionary]   # standing board pictures on `cell` at absolute plan time t
+static func board_at(steps: Array, t: float, before: Dictionary = {}) -> Dictionary                              # {Vector2i: Array[Dictionary]}, cells with no picture absent
+static func moving_at(steps: Array, t: float, before: Dictionary = {}) -> Array[Dictionary]                      # moving copies: falling piece, swapped piece, flying Crane, carried special, travelling Rocket mark (NOT effects)
+static func expected_board_at(events: Array, t: float, steps: Array = [], before: Dictionary = {}) -> Dictionary # what the LOGIC says is on each cell at t (same shape as board_at); built from events + the plan's step times
+static func board_after_skip(steps: Array, before: Dictionary = {}) -> Dictionary                                # the pictures after Skip (IR-154); equals the logic board
+```
+- `before` = `BoardSnapshot.piece_grid(board)` taken before the move (the plan starts from it). The engineer may also store it in the plan and ignore the argument.
+- A picture is `{"kind", "color", "item", "scale": float (1.0 at rest, 0 at a pop-in's first frame), "z": int (layer order)}` with kind/color/item exactly as the piece's look (`BoardSnapshot.look_at`); moving pictures also hold `"id"`.
+  A standing picture is the picture a cell shows by itself (including a pop-in, a pop-out and a waiting special); a moving copy is never listed by `board_at`. `t` before the first step = the `before` grid.
+- Rules the tests check frame by frame (1/60 s): a picture is gone in the same frame its piece leaves (`pictures_at` at the step's start already lacks it); a cell never lists two pictures (a fall's or swap's moving copies are `moving_at`, not standing);
+  `board_at(t)` equals `expected_board_at(events, t, steps, before)` for every cell and frame; the last frame equals the logic board; `board_after_skip` equals the logic board.
+- Finale step (IR-162): the "special" step with `finale: true` holds `landing_at` (= its start time T), `pop_in` `{duration <= 0.3, keys [0.0, 1.2, 1.0]}`; for an edge launch also `launch: "edge"`, `cell: Vector2i(-1, -1)`, `line`, `direction` ("row"|"column"),
+  `pop_pos` (Vector2, cell units: x <= -0.5 and y = line for a row Rocket; y <= -0.5 and x = line for a column Rocket). The k-th finale Rocket's first picture frame is T, its plain piece's picture is gone at T (and still there a hair before).
+  T + pop_in.duration <= 2.25 and T < its fire step. The finale_intro ends by 2.25 s, the whole finale by 6.0 s.
+
+### 46.3 Crane carry (IR-163) - AnimationSteps
+```
+the "crane_takeoff" fire step: "carry_view": {"scale": 0.45, "anchor": "under", "follows_crane": true} when "carried" is "rocket" or "firecracker"; no "carry_view" key otherwise
+static func crane_state_at(flight: Dictionary, t: float) -> Dictionary    # {"pos": Vector2, "rotation": float, "size": Vector2, "bottom_center": Vector2} cell units, t seconds after take-off
+static func carried_state_at(steps: Array, flight: Dictionary, t: float) -> Dictionary
+#   {"visible": bool, "kind": String ("none", "firecracker", "rocket_row", "rocket_col"), "pos": Vector2, "scale": float (item size / Crane base size, 0.40..0.50, 0.45 designed), "size": Vector2 (constant over the flight),
+#    "rotation": float (== crane_state_at(...).rotation), "top_center": Vector2 (within 15% of size.y of the Crane's bottom_center), "crane_in_front": true}
+static func without_carry_view(steps: Array[Dictionary]) -> Array[Dictionary]   # same plan, every "carry_view" removed; all start times and the total unchanged
+the fire step after the landing (blast / rocket_fire of the carried special): "carry_grow": {"from": 0.45, "to": 1.0, "time": <= 0.10}
+```
+The flap (`flap_hz`, `wing_open`) changes the Crane's wing picture only, never `carried_state_at(...).size` or `.scale`. Crane + Orb, Crane + Crane, a tapped Crane and a blast-set-off Crane: `carried` "none", no `carry_view`, `visible` false.
+Before take-off the item is a standing picture on its cell; at the take-off frame it leaves that cell and exists once as the carried copy; after landing it is the only standing picture on the landing cell (scale 0.45) until its fire step grows it to 1.0.
+
+### 46.4 Smooth playback (IR-165)
+```
+plan: a deliberate hold = a step with "hold": true and "hold_rule" in ["IR-41", "IR-142", "IR-151", "IR-140", "IR-109", "IR-01"] (the LIFT_HOLD wait, the Crane's wait after its reaction, a converted special's primed wait, the finale intro, the refused swap's swap-back)
+MotionRegistry (src/presentation/motion_registry.gd, class_name MotionRegistry, all static): claim(node, property: StringName, tween: Tween) -> void   # kills the tween registered for (node, property) before, registers this one
+    active_count(node, property: StringName) -> int; max_active_now() -> int; peak_active() -> int; reset() -> void      # the board view claims EVERY tween it makes
+FxPool (src/presentation/fx_pool.gd, class_name FxPool, all static): prepare() -> void (idempotent; every effect picture/node is made here, before the first move of a level),
+    reset_counters(), begin_playback(), end_playback(); vars runtime_loads: int, created_during_playback: int, pool_misses: int
+```
+The tests: (1) no stretch over 0.05 s (sampled every 1 ms) where nothing moves and no hold step runs, for plain, invalid, cascade, Rocket tap, Firecracker tap, Orb + Rocket, Orb + Crane, Orb + Orb, Crane + Firecracker and a 10-move finale; plain and cascade have no hold at all, the invalid swap only an IR-01 hold;
+(2) static scan of scenes/greybox/{greybox_board_view,piece_tile,fire_fx,debris_fx,light_up_fx,ally_fx}.gd: no round/roundf/roundi/snapped*/floor*/ceil*/int( on a line that assigns or tweens a `position`/`offset` (a read such as `floori(tile.position.x / cell_size)` is allowed); the two project settings
+`rendering/2d/snap/snap_2d_transforms_to_pixel` and `snap_2d_vertices_to_pixel` read false; (3) jitter: `swap_ease`, `fall_ease` + `land_offset` and a Crane's `carried_at` positions sampled every 1/60 s: at most one reversal (the designed overshoot) for a swap/landing, none for a fall or flight (steps of 0.5 px = 0.5/112 cell units or more);
+(4) one tween: the real `GreyboxBoardView` (a node, `setup(board)` before the move, `play_step` driven by a test clock) plays Orb + Rocket, a Crane hit by a blast, a Crane landing: `MotionRegistry.max_active_now() <= 1` at every frame and `peak_active() >= 1`;
+(5) pooling: after `FxPool.prepare()` and `begin_playback()`, 20 moves (every effect type, a finale) on the real view give `runtime_loads == 0` and `created_during_playback == 0`; `pool_misses` is printed.
+
+### 46.5 Calm board (IR-166; IR-147, IR-152, IR-153, IR-140 CHANGED)
+```
+JuiceCurves / AnimationSteps.land_offset(t): "drop" peaks at 0.04 (was 0.06); the fall/spawn "land" dict has "overshoot": 0.04
+AnimationSteps.spawn_scale(t): 0.6 at 0, 1.0 from 0.15 s, never above 1.00 (was up to 1.10)  (the spawn step keeps its field "scale_ease": "back" as the plan's name for the curve)
+AnimationSteps.thud_offset(t, direction): 3 px at its largest, crosses rest at most once, 0 from 0.18 s; the "crane_thud" step: "push_px": 3, "ease": "back", "duration": 0.18 and NO key starting with "shake" (shake_at is removed)
+AnimationSteps.has_landing(plan: Array, step_index: int, cell: Vector2i) -> bool   # the piece the fall/spawn step at step_index puts on `cell` comes to rest there (no later clear, set-off or fall of that cell); a pass-through piece has "land" none
+plan: "shake" steps {"type": "shake", "source": "finale" | "orb_orb", "duration", "px"}; none for Rocket, Firecracker, Crane, Rocket + Firecracker, Firecracker + Firecracker, Orb + Rocket or cascade plans; at most one running at any moment
+ShakeGate (src/presentation/shake_gate.gd, class_name ShakeGate extends RefCounted): request(source: String, now: float, duration: float) -> bool; is_running(now: float) -> bool
+    # true (and the shake starts) only for "finale" / "orb_orb" and only if none runs at `now`; the board view's _shake is only called from play_step ("shake" step) or _play_shake, never from the blast or the thud
+GreyboxBoardView.still_sample() -> Array[Dictionary]   # {"cell", "kind", "offset": Vector2, "scale": Vector2, "rotation": float, "color": Color}; idle motion advances in _process(delta)
+the converted special's fire step (from_slot): "idle_pulse": {"max_scale": 1.03, "period": >= 1.2} and no "wobble"/"wobble_cells"; lifted "clear" steps and "crane_react" steps carry no "idle_pulse"
+```
+Still board (level 20 and a board with every kind of picture, 180 frames of `view._process(1.0 / 60.0)`): offset 0, rotation 0, constant colour for every picture; plain, obstacle-free pieces, fragments, drop items scale exactly (1, 1); Rocket/Firecracker/Crane/Orb scale between 1.00 and 1.03, square, frame-to-frame change <= 0.01.
+The old 0.03-cell wobble test: none existed in tests/ (nothing to delete); the wobble is only asserted absent.

@@ -24,6 +24,18 @@ const BREAKS: Dictionary = {
 static var _cache: Dictionary = {}
 
 
+## Loads every effect picture now (both sizes of each, and the breaking set), so nothing loads while a move plays (IR-165).
+static func warm_up() -> void:
+	for kind in KINDS:
+		var name: String = String(KINDS[kind])
+		_load(DIR + name + ".png")
+		_load(DIR + name + "_128.png")
+	for id in BREAKS:
+		var name: String = String(BREAKS[id])
+		_load(DIR + name + ".png")
+		_load(DIR + name + "_128.png")
+
+
 static func kind_name(kind: StringName) -> String:
 	return String(KINDS.get(kind, "fx_spark"))
 
@@ -54,6 +66,7 @@ static func texture_for_size(name: String, draw_px: float) -> Texture2D:
 static func _load(path: String) -> Texture2D:
 	if _cache.has(path):
 		return _cache[path]
+	FxPool.note_load()   # IR-165: counted when it happens while a move plays
 	var tex: Texture2D = null
 	if ResourceLoader.exists(path):
 		tex = load(path) as Texture2D

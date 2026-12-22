@@ -31,49 +31,91 @@ var wave_rings: int = 0       # IR-129: how many rings the Orb + Orb wave runs t
 
 
 func _set_progress(value: float) -> void:
-	progress = value
-	if kind == "crane":
-		_place_flyer()
+	progress = value   # a flying Crane is placed once per frame, in _process
 	queue_redraw()
+
+
+## A FireFx with the two pictures a flying Crane needs, made once by FxPool.prepare (IR-165).
+static func new_crane() -> FireFx:
+	var fx: FireFx = FireFx.new()
+	fx._spare_carried = GreyboxPieceTile.new()
+	fx._spare_carried.visible = false
+	fx.add_child(fx._spare_carried)
+	fx.flyer = GreyboxPieceTile.new()
+	fx.add_child(fx.flyer)
+	return fx
+
+
+## A plain FireFx from the pool, set to `new_kind`.
+static func _make(new_kind: String, parent: Node, cell: float) -> FireFx:
+	var fx: FireFx = FxPool.acquire("fire") as FireFx
+	fx.kind = new_kind
+	fx.cell_px = cell
+	fx.z_index = 5
+	fx.set_process(false)
+	parent.add_child(fx)
+	return fx
+
+
+## Back to a blank effect when it returns to the pool.
+func pool_reset() -> void:
+	kind = ""
+	progress = 0.0
+	ends = [] as Array[Vector2]
+	path_px = [] as Array[Vector2]
+	vertical = false
+	trail_share = 0.0
+	smooth = false
+	wave_rings = 0
+	_landed = false
+	_flap_time = 0.0
+	carried = null
+	set_process(false)
+	if _spare_carried != null:
+		_spare_carried.visible = false
+		_spare_carried.position = Vector2.ZERO
+		_spare_carried.scale = Vector2.ONE
+		_spare_carried.modulate = Color.WHITE
+	if flyer != null:
+		flyer.set_override(null)
+		flyer.position = Vector2.ZERO
+		flyer.scale = Vector2.ONE
+		flyer.skew = 0.0
+		flyer.modulate = Color.WHITE
+		FxPool.end_tweens(flyer)
+	if _spare_carried != null:
+		FxPool.end_tweens(_spare_carried)
+
+
+## The Crane's two child pictures are kept between uses.
+var _spare_carried: GreyboxPieceTile = null
 
 
 ## Rocket: a bright head leaves `origin` toward each end of the line and a beam fades behind. Ends when it has
 ## crossed the whole line.
 static func rocket(parent: Node, origin_px: Vector2, end_a: Vector2, end_b: Vector2, is_vertical: bool, cell: float, seconds: float) -> FireFx:
-	var fx: FireFx = FireFx.new()
-	fx.kind = "rocket"
-	fx.cell_px = cell
+	var fx: FireFx = _make("rocket", parent, cell)
 	fx.origin = origin_px
 	fx.ends = [end_a, end_b] as Array[Vector2]
 	fx.vertical = is_vertical
-	fx.z_index = 5
-	parent.add_child(fx)
 	fx._run(seconds, 0.12)
 	return fx
 
 
 ## Firecracker: a flash, an expanding ring and sparks around `center`; `cells_wide` is 3 or 5.
 static func blast(parent: Node, center: Vector2, cells_wide: int, cell: float, seconds: float) -> FireFx:
-	var fx: FireFx = FireFx.new()
-	fx.kind = "blast"
-	fx.cell_px = cell
+	var fx: FireFx = _make("blast", parent, cell)
 	fx.position = center
 	fx.radius = cell * float(cells_wide) * 0.5
-	fx.z_index = 5
-	parent.add_child(fx)
 	fx._run(maxf(seconds, 0.35), 0.0)
 	return fx
 
 
 ## A converted piece's pop ring (Jade Orb turning a piece into a special).
 static func ring(parent: Node, center: Vector2, cell: float, seconds: float) -> FireFx:
-	var fx: FireFx = FireFx.new()
-	fx.kind = "ring"
-	fx.cell_px = cell
+	var fx: FireFx = _make("ring", parent, cell)
 	fx.position = center
 	fx.radius = cell * 0.7
-	fx.z_index = 5
-	parent.add_child(fx)
 	fx._run(seconds, 0.0)
 	return fx
 
@@ -81,24 +123,25 @@ static func ring(parent: Node, center: Vector2, cell: float, seconds: float) -> 
 ## Crane: a Crane picture flies along `points` (pixels) in an arc, bigger in the middle, with a trail. It does NOT
 ## delete itself at the end: it waits at the landing point for `land()`. `carried_look` = a small special riding on it.
 static func crane(parent: Node, points: Array[Vector2], color: String, carried_look: Dictionary, cell: float, seconds: float) -> FireFx:
-	var fx: FireFx = FireFx.new()
+	var fx: FireFx = FxPool.acquire("crane") as FireFx
 	fx.kind = "crane"
 	fx.cell_px = cell
 	fx.path_px = points
 	fx.z_index = 6
-	if not carried_look.is_empty():   # IR-137: drawn first, so it sits UNDER the Crane for the whole flight
-		fx.carried = GreyboxPieceTile.new()
-		fx.carried.size = (cell - 6.0) * 0.7
+	if not carried_look.is_empty():   # IR-137 / IR-163: a small item under the Crane, drawn first, for the whole flight
+		fx.carried = fx._spare_carried
+		fx.carried.size = cell - 6.0
 		fx.carried.set_look(carried_look)
-		fx.add_child(fx.carried)
-	fx.flyer = GreyboxPieceTile.new()
+		fx.carried.visible = true
 	fx.flyer.size = cell - 6.0
 	fx.flyer.set_look({"kind": "crane", "color": color, "item": ""})
-	fx.add_child(fx.flyer)
 	parent.add_child(fx)
+	if fx.carried != null:
+		fx.move_child(fx.carried, 0)   # under the Crane
 	fx.set_process(true)
 	fx._place_flyer()
 	var tw: Tween = fx.create_tween()
+	FxPool.track(fx, tw)
 	tw.tween_property(fx, "progress", 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	return fx
 
@@ -106,7 +149,7 @@ static func crane(parent: Node, points: Array[Vector2], color: String, carried_l
 ## A leftover move flying to the board in the win finale: a Rocket picture that grows on the way and then waits
 ## on its cell until `free()` (the special's own picture replaces it).
 static func flyer_to(parent: Node, look: Dictionary, from_px: Vector2, to_px: Vector2, cell: float, delay: float, seconds: float) -> GreyboxPieceTile:
-	var t: GreyboxPieceTile = GreyboxPieceTile.new()
+	var t: GreyboxPieceTile = FxPool.acquire("tile") as GreyboxPieceTile
 	t.size = cell - 6.0
 	t.set_look(look)
 	t.position = from_px
@@ -115,6 +158,9 @@ static func flyer_to(parent: Node, look: Dictionary, from_px: Vector2, to_px: Ve
 	t.z_index = 6
 	parent.add_child(t)
 	var tw: Tween = t.create_tween()
+	FxPool.track(t, tw)
+	for property in [&"position", &"scale", &"modulate"]:
+		MotionRegistry.claim(t, property, tw)
 	tw.tween_interval(delay)
 	tw.tween_property(t, "modulate:a", 1.0, 0.05)
 	tw.set_parallel(true)
@@ -126,6 +172,7 @@ static func flyer_to(parent: Node, look: Dictionary, from_px: Vector2, to_px: Ve
 ## The Crane arrives: it pops (grows, then shrinks away), then deletes itself. Pictures come from FxArt (assets/fx/).
 func land(seconds: float) -> void:
 	var tw: Tween = create_tween().set_parallel(true)
+	FxPool.track(self, tw)
 	_landed = true
 	flyer.set_override(PieceArt.wing_texture("crane_closed"))   # IR-143: wings fold on landing
 	flyer.skew = 0.0
@@ -134,18 +181,43 @@ func land(seconds: float) -> void:
 		var tile: GreyboxPieceTile = t
 		var base: float = tile.scale.x
 		var pop: Tween = tile.create_tween()
+		MotionRegistry.claim(tile, &"scale", pop)
+		FxPool.track(tile, pop)
 		pop.tween_property(tile, "scale", Vector2(base, base) * 1.35, seconds * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		pop.tween_property(tile, "scale", Vector2.ZERO, seconds * 0.6)
 	tw.tween_interval(seconds + (CARRIED_STAY if carried != null else 0.0))
-	tw.chain().tween_callback(queue_free)
+	tw.chain().tween_callback(func() -> void: FxPool.release(self))
+
+
+## The flight is over: the Crane sits exactly on its landing point (called before land()).
+func finish_flight() -> void:
+	progress = 1.0
+	_place_flyer()
+
+
+## IR-163: the carried item grows from its small size to full size at the landing cell over `seconds`, then this effect is done.
+func grow_carried(seconds: float, to_scale: float) -> void:
+	if carried == null:
+		FxPool.release(self)
+		return
+	var item: GreyboxPieceTile = carried
+	var tw: Tween = item.create_tween().set_parallel(true)
+	MotionRegistry.claim(item, &"scale", tw)
+	FxPool.track(item, tw)
+	tw.tween_property(item, "scale", Vector2.ONE * to_scale, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if not path_px.is_empty():
+		MotionRegistry.claim(item, &"position", tw)
+		tw.tween_property(item, "position", path_px[path_px.size() - 1], seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_callback(func() -> void: FxPool.release(self))
 
 
 func _run(seconds: float, linger: float) -> void:
 	var tw: Tween = create_tween()
+	FxPool.track(self, tw)
 	tw.tween_property(self, "progress", 1.0, seconds)
 	if linger > 0.0:
 		tw.tween_interval(linger)
-	tw.tween_callback(queue_free)
+	tw.tween_callback(func() -> void: FxPool.release(self))
 
 
 # ---------------------------------------------------------------- crane path
@@ -174,14 +246,14 @@ func _place_flyer() -> void:
 	var grow: float = 1.0 + 0.45 * sin(clampf(progress, 0.0, 1.0) * PI)
 	if _landed:
 		return   # land() shrinks the pictures now
+	if carried != null:   # IR-163: the item hangs small under the Crane the whole way; the wing flap never resizes it
+		carried.position = here + Vector2(0.0, cell_px * grow * (0.5 + AnimationSteps.CARRY_SCALE * 0.4))   # hangs from the Crane's claws (10% overlap)
+		carried.scale = Vector2.ONE * AnimationSteps.CARRY_SCALE * grow
 	# IR-136 / IR-143: the wing pictures alternate (crane_fly a, b, c, b when the art exists, else folded / code-drawn open)
 	var frame: int = int(floor(_flap_time * FLAP_HZ * 4.0))
 	flyer.set_override(PieceArt.fly_texture(frame))
 	flyer.scale = Vector2(grow, grow)
 	flyer.skew = 0.0
-	if carried != null:   # IR-137: it hangs under the Crane the whole way
-		carried.position = here + Vector2(cell_px * 0.18, cell_px * 0.26) * grow
-		carried.scale = Vector2(grow, grow)
 
 
 ## Wings flap on real time, whatever the easing of the flight.
@@ -272,13 +344,9 @@ func _draw_trail() -> void:
 
 ## IR-129: Jade Orb + Jade Orb. A bright ring runs out from `center` through `rings` cells in `seconds`.
 static func wave(parent: Node, center: Vector2, cell: float, seconds: float, rings: int) -> FireFx:
-	var fx: FireFx = FireFx.new()
-	fx.kind = "wave"
-	fx.cell_px = cell
+	var fx: FireFx = _make("wave", parent, cell)
 	fx.position = center
 	fx.wave_rings = rings
-	fx.z_index = 5
-	parent.add_child(fx)
 	fx._run(maxf(seconds, 0.3), 0.05)
 	return fx
 
@@ -297,16 +365,14 @@ var ball_delay: float = 0.0
 
 ## IR-139: a glowing ball flies along `points` (pixels) after `delay`, 0.25 s, slow start and fast end; a ring shows where it lands.
 static func ball(parent: Node, points: Array[Vector2], delay: float, seconds: float, cell: float) -> FireFx:
-	var fx: FireFx = FireFx.new()
-	fx.kind = "ball"
-	fx.cell_px = cell
+	var fx: FireFx = _make("ball", parent, cell)
 	fx.path_px = points
 	fx.smooth = true
 	fx.trail_share = 0.3
 	fx.visible = false
 	fx.z_index = 6
-	parent.add_child(fx)
 	var tw: Tween = fx.create_tween()
+	FxPool.track(fx, tw)
 	if delay > 0.0:
 		tw.tween_interval(delay)
 	tw.tween_callback(func() -> void: fx.visible = true)
@@ -314,7 +380,7 @@ static func ball(parent: Node, points: Array[Vector2], delay: float, seconds: fl
 	tw.tween_property(fx, "progress", 1.0, seconds).set_trans(curve.trans).set_ease(curve.ease)
 	tw.tween_callback(func() -> void:
 		FireFx.ring(parent, points[points.size() - 1], cell, 0.25)
-		fx.queue_free())
+		FxPool.release(fx))
 	return fx
 
 
@@ -331,12 +397,8 @@ func _draw_ball() -> void:
 
 ## IR-152: a dust puff: dust pictures drift out and fade over `life` seconds.
 static func dust(parent: Node, center: Vector2, cell: float, life: float) -> FireFx:
-	var fx: FireFx = FireFx.new()
-	fx.kind = "dust"
-	fx.cell_px = cell
+	var fx: FireFx = _make("dust", parent, cell)
 	fx.position = center
-	fx.z_index = 5
-	parent.add_child(fx)
 	fx._run(life, 0.0)
 	return fx
 

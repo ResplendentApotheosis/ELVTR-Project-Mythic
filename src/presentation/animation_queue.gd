@@ -7,6 +7,10 @@ class_name AnimationQueue
 extends Node
 
 signal finished
+## Sent when the plan of a move is ready (at once for a short move, a few frames later for a long one): the screen shows Skip then.
+signal plan_ready
+## Moves with this many events or more are planned on a worker thread.
+const THREAD_EVENTS: int = 120
 ## Sent the moment a "goal_done" step is reached, so the HUD can show the goal as achieved while the rest plays.
 signal goal_reached(step: Dictionary)
 
@@ -42,16 +46,42 @@ func skip() -> void:
 ## Builds the steps for these events and plays them. `before` = BoardSnapshot.piece_grid(board) taken
 ## before the move; `board` = the board after it.
 func play(events: Array[BoardEvent], before: Dictionary, board: BoardModel, allies_freed_before: int = 0) -> void:
+	if events.size() >= THREAD_EVENTS:
+		# IR-165: a long plan (a win with a finale, a big Orb combo) is built on a worker thread, so no frame is held up by it.
+		# The plan is pure data and the board is not touched meanwhile (the screen is busy until the move ends).
+		_playing = true
+		var built: Array = [[] as Array[Dictionary], false, false]
+		var task: int = WorkerThreadPool.add_task(func() -> void: _build(events, before, board, allies_freed_before, built))
+		while not WorkerThreadPool.is_task_completed(task):
+			await get_tree().process_frame
+		WorkerThreadPool.wait_for_task_completion(task)
+		finale_playing = built[1]
+		combo_playing = built[2]
+		current_plan = built[0]
+		plan_ready.emit()
+		await play_steps(built[0])
+		return
+	_playing = true
 	var steps: Array[Dictionary] = AnimationSteps.build(events, before, board, allies_freed_before)
 	finale_playing = not AnimationSteps.retime_finale(steps).is_empty()
 	combo_playing = AnimationSteps.needs_skip(steps)   # IR-154: a combo, or any plan longer than 1.5 s
+	plan_ready.emit()
 	await play_steps(steps)
+
+
+## Builds the plan (the same three calls as the direct path). Runs on a worker thread for long moves.
+func _build(events: Array[BoardEvent], before: Dictionary, board: BoardModel, allies_freed_before: int, out: Array) -> void:
+	var steps: Array[Dictionary] = AnimationSteps.build(events, before, board, allies_freed_before)
+	out[1] = not AnimationSteps.retime_finale(steps).is_empty()
+	out[2] = AnimationSteps.needs_skip(steps)
+	out[0] = steps
 
 
 ## Plays ready-made steps. Each goes to the stage at its start time (a step with "with" starts together
 ## with that earlier step); the queue waits from one start time to the next.
 func play_steps(steps: Array[Dictionary]) -> void:
 	_playing = true
+	FxPool.begin_playback()
 	current_plan = steps
 	_skip = false
 	var starts: Array[float] = AnimationSteps.start_times(steps)
@@ -71,6 +101,8 @@ func play_steps(steps: Array[Dictionary]) -> void:
 		if stage != null:
 			stage.play_step(step)
 	if _skip:
+		if stage != null and stage.has_method("cancel_effects"):
+			stage.cancel_effects()   # IR-165: every tween and delayed call ends with the skip
 		# Jump to the end: goals not announced yet are announced, then the last "sync" makes the picture match the board.
 		for index in range(steps.size()):
 			var step: Dictionary = steps[index]
@@ -86,6 +118,7 @@ func play_steps(steps: Array[Dictionary]) -> void:
 		if rest > 0.0:
 			await _wait(rest)
 	_playing = false
+	FxPool.end_playback()
 	_skip = false
 	finale_playing = false
 	combo_playing = false

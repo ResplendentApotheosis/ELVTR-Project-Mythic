@@ -88,9 +88,11 @@ static func settle(board: BoardModel) -> Array[BoardEvent]:
 ## direction is an independent 50/50 pick, the FIRST board.rng draw of that Rocket, unless
 ## `directions[i]` ("rocket_row" / "rocket_col") overrides it (a test seam). Owner decision OQ-58
 ## (chat 27 Nov 2026): it then replaces a random uncovered plain piece (the second draw);
-## `cells[i]` (a Vector2i) overrides that cell (a test seam). Owner decision, chat 27 Nov 2026 ›
-## OQ-60 (b): one Rocket at a time; each fully resolves (fall, refill, cascades) before the next draws.
-static func fire_finale(board: BoardModel, directions: Array = [], cells: Array = []) -> Array[BoardEvent]:
+## `cells[i]` (a Vector2i) overrides that cell (a test seam). With NO such piece (22 Dec 2026, OQ-249)
+## it replaces nothing and launches from outside the board edge along a random row or column
+## (the second draw; `lines[i]` overrides it). Owner decision, chat 27 Nov 2026 > OQ-60 (b):
+## one Rocket at a time; each fully resolves (fall, refill, cascades) before the next draws.
+static func fire_finale(board: BoardModel, directions: Array = [], cells: Array = [], lines: Array = []) -> Array[BoardEvent]:
 	var events: Array[BoardEvent] = []
 	GoalHook.begin(board)   # the level is already won, so the tracker only watches here
 	var index: int = 0
@@ -103,9 +105,12 @@ static func fire_finale(board: BoardModel, directions: Array = [], cells: Array 
 		var stub: Vector2i = NO_CELL
 		if index < cells.size():
 			stub = cells[index]
+		var line_stub: int = -1
+		if index < lines.size():
+			line_stub = int(lines[index])
 		board.moves -= 1
 		index += 1
-		var order: FireOrder = _place_finale_rocket(board, kind, stub, events)
+		var order: FireOrder = _place_finale_rocket(board, kind, stub, line_stub, events)
 		# IR-16 / IR-56 (OQ-72): the winning move already settled the board, so Rocket 1 needs no
 		# fall first; each later Rocket finds the board settled by the cascade below.
 		SpecialFiring.run(board, [order] as Array[FireOrder], events)
@@ -114,26 +119,23 @@ static func fire_finale(board: BoardModel, directions: Array = [], cells: Array 
 	return events
 
 
-## Owner decision OQ-58 (chat 27 Nov 2026): the Rocket replaces a seeded random uncovered plain piece.
-## With no such piece it appears on a seeded random playable cell (OQ-58). Owner decision, chat
-## 27 Nov 2026 › OQ-60 (a): there it replaces nothing; whatever is in that cell is hit as IR-09 says
-## (piece cleared, special set off, fragment or drop item stays, top layer hit).
-## `stub` (not NO_CELL) replaces the drawn cell in either case (test seam).
-static func _place_finale_rocket(board: BoardModel, kind: String, stub: Vector2i, events: Array[BoardEvent]) -> FireOrder:
+## IR-16: the Rocket replaces a seeded random uncovered plain piece (never a special, fragment, drop
+## item, hatchling, obstacle or covered cell). With none it launches from the board edge (OQ-249).
+static func _place_finale_rocket(board: BoardModel, kind: String, stub: Vector2i, line_stub: int, events: Array[BoardEvent]) -> FireOrder:
 	var options: Array[Vector2i] = []
-	var playable: Array[Vector2i] = []
 	for y in range(board.height):
 		for x in range(board.width):
-			if board.is_playable(x, y):
-				playable.append(Vector2i(x, y))
 			if board.get_kind(x, y) == "plain" and not board.is_locked(x, y):
 				options.append(Vector2i(x, y))
 	if options.is_empty():
-		if stub != NO_CELL:
-			return FireOrder.new(kind, "", stub, false)
-		if playable.is_empty():
-			return FireOrder.new(kind, "", Vector2i(board.width / 2, board.height / 2), false)
-		return FireOrder.new(kind, "", playable[board.rng.randi_range(0, playable.size() - 1)], false)
+		var size: int = board.height if kind == "rocket_row" else board.width
+		var line: int = line_stub
+		if line < 0:
+			line = board.rng.randi_range(0, size - 1)   # second draw
+		var edge: FireOrder = FireOrder.new(kind, "", Vector2i(-1, -1), false)
+		edge.launch = "edge"
+		edge.line = line
+		return edge
 	var cell: Vector2i = stub
 	if cell == NO_CELL:
 		cell = options[board.rng.randi_range(0, options.size() - 1)]
@@ -143,7 +145,9 @@ static func _place_finale_rocket(board: BoardModel, kind: String, stub: Vector2i
 	made.kind = kind
 	made.data = {"finale": true}
 	events.append(made)
-	return FireOrder.new(kind, "", cell, true)
+	var order: FireOrder = FireOrder.new(kind, "", cell, true)
+	order.launch = "cell"
+	return order
 
 
 ## True if some swap would be accepted (makes a match or involves a special) or a special can be tapped.

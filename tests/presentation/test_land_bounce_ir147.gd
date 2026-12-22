@@ -1,13 +1,13 @@
-# GUT tests for IR-147 (playtest round 3 note G, owner numbers of round 4): a falling piece accelerates on a quad ease-in, overshoots its cell by 6% of
+# GUT tests for IR-147 (playtest round 3 note G, owner numbers of round 4): a falling piece accelerates on a quad ease-in, overshoots its cell by 4% of
 # the cell height and settles in 0.12 s; on landing it squashes to (1.12, 0.88) in 0.06 s and returns to (1, 1) in 0.10 s with a back ease; columns
 # start 0.02 s apart with the IR-130 cap of 0.05 s (OQ-243 (c) option A); the motion overlaps the next step. Presentation only.
 # Tested on SAMPLED VALUES (IR-148). NEW API (tests/API_CONTRACT.md section 42.9):
 #   the "fall" step holds "ease": "quad_in", "stagger": 0.02 and
-#     "land": {"squash": [1.12, 0.88], "squash_time": 0.06, "return_time": 0.10, "return_ease": "back", "overshoot": 0.06, "settle_time": 0.12}
+#     "land": {"squash": [1.12, 0.88], "squash_time": 0.06, "return_time": 0.10, "return_ease": "back", "overshoot": 0.04, "settle_time": 0.12}
 #     (no "bounces" list: one overshoot only), and "column_delays" {x: seconds} = 0.02 x the column's place among the falling columns, at most 0.05
 #   AnimationSteps.land_offset(t: float) -> Dictionary {"scale": Vector2, "drop": float}
 #       t = seconds after the landing starts: scale (1, 1) at 0, (1.12, 0.88) at 0.06, (1, 1) from 0.16; the return 0.06..0.16 uses a back ease, so it passes (1, 1)
-#       a little (y above 1, x below 1) before it settles; "drop" = share of a cell BELOW the cell: 0 at t = 0, a single peak of 0.06, 0 again from 0.12 on
+#       a little (y above 1, x below 1) before it settles; "drop" = share of a cell BELOW the cell: 0 at t = 0, a single peak of 0.04 (CHANGED 22 Dec 2026, IR-166: was 0.06), 0 again from 0.12 on
 # Check: run the GUT suite on res://tests/presentation.
 extends GutTest
 
@@ -38,7 +38,7 @@ func test_IR147_the_fall_step_names_the_quad_ease_in_and_the_landing_numbers() -
 		assert_almost_eq(float(land.get("squash_time", 0.0)), 0.06, EPS, "reached in 0.06 s")
 		assert_almost_eq(float(land.get("return_time", 0.0)), 0.10, EPS, "back in 0.10 s")
 		assert_eq(land.get("return_ease", ""), "back", "with a back ease")
-		assert_almost_eq(float(land.get("overshoot", 0.0)), 0.06, EPS, "overshoots the cell by 6% of the cell height")
+		assert_almost_eq(float(land.get("overshoot", 0.0)), 0.04, EPS, "overshoots the cell by 4% of the cell height (IR-166, was 6%)")
 		assert_almost_eq(float(land.get("settle_time", 0.0)), 0.12, EPS, "and settles in 0.12 s")
 		assert_false(land.has("bounces"), "one overshoot only: the old bounce list is gone (OQ-236 (b))")
 
@@ -52,7 +52,7 @@ func test_IR147_a_long_fall_still_has_one_overshoot_and_no_second_bounce() -> vo
 	assert_false(steps.is_empty())
 	for f in steps:
 		var land: Dictionary = f.get("land", {})
-		assert_almost_eq(float(land.get("overshoot", 0.0)), 0.06, EPS, "%s step: one overshoot of 6%%" % f.type)
+		assert_almost_eq(float(land.get("overshoot", 0.0)), 0.04, EPS, "%s step: one overshoot of 4%%" % f.type)
 		assert_false(land.has("bounces"), "%s step: no second bounce" % f.type)
 		assert_eq(f.get("ease", ""), "quad_in", "%s step: quad ease-in" % f.type)
 
@@ -101,7 +101,7 @@ func test_IR147_the_return_from_the_squash_uses_a_back_ease() -> void:
 	assert_lt(top_y, 1.05, "but only a little")
 
 
-func test_IR147_the_drop_overshoots_6_percent_once_and_is_back_at_the_cell_by_0_12_s() -> void:
+func test_IR147_the_drop_overshoots_4_percent_once_and_is_back_at_the_cell_by_0_12_s() -> void:
 	if not R3.need(self, "land_offset"):
 		return
 	var peak: float = 0.0
@@ -116,7 +116,7 @@ func test_IR147_the_drop_overshoots_6_percent_once_and_is_back_at_the_cell_by_0_
 		if below and not in_run:
 			runs += 1
 		in_run = below
-	assert_almost_eq(peak, 0.06, 0.005, "the largest drop is 6% of a cell below the cell")
+	assert_almost_eq(peak, 0.04, 0.004, "the largest drop is 4% of a cell below the cell (IR-166, was 6%)")
 	assert_gte(low, -0.001, "it never goes above the cell (one overshoot, no second bounce)")
 	assert_eq(runs, 1, "one overshoot")
 	assert_almost_eq(float(_off(0.0).drop), 0.0, 0.002, "it arrives at the cell first")

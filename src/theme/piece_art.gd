@@ -248,17 +248,41 @@ const CRANE_CLOSED_ART: String = "res://assets/board/special_crane.png"
 const FLY_FRAMES: Array[String] = ["a", "b", "c", "b"]
 
 
+static var _crane_cache: Dictionary = {}   # IR-165: each wing picture is loaded once, never again on a frame
+
+
+## Loads every Crane picture now (called by FxPool.prepare), so nothing loads while a move plays.
+static func warm_up() -> void:
+	for key in ["a", "b", "c", "hit"]:
+		_fly_file(key)
+	_closed()
+
+
+static func _closed() -> Texture2D:
+	if not _crane_cache.has("closed"):
+		FxPool.note_load()
+		_crane_cache["closed"] = load(CRANE_CLOSED_ART) as Texture2D
+	return _crane_cache["closed"]
+
+
 static func _fly_file(key: String) -> Texture2D:
+	if _crane_cache.has(key):
+		return _crane_cache[key]
+	FxPool.note_load()
 	var path: String = "res://assets/board/crane_fly_%s.png" % key
+	var tex: Texture2D = null
 	if ResourceLoader.exists(path):
-		return load(path) as Texture2D
-	return load(CRANE_CLOSED_ART) as Texture2D   # plain fallback if a picture is missing
+		tex = load(path) as Texture2D
+	else:
+		tex = _closed()   # plain fallback if a picture is missing
+	_crane_cache[key] = tex
+	return tex
 
 
 ## "crane_closed" = the Crane sitting on the board; any other name = wings level (crane_fly_b).
 static func wing_texture(name: String) -> Texture2D:
 	if name == "crane_closed":
-		return load(CRANE_CLOSED_ART) as Texture2D
+		return _closed()
 	return _fly_file("b")
 
 

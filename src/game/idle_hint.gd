@@ -55,6 +55,11 @@ func move_made() -> void:
 	touch()
 
 
+## Seconds of calm so far (the scene works the hint out a little before it is due, never in the frame a move ends).
+func idle_seconds() -> float:
+	return _idle
+
+
 func is_showing() -> bool:
 	return _showing
 

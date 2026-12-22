@@ -1,10 +1,10 @@
-# GUT tests for IR-153 (playtest round 4 item 5): a new refill piece appears at 60% scale and grows to 100% with a back ease in 0.15 s while it falls.
+# GUT tests for IR-153 (playtest round 4 item 5): a new refill piece appears at 60% scale and grows to 100% in 0.15 s while it falls, ending EXACTLY at 100% with no overshoot (CHANGED 22 Dec 2026, IR-153 / IR-166, OQ-252 (c) A).
 # Presentation only: the growth runs in parallel with the fall, adds no time, and keeps the column stagger (0.02 s) and the landing motion (IR-147).
 # NEW plan fields (tests/API_CONTRACT.md section 42.15): the "spawn" step holds "scale_from": 0.6, "scale_to": 1.0, "scale_ease": "back", "grow_time": 0.15
 #   (the rule writes the growth ease as "ease", but IR-147 already gives the spawn step "ease": "quad_in" for its fall: so the growth ease is "scale_ease")
 #   (and "cell_delays": {Vector2i: float}, see IR-140, the start of each new piece after the step starts)
-#   AnimationSteps.spawn_scale(t: float) -> float   scale t seconds after the piece starts to fall: 0.6 at 0, 1.0 from 0.15 s on, at most 1.10 on the way,
-#       never under 0.6 (the back ease is the ease-OUT-back kind: it is past the half way at half the time)
+#   AnimationSteps.spawn_scale(t: float) -> float   scale t seconds after the piece starts to fall: 0.6 at 0, 1.0 from 0.15 s on, at most 1.00 on the way (CHANGED 22 Dec 2026: was 1.10),
+#       never under 0.6 (an ease-out: it is past the half way at half the time)
 # Check: run the GUT suite on res://tests/presentation.
 extends GutTest
 
@@ -32,7 +32,7 @@ func test_IR153_the_spawn_step_names_the_growth() -> void:
 		assert_almost_eq(float(s.get("grow_time", 0.0)), 0.15, EPS, "in 0.15 s")
 
 
-func test_IR153_the_growth_curve_goes_from_0_6_to_1_0_with_a_small_back_overshoot() -> void:
+func test_IR153_the_growth_curve_goes_from_0_6_to_1_0_and_never_passes_1_0() -> void:
 	if not R3.need(self, "spawn_scale"):
 		return
 	assert_almost_eq(_scale(0.0), 0.6, EPS, "a new piece starts at 60%")
@@ -44,9 +44,9 @@ func test_IR153_the_growth_curve_goes_from_0_6_to_1_0_with_a_small_back_overshoo
 		var v: float = _scale(0.15 * float(i) / 100.0)
 		best = maxf(best, v)
 		worst = minf(worst, v)
-	assert_lte(best, 1.10 + EPS, "it may pass 100% by a few percent, at most 110%")
+	assert_lte(best, 1.00 + EPS, "it never passes 100% (no overshoot while falling, IR-166)")
 	assert_gte(worst, 0.6 - EPS, "it never dips under 60%")
-	assert_gt(_scale(0.075), 0.85, "a back ease (out): at half the time it is already past 85% (a linear growth is at 80%)")
+	assert_gt(_scale(0.075), 0.85, "an ease-out: at half the time it is already past 85% (a linear growth is at 80%)")
 
 
 func test_IR153_three_refill_pieces_in_three_columns_each_grow_and_start_0_02_s_apart() -> void:

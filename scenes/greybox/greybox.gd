@@ -60,6 +60,7 @@ var _trace_seen: int = 0               # how many Crane trace records were alrea
 var idle: IdleHint = IdleHint.new()      # the 5 s idle clock for the hint hand (IR-110)
 var _hint_cells: Array[Vector2i] = []  # the swap the hand points at (HintFinder, IR-111)
 var _hint_dirty: bool = true           # the board changed: work the hint out again
+const HINT_AFTER: float = 2.0   # the hint is worked out after this many calm seconds (the hand shows at 5)
 var combo_callout: ComboCallout = null   # the "Great!" / "Amazing!" / "Legendary!" word over the board (built in _ready)
 var home_view: GreyboxHomeView = null   # the home screen (built in _ready); shown at launch and after a win, quit or fail
 var _refill_open: bool = false         # the life refill offer is open (Play or Next at 0 lives)
@@ -87,6 +88,7 @@ func _ready() -> void:
 	queue.stage = board_grid
 	queue.finished.connect(_on_queue_finished)
 	queue.goal_reached.connect(_on_goal_reached)
+	queue.plan_ready.connect(_update_skip_button)
 	$Background.color = ObstacleTheme.LEVEL_BACKGROUND   # owner decision, 20 Dec 2026: beige; the faint picture goes over it
 	board_frame.texture = UiKit.scaled("UI_FRAME", UiKit.scale_of("UI_FRAME"))
 	var m: Array = UiArt.NINE_SLICE["UI_FRAME"]
@@ -384,7 +386,9 @@ func _show_board() -> void:
 	var board: BoardModel = session.board()
 	if board == null:
 		return
+	FxPool.prepare()   # IR-165: every effect and effect picture is made before the first move, so nothing loads while a move plays
 	board_grid.setup(board)
+	board_grid.warm_draw.call_deferred()   # first-use hitches are paid here, not in the first move
 	board.debug_trace = session.debug_enabled   # IR-115: debug builds record how a Crane picks its landing cell
 	_trace_seen = board.crane_trace.size()
 	_show_background()
@@ -580,7 +584,7 @@ func _play(events: Array[BoardEvent], before: Dictionary, combo_word: bool = tru
 	board_grid.finale_origin = board_grid.to_local(hud.moves_counter_rect().get_center())   # IR-109: finale Rockets fly in from the moves counter
 	queue.play(events, before, session.board(), _allies_played)
 	_allies_played = session.allies_freed
-	skip_button.visible = queue.finale_playing or AnimationSteps.needs_skip(queue.current_plan)   # IR-109 / IR-128 / IR-154: Skip shows from the start of a finale, a combo or any plan over 1.5 s
+	_update_skip_button()
 	_show_crane_trace()
 	_refresh()   # coins, goal marks and free uses show at once
 
@@ -1079,6 +1083,12 @@ func _show_goals() -> void:
 	hud.set_goals(shown)
 
 
+## IR-109 / IR-128 / IR-154: Skip shows from the start of a finale, a combo or any plan over 1.5 s (called when the plan is ready).
+func _update_skip_button() -> void:
+	if queue.is_playing():
+		skip_button.visible = queue.finale_playing or AnimationSteps.needs_skip(queue.current_plan)
+
+
 func _on_queue_finished() -> void:
 	skip_button.visible = false
 	session.set_busy(false)
@@ -1199,7 +1209,7 @@ func _process(delta: float) -> void:
 	var covered: bool = _current_page() != "" or _story != null or _paused or _choosing or combo_callout.is_showing() \
 		or session.armed_hero_booster() != "" or session.booster_tutorial_pending() != ""
 	idle.set_blocked(covered)
-	if calm and _hint_dirty and not covered:
+	if calm and _hint_dirty and not covered and idle.idle_seconds() >= HINT_AFTER:   # not in the frame a move ends: it costs 25 to 40 ms (IR-165)
 		_find_hint()
 	idle.tick(delta)
 	_update_hand()

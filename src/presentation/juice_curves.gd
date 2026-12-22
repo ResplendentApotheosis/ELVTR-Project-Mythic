@@ -9,13 +9,13 @@ const POP_KEYS: Array = [[0.0, 1.0], [0.25, 0.92], [0.60, 1.20], [1.0, 0.0]]
 const SQUASH_TIME: float = 0.06
 const RETURN_TIME: float = 0.10
 const SETTLE_TIME: float = 0.12
-const DROP_PEAK: float = 0.06
+const DROP_PEAK: float = 0.04
 const SPAWN_FROM: float = 0.6
 const SPAWN_TIME: float = 0.15
 const POP_IN_PEAK_AT: float = 0.18
 const POP_IN_TIME: float = 0.3
 const THUD_TIME: float = 0.18
-const THUD_PX: float = 6.0
+const THUD_PX: float = 3.0
 
 
 ## Ease-out-back from 0 to 1 with a given strength `c1` (0 = no overshoot). Exactly 1.0 from t = 1 on, 0 before t = 0.
@@ -70,7 +70,7 @@ static func pop_scale_from(start_scale: float, share: float) -> float:
 
 
 ## The landing: squash to (1.12, 0.88) in 0.06 s, back to (1, 1) with a back ease by 0.16 s; "drop" = the share of a cell the
-## piece dips below its cell (one overshoot, 6%, back by 0.12 s).
+## piece dips below its cell (one overshoot, 4%, back by 0.12 s).
 static func land_offset(t: float) -> Dictionary:
 	var scale: Vector2 = Vector2.ONE
 	if t > 0.0 and t < SQUASH_TIME:
@@ -86,9 +86,9 @@ static func land_offset(t: float) -> Dictionary:
 	return {"scale": scale, "drop": drop}
 
 
-## A new piece grows from 60% to 100% (ease-out-back) over 0.15 s while it falls.
+## A new piece grows from 60% to 100% (ease-out, no overshoot) over 0.15 s while it falls.
 static func spawn_scale(t: float) -> float:
-	return SPAWN_FROM + (1.0 - SPAWN_FROM) * back_out(t / SPAWN_TIME)
+	return SPAWN_FROM + (1.0 - SPAWN_FROM) * back_out(t / SPAWN_TIME, 0.0)   # ease-out, never above 100% (IR-166)
 
 
 ## A converted special popping in: 0 -> 1.2 (at 0.18 s) -> 1.0 (at 0.3 s).
@@ -121,7 +121,7 @@ static func thud_offset(t: float, direction: Vector2) -> Vector2:
 	if share < 0.2:
 		push = THUD_PX * sin(share / 0.2 * PI / 2.0)
 	else:
-		push = THUD_PX * (1.0 - elastic_out((share - 0.2) / 0.8))
+		push = THUD_PX * (1.0 - back_out((share - 0.2) / 0.8))   # one small overshoot past rest (TRANS_BACK)
 	return direction.normalized() * push
 
 

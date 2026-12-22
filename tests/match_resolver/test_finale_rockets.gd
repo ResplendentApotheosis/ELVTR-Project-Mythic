@@ -1,19 +1,33 @@
 # GUT tests for the win-finale Rockets of IR-16 / IR-05 (leftover moves become Rockets with random direction, OQ-40).
 # API: MatchResolver.fire_finale(board, directions) from tests/API_CONTRACT.md section 7. The call goes
 # through load() so a missing function fails these tests instead of breaking the script.
-# Odds (OQ-53 A), placement (OQ-58 A), the fallback cell and one-at-a-time settling (OQ-60 A) are tested.
+# Odds (OQ-53 A), placement (OQ-58 A) and one-at-a-time settling (OQ-60 A) are tested.
+# CHANGED 22 Dec 2026 (IR-16, owner playtest, OQ-249 A): a finale Rocket NEVER lands on a special, fragment, drop item, hatchling,
+# obstacle or covered piece. With no uncovered plain piece it launches from the board edge instead of the old random fallback cell.
+# NEW API: 4th argument `lines` of fire_finale (test stub for the line draw); the rocket_fire event's data.launch ("cell" | "edge")
+# and data.line (int; -1 for a cell launch); an edge launch's event.cell is Vector2i(-1, -1) and no special_created event is made.
 extends GutTest
 
 const BB := preload("res://tests/helpers/board_builder.gd")
 const EV := preload("res://tests/helpers/event_utils.gd")
 
 
-func _finale(board: BoardModel, directions: Array = [], cells: Array = []) -> Array[BoardEvent]:
+func _finale(board: BoardModel, directions: Array = [], cells: Array = [], lines: Array = []) -> Array[BoardEvent]:
 	var out: Array[BoardEvent] = []
 	var script: GDScript = load("res://src/match/match_resolver.gd")
 	if not script.has_method("fire_finale"):
 		return out
-	var result: Array = script.call("fire_finale", board, directions, cells) if not cells.is_empty() else script.call("fire_finale", board, directions)
+	var result: Array
+	if not lines.is_empty():
+		for m in script.get_script_method_list():
+			if String(m.name) == "fire_finale" and (m.args as Array).size() < 4:
+				fail_test("missing API: MatchResolver.fire_finale needs a 4th argument `lines` (tests/API_CONTRACT.md section 46)")
+				return out
+		result = script.call("fire_finale", board, directions, cells, lines)   # NEW 4th argument: the line draw stub (IR-16)
+	elif not cells.is_empty():
+		result = script.call("fire_finale", board, directions, cells)
+	else:
+		result = script.call("fire_finale", board, directions)
 	for e in result:
 		out.append(e)
 	return out
@@ -221,7 +235,7 @@ func test_ir16_finale_with_no_uncovered_plain_piece_still_fires_every_rocket() -
 	assert_eq(board.moves, 0)
 
 
-# ---------------------------------------------------------------- OQ-60 A: fallback cell and settling
+# ---------------------------------------------------------------- IR-16 (CHANGED 22 Dec 2026): edge launch when no uncovered plain piece is left
 
 # Every cell holds a Jade Orb (a special, so no uncovered plain piece), except what the test then puts in (1,1).
 func _no_plain_board(moves: int) -> BoardModel:
@@ -233,51 +247,183 @@ func _no_plain_board(moves: int) -> BoardModel:
 	return board
 
 
-func test_ir16_fallback_rocket_sets_off_a_firecracker_instead_of_replacing_it() -> void:
-	var board: BoardModel = _no_plain_board(1)
-	BB.put(board, "RF", [[1, 1]])
-	var events: Array[BoardEvent] = _finale(board, ["rocket_row"], [Vector2i(1, 1)])
+func _board_has_rocket(board: BoardModel) -> bool:
+	for y in range(board.height):
+		for x in range(board.width):
+			if String(board.get_kind(x, y)).begins_with("rocket"):
+				return true
+	return false
+
+
+## The one finale fire event, with the shared edge-launch checks. Returns null when there is not exactly one.
+func _edge_fire(events: Array[BoardEvent], kind: String, line: int) -> BoardEvent:
 	var fires: Array = EV.of_type(events, "rocket_fire")
 	assert_eq(fires.size(), 1, "one finale Rocket")
-	if fires.size() == 1:
-		assert_eq(fires[0].cell, Vector2i(1, 1), "fires from the stubbed fallback cell")
-		assert_eq(fires[0].kind, "rocket_row")
-		assert_true(EV.same_set(EV.to_set(fires[0].cells), EV.to_set(EV.row_cells(1))), "along row 1")
+	if fires.size() != 1:
+		return null
+	var f: BoardEvent = fires[0]
+	assert_eq(f.kind, kind)
+	assert_eq(f.data.get("launch", ""), "edge", "launch is \"edge\"")
+	assert_eq(int(f.data.get("line", -99)), line, "the line is %d" % line)
+	assert_eq(f.cell, Vector2i(-1, -1), "an edge launch has no cell")
 	for e in EV.of_type(events, "special_created"):
-		assert_false(e.data.get("finale", false), "the fallback Rocket replaces nothing, so no placement event")
-	assert_eq(EV.blast_centres(events, 1), [Vector2i(1, 1)], "the Firecracker was set off: one blast at (1,1)")
+		assert_false(e.data.get("finale", false), "an edge launch replaces nothing: no placement event")
+	return f
+
+
+func test_ir16_edge_launch_row_sets_off_a_firecracker_instead_of_replacing_it() -> void:
+	var board: BoardModel = _no_plain_board(1)
+	BB.put(board, "RF", [[1, 1]])
+	var events: Array[BoardEvent] = _finale(board, ["rocket_row"], [], [1])
+	var f: BoardEvent = _edge_fire(events, "rocket_row", 1)
+	if f != null:
+		assert_true(EV.same_set(EV.to_set(f.cells), EV.to_set(EV.row_cells(1))), "along row 1, every cell hit")
+	assert_false(_board_has_rocket(board), "no cell of the board holds a finale Rocket after it")
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(1, 1)], "the Firecracker was set off, not replaced: one blast at (1,1)")
 	assert_eq(EV.count(events, "blast"), 1, "and no second blast (IR-17)")
+	assert_eq(GoalTracker.win_coins(1), 25, "an edge-launch Rocket still counts for coins: 20 + 5")
 
 
-func test_ir16_fallback_rocket_leaves_a_fragment_drop_item_on_the_board() -> void:
+func test_ir16_edge_launch_row_leaves_a_fragment_drop_item_on_the_board() -> void:
 	var board: BoardModel = _no_plain_board(1)
 	BB.put(board, "Q", [[1, 1]])
-	var events: Array[BoardEvent] = _finale(board, ["rocket_row"], [Vector2i(1, 1)])
-	assert_eq(EV.count(events, "rocket_fire"), 1, "the Rocket fires along row 1")
+	var events: Array[BoardEvent] = _finale(board, ["rocket_row"], [], [1])
+	_edge_fire(events, "rocket_row", 1)
 	assert_eq(board.get_kind(1, 1), "drop", "the fragment is still on the board")
 	assert_eq(board.get_drop_item(1, 1), "fragment", "still the fragment (IR-28)")
 	assert_eq(board.collected_count("fragment"), 0, "the Rocket does not collect it")
 
 
-func test_ir16_fallback_rocket_hits_the_moss_over_its_cell_once() -> void:
+
+func test_ir16_edge_launch_row_hits_the_moss_over_its_cell_once() -> void:
 	var board: BoardModel = _no_plain_board(1)
 	BB.put(board, "Y", [[1, 1], [1, 0]])
+	board.set_overlay(1, 0, "OB03", 2)   # (1,0) is covered too, so no uncovered plain piece is left
 	board.set_overlay(1, 1, "OB03", 2)
-	var events: Array[BoardEvent] = _finale(board, ["rocket_row"], [Vector2i(1, 1)])
-	assert_eq(EV.count(events, "rocket_fire"), 1)
+	var events: Array[BoardEvent] = _finale(board, ["rocket_row"], [], [1])
+	_edge_fire(events, "rocket_row", 1)
 	assert_eq(board.overlay_hp(1, 1), 1, "moss hp 2 -> 1 (one hit)")
 	assert_eq(board.get_kind(1, 1), "plain", "the piece that fell in is there, still covered")
 	assert_eq(board.overlay_id(1, 1), "OB03", "still covered")
 
 
-func test_ir16_fallback_rocket_hits_a_bramble_layer() -> void:
+func test_ir16_edge_launch_row_hits_a_bramble_layer() -> void:
 	var board: BoardModel = _no_plain_board(1)
 	board.add_content("OB02", 1, 1, 2)
-	var events: Array[BoardEvent] = _finale(board, ["rocket_row"], [Vector2i(1, 1)])
-	assert_eq(EV.count(events, "rocket_fire"), 1)
+	var events: Array[BoardEvent] = _finale(board, ["rocket_row"], [], [1])
+	_edge_fire(events, "rocket_row", 1)
 	assert_eq(board.content_hp(1, 1), 1, "bramble 2 layers -> 1")
 	var cleared: Dictionary = EV.cleared(events)
 	assert_true(cleared.has(Vector2i(0, 1)) and cleared.has(Vector2i(8, 1)), "the rest of row 1 is cleared as usual")
+
+
+func test_ir16_edge_launch_column_variant_hits_all_nine_cells_of_column_4() -> void:
+	var board: BoardModel = _no_plain_board(1)
+	BB.put(board, "RF", [[4, 6]])
+	var events: Array[BoardEvent] = _finale(board, ["rocket_col"], [], [4])
+	var f: BoardEvent = _edge_fire(events, "rocket_col", 4)
+	if f != null:
+		assert_true(EV.same_set(EV.to_set(f.cells), EV.to_set(EV.col_cells(4))), "all 9 cells of column 4")
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(4, 6)], "the Firecracker on the line is set off, never replaced")
+	assert_false(_board_has_rocket(board), "no cell ever holds the Rocket")
+
+
+func test_ir16_a_cell_launch_event_says_cell_and_carries_its_cell() -> void:
+	var events: Array[BoardEvent] = _finale(_board(5, 1), ["rocket_row"], [Vector2i(4, 4)])
+	var fires: Array = EV.of_type(events, "rocket_fire")
+	assert_eq(fires.size(), 1)
+	if fires.size() == 1:
+		assert_eq(fires[0].data.get("launch", ""), "cell", "launch is \"cell\" when a plain piece was replaced")
+		assert_eq(fires[0].cell, Vector2i(4, 4))
+
+
+# NEW 22 Dec 2026: seeds 1-500, exactly one uncovered plain piece (Y at (1,1)) among an Orb, a Rocket, a Firecracker, a Crane, a fragment,
+# a drop item (the lost hatchling) and two more Orbs on a 3x3 board, 1 move left: the Rocket replaces the plain piece, every time.
+func _one_plain_among_specials(seed_value: int) -> BoardModel:
+	var board: BoardModel = BB.blank(3, 3, seed_value)
+	board.palette = BB.spread_palette()
+	board.moves = 1
+	BB.put(board, "O", [[0, 0], [1, 2], [2, 2]])
+	BB.put(board, "R-", [[1, 0]])
+	BB.put(board, "RF", [[2, 0]])
+	BB.put(board, "RC", [[0, 1]])
+	BB.put(board, "Y", [[1, 1]])
+	BB.put(board, "Q", [[2, 1]])
+	BB.put(board, "H", [[0, 2]])
+	return board
+
+
+func test_ir16_seed_sweep_a_finale_rocket_never_lands_on_a_special_seeds_1_to_500() -> void:
+	for s in range(1, 501):
+		var events: Array[BoardEvent] = _finale(_one_plain_among_specials(s))
+		var made: Array = EV.of_type(events, "special_created")
+		assert_true(made.size() >= 1, "seed %d: a Rocket was placed" % s)
+		if made.is_empty():
+			return
+		assert_eq(made[0].cell, Vector2i(1, 1), "seed %d: the Rocket replaced the only plain piece, not a special" % s)
+		var fires: Array = EV.of_type(events, "rocket_fire")
+		assert_true(fires.size() >= 1 and fires[0].cell == Vector2i(1, 1) and fires[0].data.get("launch", "") == "cell", "seed %d: a cell launch from (1,1)" % s)
+		if get_fail_count() > 0:
+			return
+
+
+func test_ir16_ten_leftover_moves_make_ten_rockets_and_no_other_special() -> void:
+	var board: BoardModel = _board(5, 10)
+	board.palette = BB.spread_palette()
+	var events: Array[BoardEvent] = _finale(board)
+	var finale_made: int = 0
+	for e in EV.of_type(events, "special_created"):
+		if e.data.get("finale", false):
+			finale_made += 1
+			assert_true(e.kind == "rocket_row" or e.kind == "rocket_col", "every finale special is a Bamboo Rocket, got %s" % e.kind)
+	assert_eq(finale_made, 10, "exactly 10 finale specials")
+	assert_eq(EV.count(events, "rocket_fire"), 10, "10 Rocket fires")
+	assert_eq(EV.count(events, "blast"), 0, "no Firecracker")
+	assert_eq(EV.count(events, "crane_takeoff"), 0, "no Crane")
+	assert_eq(EV.count(events, "orb_fire"), 0, "no Jade Orb")
+
+
+func test_ir16_draw_order_with_a_plain_piece_is_direction_then_cell() -> void:
+	for s in range(1, 31):
+		var board: BoardModel = _board(s, 1)
+		board.palette = BB.spread_palette()
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = s
+		var want_kind: String = "rocket_row" if rng.randi_range(0, 1) == 0 else "rocket_col"
+		var index: int = rng.randi_range(0, 80)   # 81 uncovered plain pieces, reading order (row 0 first, left to right)
+		var want_cell: Vector2i = Vector2i(index % 9, index / 9)
+		var fires: Array = EV.of_type(_finale(board), "rocket_fire")
+		assert_eq(fires.size(), 1, "seed %d" % s)
+		if fires.size() == 1:
+			assert_eq(fires[0].kind, want_kind, "seed %d: direction is the first draw" % s)
+			assert_eq(fires[0].cell, want_cell, "seed %d: the cell is the second draw, and no line draw comes in between" % s)
+			assert_eq(fires[0].data.get("launch", ""), "cell")
+
+
+func _seeded_no_plain(s: int) -> BoardModel:
+	var board: BoardModel = _no_plain_board(1)
+	board.rng.seed = s
+	return board
+
+
+func test_ir16_draw_order_with_no_plain_piece_is_direction_then_line() -> void:
+	var lines_seen: Dictionary = {}
+	for s in range(1, 31):
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = s
+		var want_kind: String = "rocket_row" if rng.randi_range(0, 1) == 0 else "rocket_col"
+		var want_line: int = rng.randi_range(0, 8)   # uniform over the 9 rows (row Rocket) or the 9 columns (column Rocket)
+		var fires: Array = EV.of_type(_finale(_seeded_no_plain(s)), "rocket_fire")
+		assert_eq(fires.size(), 1, "seed %d" % s)
+		if fires.size() == 1:
+			assert_eq(fires[0].kind, want_kind, "seed %d: direction is the first draw" % s)
+			assert_eq(fires[0].data.get("launch", ""), "edge", "seed %d" % s)
+			assert_eq(int(fires[0].data.get("line", -99)), want_line, "seed %d: the line is the second draw (no cell draw is made)" % s)
+			lines_seen[want_line] = true
+		var again: Array = EV.of_type(_finale(_seeded_no_plain(s)), "rocket_fire")
+		if again.size() == 1 and fires.size() == 1:
+			assert_eq(again[0].data.get("line", -1), fires[0].data.get("line", -2), "seed %d: replaying the seed gives the same line" % s)
+	assert_gt(lines_seen.size(), 3, "the line is random across seeds")
 
 
 func test_ir16_finale_rockets_settle_completely_one_at_a_time() -> void:

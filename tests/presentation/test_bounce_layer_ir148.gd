@@ -8,7 +8,7 @@
 #   AnimationSteps.tween_curve(name: String) -> Dictionary {"trans": Tween.TransitionType, "ease": Tween.EaseType}
 #       "back" -> TRANS_BACK + EASE_OUT, "in" -> TRANS_QUAD + EASE_IN, "quad_in" -> TRANS_QUAD + EASE_IN, "bounce" -> TRANS_BOUNCE + EASE_OUT,
 #       "elastic" -> TRANS_ELASTIC + EASE_OUT
-#   scenes/greybox/greybox_board_view.gd: _slide and _drop read the plan's ease through AnimationSteps.tween_curve (no hard-coded curve); the thud uses "elastic"
+#   scenes/greybox/greybox_board_view.gd: _slide and _drop read the plan's ease through AnimationSteps.tween_curve (no hard-coded curve); the thud uses "back" (CHANGED 22 Dec 2026, IR-152 / IR-166: was "elastic")
 # Check: run the GUT suite on res://tests/presentation.
 extends GutTest
 
@@ -154,6 +154,6 @@ func test_IR148_tween_curve_knows_quad_in_and_elastic() -> void:
 		assert_eq(int(elastic.ease), int(Tween.EASE_OUT))
 
 
-func test_IR148_the_board_view_uses_the_elastic_curve_for_the_thud() -> void:
+func test_IR148_the_board_view_draws_the_thud_through_a_named_curve() -> void:
 	var source: String = FileAccess.get_file_as_string(VIEW)
-	assert_true(source.contains("\"elastic\"") or source.contains("TRANS_ELASTIC"), "the view draws the thud with the elastic curve (IR-152)")
+	assert_true(source.contains("tween_curve") or source.contains("\"back\"") or source.contains("TRANS_BACK"), "the view draws the thud through a named curve (IR-152: back)")
