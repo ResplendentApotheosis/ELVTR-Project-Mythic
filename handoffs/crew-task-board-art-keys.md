@@ -417,3 +417,23 @@ Four new Crane pictures are in `assets/board/`, all 256 x 256, transparent, same
 - **Original sheet and 512 versions** are in `art/source/board/gemini_2026-12-22/`.
 - **Timing numbers** (swap 0.12 s, stagger 0.02 s, squash 12%) are now in the GDD Visual timing table.
 - **Level 4 text:** the crew has already fixed it in the game. The tutorial script in the repo may still say "gourd" until the crew's copy is merged; the crew's wording is the right one.
+
+## 27. Effect pictures (added 22 Dec)
+
+All in `assets/fx/`, transparent, 256 x 256 (the `_128` versions are for small uses). The game scales, rotates and tints them. Replace the code-drawn versions.
+
+| File | Picture | Use |
+|---|---|---|
+| `fx_orb_ball.png` | glowing ball, jade halo, white-gold core | the ball that flies from a Jade Orb to each target (round 4 item 3) |
+| `fx_spark.png` | gold four-point sparkle | pops, lantern glow, shrine sparkle |
+| `fx_dust_puff.png` | cream cartoon dust cloud | Crane landing thud, falling pieces landing |
+| `fx_rocket_flame.png` | orange and gold flame, points down | Rocket take-off and trail (rotate to the travel direction) |
+| `fx_firecracker_burst.png` | red and gold confetti burst, bright core | Firecracker blast, Rocket + Firecracker combo |
+| `fx_wing_swish.png` | cream curved streak | Crane flight trail |
+| `fx_orb_glitter.png` | glitter sphere with brown rim | spare only; not for the projectile (too heavy and too like the Orb piece) |
+| `fx_break_rock.png`, `fx_break_goo.png`, `fx_break_dust.png`, `fx_break_splinter.png` | rock chunk with moss, purple goo, dust, wood splinter | pieces that fly out when a rock, goo, gourd or crate breaks |
+
+- **Wing swish:** cream on the beige board colour is hard to see. Tint it brighter or draw it over a darker area, and check on a phone.
+- **Firecracker burst:** it turns to mush below about 48 px. Show it at least that size.
+- **512 versions and cut sources** are in `art/source/board/gemini_2026-12-22/fx/`.
+- **Not made yet:** sparkles and nature sheets were approved but not cut; the glows sheet has not arrived.
