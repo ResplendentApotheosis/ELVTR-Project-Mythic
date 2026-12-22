@@ -177,13 +177,13 @@ func set_debug_moves(n: int) -> void:
 
 # ---------------------------------------------------------------- moves
 
-## The player drags `from` into `to`. Returns every event to play (an empty list when not playing).
+## The player drags `from` into `to` (`bump` = pulled a full cell or more, IR-155). Returns every event to play (an empty list when not playing).
 ## A winning move also returns the finale's events (fire_finale), after the `win` event.
-func swap(from: Vector2i, to: Vector2i) -> Array[BoardEvent]:
+func swap(from: Vector2i, to: Vector2i, bump: bool = false) -> Array[BoardEvent]:
 	dismiss_tutorial_prompt()   # IR-124: any touch dismisses the bubble, even a refused swap
 	if state != PLAYING or _armed != "" or booster_tutorial_pending() != "":
 		return [] as Array[BoardEvent]
-	var events: Array[BoardEvent] = MatchResolver.swap(attempt.board, from, to)
+	var events: Array[BoardEvent] = MatchResolver.swap(attempt.board, from, to, bump)
 	_after_move(events)
 	return events
 

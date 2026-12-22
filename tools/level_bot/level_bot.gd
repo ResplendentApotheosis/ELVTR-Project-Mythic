@@ -25,7 +25,7 @@ func _init() -> void:
 		return
 	var report: Dictionary = LevelBot.run(path, maxi(runs, 1), seed_value)
 	var out: String = _option(args, "--out", "res://reports/balance/level_%03d_bot.json" % int(report["level"]))
-	if not _write(report, _resolve(out)):
+	if not _write(report, _resolve(out), true):
 		quit(1)
 		return
 	quit(0)
@@ -56,7 +56,9 @@ func _run_levels(args: PackedStringArray) -> int:
 
 
 ## Writes the report as JSON and prints its summary line. False if the file can't be written.
-func _write(report: Dictionary, out: String) -> bool:
+func _write(report: Dictionary, out: String, note_setting: bool = false) -> bool:
+	if note_setting:
+		report["bump_setting"] = "soft"   # IR-160: a single-level report says the bot never bumps (--levels files stay equal to run())
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out.get_base_dir()))
 	var f: FileAccess = FileAccess.open(out, FileAccess.WRITE)
 	if f == null:
@@ -68,6 +70,7 @@ func _write(report: Dictionary, out: String) -> bool:
 		int(report["level"]), report["tier"], int(report["wins"]), int(report["runs"]),
 		100.0 * float(report["win_rate"]), float(report["avg_moves_left_on_win"]),
 		float(report["avg_goal_progress_on_fail"]), out])
+	print("bump setting: soft")
 	return true
 
 

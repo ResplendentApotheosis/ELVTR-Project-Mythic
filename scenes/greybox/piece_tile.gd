@@ -36,7 +36,7 @@ func set_facing(new_facing: String) -> void:
 
 func _draw() -> void:
 	if override_texture != null:
-		draw_texture_rect(override_texture, Rect2(-size / 2.0, -size / 2.0, size, size), false)
+		draw_texture_rect(override_texture, Rect2(Vector2(-size / 2.0, -size / 2.0), PieceArt.fit_rect(override_texture, size).size), false)
 		return
 	ObstacleTheme.draw_piece(self, look, size, facing, pulse)
 

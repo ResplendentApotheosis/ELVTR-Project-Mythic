@@ -188,6 +188,7 @@ static func _read_job(path: String, job_file: String) -> Dictionary:
 		parsed = JSON.parse_string(FileAccess.get_file_as_string(job_file))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(job_file))
 	if parsed is Dictionary:
+		(parsed as Dictionary).erase("bump_setting")   # the child's CLI adds it (IR-160); run() results do not have it
 		return _counts_as_ints(parsed)
 	return {"path": path, "error": "the bot process for %s wrote no result" % path}
 

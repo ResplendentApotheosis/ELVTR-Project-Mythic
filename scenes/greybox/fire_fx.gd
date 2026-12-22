@@ -23,7 +23,7 @@ var flyer: GreyboxPieceTile = null
 var carried: GreyboxPieceTile = null
 var trail_share: float = 0.0   # IR-132: how much of the flight the trail covers (0 = the old short trail)
 var smooth: bool = false       # the path is already a smooth curve: no extra lift
-const FLAP_HZ: float = 9.0        # IR-136: same rate as the plan's "flap_hz"
+const FLAP_HZ: float = 8.0        # IR-136: same rate as the plan's "flap_hz"
 const CARRIED_STAY: float = 0.4   # IR-137: a carried special waits this long after the landing, then the real fire step replaces it
 var _flap_time: float = 0.0
 var _landed: bool = false
@@ -175,7 +175,7 @@ func _place_flyer() -> void:
 	if _landed:
 		return   # land() shrinks the pictures now
 	# IR-136 / IR-143: the wing pictures alternate (crane_fly a, b, c, b when the art exists, else folded / code-drawn open)
-	var frame: int = int(_flap_time * FLAP_HZ * 2.0)
+	var frame: int = int(floor(_flap_time * FLAP_HZ * 4.0))
 	flyer.set_override(PieceArt.fly_texture(frame))
 	flyer.scale = Vector2(grow, grow)
 	flyer.skew = 0.0

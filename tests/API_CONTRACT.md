@@ -1425,3 +1425,59 @@ a hit Crane waits on its cell, not lifted (OQ-243 (e) A); the thud does not move
               order a, b, c, b (looping with the wing flap); when they are missing, the code-drawn wing pictures of IR-143 are used. PieceArt.wing_texture(name) returns the Texture2D for a picture
               name ("crane_closed", "crane_open", and "crane_fly_a" / "crane_fly_b" / "crane_fly_c" when the files exist). The tests pass in BOTH cases (files present or absent):
               a name that has a file returns that file's texture; one that does not returns a code-drawn texture or null for the fly_* names only, never an error; "crane_closed" and "crane_open" always return a Texture2D.
+
+42.18 Real Crane pictures (owner round 5, files now exist: assets/board/crane_fly_a/b/c/hit.png, all 256x256; tests/presentation/test_crane_pictures_round5.gd)
+              PieceArt.fly_texture(frame) -> the files a, b, c, b (repeating), never the code-drawn fallback; PieceArt.hit_texture() -> crane_fly_hit.png
+              crane_react step gains "hit_texture": "crane_fly_hit" (shown during the hop and flap); crane_takeoff fire step gains "fly_textures": ["crane_fly_a","crane_fly_b","crane_fly_c","crane_fly_b"], flap_hz 8.0
+              AnimationSteps.fly_frame(step, t) -> int (0..3 = a,b,c,b; floor(t * flap_hz * 4) mod 4; 16 frame changes over the 0.5 s arc)
+              PieceArt.fit_rect(tex, cell_size: float) -> Rect2 in cell-local px: size cell_size x cell_size, centred (so the 256 picture fits the cell, never larger); all four pictures have equal size (beak does not jump)
+
+## 43. Pull to bump (IR-155 to IR-160, IR-96 RETIRED; 22 Dec 2026; OQ-244 answered, OQ-245 to OQ-247 provisional) - NEW / CHANGED API
+
+Tests: `tests/match_resolver/test_bump_ir157.gd`, `test_bump_one_crane_ir158.gd`, `test_bump_combo_ir159.gd`, the IR-159 cases (T1 to T4) at the end of `test_crane_crane_ir27.gd`,
+`tests/input/test_drag_rules_ir155.gd`, `tests/input/test_tension_ir156.gd`, `tests/level_bot/test_bot_soft_ir160.gd`, `tests/presentation/test_crane_knock_ir144.gd` (rewritten: one knock).
+`test_crane_bump_ir96.gd` is deleted (its tests are retired or replaced). Helpers: `tests/helpers/bump_api.gd` (plays a swap with the flag through load(), reads `bump` events), `bump_test_base.gd`; `round3.gd` `swap_move(a, b, bump = null)`.
+
+```gdscript
+# src/match/match_resolver.gd  (CHANGED: one new parameter)
+static func swap(board: BoardModel, from: Vector2i, to: Vector2i, bump: bool = false) -> Array[BoardEvent]
+# src/game/level_session.gd (and any caller that plays a player swap): swap(from, to, bump: bool = false) passes the flag on.   (not tested here)
+
+# src/presentation/drag_rules.gd   class_name DragRules   (all static, pure)
+static func classify(d: float) -> StringName                  # &"snap_back" (d < 0.5), &"soft" (0.5 <= d < 1.0), &"bump" (d >= 1.0)
+static func distance(delta: Vector2, cell_size: float) -> float   # |larger-axis component| / cell_size (never negative; never clamped by the board)
+static func resolve(from: Vector2i, delta: Vector2, cell_size: float) -> Dictionary
+#   {"action": "none"|"swap", "from": Vector2i, "to": Vector2i (the neighbour on the winning axis, may be off the board), "d": float, "class": StringName, "bump": bool}
+#   delta = the finger position at lift-off minus the touch-down position (pixels). Decided from that last position only. snap_back -> action "none", bump false.
+
+# src/presentation/tension_view.gd   class_name TensionView   (all static, pure)
+static func stretch_offset(d: float) -> float                 # d for d <= 0.5, else 0.5 + 0.5 * (d - 0.5); capped at 1.1
+static func armed_cells(board: BoardModel, from: Vector2i, to: Vector2i, d: float) -> Array[Vector2i]
+#   the specials a lift now would bump (IR-157, IR-158 incl. the one-Crane choice); [] for d < 1.0, a plain dragged piece, a Jade Orb neighbour, a refused swap; never changes the board
+```
+
+- **Flag default false.** `MatchResolver.swap(board, from, to)` and `swap(board, from, to, false)` give the SAME event list (checked in `test_crane_knock_ir144.gd` and `test_bot_soft_ir160.gd`). A true flag on a plain dragged piece, on a refused swap (IR-52) or on a plain swap that makes no match changes nothing (snap-back as before, moves unchanged).
+- **New event `bump`** (replaces `crane_bump`, which no longer exists): one per bumped special, `cells = [L, own_cell]` (L = the dragged special's cell after the swap), `cell = own_cell`, `data.kind` = `"rocket_row"`, `"rocket_col"`, `"firecracker"` or `"crane"`. Order of events: `swap`, the swap's match events, all `bump` events (lowest, then left-most), then the dragged special's own events, fall/refill, then each waiting special in list order. A bumped special is lifted at the bump (cell emptied, no hit, no clear event of its own) and fires from its own cell as a normal set-off special (`rocket_fire`, `blast`, `crane_target/takeoff/landing`).
+- **Who bumps and who is bumped:** only the dragged special, from L. Bumped: uncovered Rockets, Firecrackers touching L on the other three sides, plus at most ONE Crane (straight ahead in the drag direction, else the lowest then left-most). Never: a Jade Orb, a covered special, a diagonal or two-away special, the other swapped cell A, anything across a hole or the board edge. A bumped special bumps nobody (no carry). No bump for a tap, booster, fall, refill, cascade, Crane made by a match, soft swap, or a refused swap.
+- **Combos (IR-159):** a flagged special + special swap bumps on top of the combo; the combo goes first. Crane + Crane + a touching Crane = 4 flights (3 from L, 1 from the extra Crane's own cell, each with its own IR-49 target). Jade Orb + Jade Orb never bumps.
+- **Plan (IR-144, one knock):** `crane_knock` steps: step 0 = the dragged special at L (lunges toward a bumped cell), step 1 = every bumped special together (start 0.10 s, duration 0.10 s, rise about 0.3, shift about 0.15). No step 2 ever. A soft swap draws none. The 3.0 s cap and Skip (`needs_skip`) hold with the 4th flight.
+- **Bot (IR-160):** `LevelBot.choose_move` returns moves with no `"bump"` key (or false); no script under `tools/level_bot` or `tools/validate_level` passes a true flag. `LevelBot.run()` keeps its dictionary unchanged (the golden test compares it whole). The CLI `level_bot.gd` prints the line `bump setting: soft` and writes the key `"bump_setting": "soft"` into the JSON file given by `--out` (not into `run()`'s dictionary).
+- **Not tested, left as written in the spec:** the live drag drawing (IR-156), the tap tolerance (OQ-247 (a)), the idle hint showing a pull (IR-157 T11 checks only that no level file or hint field names a bump).
+- **Spec deviations in the tests (reported to rules-keeper):** IR-157 T10 puts the bramble at (6,6) (inside the Firecracker's 3x3, outside row 4) because the spec's (0,8) is not covered by that blast; IR-157 T2 puts a second Rocket at (1,4) as a "two cells away" check but asserts only the first waiting special, not the full firing order.
+
+## 44. Tutorial prompt band (IR-161; IR-123, IR-124, IR-150 CHANGED; owner playtest round 6, 22 Dec 2026; OQ-248 defaults) - NEW API, presentation only
+Tests: tests/greybox/test_prompt_band_ir161.gd (real greybox scene, throwaway save) and the round 6 additions at the end of tests/greybox/test_portrait_clearance_ir150.gd (five sizes; gap 4% to 5%; portrait 1.5 x 210 = 315 px within 10%).
+Sizes: 390x844, 360x800, 540x960, 820x1180, 768x1024. All new rects are in VIEW pixels (what the player sees, any scale of the bubble included). The IR-150 `portrait_rect()` / `box_top()` stay bubble-local.
+```
+44.1  GreyboxScene.set_view_size(vp: Vector2) -> void   sets the scene's size to vp, runs the layout and re-places a showing prompt (test replacement for resizing the window)
+      GreyboxScene.board_scale() -> float               board_grid cell size / UiLayout.CELL_SIZE (at most 1.0); the layout shrinks this first on a short phone, then the text
+44.2  PromptBubble (instance, view px): box_rect(), ribbon_rect(), portrait_view_rect() (the portrait TextureRect's rect), tail_rect() (Rect2() / zero size when no tail),
+      prompt_rect() = union of box, ribbon and portrait rects (tail NOT included), text_size() -> int (<= PromptBubble.TEXT_SIZE), text_fits() -> bool (every character inside the box)
+44.3  PromptBubble.band_rect(viewport: Vector2, board_rect: Rect2, booster_top: float) -> Rect2   static. OQ-248 A: top = board_rect.end.y, bottom = booster_top, inside the viewport.
+      Levels 1 to 10 (empty booster row): the test passes booster_top = viewport.y. The scene's real prompt_rect() must lie inside it.
+Board rect read by the tests = GreyboxScene.board_frame (cells plus frame). Goal counter and top bar = hud.top_strip_rect(); booster row (level 11 and later) = hud.bottom_strip_rect(); both exist already.
+Tail (OQ-248 c A): thinner side <= 0.25 cell; it is the only part of the prompt that may touch the board. Hand drag path = the two hint cells' union grown by 60 px (half the 120 px hand).
+Cases: 1 no overlap with the board (box, ribbon, portrait, prompt rect) for 1.start, 1.first_move, 3, 12, 26 at all five sizes; 2 prompt + tail inside the viewport; 3 goal counter / top bar / boosters / hand path clear;
+4 a 140-character line at 360x800 fits (text_fits), text_size <= normal, board_scale <= 1.0, every cell on screen and tappable; 5 gap 4% to 5% in the scene, a first-move touch on cells (4,0), (4,1), (1,0), (7,1)
+is accepted (BoardInput.selected == cell) and is not under the bubble; 6 events, board and moves are identical with and without the prompt; the bubble's own touch still dismisses it (IR-124).
+```

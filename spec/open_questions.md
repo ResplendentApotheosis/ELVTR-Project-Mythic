@@ -2013,7 +2013,7 @@ Example: shrine 2×2, hp 3, needs 3 R; Crane + Firecracker lands on it and the b
 - Option B: one fill for the combo (the landing's); the blast or line only lowers hp, so it needs 2 R, hp 2.
 Blocks: IR-91 test 12, IR-93 shrine test (hp part is unblocked).
 
-### OQ-178 · Crane bump with the 3-Crane flight of Crane + Crane — ON HOLD, NOT ANSWERED (with the bump, GDD row 166; IR-96 unchanged)
+### OQ-178 · Crane bump with the 3-Crane flight of Crane + Crane — ON HOLD until 22 Dec 2026; now answered by default only: IR-159, confirmation in OQ-246 (IR-96 is RETIRED)
 Owner intent, 17 Dec 2026 (GDD row 166): a bump should keep its multiplying effect on the 3-Crane flight of Crane + Crane. How the two fit together is decided with the animation work. Options A and B below are not chosen.
 GDD says: row 166 "Crane bump: On hold: rows 137–144 stay as they are; revisit with the animation work"; rows 137–144 (a swap that leaves a Crane touching another Crane bumps it, the bump carries on, bumped Cranes fly after the swapped Crane from the shared waiting list); row 160 (Crane + Crane is a combo of 3 flights from the dragged Crane's cell). Not covered: how they fit together. IR-96 still says "the two swapped Cranes keep IR-27's order; the bump only adds third Cranes" in spirit, but IR-27 now has 3 Cranes from one launch cell and the other swapped cell is emptied.
 Example: Cranes P (4,4) and Q (4,5) swapped, third Crane E at (4,3).
@@ -2411,7 +2411,7 @@ Also provisional in IR-137: the gap between the landing's end and the carried fi
 - Option A (default): after the confirmed reset the app goes straight to the comic, then the home page, without closing the app.
 - Option B: the reset clears the marks and the player must close and reopen the app to see the comic.
 
-### OQ-233 · A more likely Crane bump (owner wish, 21 Dec 2026) — OPEN, nothing implemented
+### OQ-233 · A more likely Crane bump (owner wish, 21 Dec 2026) — ANSWERED in part 22 Dec 2026 by OQ-244 (the bump is now a pulled swap for every special, IR-155 to IR-160; wider triggers such as a fall or a match-made Crane are still NOT added)
 GDD says: rows 137 to 143: a bump happens when a player's swap leaves a Crane touching another Crane, no swipe-strength dependence; row 166 (13 Dec 2026): on hold, "revisit with the animation work. Intent: a bump should keep its multiplying effect on the 3-Crane flight of Crane + Crane". The owner asked for a "more likely Crane bump". That is a game rule, so the juice pass does not touch it and no IR changes it.
 - Option A: leave rows 137 to 143 as they are.
 - Option B: widen the trigger in named ways (for example a Crane made by a match, or a fall landing next to a Crane, also bumps); this changes rows 138 and 143 and the bot; the owner says which cases.
@@ -2446,7 +2446,7 @@ GDD says: Feel and animation: "full animations"; Rules clarifications row 04: a 
 - Option B: draw the open wings with code (two wing shapes added to the closed Crane), no new art.
 The hop height and size (0.3 cell, 115%, 0.12 s) are provisional numbers for the owner to change.
 
-### OQ-239 · Is the Crane bump finished, and what holds it? (IR-144, IR-96, OQ-166, OQ-178, OQ-233) — OPEN, needs owner decision
+### OQ-239 · Is the Crane bump finished, and what holds it? (IR-144, IR-96, OQ-166, OQ-178, OQ-233) — SUPERSEDED 22 Dec 2026 by OQ-244 (pull to bump: IR-155 to IR-160; IR-96 RETIRED; IR-144 is now one knock; (b) is OQ-246)
 GDD says: rows 137 to 143 define the bump; row 166 (13 Dec 2026): "On hold: rows 137–144 stay as they are; revisit with the animation work. Intent: a bump should keep its multiplying effect on the 3-Crane flight of Crane + Crane."
 Status read from the code and tests (22 Dec 2026): the bump LOGIC is built and live (`src/match/crane_bump.gd`, called from `match_resolver.gd`; `tests/match_resolver/test_crane_bump_ir96.gd` passes for every case except one). The bump PICTURE is not built: the plan turns each `crane_bump` event into a plain 0.15 s pause (`CRANE_BUMP`); there is no knock, hop or sideways move. The one thing truly on hold is the case "Crane + Crane next to a third Crane" (OQ-178), which is the only test marked `pending`.
 Owner decides two separate things:
@@ -2495,7 +2495,9 @@ The flap time (0.15 s) is not in the owner's note: PROVISIONAL.
 (j) Level 1 hint loop (IR-149): "slide 0.35 s, pause 0.8 s". Option A (default): the pause is after the slide, holding the swapped result with the hand on the mover, then reset. Option B: the pause is before the slide (the hand rests on the peach, pieces at their start places), then the slide, then an instant reset.
 Owner decides.
 
-### OQ-244 · "Pull to bump": the bump depends on how far the player drags, for all specials (owner, 22 Dec 2026) — OPEN, PROPOSAL ONLY; no rule, test or code until approved (IR-96, IR-144, OQ-166, OQ-178, OQ-233)
+### OQ-244 · "Pull to bump": the bump depends on how far the player drags, for all specials (owner, 22 Dec 2026) — ANSWERED 22 Dec 2026 (owner, Human decision): (a) Design A plus "ONE extra Crane"; (b) to (g) by the proposal's defaults, all PROVISIONAL; rules IR-155 to IR-160, IR-96 RETIRED (IR-144, OQ-166, OQ-178, OQ-233)
+**Sub-answers (22 Dec 2026).** (a) ANSWERED, Design A: drag distance in cells; below 0.5 snap back, 0.5 to under 1.0 soft swap, 1.0 or more bumps; all specials side by side; short drag = the special works alone, neighbours untouched; a bump into a neighbouring special sets it off. CHANGED by the owner's own words: "Crane + Crane is special: you get ONE extra Crane regardless how many Cranes are in the chain, just like a Crane + Crane special": the Newton's cradle carry is gone (IR-158). (b) ANSWERED (default, PROVISIONAL): only Cranes chain, and now only one extra. (c) ANSWERED (default, PROVISIONAL): a special inside a blast line still fires as today; the bump only reaches neighbours touching the moved piece. (d) ANSWERED (default, PROVISIONAL): Jade Orb is immune to bumps. (e) ANSWERED: the level bot always plays soft; balance-analyst re-runs if that ever changes (IR-160). (f) ANSWERED (default, PROVISIONAL): no tutorial or idle hint for the bump. (g) ANSWERED: the input rule is approved (IR-155, IR-156), numbers PROVISIONAL until playtests. Follow-up questions: OQ-245, OQ-246, OQ-247. GDD rows to change: "GDD text to update (round 15)" below.
+Original question (kept):
 Full write-up for the owner: `handoffs/crane-bump-proposal.md`.
 Owner said (22 Dec 2026): the bump "depends on the extent of how far the user pulls the crane"; it applies to all specials side by side; without the pull a special works alone (a Rocket with a Firecracker below it fires and the Firecracker stays untouched); if it bumps into the Firecracker, Crane or Orb "then it accidentally sets it off".
 GDD says: row 137 "No swipe-strength dependence. Cranes only: Rockets, Firecrackers and Jade Orbs do not bump"; row 138 "Only the player's swap"; row 131 and Core gameplay "Specials fire when swapped, tapped (tap costs a move) or hit by another special"; row 166 on hold. These clash with the owner's new words, so the owner must approve a change.
@@ -2507,6 +2509,58 @@ GDD says: row 137 "No swipe-strength dependence. Cranes only: Rockets, Firecrack
 (f) Teaching. Option A: still no tutorial (row 143), players find it. Option B: one hint in a late level; needs a new tutorial rule.
 (g) Input check. The tension feel (piece stretches, neighbour glows when armed, cancel by dragging back) and phone and iPad drag recognition need a separate input rule; the numbers (0.5, 1.0, glow) are PROVISIONAL until playtests.
 Cross-references: OQ-178 (Crane + Crane next to a third Crane) and OQ-233 (a more likely bump) are answered in part by this; they are not changed. Owner decides. The Crane bump is never cut (CLAUDE.md).
+
+### OQ-245 · Which ONE extra Crane is set off when several Cranes touch the landing cell? (IR-158) — OPEN, provisional default in use (22 Dec 2026)
+GDD says: row 139 (carry reaches the whole connected group; to be replaced) and row 141 (flights in the shared waiting list's order, row 04: lowest, then left-most). Owner (22 Dec 2026): a bump sets off exactly ONE extra Crane however many touch or chain. Not said: which one.
+- Option A (default): the touching Crane straight ahead in the drag direction; if there is none, the first touching Crane in the waiting-list order (lowest, then left-most).
+- Option B: always the first touching Crane in the waiting-list order (lowest, then left-most), ignoring the drag direction.
+- Option C: the one the player sees armed: the player's finger direction decides, with a glow on only that one (same as A but the glow is shown on one Crane).
+Not blocking. Test hook: IR-158 tests 1, 3, 4.
+
+### OQ-246 · Does a Crane + Crane swap (3 flights) also bump a touching third Crane for one more? (IR-159, OQ-178) — OPEN, provisional default in use (22 Dec 2026)
+GDD says: row 160 (Crane + Crane: 3 flights, each its own special, one after another); row 142 (every accepted Crane swap bumps, combos included); row 166 (on hold; "a bump should keep its multiplying effect on the 3-Crane flight"). OQ-178 left it open.
+- Option A (default): yes, only when the pull is 1.0 cell or more; one extra Crane, 4 flights in all, read from the dragged Crane's cell after the swap; the 4th Crane is its own special and picks its own target by IR-49.
+- Option B: no, a Crane + Crane swap never bumps; always exactly 3 flights.
+- Option C: yes, and the extra Crane also joins the combo's "different target" leave-out (a 4th different target when one is left).
+Resolves OQ-178 by default only; the owner still confirms. Test hook: IR-159 tests 1 to 4.
+
+### OQ-247 · Small readings made while writing the pull-to-bump rules (IR-155 to IR-160) — OPEN, provisional defaults in use (22 Dec 2026)
+(a) Input numbers. The proposal assumed 0.5 cell is today's swap cut-off and did not know the tap tolerance. Option A (default): 0.5 and 1.0 as written; the input layer's current numbers are read from the code by the engineer and any difference is reported back, not changed silently; a touch that lifts within the existing tap tolerance stays a tap (IR-02). Option B: the owner sets the numbers after the first playtests (needed anyway, OQ-244 (g)).
+(b) Several non-Crane specials touching the landing cell. The owner said ONE extra Crane; Design A sets off every special touching the landing cell. Option A (default): every touching Rocket and Firecracker is set off, plus at most one Crane. Option B: a bump sets off exactly one special in total (a Rocket or a Firecracker or a Crane).
+(c) Which pieces can bump and Orb + Orb. Option A (default): the dragged piece bumps if it is any special, including a Jade Orb pulled next to other specials; the exception is Jade Orb + Jade Orb, which never bumps (IR-26 clears every other special without firing it). Option B: Jade Orbs never bump either (only Rockets, Firecrackers, Cranes).
+(d) The dragged piece is the only bumper. IR-96 let either swapped Crane bump (both drag directions gave the same result). Option A (default): only the piece the player pulls bumps, so drag direction now matters. Option B: both swapped specials bump, each from its own cell after the swap.
+(e) When a bump is decided. Option A (default): from `d` at the moment of lift-off; easing back under 1.0 cancels it. Option B: the furthest `d` reached in the last stretch of the drag (the proposal's wording), which makes a bump harder to cancel by accident.
+(f) A bumped Rocket or Firecracker uses the Crane's knock-and-hop picture (IR-144) with no 0.35 s reaction. Option A (default). Option B: no hop for non-Crane specials, only a glow.
+(g) The proposal's example coordinates ("Rocket at (4,4), Firecracker at (5,4) below it, plain at (4,5)", then "right") do not touch after the drag; the spec's IR-157 test 1 uses a Firecracker below the landing cell instead. Owner: confirm that is the example you meant.
+Not blocking.
+
+### OQ-248 · Where the tutorial prompt band goes, and the small-phone limits (IR-161) — OPEN, provisional default in use (22 Dec 2026)
+Owner said: the bubble should sit further outside the board; the GDD names no screen position (Rules clarifications row 98 gives only the prompt's trigger and text).
+(a) Band position. Option A (default): the band between the board's bottom edge and the booster row (on levels 1 to 10, down to the bottom safe edge). Option B: above the board, under the goal counter.
+(b) Small-phone limits. When the band is too short (for example 360x800), the layout shrinks the board, then the text. Option A (default): the engineer picks the least text size and the largest board shrink that keep all cells tappable (IR-02) and reports the numbers for the owner to approve. Option B: the owner gives the numbers now (a least text size and a most board shrink).
+(c) Tail. Option A (default): the tail may reach into the board as a thin pointer (at most 0.25 cell wide, under the hint hand). Option B: the tail stops at the board's edge; only the hint hand points into the board.
+Not blocking; the rule IR-161 holds for either choice of (a).
+
+## GDD text to update (round 15, owner only): the pull-to-bump decision, 22 Dec 2026 (OQ-244, OQ-245 to OQ-247)
+
+The GDD still says the old bump rules. The owner edits `docs/`; agents do not. Rows and places to change (IR-155 to IR-160):
+1. Core gameplay › Special pieces › Paper Crane (line 166): "Bumps other Cranes: a swap that leaves a Crane touching another Crane sets that Crane off too" becomes: a special pulled a full cell or more sets off the touching Rocket, Firecracker and (one) Crane.
+2. Core gameplay › paragraph after the Combos table (line 185): replace "Cranes also bump each other … carries on to every …", "there is no swipe strength to get right", "Only Cranes bump" by the pull-to-bump text; keep "not taught, the idle hint does not show it".
+3. Rules clarifications row 137: drop "No swipe-strength dependence" and "Cranes only"; the bump needs a pull of 1.0 cell or more (0.5 swap cut-off; PROVISIONAL numbers).
+4. Row 138: unchanged in meaning (only the player's swap; add "and not a soft swap").
+5. Row 139: replace by "a bump sets off exactly ONE extra Crane, however many Cranes touch or chain" (and which one, OQ-245).
+6. Row 140: unchanged (match first, then bump).
+7. Row 141: flight order stays the waiting-list order; the example "Crane 3, Crane 1, Crane 2" goes (only two flights now: Crane 3, then Crane 2).
+8. Row 142: "every accepted Crane swap bumps, combos included" becomes "a combo swap pulled a full cell or more bumps too; Crane + Crane then gives 4 flights" (OQ-246).
+9. Row 143: the bot always plays soft swaps; no tutorial and no idle hint (OQ-244 (e), (f)).
+10. Row 144: unchanged (a covered special is not bumped); add "and a Jade Orb is never bumped".
+11. Row 131 and row 18: "or hit by another special (a Crane also by the Crane bump)" becomes "or bumped by a pulled special".
+12. Row 160: remove "bump on hold" wording; row 166 (on hold): replace by the OQ-246 answer.
+13. Interaction rules › "Crane bump" row (line 226) and "Crane swapped with another special": rewrite as in items 1 to 8; note the knock is one hop, not a wave.
+14. Technical design › level_bot (line 649): "it never plans a Crane bump but does not avoid one" becomes "it always plays soft swaps, so it never bumps; balance reports say so".
+15. MVP milestones › Cut list item 5 (line 702): "the Crane bump" stays never-cut; add the pull-to-bump control to the Crane's selling point if wanted.
+16. Feel and animation: add the tension look (stretch, glow) and the one-step knock (IR-156, IR-144).
+The Newton's-cradle wording in the Combos paragraph and in `handoffs/art-juice-handoff.md` is no longer true.
 
 ## GDD text to update (round 14, owner only): owner playtest round 4, 22 Dec 2026
 

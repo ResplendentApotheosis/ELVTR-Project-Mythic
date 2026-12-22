@@ -6,6 +6,7 @@ extends RefCounted
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const BB := preload("res://tests/helpers/board_builder.gd")
 const NA := preload("res://tests/helpers/new_api.gd")
+const BumpApi := preload("res://tests/helpers/bump_api.gd")
 const AS_PATH: String = "res://src/presentation/animation_steps.gd"
 const EPS: float = 0.0001
 
@@ -24,8 +25,11 @@ static func builder(tokens: Dictionary, w: int = 9, h: int = 9) -> Callable:
 	return func() -> BoardModel: return board(tokens, w, h)
 
 
-static func swap_move(a: Vector2i, b: Vector2i) -> Callable:
-	return func(bd: BoardModel) -> Array[BoardEvent]: return MatchResolver.swap(bd, a, b)
+## `bump` null = the plain 3-argument call (the default, a soft swap); true or false = the flag is passed on purpose (IR-155 (7)).
+static func swap_move(a: Vector2i, b: Vector2i, bump: Variant = null) -> Callable:
+	if bump == null:
+		return func(bd: BoardModel) -> Array[BoardEvent]: return MatchResolver.swap(bd, a, b)
+	return func(bd: BoardModel) -> Array[BoardEvent]: return BumpApi.swap(bd, a, b, bool(bump))
 
 
 static func tap_move(c: Vector2i) -> Callable:

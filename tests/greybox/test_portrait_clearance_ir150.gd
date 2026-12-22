@@ -10,9 +10,11 @@
 # Check: run the GUT suite on res://tests/greybox.
 extends GutTest
 
-const SIZES: Array[Vector2] = [Vector2(390, 844), Vector2(360, 800), Vector2(820, 1180), Vector2(768, 1024)]
+const SIZES: Array[Vector2] = [Vector2(390, 844), Vector2(360, 800), Vector2(540, 960), Vector2(820, 1180), Vector2(768, 1024)]
 const SPEAKERS: Array[String] = ["Kancil", "Binturong", "Red Panda", "Peafowl", "Monkey"]
 const SHARE: float = 0.04
+const SHARE_MAX: float = 0.05   # round 6: the gap is a target of 4% to 5%, not only a minimum
+const OLD_PORTRAIT: float = 210.0   # the portrait box before round 6; it is now about 1.5 times that
 
 
 ## Transparent rows under the lowest pixel with alpha above 0.1, and the texture size.
@@ -167,3 +169,29 @@ func test_IR150_the_story_dialogue_box_pages_of_a_comic_have_no_sprite_under_the
 	for vp in SIZES:
 		var box: Rect2 = UiLayout.dialogue_box_rect(vp)
 		assert_gte(box.position.y, SHARE * vp.y, "the box sits low enough that a 4%% gap fits above it at %dx%d" % [int(vp.x), int(vp.y)])
+
+
+# ---------------------------------------------------------------- round 6 (22 Dec 2026): gap 4% to 5%, portrait about 1.5 times as big
+
+func test_IR150_round6_the_gap_is_at_most_5_percent_of_the_viewport_height_at_all_five_sizes() -> void:
+	for vp in SIZES:
+		for who in SPEAKERS:
+			var b: PromptBubble = _bubble(who, vp)
+			if not _has_api(b):
+				return
+			var gap: float = _gap(b, who)
+			if is_nan(gap):
+				return
+			assert_gte(gap, SHARE * vp.y - 0.01, "%s at %dx%d: gap %.1f is at least 4%%" % [who, int(vp.x), int(vp.y), gap])
+			assert_lte(gap, SHARE_MAX * vp.y + 0.01, "%s at %dx%d: gap %.1f is at most 5%% (%.1f)" % [who, int(vp.x), int(vp.y), gap, SHARE_MAX * vp.y])
+
+
+func test_IR150_round6_the_portrait_is_about_1_5_times_the_old_size_within_10_percent() -> void:
+	var want: float = OLD_PORTRAIT * 1.5
+	for vp in SIZES:
+		var b: PromptBubble = _bubble("Kancil", vp)
+		if not _has_api(b):
+			return
+		var r: Rect2 = b.call("portrait_rect")
+		assert_gte(r.size.y, want * 0.9, "%dx%d: portrait height %.1f is at least 0.9 x %.1f" % [int(vp.x), int(vp.y), r.size.y, want])
+		assert_lte(r.size.y, want * 1.1, "%dx%d: portrait height %.1f is at most 1.1 x %.1f" % [int(vp.x), int(vp.y), r.size.y, want])

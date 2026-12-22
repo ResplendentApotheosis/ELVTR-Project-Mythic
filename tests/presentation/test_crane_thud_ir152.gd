@@ -1,6 +1,6 @@
 # GUT tests for IR-152 (playtest round 4 item 7): whenever a Paper Crane LANDS, the 4 neighbours of its landing cell push outward 6 px and spring back in
 # 0.18 s with an elastic curve, a dust puff shows at the landing cell and the screen shakes 3 px for 0.1 s. This is the CRANE LANDING THUD; it is NOT
-# the Crane bump (IR-96, IR-144: "crane_knock"). Presentation only: events unchanged, no time added (IR-148).
+# the Crane bump (IR-157, IR-144: "crane_knock"). Presentation only: events unchanged, no time added (IR-148).
 # NEW plan step (tests/API_CONTRACT.md section 42.14), one per Crane landing, starting with that landing step (blocks: false):
 #   {"type": "crane_thud", "cell": Vector2i (the landing cell), "neighbours": Array[Vector2i] (the playable up/down/left/right cells), "push_px": 6,
 #    "duration": 0.18, "ease": "elastic", "start": float (ABSOLUTE plan seconds = the start of that Crane's "crane_landing" fire step),
@@ -178,9 +178,9 @@ func test_IR152_crane_plus_firecracker_the_thud_starts_with_the_landing_and_the_
 	assert_lte(st[blasts[0]] - landing_end, 0.10 + EPS, "and does not wait for the 0.18 s thud")
 
 
-func test_IR152_a_crane_bump_is_a_different_effect_and_never_uses_thud_steps() -> void:
+func test_IR152_a_pulled_bump_is_a_different_effect_and_never_uses_thud_steps() -> void:
 	var tokens: Dictionary = {"RC": [[1, 4]], "YC": [[2, 4]], "Y": [[3, 4]], "BC": [[4, 4]]}
-	var r: Dictionary = R3.check_events(self, R3.builder(tokens), R3.swap_move(Vector2i(4, 4), Vector2i(3, 4)), "owner's bump example")
+	var r: Dictionary = R3.check_events(self, R3.builder(tokens), R3.swap_move(Vector2i(4, 4), Vector2i(3, 4), true), "owner's bump example")
 	var landings: Array = R3.of_type(r.events, "crane_landing")
 	var thuds: Array[int] = _thuds(r.steps)
 	assert_eq(thuds.size(), landings.size(), "a thud for each landing and for nothing else (the bump has none of its own)")

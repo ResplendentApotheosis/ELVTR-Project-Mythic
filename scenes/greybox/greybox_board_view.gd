@@ -884,6 +884,9 @@ func _react_crane(step: Dictionary) -> void:
 	tw.tween_property(t, "position:y", base, hop * 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(t, "scale:x", float(keys[1]), flap * 0.5)
 	tw.tween_property(t, "scale:x", float(keys[2]), flap * 0.5)
+	# round 5: the wings-flung-wide picture shows for the hop and the flap, then the Crane is itself again
+	t.set_override(PieceArt.hit_texture())
+	tw.tween_callback(func() -> void: t.set_override(null))
 
 
 ## IR-144: the Crane bump as a Newton's cradle: step 0 lunges at the Crane it touches, the others hop up and away.
@@ -976,6 +979,8 @@ func _draw_overlays() -> void:
 			var rect: Rect2i = c.rect
 			var shrine: Rect2 = Rect2(Vector2(rect.position) * cell_size, Vector2(rect.size) * cell_size)
 			ObstacleTheme.draw_shrine_row(_overlay_layer, c, shrine, cell_size, board_pixel_size().y, font)
+	for cell in _armed:   # IR-156: a special a lift now would bump glows
+		_overlay_layer.draw_rect(_cell_rect(cell), Color(1.0, 0.85, 0.2, 0.35), true)
 	for cell in highlighted:
 		_overlay_layer.draw_rect(_cell_rect(cell), HIGHLIGHT_COLOR, true)
 	if selected != NO_CELL:
@@ -984,3 +989,64 @@ func _draw_overlays() -> void:
 
 func _cell_rect(cell: Vector2i) -> Rect2:
 	return Rect2(Vector2(cell) * cell_size, Vector2(cell_size, cell_size))
+
+
+# ---------------------------------------------------------------- the pull (IR-156)
+# While the finger is down and has moved, the piece is drawn stretched toward the neighbour like a rubber band, and the
+# specials a lift now would bump glow. Looks only: TensionView and DragRules decide the numbers.
+
+var _pull_tile: GreyboxPieceTile = null
+var _pull_cell: Vector2i = NO_CELL
+var _armed: Array[Vector2i] = []
+
+
+## Called on every finger move: `delta` = finger now minus where it went down (pixels).
+func pull_update(from: Vector2i, delta: Vector2) -> void:
+	if board == null or not _tiles.has(from) or not board.has_item(from.x, from.y) or board.is_locked(from.x, from.y):
+		return
+	var r: Dictionary = DragRules.resolve(from, delta, cell_size)
+	var to: Vector2i = r.to
+	var tile: GreyboxPieceTile = _tiles[from]
+	if _pull_tile != tile:
+		pull_end(false)
+		_pull_tile = tile
+		_pull_cell = from
+		tile.z_index = 1
+		if is_instance_valid(tile.move_tween):
+			tile.move_tween.kill()
+	var d: float = float(r.d)
+	var axis: Vector2 = Vector2(to - from)
+	tile.position = _center(from) + axis * TensionView.stretch_offset(d) * cell_size
+	_set_armed(TensionView.armed_cells(board, from, to, d))
+
+
+## The finger lifted. `snap_back`: the piece slides home in 0.2 s; otherwise the swap's own animation takes over from where it is.
+func pull_end(snap_back: bool) -> void:
+	_set_armed([] as Array[Vector2i])
+	if _pull_tile == null:
+		return
+	var tile: GreyboxPieceTile = _pull_tile
+	_pull_tile = null
+	if not is_instance_valid(tile):
+		return
+	if snap_back:
+		var tw: Tween = tile.create_tween()
+		_track_move(tile, tw)
+		tw.tween_property(tile, "position", _center(_pull_cell), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.finished.connect(func() -> void:
+			if is_instance_valid(tile):
+				tile.z_index = 0)
+	else:
+		tile.z_index = 0
+
+
+## The specials that glow now (a bump would set them off); the rest stop glowing.
+func _set_armed(cells: Array[Vector2i]) -> void:
+	for c in _armed:
+		if not cells.has(c) and _tiles.has(c):
+			(_tiles[c] as GreyboxPieceTile).modulate = Color.WHITE
+	for c in cells:
+		if _tiles.has(c):
+			(_tiles[c] as GreyboxPieceTile).modulate = Color(1.6, 1.5, 0.9)
+	_armed = cells
+	_overlay_layer.queue_redraw()

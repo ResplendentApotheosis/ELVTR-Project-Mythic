@@ -128,7 +128,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 		if pending_hops.has(e.cell) and (e.type == "blast" or e.type == "rocket_fire" or e.type == "orb_fire"):
 			hops.append(pending_hops[e.cell])
 			pending_hops.erase(e.cell)
-		if knock_first >= 0 and e.type != "crane_bump":
+		if knock_first >= 0 and e.type != "bump":
 			_finish_knocks(steps, knock_first)
 			knock_first = -1
 		match e.type:
@@ -247,13 +247,13 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				steps.append(_light_up_step("OB05", e))
 			"lantern_lit":
 				steps.append(_light_up_step("OB08", e))
-			"crane_bump":
-				# IR-96 / IR-144: a Newton's cradle: the swapped Crane lunges at the Crane it touches, then each bumped Crane hops away.
-				# The event lists [the Crane that knocks, the Crane that is knocked]; step 1 is the first bumped one.
+			"bump":
+				# IR-144 (one knock): the dragged special lunges toward the first special it bumps (step 0), then every bumped special hops away (step 1).
+				# The event lists [L, the bumped cell]; there is never a step 2 (no carry).
 				if knock_first < 0:
 					knock_first = steps.size()
 					steps.append(_knock_step(e.cells[0], e.cells[1], 0))
-				steps.append(_knock_step(e.cells[1], e.cells[0], int(e.data.get("step", 1))))
+				steps.append(_knock_step(e.cells[1], e.cells[0], 1))
 			"collected":
 				looks.erase(e.cell)
 				if wave_origin != NO_CELL:   # IR-139: the Orb + Orb wave sends a ball to a drop item it collects as well (it comes first)
@@ -316,6 +316,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 						fire["trail"] = TRAIL
 						fire["flap_hz"] = FLAP_HZ   # IR-136: wings flap at least 6 times a second
 						fire["wing_textures"] = ["crane_closed", "crane_open"]   # IR-143: two pictures, alternating
+						fire["fly_textures"] = ["crane_fly_a", "crane_fly_b", "crane_fly_c", "crane_fly_b"]   # round 5: the real pictures
 						if pending_cranes.has(e.cell):   # IR-151: this Crane was hit by a beam or blast: it reacts first
 							reacts.append({"cell": e.cell, "fire": int((pending_cranes[e.cell] as Dictionary).fire), "takeoff": steps.size()})
 							pending_cranes.erase(e.cell)
@@ -388,7 +389,7 @@ static func _ally_step(cell: Vector2i, clear_step: int, number: int, board_width
 
 
 ## IR-136: how fast a flying Crane flaps (open-closed-open cycles per second).
-const FLAP_HZ: float = 9.0
+const FLAP_HZ: float = 8.0
 
 
 ## IR-136: true while the Crane's wings are open, `t` seconds after THIS step's take-off (0 to its duration).
@@ -666,7 +667,7 @@ static func _add_bounce_layer(steps: Array[Dictionary], hops: Array[Dictionary],
 		var take_off: float = starts[int(r.takeoff)]
 		var timing: Dictionary = JuiceCurves.react_timing(take_off - t)
 		extra.append({"type": "crane_react", "cell": r.cell, "start": t, "hop_px": 12, "hop_time": float(timing.hop_time), "hop_ease": "back",
-			"flap_scale": [1.0, 1.25, 1.0], "flap_time": float(timing.flap_time), "take_off": take_off,
+			"flap_scale": [1.0, 1.25, 1.0], "hit_texture": "crane_fly_hit", "flap_time": float(timing.flap_time), "take_off": take_off,
 			"duration": float(timing.hop_time) + float(timing.flap_time), "at": t, "blocks": false, "lead": 0.0})
 	for index in landings:
 		var cell: Vector2i = steps[index].cell
@@ -1567,3 +1568,9 @@ static func needs_skip(steps: Array[Dictionary]) -> bool:
 ## IR-154: 0.0 (from the start of the plan) when Skip shows, else -1.0.
 static func skip_visible_from(steps: Array[Dictionary]) -> float:
 	return 0.0 if needs_skip(steps) else -1.0
+
+
+## Round 5: which flight picture (0..3 = a, b, c, b) shows `t` seconds after take-off. One a,b,c,b cycle takes 1 / flap_hz seconds.
+static func fly_frame(step: Dictionary, t: float) -> int:
+	var hz: float = float(step.get("flap_hz", FLAP_HZ))
+	return posmod(int(floor(maxf(t, 0.0) * hz * 4.0)), 4)

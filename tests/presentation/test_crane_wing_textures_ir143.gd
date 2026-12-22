@@ -56,7 +56,7 @@ func test_IR143_the_shortest_flight_alternates_open_and_closed_at_least_two_full
 		if _tex(step, float(i) * 0.005) == "crane_closed":
 			first_closed = float(i) * 0.005
 			break
-	assert_between(first_closed, 0.0, 0.0625 + EPS, "closed within 0.0625 s")
+	assert_between(first_closed, 0.0, 0.065, "closed within about 0.0625 s (the 0.005 s sample grid can miss the exact boundary)")
 	var runs: Array = _runs(step, 0.40)
 	var opens: int = 0
 	for run in runs:
@@ -151,9 +151,9 @@ func test_IR143_both_wing_pictures_exist_and_differ() -> void:
 		assert_false(same, "the two pictures are not the same picture")
 
 
-## Owner round 5 (22 Dec 2026): flight pictures assets/board/crane_fly_a.png, _b.png, _c.png (cycle a, b, c, b) are used when present;
-## otherwise the code-drawn open/closed pictures. This test passes in BOTH cases.
-func test_IR143_flight_pictures_cycle_a_b_c_b_when_the_files_exist_else_the_code_drawn_pair() -> void:
+## Owner round 5 (22 Dec 2026): the real files assets/board/crane_fly_a.png, _b.png, _c.png now exist; frames 0..3 are a, b, c, b (repeating)
+## and the code-drawn pair is no longer used for them.
+func test_IR143_flight_pictures_cycle_a_b_c_b_from_the_real_files() -> void:
 	var path: String = "res://src/theme/piece_art.gd"
 	var files: Array = []
 	for key in ["a", "b", "c"]:
@@ -162,6 +162,7 @@ func test_IR143_flight_pictures_cycle_a_b_c_b_when_the_files_exist_else_the_code
 	for f in files:
 		if not ResourceLoader.exists(f):
 			present = false
+	assert_true(present, "the three art files are imported (run godot --headless --import once)")
 	var frames: Array = []
 	for i in range(8):
 		var t: Variant = NA.call_static(self, path, "fly_texture", [i])
@@ -181,11 +182,10 @@ func test_IR143_flight_pictures_cycle_a_b_c_b_when_the_files_exist_else_the_code
 		for i in range(4):
 			var want: Image = (load(files[order[i]]) as Texture2D).get_image()
 			assert_eq(data[i], want.get_data(), "frame %d is crane_fly_%s.png" % [i, "abc"[order[i]]])
-	else:
-		var open: Variant = NA.call_static(self, path, "wing_texture", ["crane_open"])
-		var closed: Variant = NA.call_static(self, path, "wing_texture", ["crane_closed"])
-		assert_true(open is Texture2D and closed is Texture2D, "the code-drawn pair exists")
-		assert_ne(data[0], data[1], "without the files the flight still alternates two different pictures")
+		for i in range(4):
+			var code_drawn: Variant = NA.call_static(self, path, "wing_texture", ["crane_open" if i % 2 == 0 else "crane_closed"])
+			if code_drawn is Texture2D:
+				assert_ne(data[i], (code_drawn as Texture2D).get_image().get_data(), "frame %d is not the code-drawn fallback" % i)
 	# the plan's picture name is always one the view can draw
 	var step: Dictionary = _step_of("crane")
 	if not step.is_empty() and NA.has_fn(R3.AS_PATH, "wing_texture"):

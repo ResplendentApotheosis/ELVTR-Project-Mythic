@@ -68,6 +68,8 @@ var prompt_bubble: PromptBubble = null   # the hero's speech bubble: a tutorial 
 var prompt_hand: TutorialHand = null    # the hand a tutorial prompt points with (swap, tap or button)
 var skip_link: Button = null            # IR-119: "Skip" while the booster tutorial step cannot be done
 var _bubble_key: String = ""            # what the bubble shows now: a prompt id, "idle:N" or ""
+var _band_plan: Dictionary = {}         # IR-161: PromptBubble.plan() of this level screen ({} = the level has no prompts, no band reserved)
+var _last_target: Dictionary = {}       # what the showing prompt points at, so a resize can place the bubble and hand again
 var _allies_played: int = 0             # pangolins whose bubble and roll were already played this attempt (IR-122)
 ## PROVISIONAL (AI, 19 Dec): sound and music switches. There are no sounds yet: they only mute the "SFX" and
 ## "Music" audio buses if those exist, and are not saved. Wire them to the save when the sound library lands.
@@ -173,6 +175,13 @@ func _layout() -> void:
 	var h: int = board.height if board != null else UiLayout.BOARD_CELLS
 	# owner decision 20 Dec 2026 (second round): the board is centred up-down between the goal row and the boosters
 	var rect: Rect2 = UiLayout.board_rect_between(view, hud.goal_row_bottom(), hud.booster_bar_top(), w, h)
+	_band_plan = {}
+	if board != null and _level_has_prompts():
+		# IR-161: the board leaves a band under it for the prompt (to the booster row, or to the bottom edge on levels 1 to 10)
+		var bottom_y: float = hud.booster_bar_top() if session.level_id() >= 11 else view.y - _safe_margins().y - 16.0
+		_band_plan = PromptBubble.plan(view, hud.goal_row_bottom(), bottom_y, w, h)
+		var side: float = float(w) * float(_band_plan.cell)
+		rect = Rect2(Vector2((view.x - side) / 2.0, float(_band_plan.board_top)), Vector2(side, float(h) * float(_band_plan.cell)))
 	board_grid.position = rect.position
 	board_grid.set_cell_size(rect.size.x / float(w))
 	var frame: Rect2 = rect.grow(UiLayout.FRAME_THICKNESS)
@@ -182,6 +191,7 @@ func _layout() -> void:
 	_place_skip_button(frame)
 	if board != null and (input == null or not is_equal_approx(input.cell_size, board_grid.cell_size)):
 		input = BoardInput.new(board.width, board.height, board_grid.cell_size)   # touches map to the new cells
+		input.pull_mode = true   # IR-155: a drag is decided when the finger lifts
 	var safe: Vector2 = _safe_margins()
 	hud.set_safe_margins(safe.x, safe.y)
 	if story_view != null:
@@ -189,6 +199,28 @@ func _layout() -> void:
 	if home_view != null:
 		home_view.set_safe_margins(safe.x, safe.y)
 	_show_line_popup()
+	if prompt_bubble != null and prompt_bubble.visible and not _last_target.is_empty():
+		_place_prompt_bubble(_last_target)   # the board moved or resized: the bubble and hand follow
+		_point_prompt_hand(_last_target)
+
+
+## IR-161: sizes the scene to `vp`, runs the layout and re-places a showing prompt (a test's way to resize the window).
+func set_view_size(vp: Vector2) -> void:
+	set_anchors_preset(Control.PRESET_TOP_LEFT, true)   # fixed anchors, so setting the size does not print a warning
+	size = vp
+	_layout()
+
+
+## IR-161: the board's cell size as a share of the normal one (1.0 = full size; smaller on a narrow or short screen).
+func board_scale() -> float:
+	return board_grid.cell_size / UiLayout.CELL_SIZE
+
+
+## IR-161: does this level have tutorial prompts? Then the board leaves a band for the bubble under it, so the board never moves when one shows.
+func _level_has_prompts() -> bool:
+	if session == null:
+		return false
+	return not TutorialPrompts.moments(session.level_id()).is_empty() or (prompt_bubble != null and prompt_bubble.visible)
 
 
 ## Runs _layout once at the end of this frame, however many times it is asked (the HUD strips can move
@@ -407,9 +439,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if button.pressed:
 			input.press(local)
 		else:
-			_do(input.release(local, session.board()))
+			var intent: Dictionary = input.release(local, session.board())
+			board_grid.pull_end(String(intent.get("action", "none")) != "swap")   # a swap plays on from the stretched piece; else it snaps back (0.2 s)
+			_do(intent)
 	elif event is InputEventMouseMotion and ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 		_do(input.move(board_grid.to_local((event as InputEventMouseMotion).position)))
+		if input.is_pulling():
+			board_grid.pull_update(input.press_cell(), input.pull_delta())   # IR-156: the rubber-band look
 
 
 ## While a hero booster is armed, the next left click is the cell to hit: a cell uses it, anything else cancels it.
@@ -463,7 +499,7 @@ func _do(intent: Dictionary) -> void:
 		"swap":
 			board_grid.set_selected(GreyboxBoardView.NO_CELL)
 			var before: Dictionary = BoardSnapshot.piece_grid(session.board())
-			_play(session.swap(intent.from, intent.to), before)
+			_play(session.swap(intent.from, intent.to, bool(intent.get("bump", false))), before)
 		"tap":
 			board_grid.set_selected(GreyboxBoardView.NO_CELL)
 			var before_tap: Dictionary = BoardSnapshot.piece_grid(session.board())
@@ -1283,6 +1319,7 @@ func _clear_prompt_views() -> void:
 	if prompt_bubble == null:
 		return
 	_bubble_key = ""
+	_last_target = {}
 	prompt_bubble.hide_line()
 	prompt_hand.stop()
 	skip_link.visible = false
@@ -1318,6 +1355,7 @@ func _update_prompt() -> void:
 		prompt_bubble.hide_line()
 		prompt_hand.stop()
 		_bubble_key = ""
+		_last_target = {}
 		return
 	if key != _bubble_key:
 		_bubble_key = key
@@ -1359,21 +1397,20 @@ func _cell_point(cell: Vector2i) -> Vector2:
 	return board_grid.to_global(BoardInput.cell_center(cell, board_grid.cell_size))
 
 
-## The bubble goes at the top of the board band when the target is in the board's lower half or is a button, else at its bottom,
-## so it does not sit on what it points at.
+## IR-161: the bubble always sits in the band under the board (never on a cell). The box stays at one fixed spot whoever speaks;
+## only the hero's head may differ by a few pixels. The board layout (_layout) made the room and chose the bubble's scale.
 func _place_prompt_bubble(target: Dictionary) -> void:
-	var cells: Array = target.get("cells", [])
-	var band_top: float = hud.goal_row_bottom() + 36.0   # clear of the goal count plates, which hang below the strip
-	var band_bottom: float = hud.booster_bar_top() - 10.0
-	var middle: float = board_grid.position.y + board_grid.board_pixel_size().y / 2.0
-	var top: bool = String(target.get("kind", "")) == "button" or cells.is_empty()
-	if not cells.is_empty() and String(target.get("kind", "")) != "button":
-		var y: float = 0.0
-		for c in cells:
-			y += _cell_point(c).y
-		top = y / float(cells.size()) > middle
+	_last_target = target
+	if _band_plan.is_empty():
+		_layout()   # a prompt on a level that had no band: make one (this places the bubble too)
+		if _band_plan.is_empty():
+			return
+	var k: float = float(_band_plan.k)
 	prompt_bubble.set_viewport_size(size)   # IR-150: the hero stands 4% of the screen height above the box
-	prompt_bubble.place(size.x, size.x / 2.0, band_top if top else band_bottom - prompt_bubble.total_height())
+	prompt_bubble.set_view_scale(k)
+	var tallest_box_top: float = PromptBubble.max_feet() + PromptBubble.FEET_SHARE * size.y / k + 0.1
+	var top: float = float(_band_plan.bubble_top) + k * (tallest_box_top - prompt_bubble.box_top())
+	prompt_bubble.place(size.x, size.x / 2.0, top)
 
 
 # ---------------------------------------------------------------- win screen coin count (IR-134)
