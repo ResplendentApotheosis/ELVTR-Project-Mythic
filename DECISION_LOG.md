@@ -18,6 +18,7 @@ Who decided what, and who made what: the owner (human) or AI. Newest first. Use 
 
 | Date | What | Decided by | Made by | Where |
 |---|---|---|---|---|
+| 2026-12-22 | Effect pictures added for the animation pass: the jade Orb ball is the Orb projectile (the glitter Orb is only a spare, too heavy and too like the Orb piece); the breaking and dust set from 20 Dec is named `fx_break_*`. The wing swish is weak on the beige board colour and may need tinting in code | Human | AI → Human | `assets/fx/` |
 | 2026-12-22 | Paper Crane gets real wing pictures (up, level, down, wide) so the flap shows; the game alternates up, level, down, level about 8 times a second. The owner's round 4 timings (swap 0.12 s, fall stagger 0.02 s, landing squash 12% with a 6% overshoot) replace the GDD numbers | Human | AI → Human | `assets/board/crane_fly_*.png`, `docs/gdd/zodiac-forest-gdd-final.md` (Visual timing) |
 | 2026-12-21 | All four hero boosters get three free uses in their tutorial level (not only Hoof Tap), and the tutorial forces the first use. The crew had built it this way already | Human | Human | `docs/gdd/zodiac-forest-gdd-final.md` (row 146 and the booster table) |
 | 2026-12-21 | Juice targets measured from the owner's first reference video: a plain 3-match about 0.9 s, a special 1.2 to 3.8 s, a big combo 5 to 6 s; proposed targets for our game are in the new note | Human | AI → Human (Claude measured the video; the owner supplied it) | `handoffs/juice-targets-s1-video.md` |
