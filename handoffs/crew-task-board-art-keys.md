@@ -400,7 +400,20 @@ Answer to open question 8 in `handoffs/ui-art-inventory.md`: use the scene forma
 - **Idle hint:** 5 s is confirmed (what you built).
 - **Missing levels:** the level files in `levels/` stop at 40. Levels 41 to 50 are needed for the MVP; please say if they are planned.
 
-## 25. Hero boosters: three free uses each; juice targets (added 21 Dec)
+## 26. Paper Crane wing pictures (added 22 Dec)
 
-- **Free uses:** all four hero boosters have three free uses in their tutorial level, and the tutorial forces the first use (GDD row 146 and the booster table now say so). This matches what you built.
-- **Juice targets:** `handoffs/juice-targets-s1-video.md` has timings measured from the owner's first reference video and proposed targets for our game (plain 3-match 1.0 s or less, a cascade step about 0.4 s, a single special 1.2 to 2.0 s, a big combo 3 s or less with Skip). Please compare them with your real timings and tell the owner where we are slower.
+Four new Crane pictures are in `assets/board/`, all 256 x 256, transparent, same crane as `special_crane.png`, beak point aligned so they swap without jumping:
+
+| Key | File | Pose | Use |
+|---|---|---|---|
+| `crane_fly_a` | `assets/board/crane_fly_a.png` | wings up | top of the flap |
+| `crane_fly_b` | `assets/board/crane_fly_b.png` | wings level | middle of the flap |
+| `crane_fly_c` | `assets/board/crane_fly_c.png` | wings down | bottom of the flap |
+| `crane_fly_hit` | `assets/board/crane_fly_hit.png` | wings flung wide | the hop when a blast hits a Crane |
+
+- **Flap loop:** a, b, c, b, about 8 times a second (round 4 item 4). Replace the code-drawn wings.
+- **Size:** wings spread wider than the piece. The pictures are drawn to fill the 256 box, so scale the whole sprite to the piece size (the body will look smaller than the closed Crane); check it on a phone.
+- **Pose a hides most of the body** and looks a little larger than the others. If it flickers in the loop, tell the owner and a redo is possible.
+- **Original sheet and 512 versions** are in `art/source/board/gemini_2026-12-22/`.
+- **Timing numbers** (swap 0.12 s, stagger 0.02 s, squash 12%) are now in the GDD Visual timing table.
+- **Level 4 text:** the crew has already fixed it in the game. The tutorial script in the repo may still say "gourd" until the crew's copy is merged; the crew's wording is the right one.

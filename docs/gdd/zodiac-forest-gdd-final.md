@@ -479,9 +479,9 @@ Each layer is pitched above the last, so every move resolves upwards; the quiet 
 
 | Moment | Target |
 | --- | --- |
-| Swap | 0.15 s, ease-out; invalid swap bounces back in 0.2 s |
+| Swap | 0.12 s with a small overshoot (back-out curve); invalid swap bounces back in 0.2 s |
 | Match clear | Pop to 120%, gone in 0.12 s, particle burst in the piece's colour |
-| Fall | Accelerating, columns staggered 0.03 s; land with 10% squash and one small bounce |
+| Fall | Accelerating, columns staggered 0.02 s; land with a 12% squash, a 6% overshoot bounce and a 0.12 s settle |
 | Special created | 0.25 s merge and glow |
 | Firecracker | 0.2 s blast, 4 px screen shake, short phone haptic |
 | Combo callouts | "Great!" / "Amazing!" / "Legendary!" at 3 / 5 / 8 cascades, plus a quip from the hero whose colour made the combo (see The four heroes) |
@@ -606,6 +606,7 @@ The art is 2D storybook chibi with a sense of wonder and innocence, in deep, ric
 
 | Date | Change | Reason |
 | --- | --- | --- |
+| 22 Dec 2026 | Visual timing changed to the owner's round 4 numbers: swap 0.12 s (was 0.15 s), fall stagger 0.02 s (was 0.03 s), landing squash 12% with a 6% overshoot and a 0.12 s settle (was a 10% squash and one small bounce). The Paper Crane gets four wing pictures for the flap, flight and hit hop (`assets/board/crane_fly_a.png`, `_b`, `_c`, `_hit`) | The playtest of 22 Dec found the movement heavy and the Crane not flapping. The crew's code-drawn wings were too faint to see; real pictures fix that |
 | 21 Dec 2026 | All four hero boosters (Hoof Tap, Tail Slam, Peach Toss, Feather Fan) have three free uses in their tutorial level, and the tutorial forces the first one (row 146 and the booster table; Hoof Tap alone was three before). Juice targets from the owner's reference video are in `handoffs/juice-targets-s1-video.md` | The owner decided on 21 Dec 2026 that every hero gets three free uses; the crew had already built it that way |
 | 21 Dec 2026 | New "Allies and goals" section: allies are unwrapped (matches) or brought down (bottom row), freed pangolins roll off the board with "Thank you!" or "Yay!", and nothing deletes an ally. Names fixed to the GDD wording: Lantern shrine, Fallen pillar (was Petrified pillar), Legendary (combo word), Water gourd and Purifying Water (no longer provisional). Idle hint 5 s confirmed. Hoof Tap has 3 free uses (row 146 and the booster table updated). Story format rows say "Story scene"; rows for levels 4 and 16 added. Tutorial row 98 lists levels 1 to 38 with written prompts; the level 4 Rocket tutorial is added. The one-pop-up limit is relaxed for tutorials | The 21 Dec playtest showed the rules for freeing and saving allies read as contradictory, the names did not match, and the tutorials were missing |
 | 21 Dec 2026 | Story scenes follow one facing rule: a character on the left looks right, one on the right looks left. A story page is added for level 16 (the sleeping pangolin). The Hoof Tap tutorial (level 11) gives 3 free Hoof Taps with the first move forced (row 146 said one free use). Tutorial, hint and welcome-page scripts are drafted in `handoffs/tutorial-and-welcome-scripts.md` | The 21 Dec playtest: characters faced away from each other, the pangolin appeared out of nowhere, and the tutorials were missing |
