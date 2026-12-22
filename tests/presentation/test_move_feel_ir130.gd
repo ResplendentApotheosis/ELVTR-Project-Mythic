@@ -55,7 +55,7 @@ func test_IR130_a_short_fall_lasts_0_25_to_0_35_seconds_and_eases_in() -> void:
 		longest = maxi(longest, absi(m["to"].y - m["from"].y))
 	assert_between(longest, 1, 3, "this board falls 1 to 3 cells")
 	assert_between(float(f.duration), 0.25 - EPS, 0.35 + EPS, "a fall of 1 to 3 cells lasts about 0.3 s")
-	assert_eq(f.get("ease"), "in", "the fall accelerates")
+	assert_true(["in", "quad_in"].has(f.get("ease")), "the fall accelerates (\"in\", or \"quad_in\" since IR-147 round 4)")
 	var half: Variant = NA.call_static(self, AS_PATH, "fall_ease", [0.5])
 	if half != null:
 		assert_lt(float(half), 0.5, "less distance covered in the first half of the time than in the second")
@@ -128,7 +128,7 @@ func test_IR130_one_cascade_step_adds_0_3_to_0_45_seconds() -> void:
 			if c.steps[i].type == "clear":
 				pops.append(st[i])
 		if pops.size() >= 2:
-			assert_between(pops[1] - pops[0], 0.25, 0.40 + EPS, "the next cascade pop starts about 0.3 s after the previous one")
+			assert_between(pops[1] - pops[0], 0.25, 0.45 + EPS, "the next cascade pop starts 0.25 to 0.45 s after the previous one (IR-130 step, incl. IR-147 column stagger)")
 	assert_gt(tested, 0, "at least one seed makes exactly one cascade")
 	JM.assert_events_unchanged(self, "cascade")
 

@@ -49,7 +49,7 @@ func test_invalid_swap_step() -> void:
 
 
 func test_GDD_timings() -> void:
-	assert_eq(AnimationSteps.SWAP, 0.15)
+	assert_eq(AnimationSteps.SWAP, 0.12, "IR-145: the swap slides 0.12 s")
 	assert_eq(AnimationSteps.INVALID_SWAP, 0.2)
 	assert_eq(AnimationSteps.CLEAR, 0.12)
 	assert_eq(AnimationSteps.SPECIAL, 0.25)
@@ -364,9 +364,14 @@ func test_two_chained_specials_order() -> void:
 	]
 	var steps: Array[Dictionary] = _build(evs, b)
 	var names: Array = []
+	var hops: int = 0
 	for s in steps:
+		if s.type == "special_hop":   # IR-142: the hit specials hop; extra look-only steps, not part of the main order
+			hops += 1
+			continue
 		names.append(s.type if s.type != "fire" else "fire:" + s.name)
 	assert_eq(names, ["fire:rocket_fire", "clear", "fall", "spawn", "wait", "fire:blast", "debris", "clear", "fall", "spawn", "wait", "fire:rocket_fire", "sync"])
+	assert_gt(hops, 0, "IR-142: the specials hit by the first fire hop")
 	assert_eq(steps[1].lifted.size(), 2, "both chained specials are lifted by the first clear")
 
 
@@ -380,7 +385,7 @@ func test_crane_steps_carry_target_colour_and_durations() -> void:
 	assert_eq(steps[1].name, "crane_takeoff")
 	assert_eq(steps[1].target, Vector2i(5, 5))
 	assert_eq(steps[1].color, "Y")
-	assert_eq(steps[1].duration, 0.4)
+	assert_eq(steps[1].duration, 0.5, "IR-151: the Crane flies its arc in 0.5 s")
 	assert_eq(steps[2].name, "crane_landing")
 	assert_eq(steps[2].target, Vector2i(5, 5))
 

@@ -238,3 +238,96 @@ static func _moved(pts: PackedVector2Array, by: Vector2) -> PackedVector2Array:
 	for p in pts:
 		out.append(p + by)
 	return out
+
+
+# ---------------------------------------------------------------- Crane wings (IR-143, OQ-238)
+# A flying Crane alternates two pictures. "crane_closed" is the art file's Crane (wings folded up); the art has no second picture yet,
+# so "crane_open" (wings spread wide) is drawn here by code in the same cream-and-brown paper look. Replace it when the art arrives.
+
+const CRANE_FILL: Color = Color(0.99, 0.94, 0.80)
+const CRANE_SHADE: Color = Color(0.93, 0.83, 0.62)
+const CRANE_LINE: Color = Color(0.62, 0.36, 0.14)
+const CRANE_CLOSED_ART: String = "res://assets/board/special_crane.png"
+
+static var _wing_pictures: Dictionary = {}
+
+
+## The Crane picture for "crane_closed" or "crane_open" (made once, then kept).
+static func wing_texture(name: String) -> Texture2D:
+	var key: String = "crane_open" if name == "crane_open" else "crane_closed"
+	if _wing_pictures.has(key):
+		return _wing_pictures[key] as Texture2D
+	var tex: Texture2D = null
+	if key == "crane_closed" and ResourceLoader.exists(CRANE_CLOSED_ART):
+		tex = load(CRANE_CLOSED_ART) as Texture2D
+	if tex == null:
+		tex = ImageTexture.create_from_image(_crane_image(key == "crane_open"))
+	_wing_pictures[key] = tex
+	return tex
+
+
+## A 256 x 256 paper Crane drawn from flat facets (wings spread when `open`, folded up when not). Drawn at double size and shrunk, so the edges are smooth.
+static func _crane_image(open: bool) -> Image:
+	var img: Image = Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	img.fill(Color(CRANE_LINE.r, CRANE_LINE.g, CRANE_LINE.b, 0.0))
+	var facets: Array = []   # [points, shaded]
+	if open:
+		facets = [
+			[[Vector2(128, 126), Vector2(6, 60), Vector2(52, 112)], false], [[Vector2(128, 126), Vector2(52, 112), Vector2(116, 154)], true],
+			[[Vector2(128, 126), Vector2(250, 60), Vector2(204, 112)], false], [[Vector2(128, 126), Vector2(204, 112), Vector2(140, 154)], true],
+			[[Vector2(100, 150), Vector2(48, 198), Vector2(112, 176)], true],
+			[[Vector2(100, 150), Vector2(128, 118), Vector2(156, 150)], false], [[Vector2(100, 150), Vector2(156, 150), Vector2(128, 198)], true],
+			[[Vector2(150, 138), Vector2(196, 88), Vector2(212, 98), Vector2(164, 160)], false], [[Vector2(196, 88), Vector2(240, 108), Vector2(212, 98)], true],
+		]
+	else:
+		facets = [
+			[[Vector2(100, 150), Vector2(128, 118), Vector2(156, 150)], false], [[Vector2(100, 150), Vector2(156, 150), Vector2(128, 198)], true],
+			[[Vector2(112, 140), Vector2(92, 40), Vector2(150, 126)], false], [[Vector2(120, 132), Vector2(150, 126), Vector2(160, 52)], true],
+			[[Vector2(100, 150), Vector2(48, 198), Vector2(112, 176)], true],
+			[[Vector2(150, 138), Vector2(196, 88), Vector2(212, 98), Vector2(164, 160)], false], [[Vector2(196, 88), Vector2(240, 108), Vector2(212, 98)], true],
+		]
+	for facet in facets:
+		var pts: PackedVector2Array = PackedVector2Array()
+		for p in (facet[0] as Array):
+			pts.append((p as Vector2) * 2.0)
+		for ring in Geometry2D.offset_polygon(pts, 3.0):
+			_fill_polygon(img, ring, CRANE_LINE)
+		_fill_polygon(img, pts, CRANE_SHADE if bool(facet[1]) else CRANE_FILL)
+	img.resize(256, 256, Image.INTERPOLATE_LANCZOS)
+	return img
+
+
+## Fills a polygon on `img` with straight scan lines (even-odd).
+static func _fill_polygon(img: Image, pts: PackedVector2Array, color: Color) -> void:
+	var low: float = 1.0e9
+	var high: float = -1.0e9
+	for p in pts:
+		low = minf(low, p.y)
+		high = maxf(high, p.y)
+	for y in range(maxi(int(floor(low)), 0), mini(int(ceil(high)), img.get_height() - 1) + 1):
+		var xs: Array[float] = []
+		var cy: float = float(y) + 0.5
+		for i in range(pts.size()):
+			var a: Vector2 = pts[i]
+			var b: Vector2 = pts[(i + 1) % pts.size()]
+			if (a.y <= cy and b.y > cy) or (b.y <= cy and a.y > cy):
+				xs.append(a.x + (cy - a.y) / (b.y - a.y) * (b.x - a.x))
+		xs.sort()
+		for k in range(0, xs.size() - 1, 2):
+			for x in range(maxi(int(round(xs[k])), 0), mini(int(round(xs[k + 1])), img.get_width())):
+				img.set_pixel(x, y, color)
+
+
+const FLY_FRAMES: Array[String] = ["a", "b", "c", "b"]
+
+
+## The picture of a flying Crane `frame` steps into its flap. With the art files assets/board/crane_fly_a/b/c.png it cycles a, b, c, b;
+## without them it alternates the folded picture and the code-drawn open one.
+static func fly_texture(frame: int) -> Texture2D:
+	var key: String = FLY_FRAMES[posmod(frame, FLY_FRAMES.size())]
+	var path: String = "res://assets/board/crane_fly_%s.png" % key
+	if ResourceLoader.exists(path):
+		var tex: Texture2D = load(path) as Texture2D
+		if tex != null:
+			return tex
+	return wing_texture("crane_open" if posmod(frame, 2) == 0 else "crane_closed")

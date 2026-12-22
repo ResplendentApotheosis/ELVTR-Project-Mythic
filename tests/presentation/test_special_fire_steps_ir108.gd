@@ -3,7 +3,7 @@
 # New data expected on the "fire" steps (API: tests/API_CONTRACT.md, section "IR-108 to IR-115"):
 #   rocket_fire step: direction "row" | "column"; blast step: size 3 | 5; crane_takeoff step: from, to, carried
 #   ("none" | "rocket" | "firecracker"), path (>= 3 Vector2i positions from `from` to `to`); a new "convert" step for a Jade Orb
-#   conversion: cells, kinds (parallel Array[String], the kind each becomes), one step, at most 0.30 s.
+#   conversion: cells, kinds (parallel Array[String], the kind each becomes), one step, at most 0.60 s (owner round 5, was 0.30 s).
 # Coordinates are (x, y). Check: run the GUT suite on res://tests/presentation.
 extends GutTest
 
@@ -224,7 +224,7 @@ func test_IR108_orb_plus_rocket_one_fast_conversion_then_quick_fires() -> void:
 	assert_eq(conv[0].kinds.size(), 7, "the kind each becomes")
 	for k in conv[0].kinds:
 		assert_true(String(k) == "rocket_row" or String(k) == "rocket_col", "each becomes a Rocket")
-	assert_lte(float(conv[0].duration), 0.30 + EPS, "the conversion takes at most 0.30 s")
+	assert_lte(float(conv[0].duration), 0.60 + EPS, "the conversion takes at most 0.60 s (owner round 5, was 0.30 s)")
 	_no_lift_hold(steps)
 	_no_single_pops(steps)
 	var starts: Array[float] = AnimationSteps.start_times(steps)
@@ -245,7 +245,7 @@ func test_IR108_orb_plus_firecracker_conversion_is_immediate_and_fires_are_close
 	assert_eq(conv.size(), 1)
 	if not conv.is_empty():
 		assert_eq(conv[0].cells.size(), 4)
-		assert_lte(float(conv[0].duration), 0.30 + EPS)
+		assert_lte(float(conv[0].duration), 0.60 + EPS, "conversion at most 0.60 s (owner round 5)")
 	_no_lift_hold(steps)
 	var starts: Array[float] = AnimationSteps.start_times(steps)
 	var blast_starts: Array[float] = []
@@ -265,7 +265,7 @@ func test_IR108_orb_plus_crane_one_at_a_time_with_short_gaps() -> void:
 	assert_eq(conv.size(), 1)
 	if not conv.is_empty():
 		assert_eq(conv[0].cells.size(), 4)
-		assert_lte(float(conv[0].duration), 0.30 + EPS)
+		assert_lte(float(conv[0].duration), 0.60 + EPS, "conversion at most 0.60 s (owner round 5)")
 	_no_lift_hold(steps)
 	var starts: Array[float] = AnimationSteps.start_times(steps)
 	var offs: Array[int] = []

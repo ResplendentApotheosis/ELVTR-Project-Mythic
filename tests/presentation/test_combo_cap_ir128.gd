@@ -45,7 +45,7 @@ func test_IR128_orb_plus_rocket_7_pieces_fits_3_seconds_with_close_fire_starts()
 	var conv: Array = JM.of_type(r.steps, "convert")
 	assert_eq(conv.size(), 1)
 	if not conv.is_empty():
-		assert_lte(float(conv[0].duration), 0.30 + EPS, "conversion at most 0.30 s")
+		assert_lte(float(conv[0].duration), 0.60 + EPS, "conversion at most 0.60 s (IR-128, owner round 5, was 0.30 s)")
 	var fires: Array[int] = JM.fire_indexes(r.steps, "rocket_fire")
 	assert_eq(fires.size(), 7, "no fire is dropped or merged")
 	assert_lte(JM.max_start_gap(r.steps, fires), 0.10 + EPS, "each fire starts at most 0.10 s after the one before")
@@ -69,7 +69,7 @@ func test_IR128_orb_plus_crane_4_pieces_flights_overlap_and_fit() -> void:
 	assert_lte(JM.total(r.steps), 3.0 + EPS, "was 19.01 s")
 	var conv: Array = JM.of_type(r.steps, "convert")
 	if not conv.is_empty():
-		assert_lte(float(conv[0].duration), 0.30 + EPS)
+		assert_lte(float(conv[0].duration), 0.60 + EPS, "conversion at most 0.60 s (owner round 5)")
 	var offs: Array[int] = JM.fire_indexes(r.steps, "crane_takeoff")
 	assert_eq(offs.size(), 4, "all 4 flights exist")
 	var st: Array[float] = JM.starts(r.steps, offs)

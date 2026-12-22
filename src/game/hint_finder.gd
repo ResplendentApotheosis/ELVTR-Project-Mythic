@@ -180,3 +180,22 @@ static func _has_gourd(board: BoardModel) -> bool:
 		if c.id == WaterGourd.WATER_GOURD_ID:
 			return true
 	return false
+
+
+## IR-149: which of the two swapped cells the hint hand drags (the MOVER): the piece that forms the taught match at its new
+## place, whatever the order of `a` and `b`. When both pieces form a match, or the swap makes no plain match (a special), the right-hand
+## piece of a pair or the lower piece of a column moves. Worked out on a COPY of the board; the real board is never touched.
+static func mover(board: BoardModel, a: Vector2i, b: Vector2i, level: Dictionary = {}) -> Vector2i:
+	var preferred: Vector2i = b if (b.x > a.x or b.y > a.y) else a   # right-hand, or lower
+	var matched: Dictionary = {}
+	for e in _first_resolve(_events_of(board, a, b)):
+		if e.type == "match":
+			for c in e.cells:
+				matched[c] = true
+	var a_forms: bool = matched.has(b)   # the piece from `a` now sits on `b`
+	var b_forms: bool = matched.has(a)
+	if a_forms and not b_forms:
+		return a
+	if b_forms and not a_forms:
+		return b
+	return preferred

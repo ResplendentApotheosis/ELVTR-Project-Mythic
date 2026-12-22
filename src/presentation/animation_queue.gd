@@ -19,8 +19,11 @@ var stage: Node = null
 ## True while the move being played has a win finale (the screen shows its Skip button).
 var finale_playing: bool = false
 
-## True while the move being played holds a combo (IR-128): the screen shows its Skip button too.
+## True while the move being played holds a combo (IR-128) or runs longer than 1.5 s (IR-154): the screen shows its Skip button too.
 var combo_playing: bool = false
+
+## The steps being played (IR-154: the screen asks AnimationSteps.needs_skip about them to show its Skip button).
+var current_plan: Array[Dictionary] = []
 
 var _playing: bool = false
 var _skip: bool = false
@@ -41,7 +44,7 @@ func skip() -> void:
 func play(events: Array[BoardEvent], before: Dictionary, board: BoardModel, allies_freed_before: int = 0) -> void:
 	var steps: Array[Dictionary] = AnimationSteps.build(events, before, board, allies_freed_before)
 	finale_playing = not AnimationSteps.retime_finale(steps).is_empty()
-	combo_playing = AnimationSteps.is_combo(steps)
+	combo_playing = AnimationSteps.needs_skip(steps)   # IR-154: a combo, or any plan longer than 1.5 s
 	await play_steps(steps)
 
 
@@ -49,6 +52,7 @@ func play(events: Array[BoardEvent], before: Dictionary, board: BoardModel, alli
 ## with that earlier step); the queue waits from one start time to the next.
 func play_steps(steps: Array[Dictionary]) -> void:
 	_playing = true
+	current_plan = steps
 	_skip = false
 	var starts: Array[float] = AnimationSteps.start_times(steps)
 	var clock: float = 0.0

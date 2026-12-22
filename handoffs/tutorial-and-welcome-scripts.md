@@ -25,7 +25,7 @@ Obstacle names are the GDD names. In playtest the owner called the Lantern shrin
 | 1 | After the first match | Kancil | Well done! Keep matching next to the brambles until the path is clear. |
 | 2 | At the start | Kancil | Match four in a row to make a Bamboo Rocket. Swap it to clear a whole line! |
 | 3 | At the start | Red Panda | Match five in an L or T shape to make a Firecracker. It blasts a 3 by 3 square! |
-| 4 | At the start | Binturong | Look, a water gourd! Only a special can break it. Tap the Rocket to break it. |
+| 4 | At the start | Binturong | Look, water gourds! Only a special can break it. Tap the rocket to break it. |
 | 4 | After it opens | Binturong | Purifying Water! It heals the ground it touches. Match on the glowing ground to spread it. |
 | 5 | Hint points at the 2×2 square | Kancil | Match a 2×2 square to make a Paper Crane. Swap it to send it flying; the dotted line shows where it lands. |
 | 6 | At the start | Peafowl | Match five in a line to make a Jade Orb. Swap it with any piece to clear every piece of that colour! |

@@ -1,0 +1,150 @@
+# The small curves behind the "juice" of the board (IR-139 to IR-154): swap ease, pop scale, landing squash, spawn growth, pop-in,
+# Crane thud spring, spin angle, and the names of Godot's tween curves. Pure maths, no nodes: AnimationSteps wraps these.
+# Check: run the GUT suite on res://tests/presentation (test_swap_ease_ir145, test_pop_scale_ir146, test_land_bounce_ir147 and friends).
+class_name JuiceCurves
+extends RefCounted
+
+const BACK_STRENGTH: float = 1.70158   # Godot's own "back" curve: about 10% overshoot
+const POP_KEYS: Array = [[0.0, 1.0], [0.25, 0.92], [0.60, 1.20], [1.0, 0.0]]
+const SQUASH_TIME: float = 0.06
+const RETURN_TIME: float = 0.10
+const SETTLE_TIME: float = 0.12
+const DROP_PEAK: float = 0.06
+const SPAWN_FROM: float = 0.6
+const SPAWN_TIME: float = 0.15
+const POP_IN_PEAK_AT: float = 0.18
+const POP_IN_TIME: float = 0.3
+const THUD_TIME: float = 0.18
+const THUD_PX: float = 6.0
+
+
+## Ease-out-back from 0 to 1 with a given strength `c1` (0 = no overshoot). Exactly 1.0 from t = 1 on, 0 before t = 0.
+static func back_out(t: float, c1: float = BACK_STRENGTH) -> float:
+	if t <= 0.0:
+		return 0.0
+	if t >= 1.0:
+		return 1.0
+	var u: float = t - 1.0
+	return 1.0 + (c1 + 1.0) * u * u * u + c1 * u * u
+
+
+## The strength whose highest point is `overshoot` above 1.0 (found by halving; 0.10 gives about 1.70).
+static func back_strength(overshoot: float) -> float:
+	if overshoot <= 0.0:
+		return 0.0
+	var low: float = 0.0
+	var high: float = 12.0
+	for _i in range(40):
+		var mid: float = (low + high) / 2.0
+		var peak: float = 4.0 * mid * mid * mid / (27.0 * (mid + 1.0) * (mid + 1.0))
+		if peak < overshoot:
+			low = mid
+		else:
+			high = mid
+	return (low + high) / 2.0
+
+
+static func swap_ease(t: float, overshoot: float = 0.10) -> float:
+	return back_out(t, back_strength(overshoot))
+
+
+## Straight lines between keys [[share, scale], ...].
+static func _keyed(keys: Array, share: float) -> float:
+	var s: float = clampf(share, 0.0, 1.0)
+	for i in range(keys.size() - 1):
+		var a: Array = keys[i]
+		var b: Array = keys[i + 1]
+		if s <= float(b[0]):
+			var span: float = maxf(float(b[0]) - float(a[0]), 0.0001)
+			return lerpf(float(a[1]), float(b[1]), (s - float(a[0])) / span)
+	return float((keys[keys.size() - 1] as Array)[1])
+
+
+static func pop_scale(share: float) -> float:
+	return _keyed(POP_KEYS, share)
+
+
+## The pop of a piece that already has scale `start_scale` (its landing bounce was cut short).
+static func pop_scale_from(start_scale: float, share: float) -> float:
+	return _keyed([[0.0, start_scale], [0.25, start_scale * 0.92], [0.60, 1.20], [1.0, 0.0]], share)
+
+
+## The landing: squash to (1.12, 0.88) in 0.06 s, back to (1, 1) with a back ease by 0.16 s; "drop" = the share of a cell the
+## piece dips below its cell (one overshoot, 6%, back by 0.12 s).
+static func land_offset(t: float) -> Dictionary:
+	var scale: Vector2 = Vector2.ONE
+	if t > 0.0 and t < SQUASH_TIME:
+		var k: float = t / SQUASH_TIME
+		var e: float = 1.0 - (1.0 - k) * (1.0 - k)
+		scale = Vector2.ONE.lerp(Vector2(1.12, 0.88), e)
+	elif t >= SQUASH_TIME and t < SQUASH_TIME + RETURN_TIME:
+		var e: float = back_out((t - SQUASH_TIME) / RETURN_TIME)
+		scale = Vector2(1.12, 0.88).lerp(Vector2.ONE, e)
+	var drop: float = 0.0
+	if t > 0.0 and t < SETTLE_TIME:
+		drop = DROP_PEAK * sin(PI * t / SETTLE_TIME)
+	return {"scale": scale, "drop": drop}
+
+
+## A new piece grows from 60% to 100% (ease-out-back) over 0.15 s while it falls.
+static func spawn_scale(t: float) -> float:
+	return SPAWN_FROM + (1.0 - SPAWN_FROM) * back_out(t / SPAWN_TIME)
+
+
+## A converted special popping in: 0 -> 1.2 (at 0.18 s) -> 1.0 (at 0.3 s).
+static func pop_in_scale(t: float) -> float:
+	if t <= 0.0:
+		return 0.0
+	if t >= POP_IN_TIME:
+		return 1.0
+	if t <= POP_IN_PEAK_AT:
+		return 1.2 * sin(t / POP_IN_PEAK_AT * PI / 2.0)
+	var k: float = (t - POP_IN_PEAK_AT) / (POP_IN_TIME - POP_IN_PEAK_AT)
+	return lerpf(1.2, 1.0, smoothstep(0.0, 1.0, k))
+
+
+## Godot's elastic ease-out (0 -> 1, swinging past 1 and settling).
+static func elastic_out(k: float) -> float:
+	if k <= 0.0:
+		return 0.0
+	if k >= 1.0:
+		return 1.0
+	return pow(2.0, -10.0 * k) * sin((k * 10.0 - 0.75) * (TAU / 3.0)) + 1.0
+
+
+## How far (px) a neighbour of a landing Crane is pushed along `direction` (away from the landing cell) `t` seconds after the thud starts.
+static func thud_offset(t: float, direction: Vector2) -> Vector2:
+	if t <= 0.0 or t >= THUD_TIME or direction.length() < 0.0001:
+		return Vector2.ZERO
+	var share: float = t / THUD_TIME
+	var push: float
+	if share < 0.2:
+		push = THUD_PX * sin(share / 0.2 * PI / 2.0)
+	else:
+		push = THUD_PX * (1.0 - elastic_out((share - 0.2) / 0.8))
+	return direction.normalized() * push
+
+
+## Reaction timing of a hit Crane: 0.2 s hop and 0.15 s flap, squeezed in the same proportion when less than 0.35 s is available.
+static func react_timing(available: float) -> Dictionary:
+	var fit: float = 1.0 if available >= 0.35 else maxf(available, 0.0) / 0.35
+	return {"hop_time": 0.2 * fit, "flap_time": 0.15 * fit}
+
+
+## Degrees turned at `share` of the Rocket + Firecracker spin: 0 -> 360, speeding up.
+static func spin_angle(share: float) -> float:
+	var s: float = clampf(share, 0.0, 1.0)
+	return 360.0 * s * s
+
+
+## The plan's curve names as Godot tween settings.
+static func tween_curve(name: String) -> Dictionary:
+	match name:
+		"back":
+			return {"trans": Tween.TRANS_BACK, "ease": Tween.EASE_OUT}
+		"bounce":
+			return {"trans": Tween.TRANS_BOUNCE, "ease": Tween.EASE_OUT}
+		"elastic":
+			return {"trans": Tween.TRANS_ELASTIC, "ease": Tween.EASE_OUT}
+		_:   # "in" and "quad_in": slow start, fast end
+			return {"trans": Tween.TRANS_QUAD, "ease": Tween.EASE_IN}

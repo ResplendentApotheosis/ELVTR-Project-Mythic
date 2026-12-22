@@ -558,6 +558,14 @@ func _prompt_target(moment: String) -> Dictionary:
 		target.kind = "button"
 		target.button = booster_tutorial_pending()
 		return target
+	if _level_id == 1 and (moment == "start" or moment == "first_move"):   # owner round 5: level 1 starts with the peach swap hint only
+		var hint: Array[Vector2i] = []
+		for c in attempt.tutorial.get("hint_cells", []):
+			hint.append(Vector2i(int(c[0]), int(c[1])) if not (c is Vector2i) else c)
+		if hint.size() == 2:
+			return {"kind": "swap", "cells": hint, "button": ""}
+	if _level_id == 1 and moment == "after_first_match":   # ... and the bramble pointer comes after the first match
+		return _cell_target(target, _first_cell(func(x: int, y: int) -> bool: return attempt.board.content_id(x, y) == "OB02"))
 	if moment == "first_move" or moment == "hint" or (moment == "start" and SWAP_HINT_LEVELS.has(_level_id)):
 		var found: Dictionary = HintFinder.find(attempt.board, attempt.level)
 		if found.kind != "none":

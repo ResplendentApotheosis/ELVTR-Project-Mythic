@@ -394,10 +394,14 @@ func _show_welcome_kind(kind: String, speaker: String, text: String) -> void:
 
 ## Sizes and places the bubble above the Play button and the hand on it (after the column has settled).
 func _place_welcome() -> void:
+	if _welcome_hand != null and not is_visible_in_tree():
+		_welcome_hand.stop()   # the level is showing: no home pointer behind it (IR-149)
+		return
 	if _welcome == null or not _welcome.visible or play_button == null:
 		return
 	var play: Rect2 = play_button.get_global_rect()
-	_welcome.place(size.x, size.x / 2.0, play.position.y - PromptBubble.HEIGHT - 48.0)
+	_welcome.set_viewport_size(size)   # IR-150
+	_welcome.place(size.x, size.x / 2.0, play.position.y - _welcome.total_height() - 48.0)
 	if _welcome_kind == "first_visit":
 		_welcome_hand.tap(play.get_center() + Vector2(120, 10) - global_position)
 	else:
@@ -469,3 +473,9 @@ func _show_confirm(on: bool) -> void:
 		return
 	(_reset_row.get_node("NewGameConfirmButton") as Control).visible = on
 	(_reset_row.get_node("NewGameCancelButton") as Control).visible = on
+
+
+## The home screen is leaving: its pointer hand stops, so only one hand is ever visible (the level's, IR-149).
+func stop_welcome_hand() -> void:
+	if _welcome_hand != null:
+		_welcome_hand.stop()

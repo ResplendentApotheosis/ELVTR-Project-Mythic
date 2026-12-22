@@ -23,7 +23,7 @@ var flyer: GreyboxPieceTile = null
 var carried: GreyboxPieceTile = null
 var trail_share: float = 0.0   # IR-132: how much of the flight the trail covers (0 = the old short trail)
 var smooth: bool = false       # the path is already a smooth curve: no extra lift
-const FLAP_HZ: float = 8.0        # IR-136: same rate as the plan's "flap_hz"
+const FLAP_HZ: float = 9.0        # IR-136: same rate as the plan's "flap_hz"
 const CARRIED_STAY: float = 0.4   # IR-137: a carried special waits this long after the landing, then the real fire step replaces it
 var _flap_time: float = 0.0
 var _landed: bool = false
@@ -127,6 +127,7 @@ static func flyer_to(parent: Node, look: Dictionary, from_px: Vector2, to_px: Ve
 func land(seconds: float) -> void:
 	var tw: Tween = create_tween().set_parallel(true)
 	_landed = true
+	flyer.set_override(PieceArt.wing_texture("crane_closed"))   # IR-143: wings fold on landing
 	flyer.skew = 0.0
 	flyer.scale = Vector2.ONE
 	for t in [flyer]:   # IR-137: the carried special stays until the Crane's target is cleared and it fires
@@ -173,10 +174,11 @@ func _place_flyer() -> void:
 	var grow: float = 1.0 + 0.45 * sin(clampf(progress, 0.0, 1.0) * PI)
 	if _landed:
 		return   # land() shrinks the pictures now
-	# IR-136: open wings = full width; closed wings = narrow and tilted, so the flap shows even at 6+ times a second
-	var open: bool = AnimationSteps.wing_open({"flap_hz": FLAP_HZ, "duration": 1000.0}, _flap_time)
-	flyer.scale = Vector2(grow, grow) if open else Vector2(grow * 0.55, grow * 1.08)
-	flyer.skew = 0.0 if open else 0.25
+	# IR-136 / IR-143: the wing pictures alternate (crane_fly a, b, c, b when the art exists, else folded / code-drawn open)
+	var frame: int = int(_flap_time * FLAP_HZ * 2.0)
+	flyer.set_override(PieceArt.fly_texture(frame))
+	flyer.scale = Vector2(grow, grow)
+	flyer.skew = 0.0
 	if carried != null:   # IR-137: it hangs under the Crane the whole way
 		carried.position = here + Vector2(cell_px * 0.18, cell_px * 0.26) * grow
 		carried.scale = Vector2(grow, grow)
@@ -203,6 +205,10 @@ func _draw() -> void:
 			_draw_trail()
 		"wave":
 			_draw_wave()
+		"ball":
+			_draw_ball()
+		"dust":
+			_draw_dust()
 
 
 func _draw_rocket() -> void:
@@ -270,3 +276,63 @@ func _draw_wave() -> void:
 	var alpha: float = 1.0 - p * 0.6
 	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 64, Color(1.0, 0.95, 0.6, alpha), maxf(cell_px * 0.25, 3.0))
 	draw_arc(Vector2.ZERO, radius * 0.9, 0.0, TAU, 64, Color(1.0, 0.7, 0.3, alpha * 0.6), maxf(cell_px * 0.15, 2.0))
+
+
+# ---------------------------------------------------------------- Jade Orb balls and dust (IR-139, IR-152)
+
+var ball_delay: float = 0.0
+
+## IR-139: a glowing ball flies along `points` (pixels) after `delay`, 0.25 s, slow start and fast end; a ring shows where it lands.
+static func ball(parent: Node, points: Array[Vector2], delay: float, seconds: float, cell: float) -> FireFx:
+	var fx: FireFx = FireFx.new()
+	fx.kind = "ball"
+	fx.cell_px = cell
+	fx.path_px = points
+	fx.smooth = true
+	fx.trail_share = 0.3
+	fx.visible = false
+	fx.z_index = 6
+	parent.add_child(fx)
+	var tw: Tween = fx.create_tween()
+	if delay > 0.0:
+		tw.tween_interval(delay)
+	tw.tween_callback(func() -> void: fx.visible = true)
+	var curve: Dictionary = AnimationSteps.tween_curve("in")
+	tw.tween_property(fx, "progress", 1.0, seconds).set_trans(curve.trans).set_ease(curve.ease)
+	tw.tween_callback(func() -> void:
+		FireFx.ring(parent, points[points.size() - 1], cell, 0.25)
+		fx.queue_free())
+	return fx
+
+
+func _draw_ball() -> void:
+	for i in range(1, 7):
+		var t: float = progress - float(i) * trail_share / 7.0
+		if t <= 0.0:
+			break
+		var k: float = 1.0 - float(i) / 7.0
+		draw_circle(_flight_point(t), cell_px * 0.2 * k, Color(0.6, 1.0, 0.85, 0.45 * k))
+	var head: Vector2 = _flight_point(progress)
+	draw_circle(head, cell_px * 0.36, Color(0.5, 1.0, 0.8, 0.35))
+	draw_circle(head, cell_px * 0.22, Color(0.8, 1.0, 0.95, 0.8))
+	draw_circle(head, cell_px * 0.11, Color(1.0, 1.0, 1.0, 1.0))
+
+
+## IR-152: a dust puff made of code (assets/fx has no picture): small grey-beige circles drift out and fade over `life` seconds.
+static func dust(parent: Node, center: Vector2, cell: float, life: float) -> FireFx:
+	var fx: FireFx = FireFx.new()
+	fx.kind = "dust"
+	fx.cell_px = cell
+	fx.position = center
+	fx.z_index = 5
+	parent.add_child(fx)
+	fx._run(life, 0.0)
+	return fx
+
+
+func _draw_dust() -> void:
+	var p: float = clampf(progress, 0.0, 1.0)
+	for i in range(8):
+		var dir: Vector2 = Vector2.from_angle(TAU * float(i) / 8.0 + 0.3)
+		var out: float = cell_px * (0.25 + 0.4 * (1.0 - pow(1.0 - p, 2.0)))
+		draw_circle(dir * out + Vector2(0.0, -p * cell_px * 0.15), cell_px * (0.10 + 0.10 * p), Color(0.82, 0.76, 0.66, 0.6 * (1.0 - p)))

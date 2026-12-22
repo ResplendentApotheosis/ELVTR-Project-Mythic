@@ -117,8 +117,10 @@ func test_IR136_flapping_changes_no_timing_no_events_no_cells() -> void:
 		for i in range(r.steps.size()):
 			var with_flap: Dictionary = (r.steps[i] as Dictionary).duplicate(true)
 			with_flap.erase("flap_hz")
-			assert_eq(with_flap, (stripped as Array)[i], "%s step %d: only flap_hz differs" % [id, i])
+			with_flap.erase("wing_textures")   # IR-143: without_flaps strips the wing pictures too
+			assert_eq(with_flap, (stripped as Array)[i], "%s step %d: only flap_hz and wing_textures differ" % [id, i])
 			assert_false((stripped as Array)[i].has("flap_hz"))
+			assert_false((stripped as Array)[i].has("wing_textures"), "IR-143")
 		var typed: Array[Dictionary] = []
 		typed.assign(stripped)
 		assert_eq(AnimationSteps.start_times(typed), AnimationSteps.start_times(r.steps), "%s: start times equal" % id)

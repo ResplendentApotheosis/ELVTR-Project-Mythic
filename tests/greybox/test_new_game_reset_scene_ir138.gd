@@ -11,28 +11,8 @@ extends GutTest
 
 const TA := preload("res://tests/helpers/tutorial_api.gd")
 const SCENE: String = "res://scenes/greybox/greybox.tscn"
-const REAL_SAVE: String = "user://greybox_save.json"
 
 var _scratch: Array[String] = []
-var _backup: Dictionary = {}
-
-
-func before_all() -> void:
-	for suffix in ["", ".tmp", ".bak"]:
-		var f: String = REAL_SAVE + suffix
-		if FileAccess.file_exists(f):
-			_backup[f] = FileAccess.get_file_as_bytes(f)
-
-
-func after_all() -> void:
-	for suffix in ["", ".tmp", ".bak"]:
-		var f: String = REAL_SAVE + suffix
-		if _backup.has(f):
-			var h: FileAccess = FileAccess.open(f, FileAccess.WRITE)
-			h.store_buffer(_backup[f])
-			h.close()
-		elif FileAccess.file_exists(f):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
 
 
 func after_each() -> void:
@@ -45,6 +25,9 @@ func after_each() -> void:
 
 func _scene() -> Control:
 	var scene: Control = (load(SCENE) as PackedScene).instantiate() as Control
+	var path: String = "user://zf_ir138s_boot_%d_%d.json" % [Time.get_ticks_usec(), _scratch.size()]
+	_scratch.append(path)
+	scene.set("save_path", path)   # before _ready, so the real user://greybox_save.json is never opened
 	add_child_autofree(scene)
 	return scene
 

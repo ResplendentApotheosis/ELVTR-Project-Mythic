@@ -130,7 +130,7 @@ func test_IR123_shipped_speakers_and_texts_of_the_fixed_lines() -> void:
 	assert_eq(lv["38"].start.speaker, "Monkey")
 	assert_eq(lv["34"].start.speaker, "Red Panda")
 	assert_eq(lv["4"].start.speaker, "Binturong")
-	assert_eq(lv["4"].start.text, "Look, a water gourd! Only a special can break it. Tap the Rocket to break it.")
+	assert_eq(lv["4"].start.text, "Look, water gourds! Only a special can break it. Tap the rocket to break it.")
 	assert_eq(lv["7"].start.speaker, "Peafowl")
 	assert_true(String(lv["7"].start.text).begins_with("Creep moss locks the pieces under it."))
 	assert_true(String(lv["26"].start.text).begins_with("The Rat's soul fragment is sealed in a creep cocoon."))

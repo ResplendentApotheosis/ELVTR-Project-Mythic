@@ -1366,3 +1366,62 @@ greybox.gd show_home(): when session.debug_enabled the button exists; otherwise 
    after the comic (_on_story_skip) the home page shows with the hand on Play and NO attempt open; Play opens level 1 and "1.start" shows.
    (The old _on_reset_progress that jumped straight into a level 1 attempt is replaced; an F2 copy of the button is allowed and must do the same.)
 ```
+
+## 42. Playtest rounds 3 and 4 (IR-139 to IR-154; 22 Dec 2026) - presentation only, assumed API (names are the tests' reading of the rules; numbers are the owner's round 4 numbers or the rules' PROVISIONAL defaults)
+Tests (tests/presentation unless noted): test_orb_projectiles_ir139, test_converted_visible_ir140, test_rocket_firecracker_spin_ir141, test_special_hop_ir142,
+test_crane_wing_textures_ir143, test_crane_knock_ir144, test_swap_ease_ir145, test_pop_scale_ir146, test_land_bounce_ir147, test_bounce_layer_ir148,
+test_crane_react_ir151, test_crane_thud_ir152, test_spawn_scale_ir153, test_skip_any_long_plan_ir154; tests/game/test_swap_hint_loop_ir149; tests/greybox/test_portrait_clearance_ir150.
+Helper: tests/helpers/round3.gd. Also touched: test_move_feel_ir130 (a fall's "ease" may be "in" or "quad_in").
+Every file also checks that MatchResolver events, the finished board and the plan's sync grid equal a logic-only run (`R3.check_events`). Each file header lists its fields in full; summary:
+```
+42.1  IR-139  step "projectiles": [{from, to, start (s after that step starts), duration 0.25, ease "in", path: Array[Vector2] (3+, middle position off the straight line by >0 and <=0.5 cell)}]
+              held by "orb_fire" (Orb+plain, set-off Orb, Hoof Tap), "convert" (Orb+Rocket/Firecracker/Crane) and "wave" (Orb+Orb; start == wave delay of the cell)
+              "clear" and "convert" steps gain "delays": Array[float] parallel to "cells"; a piece pops at its ball's landing (never before, within 0.02 s)
+              limits: plain Orb/tap/Hoof Tap launches 0.03 s apart or closer, spread <= 0.20 s, last landing <= 0.45 s after the first launch; Orb+Rocket/Firecracker/Crane spread <= 0.05 s (last landing <= 0.30 s; OWNER ROUND 5: the conversion window = swap to the last converted special fully drawn = last landing + 0.3 s pop-in <= 0.60 s, so the "convert" step duration cap is 0.60 s, was 0.30 s: IR-108, IR-128, IR-139);
+              Orb+Orb last landing <= 2.8 s. (The rule names the arc field "arc"; the tests read "path", the list of positions.)
+42.2  IR-140  (owner round 5: the pop_in below is the same for converted Rockets, Firecrackers AND Cranes; the conversion, swap to the last pop-in's end, is <= 0.60 s)
+              fire steps of converted specials: from_slot, pop_in {duration 0.3, keys [0.0, 1.2, 1.0]}, fire_gap (<= 0.08, smaller when the 3.0 s cap needs it), visible_from (= landing), visible_until (= the fire step's own start);
+              NO wind_up any more; fires start fire_gap apart (0.08 s) in logic order, the first at or after the last pop-in's end; Rocket: travel 0.15..0.40; blast: swell 0.10, swell_scale 1.25, blast_at
+              AnimationSteps.special_visible_at(steps, cell, t) -> bool (true until the special leaves: Rocket/Crane its start, Firecracker blast_at); pop_in_scale(t) -> float (0 at 0, peak 1.2, 1.0 from 0.3 s)
+              mark_positions(step, t) -> Array[Vector2] (t after the step starts); cell_free_at(steps, cell) -> float; "spawn" step gains cell_delays {Vector2i: float}
+42.3  IR-141  step {"type":"spin", cell, duration 0.4, turns 1, beams:[{direction "row"|"column", index, start (== spin duration for ALL), duration 0.35, origin, ends:[Vector2,Vector2]}]}
+              the combo's "clear" step has "delays" (0.35 s x distance / distance to the edge after the beams start; centre at once)
+              AnimationSteps.beam_count(spin_step) -> int; spin_angle(share) -> degrees (0 -> 360, ease-in); without_spin(steps)
+42.4  IR-142  step {"type":"special_hop", cell, kind ("rocket_row"|"rocket_col"|"firecracker"|"orb"; NEVER "crane"), start (absolute), duration <= 0.12, rise ~0.3, scale ~1.15, ease "back"}
+42.5  IR-143  (unchanged) crane_takeoff gains wing_textures ["crane_closed","crane_open"]; AnimationSteps.wing_texture(step, t) -> String; without_flaps also strips it; PieceArt.wing_texture(name) -> Texture2D
+42.6  IR-144  (unchanged numbers) step {"type":"crane_knock", cell, from_cell, step, start, duration, rise, shift} replaces the 0.15 s "wait" per bump. This is the BUMP; the thud of IR-152 is another effect
+42.7  IR-145  swap and invalid_swap steps: ease "back", overshoot 0.08..0.12; swap "duration" 0.12 (invalid_swap stays 0.2); AnimationSteps.swap_ease(t, overshoot = 0.10) -> float
+42.8  IR-146  (unchanged) clear steps: scale_keys [[0,1],[0.25,0.92],[0.6,1.2],[1,0]]; AnimationSteps.pop_scale(share), pop_scale_from(start_scale, share)
+42.9  IR-147  fall and spawn steps: ease "quad_in", stagger 0.02, land {squash [1.12, 0.88], squash_time 0.06, return_time 0.10, return_ease "back", overshoot 0.06, settle_time 0.12} (no "bounces");
+              column_delays = 0.02 x place, at most 0.05 (OQ-243 (c) option A); AnimationSteps.land_offset(t) -> {scale: Vector2, drop: float}  (scale (1.12,0.88) at 0.06 s, (1,1) from 0.16 s, back-ease return;
+              drop = share of a cell below the cell: one peak of 0.06, 0 at 0 and from 0.12 s)
+42.10 IR-148  AnimationSteps.without_bounce(steps) also removes "crane_react" and "crane_thud" STEPS and the spawn growth fields; a fall's/spawn's ease goes back to "in"; every other step keeps its type and start time
+              AnimationSteps.tween_curve(name) -> {trans, ease}: "back", "in", "quad_in" (QUAD+IN), "bounce", "elastic" (ELASTIC+OUT); board view _slide/_drop call tween_curve, the thud uses "elastic"
+42.11 IR-149  HintFinder.mover(board, a, b, level = {}) -> Vector2i
+              TutorialHand statics (the rule's swap_preview(t) / fingertip_cell(board), written pure so no scene is needed): loop_length() 1.15, slide_time() 0.35, pause_time() 0.8,
+              swap_preview(mover, other, cell_size, t) -> {hand, mover_piece, other_piece}: slide [0, 0.35) swap-eased, result held to 1.15, reset at 1.15 (OQ-243 (j) option A); fingertip_cell(hand, cell_size)
+              TutorialHand instance: show_swap(mover, other, cell_size), copies_visible(), stop(); greybox.gd uses show_swap for the idle hint and the first_move prompt
+              OWNER ROUND 5 (IR-149): level 1 at the first input has exactly one visible pointer (a TutorialHand), the peach swap; its fingertip cell is (3,5) or (2,5), never a bramble.
+              IR-124 targets (owner round 5): "1.start" and "1.first_move" are {"kind": "swap", "cells": hint_cells}; "1.after_first_match" is {"kind": "cell", "cells": [top-most, left-most bramble on the board then]}.
+42.12 IR-150  PromptBubble: set_viewport_size(Vector2), portrait_rect() -> Rect2, box_top() -> float (bubble-local px, border included). Required gap = 0.04 x viewport height at 390x844, 360x800, 820x1180, 768x1024.
+              Story scenes: no new API (the real StoryScene.page_sprites_rects / mirrored_rect / visible_rect and UiLayout.scene_box_rect are measured; they pass already, FEET_SHARE is 5%)
+42.13 IR-151  step {"type":"crane_react", cell, start (absolute), hop_px 12, hop_time 0.2, hop_ease "back", flap_scale [1.0,1.25,1.0], flap_time 0.15, take_off (absolute)}; one per set-off Crane;
+              OWNER ROUND 5 (OQ-243 (b) ANSWERED): never played faster. hop_time is always 0.2 and flap_time always 0.15; take_off >= start + 0.35 s (the later of the list turn and hit + 0.35 s).
+              No 0.10 s upper bound on take-off gaps of set-off Cranes (a target only). Plan <= 3.0 s (other gaps shrink first, e.g. 8 Cranes under one blast), never above 5.0 s; no flight dropped.
+              AnimationSteps.react_timing(available) is no longer tested (it may stay or go).
+              flight 0.5 s (0.40 minimum), curve of 3+ positions; a hit Crane gets no special_hop
+42.14 IR-152  step {"type":"crane_thud", cell, neighbours [playable up/down/left/right cells], push_px 6, duration 0.18, ease "elastic", start (= its crane_landing step's start), dust {cell, source "code"|"file", life 0.4..0.8}, shake_px 3, shake_time 0.1}
+              AnimationSteps.thud_offset(t, direction: Vector2) -> Vector2 (6 px outward at most, passes rest elastically, zero from 0.18 s); AnimationSteps.shake_at(steps, t) -> float (never above 3, overlaps do not add)
+42.15 IR-153  spawn step: scale_from 0.6, scale_to 1.0, scale_ease "back" (the rule says "ease", but IR-147 uses "ease" for the fall: so "scale_ease"), grow_time 0.15; cell_delays follow the 0.02 s stagger
+              AnimationSteps.spawn_scale(t) -> float (0.6 at 0, 1.0 from 0.15 s, at most 1.10, never under 0.6, ease-OUT-back kind)
+42.16 IR-154  AnimationSteps.needs_skip(steps) -> bool (is_combo(steps) or the plan, debris excluded, is longer than 1.5 s; exactly 1.5 s is NOT); skip_visible_from(steps) -> float (0.0 when needs_skip, else -1.0); a greybox script calls needs_skip
+```
+Readings of the 4 earlier questions (answered from the rules as they stand 22 Dec): cells are written (x, y) everywhere (IR-147's "(0,4) top-row centre" is (x=4, y=0) in the tests); IR-147 stagger 0.02 s with the IR-130 cap of 0.05 s, so 4 or more falling columns
+sit at the cap (OQ-243 (c) option A); IR-139 case (2) keeps the 0.30 s conversion window (spread <= 0.05 s); IR-149 pause comes after the slide (OQ-243 (j) A).
+Provisional defaults used where the rule gives no number: Crane flap 0.15 s; pop-in peak at 0.6 of the time; Rocket + Firecracker lines reach the edge in 0.35 s on both sides; dust life 0.4..0.8 s; "ease back" on a spawn is ease-out-back;
+a hit Crane waits on its cell, not lifted (OQ-243 (e) A); the thud does not move the landing cell itself (OQ-243 (f) A); Skip shows from the start of a plan longer than 1.5 s (OQ-243 (g) A).
+
+42.17 Crane flight pictures (owner round 5, 22 Dec 2026; EXTENDS IR-143): when the files assets/board/crane_fly_a.png, crane_fly_b.png and crane_fly_c.png exist, a flying Crane shows them in the
+              order a, b, c, b (looping with the wing flap); when they are missing, the code-drawn wing pictures of IR-143 are used. PieceArt.wing_texture(name) returns the Texture2D for a picture
+              name ("crane_closed", "crane_open", and "crane_fly_a" / "crane_fly_b" / "crane_fly_c" when the files exist). The tests pass in BOTH cases (files present or absent):
+              a name that has a file returns that file's texture; one that does not returns a code-drawn texture or null for the fly_* names only, never an error; "crane_closed" and "crane_open" always return a Texture2D.

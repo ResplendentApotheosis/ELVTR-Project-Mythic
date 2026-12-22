@@ -261,6 +261,7 @@ func play_next(path: String = "") -> void:
 ## Level screens on, home screen off (the board shows once a board is built).
 func _enter_level() -> void:
 	home_view.visible = false
+	home_view.stop_welcome_hand()
 	board_view.visible = true
 	hud.visible = true
 	background_art.visible = true
@@ -490,7 +491,7 @@ func _play(events: Array[BoardEvent], before: Dictionary, combo_word: bool = tru
 	board_grid.finale_origin = board_grid.to_local(hud.moves_counter_rect().get_center())   # IR-109: finale Rockets fly in from the moves counter
 	queue.play(events, before, session.board(), _allies_played)
 	_allies_played = session.allies_freed
-	skip_button.visible = queue.finale_playing or queue.combo_playing   # IR-109 / IR-128: Skip shows from the start of a finale or a combo
+	skip_button.visible = queue.finale_playing or AnimationSteps.needs_skip(queue.current_plan)   # IR-109 / IR-128 / IR-154: Skip shows from the start of a finale, a combo or any plan over 1.5 s
 	_show_crane_trace()
 	_refresh()   # coins, goal marks and free uses show at once
 
@@ -1072,9 +1073,26 @@ func _update_hand() -> void:
 		hand.stop()   # a tutorial prompt is pointing already: one hand at a time
 	elif idle.is_showing() and not hand.visible:
 		if _hint_cells.size() == 2:
-			hand.point(BoardInput.cell_center(_hint_cells[0], board_grid.cell_size), BoardInput.cell_center(_hint_cells[1], board_grid.cell_size))
+			if _hint_cells[0] == _hint_cells[1]:
+				hand.tap(BoardInput.cell_center(_hint_cells[0], board_grid.cell_size))   # a tap hint rests on its one cell
+			else:
+				var swap: Dictionary = _swap_hint_args(_hint_cells[0], _hint_cells[1])   # IR-149: the hand drags the mover while two copies trade places, in a loop
+				if not swap.is_empty():
+					hand.show_swap(swap.mover, swap.other, board_grid.cell_size, swap.looks)
 	elif not idle.is_showing() and hand.visible:
 		hand.stop()
+
+
+## IR-149: the pieces a swap hint shows: the MOVER (the piece that forms the taught match, which the hand drags), the other piece
+## and a picture copy of each. {} when there is no board.
+func _swap_hint_args(a: Vector2i, b: Vector2i) -> Dictionary:
+	var board: BoardModel = session.board()
+	if board == null:
+		return {}
+	var tutorial: Dictionary = session.attempt.tutorial if session.attempt != null else {}
+	var mover: Vector2i = HintFinder.mover(board, a, b, {"tutorial": tutorial})
+	var other: Vector2i = b if mover == a else a
+	return {"mover": mover, "other": other, "looks": {"mover": BoardSnapshot.look_at(board, mover), "other": BoardSnapshot.look_at(board, other)}}
 
 
 ## Every frame: tells the idle clock what the screen is doing (IR-110) and moves it on. The hint cells (IR-111) are
@@ -1320,7 +1338,9 @@ func _point_prompt_hand(target: Dictionary) -> void:
 	match String(target.get("kind", "none")):
 		"swap":
 			if cells.size() == 2:
-				prompt_hand.point(_cell_point(cells[0]), _cell_point(cells[1]))
+				var swap: Dictionary = _swap_hint_args(cells[0], cells[1])   # IR-149: the same loop for a prompt's hand
+				if not swap.is_empty():
+					prompt_hand.show_swap(swap.mover, swap.other, board_grid.cell_size, swap.looks, board_grid.to_global(Vector2.ZERO))
 				return
 		"tap", "cell", "needs_row":
 			if not cells.is_empty():
@@ -1352,7 +1372,8 @@ func _place_prompt_bubble(target: Dictionary) -> void:
 		for c in cells:
 			y += _cell_point(c).y
 		top = y / float(cells.size()) > middle
-	prompt_bubble.place(size.x, size.x / 2.0, band_top if top else band_bottom - PromptBubble.HEIGHT)
+	prompt_bubble.set_viewport_size(size)   # IR-150: the hero stands 4% of the screen height above the box
+	prompt_bubble.place(size.x, size.x / 2.0, band_top if top else band_bottom - prompt_bubble.total_height())
 
 
 # ---------------------------------------------------------------- win screen coin count (IR-134)

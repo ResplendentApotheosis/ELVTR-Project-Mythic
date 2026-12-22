@@ -9,7 +9,7 @@ extends RefCounted
 # Durations in seconds. GDD › Feel, juice & sound › Visual timing gives swap 0.15, invalid swap 0.2,
 # match clear 0.12, special created 0.25, Firecracker 0.2, and 0.15 between finale Rockets.
 # The rest are greybox guesses (provisional) until the video frames are measured.
-const SWAP: float = 0.15
+const SWAP: float = 0.12          # IR-145 (round 4): the swap slides 0.12 s with a small overshoot
 const INVALID_SWAP: float = 0.2
 const CLEAR: float = 0.12
 const SPECIAL: float = 0.25
@@ -18,7 +18,7 @@ const FINALE_GAP: float = 0.15
 const FALL_BASE: float = 0.25     # IR-130: a fall of 1 cell lasts this long (0.25 to 0.35 s for 1 to 3 cells)
 const FALL_PER_CELL: float = 0.025   # each extra cell of distance adds this
 const FALL_MAX: float = 0.5
-const STAGGER: float = 0.01       # IR-130: each falling column starts this much later than the one before ...
+const STAGGER: float = 0.02       # IR-147: each falling column starts this much later than the one before ...
 const STAGGER_MAX: float = 0.05   # ... but never more than this
 const SQUASH_TIME: float = 0.08   # IR-130: the landing squash
 const SQUASH_SCALE: float = 0.88
@@ -30,7 +30,7 @@ const SHUFFLE: float = 0.3        # provisional
 const LIFT_HOLD: float = 0.25     # provisional: a set-off special glows this long at its cell before it fires
 const CRANE_TARGET: float = 0.3   # provisional: the Crane's target marker shows
 const CRANE_BUMP: float = 0.15    # provisional: pause for each Crane bump
-const CRANE_FLIGHT: float = 0.4   # provisional: the Crane flies from its cell to the target
+const CRANE_FLIGHT: float = 0.5   # IR-151: the Crane flies its arc in 0.5 s (0.40 at the least)
 const DEW: float = 0.2            # provisional: a dew splash
 const GOURD_OPEN: float = 0.2     # provisional: a water gourd opening
 const ROCKET_FIRE: float = 0.25   # provisional: the mark crosses the Rocket's line (IR-108: 0.15 to 0.40 s)
@@ -47,6 +47,23 @@ const COMBO_TARGET: float = 0.2   # IR-132: the dotted preview of a combo flight
 const TRAIL: float = 0.25         # IR-132: seconds of trail behind a flying Crane
 const WAVE_RING: float = 0.2      # IR-129: seconds between one ring of the Orb + Orb wave and the next
 const WAVE_POP: float = 0.1       # IR-129: one cell's pop
+const ORB_FIRE_GAP: float = 0.08  # IR-140: converted specials take off / blast this far apart (smaller when the 3.0 s cap needs it)
+const PROJECTILE: float = 0.25    # IR-139: a Jade Orb's glowing ball flies this long
+const PROJECTILE_GAP: float = 0.03   # IR-139: the balls of a plain Orb launch this far apart ...
+const PROJECTILE_SPREAD: float = 0.20   # ... over at most this long
+const CONVERT_SPREAD: float = 0.05   # IR-139: the balls of an Orb + special all launch within this long
+const POP_IN: float = 0.3         # IR-140: a converted special pops in
+const SWELL: float = 0.10         # IR-140: a converted Firecracker swells before its blast
+const SWELL_SCALE: float = 1.25
+const SPIN: float = 0.4           # IR-141: Rocket + Firecracker spin
+const BEAM_TIME: float = 0.35     # IR-141: each of its lines reaches the edge in this long
+const KNOCK: float = 0.10         # IR-144: one step of the Crane knock wave
+const KNOCK_MAX: float = 0.8
+const HOP: float = 0.12           # IR-142: a hit special's hop
+const THUD: float = 0.18          # IR-152: the Crane landing thud
+const SKIP_AFTER: float = 1.5     # IR-154: the Skip button shows for any plan longer than this
+## IR-147: what happens when a fallen piece lands (the view reads these; JuiceCurves.land_offset is the same curve).
+const LAND: Dictionary = {"squash": [1.12, 0.88], "squash_time": 0.06, "return_time": 0.10, "return_ease": "back", "overshoot": 0.06, "settle_time": 0.12}
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 
 ## A new piece whose colour can't be known from the events (it was refilled, then destroyed by a special
@@ -60,6 +77,8 @@ const FIRE_EVENTS: Array[String] = ["rocket_fire", "orb_fire", "combo", "crane_t
 ## `after` = the board after the move (used to colour new pieces that are still there at the end).
 ## Step types: swap, invalid_swap, clear, special, fall, spawn, fire, hit, obstacle_cleared, collect,
 ## shuffle, wait, goal_done, outcome, and a final sync (the view then matches the real board exactly).
+## The "bounce layer" (IR-142, 148, 151, 152) adds steps that play beside the others and never add time:
+## special_hop, crane_react, crane_thud (all with an absolute "at").
 ## `allies_freed_before` = pangolins already freed in this attempt (IR-122: they say "Thank you!" and "Yay!" in turn).
 static func build(events: Array[BoardEvent], before: Dictionary, after: BoardModel, allies_freed_before: int = 0) -> Array[Dictionary]:
 	var new_pieces: Dictionary = new_piece_looks(events, before, after)
@@ -86,20 +105,41 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 	var wave_origin: Vector2i = NO_CELL      # IR-129: an Orb + Orb combo's clear is drawn as a wave from here
 	var crane_pair: bool = false             # IR-128: two Cranes were swapped (their flights overlap)
 	var last_takeoff: int = -1
+	var converted: Dictionary = {}           # IR-140: cells a Jade Orb turned into specials; they wait for their turn
+	var pop_plan: Dictionary = {}            # IR-139/141: when the pieces of the NEXT clear pop (see _attach_delays)
+	var hops: Array[Dictionary] = []         # IR-142: set-off specials hit by a beam or blast: {cell, kind, fire}
+	var pending_hops: Dictionary = {}        # IR-142: hit specials; a hop is only kept when the special really fires later (not under moss)
+	var pending_cranes: Dictionary = {}      # IR-151: hit Cranes waiting for their take-off: cell -> {cell, fire}
+	var reacts: Array[Dictionary] = []       # IR-151: {cell, fire, takeoff}
+	var landings: Array[int] = []            # IR-152: indexes of the crane_landing steps
+	var knock_first: int = -1                # IR-144: first step of the Crane knock wave being built (-1 = none)
+	var wave_index: int = -1                 # IR-139: the Orb + Orb wave step (until the next fall)
+	var takeoffs: int = 0                    # Crane take-offs in this plan (two or more fly together)
+	var wave_extra: Array[Vector2i] = []     # drop items the Orb + Orb combo collects (they get a ball too)
+	var landing_chain: int = -1              # IR-137: the crane_landing step whose hit / obstacle_cleared steps play inside it
+	var chain_offset: float = 0.0
 	for i in range(events.size()):
 		var e: BoardEvent = events[i]
 		if not squash_cells.is_empty() and e.type != "refill":
 			_add_squash(steps, squash_cells)
 			squash_cells = []
+		if landing_chain >= 0 and e.type != "hit" and e.type != "obstacle_cleared" and e.type != "crane_landing":
+			landing_chain = -1
+		if pending_hops.has(e.cell) and (e.type == "blast" or e.type == "rocket_fire" or e.type == "orb_fire"):
+			hops.append(pending_hops[e.cell])
+			pending_hops.erase(e.cell)
+		if knock_first >= 0 and e.type != "crane_bump":
+			_finish_knocks(steps, knock_first)
+			knock_first = -1
 		match e.type:
 			"swap":
 				if String((looks.get(e.cells[0], {}) as Dictionary).get("kind", "")) == "crane" and String((looks.get(e.cells[1], {}) as Dictionary).get("kind", "")) == "crane":
 					crane_pair = true
 				last_swap = e.cells.duplicate()
 				_swap_looks(looks, e.cells[0], e.cells[1])
-				steps.append({"type": "swap", "from": e.cells[0], "to": e.cells[1], "duration": SWAP})
+				steps.append({"type": "swap", "from": e.cells[0], "to": e.cells[1], "duration": SWAP, "ease": "back", "overshoot": 0.10})
 			"invalid_swap":
-				steps.append({"type": "invalid_swap", "from": e.cells[0], "to": e.cells[1], "duration": INVALID_SWAP})
+				steps.append({"type": "invalid_swap", "from": e.cells[0], "to": e.cells[1], "duration": INVALID_SWAP, "ease": "back", "overshoot": 0.10})
 			"match":
 				for c in e.cells:
 					if looks.has(c) and BoardModel.SPECIAL_KINDS.has(String(looks[c].get("kind", ""))):
@@ -108,10 +148,20 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 			"clear":
 				var lifted: Array[Vector2i] = lift_next.duplicate()
 				lift_next.clear()
+				var hitter: int = _hitting_fire(steps, last_fire_step) if orb_first < 0 else -1
+				var mossy: Dictionary = _overlay_hits(events, i)   # a piece under moss is not set off by this hit (IR-52)
 				for c in e.cells:
 					var kind: String = String(looks[c].get("kind", "")) if looks.has(c) else ""
 					if BoardModel.SPECIAL_KINDS.has(kind) and _is_lifted(e.source, kind, c, last_fire_cell, last_swap):
 						lifted.append(c)
+						if hitter >= 0 and not mossy.has(c):
+							if kind == "crane":
+								pending_cranes[c] = {"cell": c, "fire": hitter}
+							else:
+								pending_hops[c] = {"cell": c, "kind": kind, "fire": hitter}
+					if converted.has(c) and not lifted.has(c):
+						lifted.append(c)   # IR-140: a converted special stays on its cell until it fires
+					converted.erase(c)
 					looks.erase(c)
 				for c in lifted:
 					ghosts[c] = true
@@ -119,6 +169,10 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				last_clear_step = steps.size()
 				if wave_origin != NO_CELL:
 					steps.append(wave_step(wave_origin, e.cells))   # IR-129: the Orb + Orb clear is a wave
+					for extra in wave_extra:
+						_add_wave_ball(steps[steps.size() - 1], extra)
+					wave_extra.clear()
+					wave_index = steps.size() - 1
 					wave_origin = NO_CELL
 				else:
 					var clear_step: Dictionary = {"type": "clear", "cells": e.cells.duplicate(), "lifted": lifted, "duration": CLEAR}
@@ -126,6 +180,11 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 					if last_takeoff >= 0 and last_takeoff == steps.size() - 1 and e.cells.size() == 1 and e.cells[0] == (steps[last_takeoff].get("from", NO_CELL) as Vector2i):
 						clear_step["with"] = last_takeoff
 						clear_step["skip_pop"] = true
+					else:
+						clear_step["scale_keys"] = JuiceCurves.POP_KEYS.duplicate(true)   # IR-146: dip, grow to 120%, shrink to nothing
+						if not pop_plan.is_empty():
+							_attach_delays(clear_step, pop_plan, after)   # IR-139 / IR-141: each piece pops when its ball / beam arrives
+							pop_plan = {}
 					steps.append(clear_step)
 			"special_created":
 				looks[e.cell] = {"kind": e.kind, "color": e.color, "item": ""}
@@ -142,6 +201,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				last_clear_step = -1
 				last_fire_step = -1
 				pending_fall = steps.size()
+				wave_index = -1
 				squash_cells = _landed_cells(fall_moves)
 				steps.append(fall_step_for(fall_moves))
 			"refill":
@@ -167,11 +227,17 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				steps.append({"type": "fire", "name": e.type, "cell": e.cell, "cells": e.cells.duplicate(), "size": size, "duration": BLAST})
 				steps.append(_debris_step(blast_particles(e.cell, size), steps.size() - 1))   # IR-133: sparks thrown by the blast
 			"hit":
-				steps.append({"type": "hit", "cell": e.cell, "layer": String(e.data.get("layer", "")),
-					"id": String(e.data.get("id", "")), "hp": int(e.data.get("hp", 0)), "duration": HIT})
+				var hit_step: Dictionary = {"type": "hit", "cell": e.cell, "layer": String(e.data.get("layer", "")),
+					"id": String(e.data.get("id", "")), "hp": int(e.data.get("hp", 0)), "duration": HIT}
+				_play_inside_landing(hit_step, landing_chain, chain_offset)
+				if landing_chain >= 0:
+					chain_offset += HIT * 0.5   # the break follows the flash closely, so both end inside the 0.15 s landing
+				steps.append(hit_step)
 			"obstacle_cleared":
 				var cleared_id: String = String(e.data.get("id", ""))
-				steps.append({"type": "obstacle_cleared", "cell": e.cell, "id": cleared_id, "duration": OBSTACLE_GONE})
+				var gone_step: Dictionary = {"type": "obstacle_cleared", "cell": e.cell, "id": cleared_id, "duration": OBSTACLE_GONE}
+				_play_inside_landing(gone_step, landing_chain, chain_offset)
+				steps.append(gone_step)
 				if cleared_id != "OB07":   # IR-133: chunks of the broken obstacle (a freed pangolin throws none)
 					steps.append(_debris_step(chunk_particles(e.cell, cleared_id), steps.size() - 1))
 				if cleared_id == "OB07":
@@ -182,10 +248,18 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 			"lantern_lit":
 				steps.append(_light_up_step("OB08", e))
 			"crane_bump":
-				# IR-96: a short pause so the player sees the bump; the bumped Crane stays on screen until it takes off.
-				steps.append({"type": "wait", "duration": CRANE_BUMP})
+				# IR-96 / IR-144: a Newton's cradle: the swapped Crane lunges at the Crane it touches, then each bumped Crane hops away.
+				# The event lists [the Crane that knocks, the Crane that is knocked]; step 1 is the first bumped one.
+				if knock_first < 0:
+					knock_first = steps.size()
+					steps.append(_knock_step(e.cells[0], e.cells[1], 0))
+				steps.append(_knock_step(e.cells[1], e.cells[0], int(e.data.get("step", 1))))
 			"collected":
 				looks.erase(e.cell)
+				if wave_origin != NO_CELL:   # IR-139: the Orb + Orb wave sends a ball to a drop item it collects as well (it comes first)
+					wave_extra.append(e.cell)
+				elif wave_index >= 0:
+					_add_wave_ball(steps[wave_index], e.cell)
 				steps.append({"type": "collect", "cell": e.cell, "item": String(e.data.get("item", "")), "duration": COLLECT})
 			"shuffle":
 				for c in e.cells:
@@ -228,6 +302,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 					elif e.type == "rocket_fire":
 						fire["direction"] = "row" if e.kind == "rocket_row" else "column"   # IR-108: which way the mark travels
 						fire["duration"] = ROCKET_FIRE
+						fire["travel"] = ROCKET_FIRE   # IR-140: how long the two marks take to reach the line's ends
 						fire["beam"] = _beam(e.cell, e.kind == "rocket_row", after.width, after.height)   # IR-133: edge to edge
 					elif e.type == "crane_takeoff":
 						fire["target"] = crane_target   # NO_CELL when the Crane has nowhere to fly
@@ -240,9 +315,17 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 						fire["curve"] = flight_curve(e.cell, crane_target)   # IR-132: a smooth arc, with a trail
 						fire["trail"] = TRAIL
 						fire["flap_hz"] = FLAP_HZ   # IR-136: wings flap at least 6 times a second
+						fire["wing_textures"] = ["crane_closed", "crane_open"]   # IR-143: two pictures, alternating
+						if pending_cranes.has(e.cell):   # IR-151: this Crane was hit by a beam or blast: it reacts first
+							reacts.append({"cell": e.cell, "fire": int((pending_cranes[e.cell] as Dictionary).fire), "takeoff": steps.size()})
+							pending_cranes.erase(e.cell)
 						last_takeoff = steps.size()
+						takeoffs += 1
 					elif e.type == "crane_landing":
 						fire["target"] = crane_target
+						landings.append(steps.size())
+						landing_chain = steps.size()
+						chain_offset = 0.0
 					elif e.type == "combo" and String(e.data.get("name", "")) == "orb_orb":
 						wave_origin = e.cell   # IR-129: only the Orb's cell flashes; the wave does the rest
 						fire["cells"] = [e.cell] as Array[Vector2i]
@@ -252,24 +335,34 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 					if e.type == "orb_fire" and String(e.data.get("converts_to", "")) == "crane":
 						orb_first = steps.size() - 1
 						orb_kind = "crane"
-						_add_convert(steps, e.cells, ["crane"], orb_first)
+						pop_plan = _add_convert(steps, e.cells, ["crane"], orb_first, e.cell, converted)
+					elif e.type == "orb_fire":
+						pop_plan = _add_projectiles(fire, e.cell, e.cells, steps.size() - 1)   # IR-139: a ball to each target
 					elif e.type == "combo":
 						last_combo = String(e.data.get("name", ""))
 						if last_combo == "orb_rocket" or last_combo == "orb_firecracker":
 							orb_first = steps.size() - 1
 							orb_kind = "rocket" if last_combo == "orb_rocket" else "firecracker"
 							var kinds: Array = (e.data.get("directions", []) as Array) if orb_kind == "rocket" else ["firecracker"]
-							_add_convert(steps, e.cells, kinds, orb_first)
+							pop_plan = _add_convert(steps, e.cells, kinds, orb_first, e.cell, converted)
+						elif last_combo == "rocket_firecracker":
+							steps.append(_spin_step(e.cell, after.width, after.height))   # IR-141: spin, then six lines
+							pop_plan = {"kind": "spin", "origin": e.cell, "fire": -1}
 				# Anything else ("match", whose "clear" follows; "booster"; new types) has no step.
+	if knock_first >= 0:
+		_finish_knocks(steps, knock_first)
 	if not squash_cells.is_empty():
 		_add_squash(steps, squash_cells)
 	if orb_first >= 0 and orb_kind == "rocket":
 		_schedule_combo(steps, orb_first, "rocket_fire")
 	elif orb_first >= 0 and orb_kind == "firecracker":
 		_schedule_combo(steps, orb_first, "blast")
-	elif (orb_first >= 0 and orb_kind == "crane") or crane_pair:
+	elif (orb_first >= 0 and orb_kind == "crane") or crane_pair or takeoffs >= 2:   # IR-151: Cranes set off together fly together
 		_schedule_combo(steps, maxi(orb_first, 0), "crane")
+	_add_bounce_layer(steps, hops, reacts, landings, after)
+	_finish_waiting(steps)
 	steps.append({"type": "sync", "duration": 0.0, "grid": BoardSnapshot.piece_grid(after)})
+	_hold_sync(steps)
 	return steps
 
 
@@ -295,7 +388,7 @@ static func _ally_step(cell: Vector2i, clear_step: int, number: int, board_width
 
 
 ## IR-136: how fast a flying Crane flaps (open-closed-open cycles per second).
-const FLAP_HZ: float = 8.0
+const FLAP_HZ: float = 9.0
 
 
 ## IR-136: true while the Crane's wings are open, `t` seconds after THIS step's take-off (0 to its duration).
@@ -312,6 +405,7 @@ static func without_flaps(steps: Array[Dictionary]) -> Array[Dictionary]:
 	for s in steps:
 		var copy: Dictionary = s.duplicate(true)
 		copy.erase("flap_hz")
+		copy.erase("wing_textures")
 		out.append(copy)
 	return out
 
@@ -353,13 +447,373 @@ static func flight_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	return path
 
 
-## IR-108: ONE step for a Jade Orb conversion, played together with the combo's flash (`with_step`). `kinds` is one
-## kind per cell, or a single kind for all of them. The converted pieces are not made one by one.
-static func _add_convert(steps: Array[Dictionary], cells: Array[Vector2i], kinds: Array, with_step: int) -> void:
+## IR-108 / IR-139 / IR-140: ONE step for a Jade Orb conversion, played together with the combo's flash (`with_step`). `kinds` is
+## one kind per cell, or a single kind for all of them. A glowing ball flies from the Orb (`origin`) to each piece (all launched
+## within 0.05 s); each piece turns into its special when its own ball lands ("delays", parallel to "cells") and then pops in.
+## Returns the pop plan for the clear that follows (see _attach_delays). The converted cells go into `converted`.
+static func _add_convert(steps: Array[Dictionary], cells: Array[Vector2i], kinds: Array, with_step: int, origin: Vector2i, converted: Dictionary) -> Dictionary:
 	var each: Array[String] = []
 	for k in range(cells.size()):
 		each.append(String(kinds[k]) if kinds.size() == cells.size() else String(kinds[0]))
-	steps.append({"type": "convert", "cells": cells.duplicate(), "kinds": each, "duration": CONVERT, "with": with_step})
+		converted[cells[k]] = each[k]
+	var projectiles: Array[Dictionary] = []
+	var delays: Array[float] = []
+	var landing: Dictionary = {}
+	var gap: float = CONVERT_SPREAD / float(maxi(cells.size() - 1, 1))
+	var last_launch: float = 0.0
+	var last_landing: float = 0.0
+	for k in range(cells.size()):
+		var launch: float = float(k) * gap
+		projectiles.append(_projectile(origin, cells[k], launch))
+		delays.append(launch + PROJECTILE)
+		landing[cells[k]] = launch + PROJECTILE
+		last_launch = launch
+		last_landing = launch + PROJECTILE
+	steps.append({"type": "convert", "cells": cells.duplicate(), "kinds": each, "duration": last_landing, "with": with_step,
+		"projectiles": projectiles, "delays": delays, "pop_in": POP_IN, "blocks": false, "lead": 0.0})
+	# IR-140: each special then pops in (0.3 s after its ball lands); this step only spans that time, the view draws it with the convert step
+	steps.append({"type": "pop_in", "cells": cells.duplicate(), "delays": delays.duplicate(), "duration": last_landing + POP_IN,
+		"with": steps.size() - 1, "blocks": false, "lead": 0.0})
+	return {"kind": "balls", "fire": with_step, "delays": landing, "tail": last_launch}
+
+
+## IR-139: the balls of a plain Jade Orb (Orb + piece, a set-off Orb, Hoof Tap): one per target, on the fire step itself.
+## Launches are PROJECTILE_GAP apart (closer when there are many), all within PROJECTILE_SPREAD. Returns the pop plan.
+static func _add_projectiles(fire: Dictionary, origin: Vector2i, cells: Array[Vector2i], fire_index: int) -> Dictionary:
+	var order: Array[Vector2i] = cells.duplicate()
+	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var da: float = Vector2(a - origin).length()
+		var db: float = Vector2(b - origin).length()
+		return da < db if da != db else (a.y * 100 + a.x) < (b.y * 100 + b.x))
+	var gap: float = minf(PROJECTILE_GAP, PROJECTILE_SPREAD / float(maxi(order.size() - 1, 1)))
+	var projectiles: Array[Dictionary] = []
+	var landing: Dictionary = {}
+	var last_launch: float = 0.0
+	for k in range(order.size()):
+		var launch: float = float(k) * gap
+		projectiles.append(_projectile(origin, order[k], launch))
+		landing[order[k]] = launch + PROJECTILE
+		last_launch = launch
+	fire["projectiles"] = projectiles
+	if order.is_empty():
+		return {}
+	return {"kind": "balls", "fire": fire_index, "delays": landing, "tail": last_launch}
+
+
+## IR-139: one glowing ball: `start` seconds after its step starts, 0.25 s, ease-in, on a slight arc (5 positions, in cells).
+static func _projectile(from: Vector2i, to: Vector2i, start: float) -> Dictionary:
+	var a: Vector2 = Vector2(from)
+	var b: Vector2 = Vector2(to)
+	var d: Vector2 = b - a
+	var perp: Vector2 = Vector2(-d.y, d.x).normalized() if d.length() > 0.001 else Vector2(0.0, -1.0)
+	if perp.y > 0.0:
+		perp = -perp   # bend upwards
+	var control: Vector2 = (a + b) * 0.5 + perp * clampf(d.length() * 0.2, 0.2, 0.8)
+	var path: Array[Vector2] = []
+	for k in range(5):
+		var t: float = float(k) / 4.0
+		path.append(a * (1.0 - t) * (1.0 - t) + control * 2.0 * (1.0 - t) * t + b * t * t)
+	path[0] = a
+	path[4] = b
+	return {"from": from, "to": to, "start": start, "duration": PROJECTILE, "ease": "in", "path": path}
+
+
+## Gives a clear step its "delays" (parallel to "cells": seconds after the step starts when that piece pops). A "balls" plan:
+## a piece pops when its ball lands; the Orb itself and anything without a ball pops when the last ball has left. A "spin" plan
+## (IR-141): a piece pops when the front of its line reaches it. The step then starts with the fire step that launched the
+## balls ("with"), never blocks on its own length, and the next step waits for the last pop ("lead").
+static func _attach_delays(step: Dictionary, plan: Dictionary, after: BoardModel) -> void:
+	var delays: Array[float] = []
+	var longest: float = 0.0
+	var spin: bool = String(plan.get("kind", "")) == "spin"
+	for c in step.cells:
+		var d: float = _beam_delay(plan.origin, c, after.width, after.height) if spin else float((plan.delays as Dictionary).get(c, plan.get("tail", 0.0)))
+		delays.append(d)
+		longest = maxf(longest, d)
+	step["delays"] = delays
+	if int(plan.get("fire", -1)) >= 0:
+		step["with"] = int(plan.fire)
+	step["blocks"] = false
+	step["lead"] = longest + float(step.duration)
+
+
+## IR-141: seconds after the lines start when the front of a line reaches `cell` (a line crosses the cell when it is in one of
+## the three rows or three columns around `origin`; both fronts move at the same speed and the farthest edge is reached at 0.35 s).
+static func _beam_delay(origin: Vector2i, cell: Vector2i, width: int, height: int) -> float:
+	var best: float = -1.0
+	var across: int = maxi(origin.x, width - 1 - origin.x)
+	var down: int = maxi(origin.y, height - 1 - origin.y)
+	if absi(cell.y - origin.y) <= 1:   # one of the three rows
+		best = BEAM_TIME * float(absi(cell.x - origin.x)) / float(maxi(across, 1))
+	if absi(cell.x - origin.x) <= 1:   # one of the three columns
+		var t: float = BEAM_TIME * float(absi(cell.y - origin.y)) / float(maxi(down, 1))
+		best = t if best < 0.0 else minf(best, t)
+	return maxf(best, 0.0)
+
+
+## IR-141: the spin step and its lines: 3 rows and 3 columns around `cell` (fewer at the board's edge), all starting as the spin ends.
+static func _spin_step(cell: Vector2i, width: int, height: int) -> Dictionary:
+	var beams: Array[Dictionary] = []
+	for y in range(cell.y - 1, cell.y + 2):
+		if y >= 0 and y < height:
+			beams.append({"direction": "row", "index": y, "start": SPIN, "duration": BEAM_TIME, "origin": Vector2(cell.x, y),
+				"ends": [Vector2(-0.5, y), Vector2(float(width) - 0.5, y)]})
+	for x in range(cell.x - 1, cell.x + 2):
+		if x >= 0 and x < width:
+			beams.append({"direction": "column", "index": x, "start": SPIN, "duration": BEAM_TIME, "origin": Vector2(x, cell.y),
+				"ends": [Vector2(x, -0.5), Vector2(x, float(height) - 0.5)]})
+	return {"type": "spin", "cell": cell, "duration": SPIN, "turns": 1, "beams": beams}
+
+
+static func beam_count(spin_step: Dictionary) -> int:
+	return (spin_step.get("beams", []) as Array).size()
+
+
+static func spin_angle(share: float) -> float:
+	return JuiceCurves.spin_angle(share)
+
+
+## IR-144: one step of the Crane knock wave. Step 0 = the swapped Crane lunging toward `from_cell`; step k = a bumped Crane
+## hopping up and away from the Crane that knocked it. Timing is filled in by _finish_knocks.
+static func _knock_step(cell: Vector2i, from_cell: Vector2i, step_no: int) -> Dictionary:
+	return {"type": "crane_knock", "cell": cell, "from_cell": from_cell, "step": step_no, "start": 0.0, "duration": KNOCK,
+		"rise": 0.3 if step_no >= 1 else 0.0, "shift": 0.15}
+
+
+## The knock steps from index `first` on get their times: every step lasts `d` (0.10 s, shorter when the wave would pass 0.8 s),
+## step k starts k x d after the first. They play together ("with" + "offset") and the next step waits for the last one.
+static func _finish_knocks(steps: Array[Dictionary], first: int) -> void:
+	var most: int = 0
+	for i in range(first, steps.size()):
+		most = maxi(most, int(steps[i].step))
+	var d: float = clampf(KNOCK_MAX / float(most + 1), 0.05, KNOCK)
+	for i in range(first, steps.size()):
+		var s: Dictionary = steps[i]
+		s["duration"] = d
+		s["start"] = float(int(s.step)) * d
+		s["blocks"] = false
+		s["lead"] = d
+		if i > first:
+			s["with"] = first
+			s["offset"] = float(s.start)
+
+
+# ---------------------------------------------------------------- the bounce layer (hops, Crane reactions, thuds), waiting specials
+
+## IR-137 / IR-152: the hit and break of what a landing Crane lands on play inside the landing step, so a following blast starts when
+## the landing step ends and never waits for them.
+static func _play_inside_landing(step: Dictionary, landing_index: int, offset: float) -> void:
+	if landing_index < 0:
+		return
+	step["with"] = landing_index
+	step["offset"] = offset
+	step["blocks"] = false
+	step["lead"] = 0.0
+
+
+## The cells whose moss (an overlay) the hits right after event `index` damage: what they cover is not set off by that hit.
+static func _overlay_hits(events: Array[BoardEvent], index: int) -> Dictionary:
+	var out: Dictionary = {}
+	for j in range(index + 1, events.size()):
+		var e: BoardEvent = events[j]
+		if e.type == "hit":
+			if String(e.data.get("layer", "")) == "overlay":
+				out[e.cell] = true
+		elif e.type != "obstacle_cleared" and e.type != "dew_given" and e.type != "gourd_opened" and e.type != "collected":
+			break
+	return out
+
+
+## The rocket_fire or blast step that hit things in the clear that follows it (IR-142), or -1.
+static func _hitting_fire(steps: Array[Dictionary], fire_index: int) -> int:
+	if fire_index < 0 or fire_index >= steps.size():
+		return -1
+	var s: Dictionary = steps[fire_index]
+	if s.type == "fire" and (s.name == "rocket_fire" or s.name == "blast"):
+		return fire_index
+	return -1
+
+
+## Absolute plan seconds when the beam front (or the blast) of fire step `fire_index` reaches `cell`.
+static func _hit_time(steps: Array[Dictionary], starts: Array[float], fire_index: int, cell: Vector2i) -> float:
+	var s: Dictionary = steps[fire_index]
+	var t0: float = starts[fire_index]
+	if s.name != "rocket_fire" or not s.has("beam"):
+		return t0   # a blast reaches its whole square at once
+	var beam: Dictionary = s.beam
+	var origin: Vector2i = s.cell
+	var share: float = 1.0
+	if String(s.get("direction", "row")) == "row":
+		var end: float = float((beam.to as Vector2).x) if cell.x > origin.x else float((beam.from as Vector2).x)
+		share = float(cell.x - origin.x) / (end - float(origin.x))
+	else:
+		var end: float = float((beam.to as Vector2).y) if cell.y > origin.y else float((beam.from as Vector2).y)
+		share = float(cell.y - origin.y) / (end - float(origin.y))
+	return t0 + float(s.get("travel", s.duration)) * clampf(share, 0.0, 1.0)
+
+
+## IR-142 / IR-151 / IR-152: the steps that only add looks. Each starts at an absolute time ("at"), never blocks and is
+## placed before the final sync, so no other step moves and the plan gets no longer.
+static func _add_bounce_layer(steps: Array[Dictionary], hops: Array[Dictionary], reacts: Array[Dictionary], landings: Array[int], after: BoardModel) -> void:
+	var starts: Array[float] = start_times(steps)
+	var extra: Array[Dictionary] = []
+	for h in hops:
+		var t: float = _hit_time(steps, starts, int(h.fire), h.cell)
+		extra.append({"type": "special_hop", "cell": h.cell, "kind": String(h.kind), "start": t, "duration": HOP, "rise": 0.3,
+			"scale": 1.15, "ease": "back", "at": t, "blocks": false, "lead": 0.0})
+	for r in reacts:
+		var t: float = _hit_time(steps, starts, int(r.fire), r.cell)
+		var take_off: float = starts[int(r.takeoff)]
+		var timing: Dictionary = JuiceCurves.react_timing(take_off - t)
+		extra.append({"type": "crane_react", "cell": r.cell, "start": t, "hop_px": 12, "hop_time": float(timing.hop_time), "hop_ease": "back",
+			"flap_scale": [1.0, 1.25, 1.0], "flap_time": float(timing.flap_time), "take_off": take_off,
+			"duration": float(timing.hop_time) + float(timing.flap_time), "at": t, "blocks": false, "lead": 0.0})
+	for index in landings:
+		var cell: Vector2i = steps[index].cell
+		var neighbours: Array[Vector2i] = []
+		for dir in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var n: Vector2i = cell + dir
+			if after.in_bounds(n.x, n.y) and after.is_playable(n.x, n.y):
+				neighbours.append(n)
+		var t: float = starts[index]
+		extra.append({"type": "crane_thud", "cell": cell, "neighbours": neighbours, "push_px": 6, "duration": THUD, "ease": "elastic",
+			"start": t, "dust": {"cell": cell, "source": "code", "life": 0.6}, "shake_px": 3, "shake_time": 0.1,
+			"at": t, "blocks": false, "lead": 0.0})
+	steps.append_array(extra)
+
+
+## IR-152: the screen shake at absolute plan time `t`: 3 px while any thud's shake runs (shakes never add up).
+static func shake_at(steps: Array[Dictionary], t: float) -> float:
+	var most: float = 0.0
+	for s in steps:
+		if String(s.type) == "crane_thud":
+			var from: float = float(s.get("start", 0.0))
+			if t >= from and t < from + float(s.get("shake_time", 0.1)):
+				most = maxf(most, float(s.get("shake_px", 3)))
+	return most
+
+
+## When each waiting (converted) special leaves its cell: a Rocket or Crane at its fire start, a Firecracker when its blast starts.
+static func _free_map(steps: Array[Dictionary], starts: Array[float]) -> Dictionary:
+	var out: Dictionary = {}
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if s.type != "fire" or not bool(s.get("from_slot", false)):
+			continue
+		var slot: Vector2i = s.from if s.name == "crane_takeoff" else s.cell
+		var leave: float = starts[i] + (float(s.get("swell", 0.0)) if s.name == "blast" else 0.0)
+		out[slot] = maxf(float(out.get(slot, 0.0)), leave)
+	return out
+
+
+## IR-140: absolute time the special waiting on `cell` leaves it (0 when none waits there).
+static func cell_free_at(steps: Array[Dictionary], cell: Vector2i) -> float:
+	return float(_free_map(steps, start_times(steps)).get(cell, 0.0))
+
+
+## IR-140: true while a converted special's picture is on `cell` at absolute plan time `t`: from its ball's landing until it leaves
+## (a Rocket or Crane at its start, a Firecracker when its blast starts).
+static func special_visible_at(steps: Array[Dictionary], cell: Vector2i, t: float) -> bool:
+	var starts: Array[float] = start_times(steps)
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if s.type != "fire" or not bool(s.get("from_slot", false)):
+			continue
+		var slot: Vector2i = s.from if s.name == "crane_takeoff" else s.cell
+		if slot != cell:
+			continue
+		var leave: float = starts[i] + (float(s.get("swell", 0.0)) if s.name == "blast" else 0.0)
+		if t >= float(s.get("visible_from", 0.0)) - 0.000001 and t <= leave + 0.000001:
+			return true
+	return false
+
+
+static func pop_in_scale(t: float) -> float:
+	return JuiceCurves.pop_in_scale(t)
+
+
+## IR-140: where the two marks of a Rocket step are `t` seconds after it starts (cell units): both on the slot cell at 0, at the
+## two ends of the beam when `travel` has passed.
+static func mark_positions(step: Dictionary, t: float) -> Array[Vector2]:
+	var origin: Vector2 = Vector2(step.get("cell", NO_CELL))
+	var beam: Dictionary = step.get("beam", {})
+	var a: Vector2 = beam.get("from", origin)
+	var b: Vector2 = beam.get("to", origin)
+	var share: float = clampf(t / maxf(float(step.get("travel", step.get("duration", 0.0))), 0.0001), 0.0, 1.0)
+	return [origin.lerp(a, share), origin.lerp(b, share)] as Array[Vector2]
+
+
+## IR-140: the pieces that are still waiting on their cell (a converted special that has not fired) keep that cell's refill picture
+## back until the special has left. Spawn steps get the delay in "cell_delays"; a spawn that now ends later stops blocking and
+## carries its full length in "duration" ("base_duration" is the plain one). Safe to call again after the times change.
+static func _hold_waiting(steps: Array[Dictionary]) -> void:
+	var starts: Array[float] = start_times(steps)
+	var free: Dictionary = _free_map(steps, starts)
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if s.type != "spawn":
+			continue
+		var columns: Dictionary = s.get("column_delays", {})
+		var delays: Dictionary = {}
+		var stretch: float = 0.0
+		for key in (s.get("cell_delays", {}) as Dictionary).keys():
+			var c: Vector2i = key
+			var d: float = float(columns.get(c.x, 0.0))
+			if free.has(c):
+				d = maxf(d, float(free[c]) - starts[i])
+			delays[c] = d
+			stretch = maxf(stretch, d + float(s.get("fall_time", 0.0)))
+		s["cell_delays"] = delays
+		var base: float = float(s.get("base_duration", s.duration))
+		if stretch > base + 0.000001:
+			s["duration"] = stretch
+			s["blocks"] = false
+			s["lead"] = base
+			s["extended"] = true
+		else:
+			s["duration"] = base
+			s.erase("blocks")
+			s.erase("lead")
+			s.erase("extended")
+
+
+static func _finish_waiting(steps: Array[Dictionary]) -> void:
+	_hold_waiting(steps)
+
+
+## A delayed refill picture must have landed before the final sync snaps everything to the board: the sync waits for it.
+static func _hold_sync(steps: Array[Dictionary]) -> void:
+	var starts: Array[float] = start_times(steps)
+	var tail: float = 0.0
+	for i in range(steps.size()):
+		if bool(steps[i].get("extended", false)):
+			tail = maxf(tail, starts[i] + float(steps[i].duration))
+	var last: int = steps.size() - 1
+	if tail > starts[last] + 0.000001:
+		steps[last]["at"] = tail
+
+
+## IR-140: after the times are final, each converted special's fire step says where and when it is drawn waiting.
+static func _finish_converted(steps: Array[Dictionary]) -> void:
+	var starts: Array[float] = start_times(steps)
+	var landing: Dictionary = {}   # cell -> absolute landing of its ball
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if s.type == "convert":
+			for k in range((s.cells as Array).size()):
+				landing[(s.cells as Array)[k]] = starts[i] + float((s.delays as Array)[k])
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if s.type != "fire" or not bool(s.get("from_slot", false)):
+			continue
+		var slot: Vector2i = s.from if s.name == "crane_takeoff" else s.cell
+		s["visible_from"] = float(landing.get(slot, starts[i]))
+		s["visible_until"] = starts[i]
+		if s.name == "blast":
+			s["blast_at"] = starts[i] + float(s.get("swell", SWELL))
+			if i + 1 < steps.size() and steps[i + 1].type == "debris" and int(steps[i + 1].get("with", -1)) == i:
+				steps[i + 1]["offset"] = float(s.get("swell", SWELL))   # the sparks fly when the blast starts
+
 
 
 ## IR-128 and IR-132: a combo that sets off many specials (Jade Orb + Rocket, Firecracker or Crane, Crane + Crane) plays its
@@ -375,9 +829,20 @@ static func _schedule_combo(steps: Array[Dictionary], first: int, mode: String) 
 			break
 	if begin < 0:
 		return
+	var orb: bool = first >= 0 and first < steps.size() and steps[first].type == "fire" and (steps[first].name == "orb_fire" or steps[first].name == "combo") \
+		and begin > first and _has_convert(steps, first, begin)
 	var ts: float = _blocking_end(steps.slice(0, begin))   # the opener (swap, conversion, first clean-up) plays in order
-	var gap: float = COMBO_GAP
-	var units: int = _assign_units(steps, begin, mode, ts, gap)
+	if orb:   # IR-140: the first take-off waits until the last converted special has popped in
+		var starts: Array[float] = start_times(steps)
+		for i in range(first, begin):
+			if steps[i].type == "convert" or steps[i].type == "pop_in":
+				ts = maxf(ts, starts[i] + float(steps[i].duration))
+	if orb:
+		_add_held_cells(steps, first)
+	var gap: float = ORB_FIRE_GAP if orb else COMBO_GAP
+	var gap_top: float = gap
+	var units: int = _assign_units(steps, begin, mode, ts, gap, orb)
+	_hold_waiting(steps)
 	for _round in range(6):
 		if units < 2:
 			break
@@ -385,15 +850,55 @@ static func _schedule_combo(steps: Array[Dictionary], first: int, mode: String) 
 		if total <= COMBO_CAP:
 			break
 		var fixed: float = total - float(units - 1) * gap
-		gap = clampf(gap * (COMBO_CAP - fixed) / maxf(total - fixed, 0.001), COMBO_MIN_GAP, COMBO_GAP)
-		_assign_units(steps, begin, mode, ts, gap)
+		gap = clampf(gap * (COMBO_CAP - fixed) / maxf(total - fixed, 0.001), COMBO_MIN_GAP, gap_top)
+		_assign_units(steps, begin, mode, ts, gap, orb)
+		_hold_waiting(steps)
 	if mode == "crane":
 		_mark_crane_origins(steps)
+	if orb:
+		_finish_converted(steps)
+
+
+## IR-140: a waiting special's cell is not always refilled by a NEW piece (often another piece falls into it). The first spawn after the
+## conversion lists every converted cell it does not fill itself as a "held" entry, so its delay says how long that cell's picture
+## stays hidden under the waiting special. The view draws nothing new for a held entry, it only keeps the cell's picture back.
+static func _add_held_cells(steps: Array[Dictionary], first: int) -> void:
+	var cells: Array = []
+	var conv: int = -1
+	for i in range(first, steps.size()):
+		if steps[i].type == "convert":
+			cells = steps[i].cells
+			conv = i
+			break
+	if conv < 0:
+		return
+	for i in range(conv + 1, steps.size()):
+		if steps[i].type != "spawn":
+			continue
+		var pieces: Array = (steps[i].pieces as Array).duplicate()
+		var listed: Dictionary = {}
+		for p in pieces:
+			listed[(p as Dictionary).cell] = true
+		var delays: Dictionary = steps[i].cell_delays
+		for c in cells:
+			if not listed.has(c):
+				pieces.append({"cell": c, "look": UNKNOWN_LOOK, "held": true})
+				delays[c] = float((steps[i].column_delays as Dictionary).get((c as Vector2i).x, 0.0))
+		steps[i]["pieces"] = pieces
+		return
+
+
+static func _has_convert(steps: Array[Dictionary], first: int, begin: int) -> bool:
+	for i in range(first, begin):
+		if steps[i].type == "convert":
+			return true
+	return false
 
 
 ## Gives every step from `begin` on its start time. Returns how many units there are.
-## A step that already says "with" keeps playing together with its partner.
-static func _assign_units(steps: Array[Dictionary], begin: int, mode: String, ts: float, gap: float) -> int:
+## A step that already says "with" keeps playing together with its partner. `orb` = the units are specials a Jade Orb
+## converted (IR-140): they wait on their cells, swell or pop first, and are marked "from_slot".
+static func _assign_units(steps: Array[Dictionary], begin: int, mode: String, ts: float, gap: float, orb: bool = false) -> int:
 	var cd: float = clampf(gap, 0.01, CLEAR)        # a pop is as short as the gap needs, so a fall never waits long
 	var lead: float = minf(0.04, gap * 0.5)         # the pop starts just after the beam
 	var unit: int = -1
@@ -405,6 +910,7 @@ static func _assign_units(steps: Array[Dictionary], begin: int, mode: String, ts
 	var cursor: float = ts       # the steps that change the board never start before this (they stay in order)
 	var ready: float = ts        # a fall starts after the pop before it has ended
 	var fall_end: float = ts
+	var blast_swell: float = SWELL if (orb and mode == "blast") else 0.0
 	for i in range(begin, steps.size()):
 		var s: Dictionary = steps[i]
 		var t: String = String(s.type)
@@ -416,7 +922,17 @@ static func _assign_units(steps: Array[Dictionary], begin: int, mode: String, ts
 				unit += 1
 				f = ts + float(unit) * gap
 				s["at"] = f
-				s["duration"] = minf(float(s.duration), ORB_PACE)
+				if mode == "blast":
+					s["duration"] = (SWELL + BLAST) if orb else minf(float(s.duration), ORB_PACE)
+				else:
+					s["duration"] = minf(float(s.duration), ORB_PACE)
+					s["travel"] = s.duration
+				if orb:
+					_mark_slot(s, gap)
+					if mode == "blast":
+						s["swell"] = SWELL
+						s["swell_scale"] = SWELL_SCALE
+						s["blast_at"] = f + SWELL
 				continue
 			if mode == "crane" and n == "crane_target":
 				unit += 1
@@ -434,6 +950,8 @@ static func _assign_units(steps: Array[Dictionary], begin: int, mode: String, ts
 				s["at"] = flight_at
 				s["duration"] = COMBO_FLIGHT
 				s["combo"] = true
+				if orb:
+					_mark_slot(s, gap)
 				continue
 			if mode == "crane" and n == "crane_landing":
 				in_air = false
@@ -444,19 +962,26 @@ static func _assign_units(steps: Array[Dictionary], begin: int, mode: String, ts
 			continue
 		match t:
 			"clear":
-				cursor = maxf(cursor, (land_at if mode == "crane" else f + lead))
+				cursor = maxf(cursor, (land_at if mode == "crane" else f + blast_swell + lead))
 				s["duration"] = minf(float(s.duration), cd)
 				s["at"] = cursor
 				ready = cursor + float(s.duration)
 			"fall", "spawn":
 				cursor = maxf(cursor, ready)
 				s["at"] = cursor
-				fall_end = cursor + float(s.duration)
+				fall_end = cursor + float(s.get("base_duration", s.duration))
 			"squash":
 				s["at"] = fall_end
 			_:
 				s["at"] = flight_at if in_air else cursor
 	return unit + 1
+
+
+## IR-140: a converted special's fire step says it starts from its waiting cell and pops in first.
+static func _mark_slot(s: Dictionary, gap: float) -> void:
+	s["from_slot"] = true
+	s["pop_in"] = {"duration": POP_IN, "keys": [0.0, 1.2, 1.0]}
+	s["fire_gap"] = gap
 
 
 ## IR-132: the Cranes of a combo are in the air together, so a flight may take off before the fall of an earlier landing
@@ -524,7 +1049,7 @@ static func fall_step_for(moves: Array) -> Dictionary:
 			columns.append(x)
 	var delays: Dictionary = column_delays(columns)
 	var base: float = clampf(FALL_BASE + FALL_PER_CELL * float(longest - 1), FALL_BASE, FALL_MAX)
-	return {"type": "fall", "moves": moves.duplicate(true), "ease": "in", "fall_time": base, "column_delays": delays,
+	return {"type": "fall", "moves": moves.duplicate(true), "ease": "quad_in", "stagger": STAGGER, "land": LAND.duplicate(true), "fall_time": base, "column_delays": delays,
 		"duration": base + _largest(delays)}
 
 
@@ -555,7 +1080,8 @@ static func _spawn_step(pieces: Array, cells: Array[Vector2i], fall: Dictionary,
 	var rise: Dictionary = {}
 	for c in cells:
 		rise[c.x] = int(rise.get(c.x, 0)) + 1
-	var step: Dictionary = {"type": "spawn", "pieces": pieces, "rise": rise, "ease": "in"}
+	var step: Dictionary = {"type": "spawn", "pieces": pieces, "rise": rise, "ease": "quad_in", "stagger": STAGGER, "land": LAND.duplicate(true),
+		"scale_from": JuiceCurves.SPAWN_FROM, "scale_to": 1.0, "scale_ease": "back", "grow_time": JuiceCurves.SPAWN_TIME}
 	if fall_index >= 0:
 		step["with"] = fall_index
 		step["fall_time"] = fall.fall_time
@@ -572,6 +1098,12 @@ static func _spawn_step(pieces: Array, cells: Array[Vector2i], fall: Dictionary,
 		step["fall_time"] = base
 		step["column_delays"] = delays
 		step["duration"] = base + _largest(delays)
+	step["base_duration"] = step["duration"]
+	var cell_delays: Dictionary = {}   # IR-153 / IR-140: when each new piece starts (its column's stagger; later if a special still waits there)
+	var column_wait: Dictionary = step["column_delays"]
+	for c in cells:
+		cell_delays[c] = float(column_wait.get(c.x, 0.0))
+	step["cell_delays"] = cell_delays
 	return step
 
 
@@ -621,11 +1153,31 @@ static func flight_curve(from: Vector2i, to: Vector2i) -> Array[Vector2]:
 	return out
 
 
+## IR-129: seconds after the wave starts when its ring reaches `c` (rings by Chebyshev distance; farther cells of a ring a little later).
+static func _wave_delay(origin: Vector2i, c: Vector2i) -> float:
+	var dx: int = c.x - origin.x
+	var dy: int = c.y - origin.y
+	var ring: int = maxi(absi(dx), absi(dy))
+	var frac: float = 0.0
+	if ring > 0:
+		frac = clampf((Vector2(dx, dy).length() - float(ring)) / (float(ring) * 0.4143), 0.0, 1.0)
+	return float(ring) * WAVE_RING + frac * WAVE_RING * 0.8
+
+
+## IR-139: one more ball in an Orb + Orb wave, to a cell the logic collects instead of clearing (a drop item).
+static func _add_wave_ball(wave: Dictionary, cell: Vector2i) -> void:
+	var delay: float = _wave_delay(wave.origin, cell)
+	(wave.projectiles as Array).append(_projectile(wave.origin, cell, delay))
+	wave["duration"] = maxf(float(wave.duration), delay + PROJECTILE + WAVE_POP)
+
+
 ## IR-129: Jade Orb + Jade Orb. Every cell the clear lists pops after a delay that grows with its ring (the Chebyshev
 ## distance from the Orb); inside a ring the farther cells pop a little later, so the corner (8,8) is last.
 static func wave_step(origin: Vector2i, cells: Array[Vector2i]) -> Dictionary:
 	var delays: Array[float] = []
+	var pops: Array[float] = []
 	var rings: Array[int] = []
+	var projectiles: Array[Dictionary] = []
 	var last: float = 0.0
 	for c in cells:
 		var dx: int = c.x - origin.x
@@ -637,9 +1189,14 @@ static func wave_step(origin: Vector2i, cells: Array[Vector2i]) -> Dictionary:
 		var delay: float = float(ring) * WAVE_RING + frac * WAVE_RING * 0.8
 		delays.append(delay)
 		rings.append(ring)
-		last = maxf(last, delay)
-	return {"type": "wave", "origin": origin, "cells": cells.duplicate(), "delays": delays, "ring_of": rings,
-		"pop": WAVE_POP, "duration": last + WAVE_POP}
+		if c == origin:
+			pops.append(0.0)
+		else:
+			projectiles.append(_projectile(origin, c, delay))   # IR-139: a ball leaves at the ring's time ...
+			pops.append(delay + PROJECTILE)                      # ... and the piece pops when it lands
+			last = maxf(last, delay + PROJECTILE)
+	return {"type": "wave", "origin": origin, "cells": cells.duplicate(), "delays": delays, "pop_delays": pops, "ring_of": rings,
+		"projectiles": projectiles, "pop": WAVE_POP, "duration": last + WAVE_POP}
 
 
 ## IR-133: a Rocket's beam runs from outside the first cell to outside the last one (cell centres at integers).
@@ -736,6 +1293,16 @@ static func _swap_looks(looks: Dictionary, a: Vector2i, b: Vector2i) -> void:
 ## order, so the next Rocket never starts before this one's steps have all started. Returns the FinalePlan, or {} when
 ## there is no finale (the steps are then left alone).
 static func retime_finale(steps: Array[Dictionary]) -> Dictionary:
+	var finale: bool = false
+	for s in steps:
+		if String(s.type) == "special" and bool(s.get("finale", false)):
+			finale = true
+	if not finale:
+		return {}
+	var plain: Array[Dictionary] = _without(steps, func(s: Dictionary) -> bool:   # the finale is re-timed by hand: no hops, reactions or thuds
+		return ["special_hop", "crane_react", "crane_thud"].has(String(s.type)))
+	if plain.size() != steps.size():
+		steps.assign(plain)
 	var begins: Array[int] = []   # index of the first step of each Rocket's group (its FINALE_GAP wait, else the special)
 	for i in range(steps.size()):
 		if String(steps[i].type) == "special" and bool(steps[i].get("finale", false)):
@@ -773,7 +1340,7 @@ static func retime_finale(steps: Array[Dictionary]) -> Dictionary:
 	return plan
 
 
-## When each step starts. A step with "at" starts at that time; a step with "with" starts when that earlier step starts; any other step starts
+## When each step starts. A step with "at" starts at that time; a step with "with" starts when that earlier step starts (plus its "offset"); any other step starts
 ## when everything before it in the list has ended (0 for the first).
 static func start_times(steps: Array[Dictionary]) -> Array[float]:
 	var starts: Array[float] = []
@@ -783,7 +1350,7 @@ static func start_times(steps: Array[Dictionary]) -> Array[float]:
 		if steps[i].has("at"):
 			start = float(steps[i].at)   # IR-109: an exact start (the win finale)
 		elif steps[i].has("with"):
-			start = starts[int(steps[i].with)]
+			start = starts[int(steps[i].with)] + float(steps[i].get("offset", 0.0))   # IR-144: "offset" = later than its partner
 		starts.append(start)
 		if steps[i].get("blocks", true):
 			latest_end = maxf(latest_end, start + float(steps[i].get("duration", 0.0)))
@@ -904,3 +1471,99 @@ static func _blocking_end(steps: Array[Dictionary]) -> float:
 		var d: float = float(steps[i].get("duration", 0.0)) if steps[i].get("blocks", true) else float(steps[i].get("lead", 0.0))
 		latest = maxf(latest, starts[i] + d)
 	return latest
+
+
+# ---------------------------------------------------------------- curves, stripping, Skip (IR-143, 145 to 148, 153, 154)
+
+static func swap_ease(t: float, overshoot: float = 0.10) -> float:
+	return JuiceCurves.swap_ease(t, overshoot)
+
+
+static func pop_scale(share: float) -> float:
+	return JuiceCurves.pop_scale(share)
+
+
+static func pop_scale_from(start_scale: float, share: float) -> float:
+	return JuiceCurves.pop_scale_from(start_scale, share)
+
+
+static func land_offset(t: float) -> Dictionary:
+	return JuiceCurves.land_offset(t)
+
+
+static func spawn_scale(t: float) -> float:
+	return JuiceCurves.spawn_scale(t)
+
+
+static func thud_offset(t: float, direction: Vector2) -> Vector2:
+	return JuiceCurves.thud_offset(t, direction)
+
+
+static func react_timing(available: float) -> Dictionary:
+	return JuiceCurves.react_timing(available)
+
+
+## The plan's curve name as Godot tween settings {"trans", "ease"}: "back", "in", "quad_in", "bounce", "elastic".
+static func tween_curve(name: String) -> Dictionary:
+	return JuiceCurves.tween_curve(name)
+
+
+## IR-143: the Crane picture name ("crane_open" or "crane_closed") `t` seconds after take-off. Open at take-off, then alternating
+## each half cycle; closed from the landing on.
+static func wing_texture(step: Dictionary, t: float) -> String:
+	var names: Array = step.get("wing_textures", ["crane_closed", "crane_open"])
+	if t >= float(step.get("duration", 0.0)):
+		return String(names[0])
+	return String(names[1]) if wing_open(step, t) else String(names[0])
+
+
+## A copy of `steps` without the steps that `drop` says to remove. "with" indexes follow the steps that stay.
+static func _without(steps: Array[Dictionary], drop: Callable) -> Array[Dictionary]:
+	var new_index: Dictionary = {}
+	var kept: Array[Dictionary] = []
+	for i in range(steps.size()):
+		if not bool(drop.call(steps[i])):
+			new_index[i] = kept.size()
+			kept.append(steps[i].duplicate(true))
+	for s in kept:
+		if s.has("with"):
+			s["with"] = int(new_index.get(int(s.with), 0))
+	return kept
+
+
+## IR-141: the plan without the Rocket + Firecracker spin (the clear's delays stay).
+static func without_spin(steps: Array[Dictionary]) -> Array[Dictionary]:
+	return _without(steps, func(s: Dictionary) -> bool: return String(s.type) == "spin")
+
+
+## IR-148: the plan without the bounce layer. A swap loses its ease and overshoot, pops lose their scale keys, falls and spawns
+## lose the landing motion and go back to the plain ease-in, spawns lose their growth, hops / Crane reactions / thuds are gone and
+## a Crane knock becomes the plain pause it replaced. Every other step keeps its place and start time.
+static func without_bounce(steps: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = _without(steps, func(s: Dictionary) -> bool:
+		var t: String = String(s.type)
+		return t == "special_hop" or t == "crane_react" or t == "crane_thud")
+	for s in out:
+		for key in ["overshoot", "scale_keys", "land", "scale_from", "scale_to", "scale_ease", "grow_time"]:
+			s.erase(key)
+		match String(s.type):
+			"swap", "invalid_swap":
+				s.erase("ease")
+			"fall", "spawn":
+				s["ease"] = "in"
+			"crane_knock":
+				s["type"] = "wait"
+				for key in ["cell", "from_cell", "step", "start", "rise", "shift"]:
+					s.erase(key)
+	return out
+
+
+## IR-154: the Skip button shows from the start of a combo, a win finale's plan is judged by the queue, and any plan longer than 1.5 s.
+## Debris (flying sparks) never counts towards the length.
+static func needs_skip(steps: Array[Dictionary]) -> bool:
+	return is_combo(steps) or still_time(steps) > SKIP_AFTER + 0.000001
+
+
+## IR-154: 0.0 (from the start of the plan) when Skip shows, else -1.0.
+static func skip_visible_from(steps: Array[Dictionary]) -> float:
+	return 0.0 if needs_skip(steps) else -1.0

@@ -6,28 +6,8 @@
 extends GutTest
 
 const SCENE: String = "res://scenes/greybox/greybox.tscn"
-const REAL_SAVE: String = "user://greybox_save.json"
 
 var _scratch: Array[String] = []
-var _backup: Dictionary = {}
-
-
-func before_all() -> void:
-	for suffix in ["", ".tmp", ".bak"]:
-		var f: String = REAL_SAVE + suffix
-		if FileAccess.file_exists(f):
-			_backup[f] = FileAccess.get_file_as_bytes(f)
-
-
-func after_all() -> void:
-	for suffix in ["", ".tmp", ".bak"]:
-		var f: String = REAL_SAVE + suffix
-		if _backup.has(f):
-			var h: FileAccess = FileAccess.open(f, FileAccess.WRITE)
-			h.store_buffer(_backup[f])
-			h.close()
-		elif FileAccess.file_exists(f):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
 
 
 func after_each() -> void:
@@ -40,9 +20,10 @@ func after_each() -> void:
 
 func _home_with_progress() -> Control:
 	var scene: Control = (load(SCENE) as PackedScene).instantiate() as Control
-	add_child_autofree(scene)
 	var path: String = "user://zf_ir138f_%d.json" % Time.get_ticks_usec()
 	_scratch.append(path)
+	scene.set("save_path", path)   # before _ready, so the real user://greybox_save.json is never opened
+	add_child_autofree(scene)
 	var s: SaveService = SaveService.new(path, Callable(scene, "_now"))
 	s.debug_set({"next_level": 31, "coins": 1234, "lives": 2, "seen_beats": [1, 4, 15], "tutorial_seen": ["1.start", "2.start"]})
 	scene.save = s

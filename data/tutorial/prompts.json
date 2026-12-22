@@ -9,7 +9,7 @@
     "2": {"start": {"speaker": "Kancil", "text": "Match four in a row to make a Bamboo Rocket. Swap it to clear a whole line!"}},
     "3": {"start": {"speaker": "Red Panda", "text": "Match five in an L or T shape to make a Firecracker. It blasts a 3 by 3 square!"}},
     "4": {
-      "start": {"speaker": "Binturong", "text": "Look, a water gourd! Only a special can break it. Tap the Rocket to break it."},
+      "start": {"speaker": "Binturong", "text": "Look, water gourds! Only a special can break it. Tap the rocket to break it."},
       "after_gourd_open": {"speaker": "Binturong", "text": "Purifying Water! It heals the ground it touches. Match on the glowing ground to spread it."}
     },
     "5": {"hint": {"speaker": "Kancil", "text": "Match a 2×2 square to make a Paper Crane. Swap it to send it flying; the dotted line shows where it lands."}},

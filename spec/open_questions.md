@@ -2019,6 +2019,7 @@ GDD says: row 166 "Crane bump: On hold: rows 137–144 stay as they are; revisit
 Example: Cranes P (4,4) and Q (4,5) swapped, third Crane E at (4,3).
 - Option A (default, nothing changed in IR-96): contact is read from the dragged Crane's cell L = (4,4) after the swap (it touches E); E is bumped and flies after the 3 combo Cranes, from the shared waiting list; the bump is read on the board as the swap leaves it, before the other swapped cell is emptied.
 - Option B: a Crane + Crane swap does not bump (only swaps with a plain piece, Rocket, Firecracker or Jade Orb do).
+See also OQ-244 (22 Dec 2026): owner says it depends on how far the player pulls ("it may not" bump); proposal only.
 Blocks: IR-96 test "Crane + Crane next to a third Crane", marked ON HOLD (nothing else).
 
 
@@ -2379,7 +2380,8 @@ GDD says: Feel and animation gives swap 0.15 s (invalid bounce 0.2 s), match cle
 - Option B: write only the caps (3.0 s, 1.0 s, 1.2 s) and leave the rest to the art pass.
 The video's pop (0.15 s) differs from the GDD (0.12 s): the GDD is kept. Owner decides.
 
-### OQ-231 · Does Skip also work on combos? (IR-128) — OPEN, provisional default: yes
+### OQ-231 · Does Skip also work on combos? (IR-128) — ANSWERED (owner, 22 Dec 2026, round 4; Human decision): yes, and beyond combos (IR-154)
+Answer: the owner asked for "a Skip button for ANY effect longer than 1.5 s; extends IR-128 beyond combos", so Skip on combos is confirmed (option A) and extended to every plan longer than 1.5 s (IR-154). Still open (OQ-243 (g)): does a combo shorter than 1.5 s also show Skip (IR-128 says yes, kept), and what a tap on the board does while Skip shows. Original question follows.
 GDD says: Feel and animation › Win finale: "A **Skip** button shows while it plays". It names no Skip for combos. The owner's target says "3 s or less, with the Skip button".
 - Option A (default): a Skip button during any combo; it jumps to the finished board with the same result.
 - Option B: no Skip on combos; the 3.0 s cap of IR-128 alone keeps them short.
@@ -2414,3 +2416,104 @@ GDD says: rows 137 to 143: a bump happens when a player's swap leaves a Crane to
 - Option A: leave rows 137 to 143 as they are.
 - Option B: widen the trigger in named ways (for example a Crane made by a match, or a fall landing next to a Crane, also bumps); this changes rows 138 and 143 and the bot; the owner says which cases.
 Owner decides. The Crane bump is never cut (CLAUDE.md).
+See also OQ-244 (22 Dec 2026): the owner now wants the bump to depend on how far the player pulls; proposal only.
+
+## Playtest round 3 (22 Dec 2026): OQ-236 to OQ-242
+
+### OQ-236 · Bounce numbers (IR-145 to IR-148) — ANSWERED 22 Dec 2026 (owner, round 4 and round 5; Human decision): (a) pop height stays 120% (round 5); (b), (c), (d) answered in round 4
+Round 5 (22 Dec 2026): (a) answered, option A: pop height stays at the GDD's 120% (IR-146 unchanged in its numbers).
+Round 4 answers: (b) one landing bounce, drawn as a 6% overshoot that settles in 0.12 s (IR-147); (c) swap = 0.12 s with a back ease-out, small overshoot, the 10% stays (IR-145); (d) column stagger 0.02 s (neither the GDD's 0.03 s nor the build's 0.01 s), capped at a 0.05 s offset by IR-130 (clash: OQ-243 (c)). Landing squash is now 12% (1.12, 0.88), not the GDD's 10%. (a) Pop height: the owner's item 5 names no pop number, so IR-146 stays at the GDD's 120% until the owner says otherwise. The GDD differences are in "GDD text to update (round 14)".
+GDD says: Feel and animation › "Swap | 0.15 s, ease-out"; "Match clear | Pop to 120%, gone in 0.12 s"; "Fall | Accelerating, columns staggered 0.03 s; land with 10% squash and one small bounce". The owner's note G asks for: swap overshoot 8 to 12%, pop up to about 1.15, falls with 1 to 2 small bounces. The build today has a plain ease-out swap, a 0.01 s column stagger, a squash of 0.88 and no bounce.
+(a) Pop height. Option A (default): keep the GDD's 120%. Option B: use 115%, and the owner edits the GDD row.
+(b) Number of landing bounces. Option A (default): one, as the GDD says. Option B: a second tiny bounce on falls of 4 cells or more.
+(c) Swap overshoot of 10% (inside 8 to 12%): Option A (default) keep; Option B pick another figure.
+(d) Column stagger. The GDD says 0.03 s and the code uses 0.01 s. Option A (default): follow the GDD, 0.03 s, capped at 0.05 s (IR-130). Option B: keep 0.01 s and the owner edits the GDD.
+Owner decides.
+
+### OQ-237 · Orb projectiles, converted specials and the Rocket + Firecracker spin (IR-139, IR-140, IR-141) — ANSWERED 22 Dec 2026 (owner, rounds 4 and 5; Human decision): (a) conversion cap raised to 0.60 s (round 5, OQ-243 (a)); (b), (d) round 4; (c) round 5: Firecrackers and Cranes use the Rockets' pop-in
+Round 5 (22 Dec 2026): (c) answered, option A: converted Firecrackers and converted Cranes use the same 0.3 s pop-in as Rockets (IR-140). (a): the conversion cap is now about 0.60 s (IR-108, IR-128, IR-139, IR-140).
+Round 4 answers: (a) flights are 0.25 s (owner), so the conversion window keeps its 0.30 s cap only with launches spread over at most 0.05 s, and the converted special's 0.3 s pop-in follows it: see OQ-243 (a), which keeps the cap and lists the clash; (b) one projectile per cleared cell, each 0.25 s (option A, IR-139); (c) the owner names Rockets only for the pop-in and waiting, so Firecrackers and Cranes keep the same behaviour as PROVISIONAL: still open; (d) 3 rocket lines per direction, 6 in all, launched together, 0.35 s to the edge (option A, IR-141).
+GDD says: Feel and animation: "full animations"; Combos: Jade Orb + special converts at once and fires "one at a time"; Rocket + Firecracker "3-wide row and 3-wide column". It gives no projectile look, no timing for them, and no spin. IR-108 and IR-128 cap the Orb conversion at 0.30 s, while the owner's note A says projectiles of "about 0.1 to 0.3 s, staggered".
+(a) Timing in a conversion combo. Option A (default): flights 0.10 to 0.20 s, launches spread over at most 0.10 s, so all land within 0.30 s (keeps IR-108 and IR-128). Option B: flights up to 0.30 s and the conversion window grows to about 0.50 s; the combo cap of 3.0 s still holds; the owner relaxes IR-108's 0.30 s.
+(b) Orb + Orb: Option A (default) one projectile per cleared cell on the ring timing (up to 80 projectiles, drawn cheaply). Option B: one projectile per ring of cells, not per cell (the owner said "each target").
+(c) Orb + Crane's converted Cranes also wait visible on their slots (IR-140, flagged as an extension of the owner's notes B and C, which name Rockets and Firecrackers only). Option A (default): yes. Option B: Rockets and Firecrackers only.
+(d) Rocket + Firecracker lines. The owner said "3 vertical and 3 horizontal, i.e. 3 or 6 lines"; the GDD's 3-wide row and 3-wide column is 3 rows and 3 columns = 6 beams in the middle of the board (IR-141). Option A (default): 6 beams (5 at an edge, 4 in a corner). Option B: one thick beam per direction, 2 in all.
+Owner decides.
+
+### OQ-238 · Crane wing art and the hop of a hit special (IR-142, IR-143) — OPEN, needs art, provisional defaults in use
+GDD says: Feel and animation: "full animations"; Rules clarifications row 04: a special hit by another special "fires too (a chain)... lifted off the board". Nothing about a hop, and no art for an open-wing Crane exists in `assets/board/` (only `special_crane.png`, wings folded; `art/source/board/` holds the 1024 px sources of the same closed Crane). `handoffs/art-juice-handoff.md` lists an open-wing Crane (`crane_fly`) as a request on the next sheet. The IR-136 build flaps by squashing and tilting one picture, which the owner could not see.
+- Option A (default): IR-143 needs the open-wing picture; until it exists, the squash fallback stays and the rule is not met. The artist makes `crane_fly` first.
+- Option B: draw the open wings with code (two wing shapes added to the closed Crane), no new art.
+The hop height and size (0.3 cell, 115%, 0.12 s) are provisional numbers for the owner to change.
+
+### OQ-239 · Is the Crane bump finished, and what holds it? (IR-144, IR-96, OQ-166, OQ-178, OQ-233) — OPEN, needs owner decision
+GDD says: rows 137 to 143 define the bump; row 166 (13 Dec 2026): "On hold: rows 137–144 stay as they are; revisit with the animation work. Intent: a bump should keep its multiplying effect on the 3-Crane flight of Crane + Crane."
+Status read from the code and tests (22 Dec 2026): the bump LOGIC is built and live (`src/match/crane_bump.gd`, called from `match_resolver.gd`; `tests/match_resolver/test_crane_bump_ir96.gd` passes for every case except one). The bump PICTURE is not built: the plan turns each `crane_bump` event into a plain 0.15 s pause (`CRANE_BUMP`); there is no knock, hop or sideways move. The one thing truly on hold is the case "Crane + Crane next to a third Crane" (OQ-178), which is the only test marked `pending`.
+Owner decides two separate things:
+(a) The knock picture (IR-144). Option A (default): build it now for every swap except Crane + Crane; it needs no logic decision. Option B: wait until (b) is answered.
+(b) Crane + Crane next to a third Crane (OQ-178). Option A: the bump is read from the dragged Crane's cell after the swap and the third Crane flies after the 3 combo Cranes. Option B: a Crane + Crane swap does not bump.
+(c) OQ-233 (a more likely bump) is still open and is a game rule.
+
+### OQ-240 · Level 1 hint hand: who is the mover, and the start prompt's bramble pointer (IR-149, IR-124, IR-111) — ANSWERED 22 Dec 2026 (owner, rounds 4 and 5; Human decision): (a) level 1 round 4; (b) round 5: no bramble pointer at the start, it moves to `1.after_first_match`
+Round 5 (22 Dec 2026): (b) answered: at level start only the peach swap hint (IR-149) shows; the bramble pointer moves to `1.after_first_match` (IR-124), whose bubble text already exists in `data/tutorial/prompts.json` (no new key, no new text). Small reading for the owner, not blocking: the `1.start` bubble (Red Panda, text about brambles) still shows, with no pointer, and the swap hand runs from the first input without waiting for that bubble to be dismissed.
+Round 4: level 1's hand is on the peach (3,5) and the loop is the peach and the fan (2,5) sliding past each other in 0.35 s, a pause of 0.8 s, repeat (IR-149); this matches `hint_cells` [[2,5],[3,5]] and the board (the swap makes red at (0,5), (1,5), (2,5)). For other levels the "piece that forms the match is the mover" default stays. (b) the `1.start` bramble pointer is not mentioned: still open.
+GDD says: Rules clarifications › row 98 (tutorial hints); the level file has `hint_cells` [[2,5],[3,5]]. IR-124 says the level 1 `start` prompt points at the top-most, left-most bramble. The owner sees the hand on a bramble at the bottom-left.
+(a) The mover. Option A (default): the piece that forms the match is the mover; with a tie, the right or lower piece (so the hand drags the peach left onto the fan). Option B: the first listed `hint_cells` cell is always the mover (the level designer controls it; level 1's list would be reversed to [[3,5],[2,5]]).
+(b) The `1.start` bramble pointer. Option A (default): keep the hand on a bramble for `1.start` only (IR-124, a prompt, not a hint), and never use the bramble for the hint. Option B: `1.start` points at nothing; only `1.first_move` shows the hand on the swap.
+Whether the bramble hand the owner saw came from `1.start` or from a wrong hint position is for the engineer to check (IR-149 test: the fingertip is inside one of the two hint cells during the drag).
+Owner decides.
+
+### OQ-241 · Kancil clearance number (IR-150) — ANSWERED 22 Dec 2026 (owner, round 4; Human decision): 4% of the viewport height, on phone and iPad sizes, replaces the 6 px
+Answer: every hero sprite's feet sit at least 4% of the screen height above the dialogue box's top edge, in story scenes, the home page and prompt bubbles (IR-150). Two small things left for the owner, not blocking: (i) the exact phone and iPad sizes for the tests (spec default: 390×844, 360×800, 820×1180, 768×1024); (ii) raising a tall sprite by 4% may push its head off the top of the screen in a scene: the spec only fixes the feet gap, so the engineer reports any head that is cut off. Round 5 (22 Dec 2026, owner): a cut-off head is fine; the engineer reports it, no rule changes. Original text follows.
+Owner: "a small gap, e.g. 6 px or more". Option A (default): 6 px at the base layout, measured from the portrait's lowest opaque pixel to the panel's inner top edge. Option B: another number (8 or 10 px), or measured from the panel's outer border. Owner decides.
+
+### OQ-242 · Level 4 prompt wording and the home page's MVP rows (note J, note K) — OPEN, notes for the owner; no build
+(a) Level 4 text (owner edit of 22 Dec 2026, in `data/tutorial/prompts.json`): "Look, water gourds! Only a special can break it. Tap the rocket to break it." IR-123 now quotes it. Three small things for the owner, not blocking: "gourds" is plural but "it" is singular; GDD › Allies and goals › Names writes the piece as "Bamboo Rocket" (IR-123 keeps player-visible names as the GDD writes them), and the new text has a lower-case "rocket"; `handoffs/tutorial-and-welcome-scripts.md` §2 still holds the old line (the owner edits `handoffs/`). Option A: leave as written. Option B: "Look, a water gourd! Only a special can break it. Tap the Rocket to break it." (the old text).
+ANSWERED 22 Dec 2026 (owner, round 4, item 9; Human decision): the owner restated the text verbatim, "Look, water gourds! Only a special can break it. Tap the rocket to break it.", so option A: leave as written. It is already in IR-123 and `data/tutorial/prompts.json`; nothing changes.
+(b) The home page's "Levels won" and area rows are MVP-only (owner, 22 Dec 2026) and need rework for the real release and the masterplan. No rule written and nothing to build: IR-107 and IR-127 still describe the MVP home page. When the owner decides the release home page, the rules-keeper updates IR-107.
+TODO for the real release (owner, 22 Dec 2026, round 4, item 1): "Levels won" and the level count on the home page are MVP-only and are left as they are; rework them for the real release. No rule, nothing to build now.
+
+### OQ-243 · Round 4: clashes with the caps and small readings (IR-139 to IR-154) — (a) and (b) ANSWERED 22 Dec 2026 (owner, round 5; Human decision); (c) to (j) still open, provisional defaults in use
+Round 5 (22 Dec 2026): (a) answered, option B: the Orb conversion cap rises from 0.30 s to about 0.60 s, counted from the swap to the last converted special fully drawn; the 3.0 s combo target and the 5.0 s maximum stay (IR-108, IR-128, IR-139, IR-140). (b) answered, option B: the Crane's take-off waits for the full hop (0.20 s) and flap (0.15 s) and then the 0.5 s arc; set-off take-offs may come more than 0.10 s apart; if that pushes a combo past 3.0 s, gaps elsewhere shrink first, never over 5.0 s (IR-151 (6)). (h) and (i) are closed too: pop height stays 120% (OQ-236 (a)); converted Firecrackers and Cranes use the Rockets' pop-in (OQ-237 (c)). The options below are kept as written for the record.
+GDD says: Feel and animation: swap 0.15 s, "full animations", a Skip only on the win finale. IR-108 and IR-128 (spec, from the owner's 21 Dec targets) cap the Orb conversion at 0.30 s, combos at 3.0 s (hard maximum 5.0 s), fire gaps at 0.10 s; IR-130 caps a plain 3-match at 1.0 s and the column offset at 0.05 s. The owner's round 4 numbers meet those caps like this (the owner said: keep the caps, say so when a number cannot fit):
+(a) Orb conversion 0.30 s against the 0.25 s ball plus the 0.3 s pop-in (IR-139, IR-140). A ball that flies 0.25 s fits the 0.30 s window only if all launches are within 0.05 s; the pop-in of 0.3 s after each landing does not fit if "conversion" is read as "until the special is fully drawn" (0.55 to 0.60 s). Also the 0.08 s take-off gap fits the 3.0 s combo cap only up to about 25 converted pieces (0.30 + 0.30 + 25 × 0.08 + about 0.40 = 3.0 s); with more, the gaps shrink and nothing is dropped.
+- Option A (spec default, the cap is kept): the 0.30 s counts from the swap to the last ball's landing; the pop-in follows and counts only in the 3.0 s total; with a very large count the 0.08 s gap shrinks.
+- Option B: the owner raises the conversion cap to about 0.60 s (IR-108 and IR-128 then say so); the 3.0 s cap stays.
+(b) Crane reaction (hop 0.2 s and one flap, about 0.35 s, IR-151) against take-offs at most 0.10 s apart. If the Crane's list turn comes less than 0.35 s after the blast reaches it, there is not enough time.
+- Option A (default, caps kept): the hop and flap are played faster to end at the Crane's turn; in the extreme case they are hard to see.
+- Option B: the take-off waits for the whole reaction; a chain of set-off Cranes can then pass the 0.10 s gap, the 3.0 s target holds by shrinking other gaps, and the 5.0 s maximum is the limit.
+The flap time (0.15 s) is not in the owner's note: PROVISIONAL.
+(c) Column stagger 0.02 s per column (IR-147) against the 0.05 s offset cap of IR-130: four or more falling columns would start more than 0.05 s apart (up to 0.16 s for nine).
+- Option A (default): the offset is 0.02 s × the column's place, at most 0.05 s.
+- Option B: lift the cap to 0.16 s; a plain 3-match is still about 0.9 s at worst, inside 1.0 s.
+(d) Landing squash "(1.12, 0.88) for 0.06 s, then back in 0.1 s". Option A (default): it takes 0.06 s to reach the squash, then 0.10 s back (0.16 s). Option B: the squash is instant, holds 0.06 s, then 0.10 s back (also 0.16 s). Same length, different look.
+(e) Where a hit Crane waits (IR-151 against IR-142). The owner says "hop up 12 px and back". Option A (default): back means back to its cell, it waits there, not lifted (IR-142's lifted hover stays for Rockets, Firecrackers and Orbs only). Option B: it returns to the lifted waiting height of IR-142.
+(f) Crane landing thud (IR-152): "the target cell and its 4 neighbours push outward 6 px" but the target cell has no outward direction. Option A (default): only the 4 neighbours move. Option B: the target cell's picture also shows something small (for example a 6 px dip and back); say what. Also: the GDD has no reduce-motion or screen-shake setting, so none is written; if the owner wants one, it is a new rule.
+(g) Skip (IR-154). Option A (default): the whole plan of one player action decides, and the button shows from the start of a plan longer than 1.5 s (like the finale); combos keep Skip even under 1.5 s. Option B: it shows only after 1.5 s of playing; or "effect" means one single effect (one flight or blast), which would rarely pass 1.5 s. Board taps while Skip shows: as OQ-231 (default: only the Skip button reacts).
+(h) Pop height: the owner's item 5 gives no pop number (see OQ-236 (a)); IR-146 stays at 120%.
+(i) Orb + Crane's converted Cranes and converted Firecrackers use the same 0.3 s pop-in as Rockets (the owner names Rockets): see OQ-237 (c).
+(j) Level 1 hint loop (IR-149): "slide 0.35 s, pause 0.8 s". Option A (default): the pause is after the slide, holding the swapped result with the hand on the mover, then reset. Option B: the pause is before the slide (the hand rests on the peach, pieces at their start places), then the slide, then an instant reset.
+Owner decides.
+
+### OQ-244 · "Pull to bump": the bump depends on how far the player drags, for all specials (owner, 22 Dec 2026) — OPEN, PROPOSAL ONLY; no rule, test or code until approved (IR-96, IR-144, OQ-166, OQ-178, OQ-233)
+Full write-up for the owner: `handoffs/crane-bump-proposal.md`.
+Owner said (22 Dec 2026): the bump "depends on the extent of how far the user pulls the crane"; it applies to all specials side by side; without the pull a special works alone (a Rocket with a Firecracker below it fires and the Firecracker stays untouched); if it bumps into the Firecracker, Crane or Orb "then it accidentally sets it off".
+GDD says: row 137 "No swipe-strength dependence. Cranes only: Rockets, Firecrackers and Jade Orbs do not bump"; row 138 "Only the player's swap"; row 131 and Core gameplay "Specials fire when swapped, tapped (tap costs a move) or hit by another special"; row 166 on hold. These clash with the owner's new words, so the owner must approve a change.
+(a) Design. Option A (recommended in the proposal): drag distance in cells; below 0.5 snaps back, 0.5 to T soft swap, T (1.0) or more bumps; applies to all specials; Cranes keep the carry-on chain. Option B: same, but a bump sets off only the one neighbour in the drag direction (no chain). Option C: flick speed instead of distance (not recommended). The threshold T, and whether 0.5 is today's swap cut-off, are open.
+(b) Does the bump reach beyond Cranes with a chain (a bumped Rocket or Firecracker bumping its own neighbours), or only Cranes chain? Option A: only Cranes chain. Option B: nothing chains, one step only.
+(c) Reading of "hit by another special". Option A: a special inside a blast line still fires as today; the bump is only for neighbours outside the blast, touching the moved piece (the owner's Rocket and Firecracker example). Option B: neighbours are never set off by a blast either, unless bumped (changes row 131; large change to all combos).
+(d) Jade Orb bumped by a special (an Orb has no colour to clear). Option A: the Orb is immune to bumps. Option B: a bump acts like a tap on the Orb does today.
+(e) Bot (row 143, `tools/level_bot`). Option A: each move gets a bump strength; the bot bumps with a fixed chance per swap (the owner or playtests set it) and the report says which. Option B: the bot always plays soft; win rates then no longer include bumps.
+(f) Teaching. Option A: still no tutorial (row 143), players find it. Option B: one hint in a late level; needs a new tutorial rule.
+(g) Input check. The tension feel (piece stretches, neighbour glows when armed, cancel by dragging back) and phone and iPad drag recognition need a separate input rule; the numbers (0.5, 1.0, glow) are PROVISIONAL until playtests.
+Cross-references: OQ-178 (Crane + Crane next to a third Crane) and OQ-233 (a more likely bump) are answered in part by this; they are not changed. Owner decides. The Crane bump is never cut (CLAUDE.md).
+
+## GDD text to update (round 14, owner only): owner playtest round 4, 22 Dec 2026
+
+The owner's round 4 numbers that differ from the GDD (the GDD is not edited by an agent; the owner edits `docs/`):
+1. Feel and animation › Swap: "0.15 s, ease-out; invalid swap bounces back in 0.2 s" becomes "0.12 s, ease-out-back (small overshoot); invalid swap bounces back in 0.2 s" (IR-145).
+2. Feel and animation › Fall: "Accelerating, columns staggered 0.03 s; land with 10% squash and one small bounce" becomes "Quad ease-in; columns staggered 0.02 s (offset at most 0.05 s); the piece overshoots its cell by 6% of the cell height and settles in 0.12 s; landing squash to 112% wide and 88% tall in 0.06 s, back in 0.10 s with a back ease" (IR-147).
+3. Feel and animation: add rows: "New piece: scale 0.6 to 1.0, back ease, 0.15 s" (IR-153); "Crane landing: the 4 neighbours push 6 px and spring back in 0.18 s (elastic), a dust puff, 3 px shake for 0.1 s" (IR-152; the GDD's Firecracker keeps its 4 px shake); "Crane hit by a blast: hop 12 px and back in 0.2 s, one wing flap, then flies along an arc in 0.5 s" (IR-151).
+4. Feel and animation › Win finale "A Skip button shows while it plays": add "a Skip button also shows for any animation longer than 1.5 s" (IR-154; earlier round 13 item 1 already asks for the finale text).
+5. Combos › Jade Orb rows: add "each affected piece is hit by a small glowing ball that flies from the Orb in 0.25 s" (IR-139); Combos › Rocket + Firecracker: "the two pieces spin together for 0.4 s, then 3 row lines and 3 column lines fly to the edges in 0.35 s" (IR-141).
+6. Story scenes (Story, art notes): hero feet at least 4% of the screen height above the dialogue box (IR-150).
