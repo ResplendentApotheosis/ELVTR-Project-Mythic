@@ -73,3 +73,12 @@ static func end_everything() -> void:
 		if t.is_valid():
 			t.kill()
 	_tweens.clear()
+
+
+## IR-176: how many registered tweens are alive right now (0 after Skip, a watchdog fire or a repair).
+static func total_active() -> int:
+	var n: int = 0
+	for key in _tweens:
+		if (_tweens[key] as Tween).is_valid():
+			n += 1
+	return n

@@ -194,7 +194,7 @@ func _report(results: Dictionary) -> String:
 		lines.append("| %s | %s | %.2f | %.2f | %.2f | %s |" % [row.name, row.target, median, worst, float(r.idle), verdict])
 	lines.append("")
 	var plan: Dictionary = FinalePlan.build(5)
-	lines.append("Finale plan for 5 leftover moves: intro %.1f s, last Rocket fires at %.2f s, ends at %.2f s. Skip is visible from time 0 and jumps to the result with the same coins (%d)." % [FinalePlan.INTRO, float(plan.fire_starts[4]), float(plan.end), int(plan.coins)])
+	lines.append("Finale plan for 5 leftover moves: last Rocket appears at %.2f s, all fire at %.2f s, ends at %.2f s. Skip is visible from time 0 and jumps to the result with the same coins (%d)." % [float(plan.appear_starts[4]), float(plan.go_at), float(plan.end), int(plan.coins)])
 	lines.append("")
 	lines.append("A win on top of this: the winning move's own animation plays first (see the plain and special rows), then the finale above.")
 	return "\n".join(lines) + "\n"

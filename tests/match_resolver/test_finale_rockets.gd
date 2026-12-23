@@ -7,6 +7,7 @@
 # NEW API: 4th argument `lines` of fire_finale (test stub for the line draw); the rocket_fire event's data.launch ("cell" | "edge")
 # and data.line (int; -1 for a cell launch); an edge launch's event.cell is Vector2i(-1, -1) and no special_created event is made.
 extends GutTest
+# CHANGED 23 Dec 2026 (IR-16 / IR-183, OQ-262 Option A approved): the two "one at a time" tests were replaced at the end of this file by the up-front draw, one resolve, one settle tests.
 
 const BB := preload("res://tests/helpers/board_builder.gd")
 const EV := preload("res://tests/helpers/event_utils.gd")
@@ -426,31 +427,54 @@ func test_ir16_draw_order_with_no_plain_piece_is_direction_then_line() -> void:
 	assert_gt(lines_seen.size(), 3, "the line is random across seeds")
 
 
-func test_ir16_finale_rockets_settle_completely_one_at_a_time() -> void:
+# ---------------------------------------------------------------- IR-16 / IR-183 CHANGED 23 Dec 2026 (owner round 9 item 8; OQ-262 Option A APPROVED)
+# Old rule (removed here): "each Rocket is drawn, placed and fired, and the board settles fully before the next Rocket's draws" (two tests, rewritten below).
+# New rule: ALL N Rockets are drawn up front on the settled board in order 1 to N (a placed Rocket counts as a special for the later draws), then all fire in draw order inside ONE resolve,
+# then ONE settle (fall, refill, cascades, free shuffle) follows. New event data: every finale `special_created` and every finale-origin `rocket_fire` carries data.finale_index (1 to N).
+
+func _index_of_last(events: Array[BoardEvent], types: Array) -> int:
+	var last: int = -1
+	for i in range(events.size()):
+		if types.has(events[i].type):
+			last = i
+	return last
+
+
+func _index_of_first(events: Array[BoardEvent], types: Array, from: int = 0) -> int:
+	for i in range(from, events.size()):
+		if types.has(events[i].type):
+			return i
+	return -1
+
+
+func test_IR183_all_rockets_are_placed_before_any_fires_and_the_board_settles_once_at_the_end() -> void:
 	var board: BoardModel = _board(5, 2)
 	board.palette = BB.spread_palette()
 	BB.put(board, "RF", [[7, 4]])
 	var events: Array[BoardEvent] = _finale(board, ["rocket_row", "rocket_row"], [Vector2i(4, 4), Vector2i(4, 6)])
+	var made: Array = EV.of_type(events, "special_created")
 	var fires: Array = EV.of_type(events, "rocket_fire")
-	assert_eq(fires.size(), 2, "two Rockets")
-	if fires.size() != 2:
+	assert_eq(made.size(), 2, "two Rockets placed")
+	assert_eq(fires.size(), 2, "two Rocket fires")
+	if made.size() != 2 or fires.size() != 2:
 		return
-	assert_eq(fires[0].cell, Vector2i(4, 4))
+	assert_eq(made[0].cell, Vector2i(4, 4))
+	assert_eq(made[1].cell, Vector2i(4, 6))
+	assert_eq(int(made[0].data.get("finale_index", -1)), 1, "finale_index 1")
+	assert_eq(int(made[1].data.get("finale_index", -1)), 2, "finale_index 2")
+	var i_made2: int = events.find(made[1])
+	var i_fire1: int = events.find(fires[0])
+	assert_lt(i_made2, i_fire1, "Rocket 2 is placed before Rocket 1 fires")
+	assert_eq(fires[0].cell, Vector2i(4, 4), "fire order = draw order")
 	assert_eq(fires[1].cell, Vector2i(4, 6))
-	var i_f1: int = EV.index_of(events, "rocket_fire", 0)
-	var i_f2: int = EV.index_of(events, "rocket_fire", 1)
-	var i_b1: int = EV.index_of(events, "blast", 0)
-	assert_true(i_f1 < i_b1 and i_b1 < i_f2, "Rocket 1, the blast, then Rocket 2 (got %s)" % [EV.sequence(events, ["rocket_fire", "blast"])])
-	var fall_after_f1: int = EV.index_after(events, "fall", i_f1)
-	assert_true(fall_after_f1 > i_f1 and fall_after_f1 < i_b1, "fall before the blast")
-	var refill_after_b2: int = EV.index_after(events, "refill", i_b1)
-	assert_true(refill_after_b2 > i_b1 and refill_after_b2 < i_f2, "the blast's fall and refill come before Rocket 2")
+	var last_fire: int = _index_of_last(events, ["rocket_fire", "blast"])
+	var first_settle: int = _index_of_first(events, ["fall", "refill"])
+	assert_gt(first_settle, last_fire, "no fall or refill before the last line and blast: ONE settle after (got first settle at %d, last fire at %d)" % [first_settle, last_fire])
+	assert_eq(board.moves, 0)
+	assert_eq(EV.blast_centres(events, 1), [Vector2i(7, 4)], "the Firecracker on row 4 is set off once")
 
 
-func test_ir16_second_finale_rocket_uses_the_settled_board() -> void:
-	# 3x3 of Jade Orbs with one plain Y at (1,1). Rocket 1 (row) replaces the Y and clears row 1; the
-	# Orbs above fall and row 0 refills with plain pieces. Only row 0 holds plain pieces when Rocket 2
-	# is drawn, so it must appear in row 0 (before settling, no cell could be chosen but (1,1)).
+func test_IR183_a_second_rocket_is_drawn_on_the_board_with_the_first_already_placed_so_with_no_plain_piece_left_it_launches_from_the_edge() -> void:
 	for s in range(1, 11):
 		var board: BoardModel = BB.blank(3, 3, s)
 		board.palette = BB.spread_palette()
@@ -464,4 +488,83 @@ func test_ir16_second_finale_rocket_uses_the_settled_board() -> void:
 		assert_eq(fires.size(), 2, "seed %d: two Rockets" % s)
 		if fires.size() == 2:
 			assert_eq(fires[0].cell, Vector2i(1, 1), "seed %d: Rocket 1 replaces the only plain piece" % s)
-			assert_eq(fires[1].cell.y, 0, "seed %d: Rocket 2 is on a refilled plain piece in row 0, got %s" % [s, fires[1].cell])
+			assert_eq(fires[1].data.get("launch", ""), "edge", "seed %d: nothing is refilled between Rockets, so Rocket 2 has no plain piece and launches from the edge" % s)
+
+
+func test_IR183_draws_are_the_seeded_sequence_direction_then_cell_for_each_rocket_in_order() -> void:
+	for s in range(1, 21):
+		var board: BoardModel = _board(s, 5)
+		board.palette = BB.spread_palette()
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = s
+		var taken: Dictionary = {}
+		var want: Array = []
+		for k in range(5):
+			var kind: String = "rocket_row" if rng.randi_range(0, 1) == 0 else "rocket_col"
+			var options: Array[Vector2i] = []
+			for y in range(9):
+				for x in range(9):
+					if not taken.has(Vector2i(x, y)):
+						options.append(Vector2i(x, y))
+			var cell: Vector2i = options[rng.randi_range(0, options.size() - 1)]
+			taken[cell] = true
+			want.append([kind, cell])
+		var made: Array = EV.of_type(_finale(board), "special_created")
+		assert_eq(made.size(), 5, "seed %d: five placements" % s)
+		for k in range(mini(made.size(), 5)):
+			assert_eq([made[k].kind, made[k].cell], want[k], "seed %d Rocket %d: the k-th draws, a placed Rocket never picked again" % [s, k + 1])
+		var again: Array = EV.of_type(_finale(_board_seeded(s, 5)), "special_created")
+		assert_eq(again.size(), made.size())
+		for k in range(mini(again.size(), made.size())):
+			assert_eq(again[k].cell, made[k].cell, "seed %d: the same board and seed give the same cells" % s)
+		if get_fail_count() > 3:
+			return
+
+
+func _board_seeded(s: int, moves: int) -> BoardModel:
+	var b: BoardModel = _board(s, moves)
+	b.palette = BB.spread_palette()
+	return b
+
+
+func test_IR183_two_plain_pieces_and_five_moves_rockets_1_and_2_take_them_and_3_to_5_launch_from_the_edge() -> void:
+	for s in range(1, 8):
+		var board: BoardModel = _board(s, 5)
+		board.palette = BB.spread_palette()
+		for y in range(9):
+			for x in range(9):
+				BB.put(board, "O", [[x, y]])
+		BB.put(board, "Y", [[1, 1], [5, 5]])
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = s
+		var left: Array[Vector2i] = [Vector2i(1, 1), Vector2i(5, 5)]
+		var cells: Array[Vector2i] = []
+		for k in range(2):
+			rng.randi_range(0, 1)
+			cells.append(left.pop_at(rng.randi_range(0, left.size() - 1)))
+		var events: Array[BoardEvent] = _finale(board)
+		var made: Array = EV.of_type(events, "special_created")
+		assert_eq(made.size(), 2, "seed %d: only two cells are plain" % s)
+		for k in range(mini(made.size(), 2)):
+			assert_eq(made[k].cell, cells[k], "seed %d: Rocket %d on its drawn plain piece" % [s, k + 1])
+		var edge_fires: int = 0
+		for f in EV.of_type(events, "rocket_fire"):
+			if f.data.get("launch", "") == "edge":
+				edge_fires += 1
+		assert_eq(edge_fires, 3, "seed %d: Rockets 3 to 5 launch from the edge" % s)
+		assert_eq(GoalTracker.win_coins(5), 45, "coins 20 + 25")
+
+
+func test_IR183_a_rocket_on_an_earlier_rockets_line_is_set_off_by_it_and_fires_once() -> void:
+	var board: BoardModel = _board(5, 2)
+	board.palette = BB.spread_palette()
+	var events: Array[BoardEvent] = _finale(board, ["rocket_row", "rocket_row"], [Vector2i(4, 4), Vector2i(6, 4)])
+	var fires: Array = EV.of_type(events, "rocket_fire")
+	assert_eq(fires.size(), 2, "two fires in total, none doubled")
+	var seen: Dictionary = {}
+	for f in fires:
+		seen[f.cell] = int(seen.get(f.cell, 0)) + 1
+	assert_eq(seen.get(Vector2i(4, 4), 0), 1, "Rocket 1 fires once")
+	assert_eq(seen.get(Vector2i(6, 4), 0), 1, "Rocket 2 was set off by Rocket 1's line and fires once")
+	if fires.size() == 2:
+		assert_eq(fires[0].cell, Vector2i(4, 4), "in the fixed order: Rocket 1 first")

@@ -26,8 +26,6 @@ var _markers: Array = []            # the Crane targets shown while Cranes are i
 var _flyers: Array = []             # the Cranes in the air, in take-off order
 var _glow_time: float = 0.0        # seconds the view has run, for the fragment glow pulse
 var _opened_gourds: Dictionary = {}   # cell -> true: gourds opened this move, no longer drawn (cleared on sync)
-var _finale_flyers: Array = []     # win finale: the Rocket pictures flying in, one per leftover move
-var finale_origin: Vector2 = Vector2.ZERO   # where those Rockets fly in from (board pixels), set by the screen
 var _shake_home: Vector2 = Vector2.ZERO   # where the view rests while a shake moves it
 var _shake_tween: Tween = null
 var _gate: ShakeGate = ShakeGate.new()   # IR-166: one shake at a time, only for the finale and Orb + Orb
@@ -43,6 +41,14 @@ var _demo_time: float = 0.0
 var _demo_cells: Array[Vector2i] = []
 var _demo_nodes: Array[GreyboxPieceTile] = []
 var _demo_z: int = 0
+var _warm_nodes: Array = []             # the nearly invisible pictures warm_draw made; released after WARM_FRAMES frames
+var _warm_frames: int = 0
+const WARM_LIFE: float = 0.03
+const WARM_FRAMES: int = 3
+signal moves_shown(moves: int)   # IR-183: the finale tells the screen what the moves counter reads now
+
+var level_id: int = 0                      # set by the screen; only used in log lines (IR-176, IR-177)
+var _dying: Array = []                 # pictures that are popping or collecting: they are freed when their tween ends, or when the effects are cancelled (IR-177)
 
 
 func _ready() -> void:
@@ -67,6 +73,14 @@ func _ready() -> void:
 ## flips when it falls or moves. Looks only; uses the level's declared width and height.
 ## It also makes every soul fragment's glow pulse slowly and lets resting specials breathe (IR-166).
 func _process(delta: float) -> void:
+	if not _warm_nodes.is_empty():
+		_warm_frames += 1
+		if _warm_frames >= WARM_FRAMES:
+			for n in _warm_nodes:
+				if is_instance_valid(n):
+					FxPool.release(n as Node)
+			_warm_nodes = []
+			_warm_frames = 0
 	if board == null:
 		return
 	for t in _tiles.values():
@@ -159,9 +173,7 @@ func setup(new_board: BoardModel) -> void:
 	board = new_board
 	_make_bubble_label()
 	selected = NO_CELL
-	for t in _tiles.values():
-		(t as Node).queue_free()
-	_tiles.clear()
+	_free_every_picture()
 	sync_to_board()
 
 
@@ -172,9 +184,7 @@ func clear() -> void:
 	if _bubble_label != null:
 		_bubble_label.visible = false
 	_clear_waiting_effects()
-	for t in _tiles.values():
-		(t as Node).queue_free()
-	_tiles.clear()
+	_free_every_picture()
 	board = null
 	selected = NO_CELL
 	highlighted = []
@@ -214,6 +224,7 @@ func sync_to_board() -> void:
 	stop_swap_demo()
 	_kill_pending()
 	_clear_waiting_effects()
+	_free_dying()
 	var wanted: Dictionary = BoardSnapshot.piece_grid(board)
 	for cell in _tiles.keys():
 		if not wanted.has(cell):
@@ -264,33 +275,31 @@ func warm_draw() -> void:
 		_fx_layer.add_child(t)
 		made.append(t)
 	var fx: Array = [
-		FireFx.rocket(_fx_layer, spot, spot, spot + Vector2(cell_size, 0.0), false, cell_size, 0.2),
-		FireFx.blast(_fx_layer, spot, 3, cell_size, 0.2),
-		FireFx.ring(_fx_layer, spot, cell_size, 0.2),
-		FireFx.dust(_fx_layer, spot, cell_size, 0.2),
-		FireFx.wave(_fx_layer, spot, cell_size, 0.2, 2),
-		FireFx.ball(_fx_layer, [spot, spot + Vector2(cell_size, 0.0)] as Array[Vector2], 0.0, 0.2, cell_size),
+		FireFx.rocket(_fx_layer, spot, spot, spot + Vector2(cell_size, 0.0), false, cell_size, WARM_LIFE),
+		FireFx.blast(_fx_layer, spot, 3, cell_size, WARM_LIFE),
+		FireFx.ring(_fx_layer, spot, cell_size, WARM_LIFE),
+		FireFx.dust(_fx_layer, spot, cell_size, WARM_LIFE),
+		FireFx.wave(_fx_layer, spot, cell_size, WARM_LIFE, 2),
+		FireFx.ball(_fx_layer, [spot, spot + Vector2(cell_size, 0.0)] as Array[Vector2], 0.0, WARM_LIFE, cell_size),
 	]
-	var carried: FireFx = FireFx.crane(_fx_layer, [spot, spot + Vector2(cell_size, 0.0)] as Array[Vector2], "", {"kind": "firecracker", "color": "", "item": ""}, cell_size, 0.2)
+	var carried: FireFx = FireFx.crane(_fx_layer, [spot, spot + Vector2(cell_size, 0.0)] as Array[Vector2], "", {"kind": "firecracker", "color": "", "item": ""}, cell_size, WARM_LIFE)
 	carried.progress = 0.5
 	fx.append(carried)
 	for e in fx:
 		(e as CanvasItem).modulate.a = 0.02
 	var chunks: Array = []
 	for source in ["", "OB02", "OB06", "OB04", "OB17"]:
-		chunks.append({"origin": spot / cell_size, "velocity": Vector2(0.1, -0.1), "gravity": 1.0, "delay": 0.0, "life": 0.2, "source": source})
+		chunks.append({"origin": spot / cell_size, "velocity": Vector2(0.1, -0.1), "gravity": 1.0, "delay": 0.0, "life": WARM_LIFE, "source": source})
 	var debris: DebrisFx = DebrisFx.start(_fx_layer, chunks, cell_size)
 	debris.modulate.a = 0.02
-	get_tree().create_timer(0.35).timeout.connect(func() -> void:
-		for n in made:
-			if is_instance_valid(n):
-				FxPool.release(n as Node))
+	_warm_nodes = made + fx + [debris]   # released after a few frames (see _process): one drawn frame is enough to pay the first-use cost
 
 
 ## Skip (IR-109): ends every effect and tween at once, so nothing keeps playing after the board is shown as it ends.
 func cancel_effects() -> void:
 	_kill_pending()
 	_clear_waiting_effects()
+	_free_dying()
 	if _fx_layer != null:
 		for n in _fx_layer.get_children():
 			FxPool.release(n)
@@ -439,7 +448,7 @@ func play_step(step: Dictionary) -> void:
 			for k in range(step.cells.size()):
 				var c: Vector2i = step.cells[k]
 				if not lifted.has(c) and not bool(step.get("skip_pop", false)):
-					_pop_away(c, d, float(delays[k]) if k < delays.size() else 0.0)
+					_pop_away(c, float(step.get("pop", d)), float(delays[k]) if k < delays.size() else 0.0)
 		"wave":
 			_play_wave(step)
 		"squash":
@@ -454,8 +463,6 @@ func play_step(step: Dictionary) -> void:
 			_play_convert(step)
 		"pop_in":
 			pass   # drawn by the convert step; this step only spans the time (IR-140)
-		"finale_intro":
-			_play_finale_intro(step, d)
 		"fall":
 			_play_fall(step.moves, float(step.get("fall_time", d)), step.get("column_delays", {}), String(step.get("ease", "in")), step.get("land", {}), step.get("no_land", []))
 		"spawn":
@@ -502,6 +509,8 @@ func play_step(step: Dictionary) -> void:
 		"sync":
 			BoardSnapshot.apply_step(_obstacles, step, board)
 			sync_to_board()
+			if step.has("moves"):
+				moves_shown.emit(int(step.moves))
 		_:
 			pass   # "wait" and "outcome" draw nothing
 
@@ -628,7 +637,7 @@ func _gourd_pulse(cell: Vector2i, d: float) -> void:
 	open.draw.connect(func() -> void:
 		var side: float = cell_size - 6.0   # the same size the blocker layer draws a one-cell obstacle
 		open.draw_texture_rect(ObstacleTheme.art_texture(ObstacleTheme.GOURD_OPEN_KEY),
-			Rect2(-side / 2.0, -side / 2.0, side, side), false))
+			ObstacleTheme.gourd_rect(Rect2(-side / 2.0 - 3.0, -side / 2.0 - 3.0, side + 6.0, side + 6.0), ObstacleTheme.GOURD_OPEN_KEY), false))   # IR-185: centred like the closed one
 	_fx_layer.add_child(open)
 	var tw: Tween = open.create_tween()
 	tw.tween_property(open, "modulate:a", 0.0, ObstacleTheme.GOURD_OPEN_FADE)
@@ -771,7 +780,6 @@ func _clear_waiting_effects() -> void:
 		if is_instance_valid(e):
 			(e as Node).queue_free()
 	_edge_tiles.clear()
-	_free_finale_flyers()
 
 
 
@@ -860,48 +868,6 @@ func _free_flyer() -> void:
 
 
 
-## Win finale: one Rocket picture per leftover move flies from the moves counter and ARRIVES exactly when its Rocket pops in on its cell
-## (or outside the board edge): it never waits over a cell, so it never covers a special (IR-162). `step.lands` = when each arrives (plan seconds).
-func _play_finale_intro(step: Dictionary, d: float) -> void:
-	_free_finale_flyers()
-	var cells: Array = step.cells
-	var kinds: Array = step.kinds
-	var flights: Array = step.flights
-	var targets: Array = step.get("targets", [])
-	var lands: Array = step.get("lands", [])
-	var started: float = float(step.get("at", 0.0))
-	for k in range(cells.size()):
-		var look: Dictionary = {"kind": String(kinds[k]), "color": "", "item": ""}
-		var spot: Vector2 = targets[k] if k < targets.size() else Vector2(cells[k] as Vector2i)
-		var to_px: Vector2 = (spot + Vector2(0.5, 0.5)) * cell_size
-		var delay: float = float(flights[k])
-		var seconds: float = maxf(d * 0.5, 0.3)
-		if k < lands.size():
-			seconds = maxf(float(lands[k]) - started - delay, 0.15)
-		var f: GreyboxPieceTile = FireFx.flyer_to(_fx_layer, look, finale_origin, to_px, cell_size, delay, seconds)
-		var remove_at: float = float((step.get("removes", []) as Array)[k]) if k < (step.get("removes", []) as Array).size() else -1.0
-		if remove_at >= 0.0:   # IR-168: the plain piece under the Rocket goes 0.1 s before it lands
-			var cell_k: Vector2i = cells[k]
-			_after(maxf(remove_at - started, 0.0), func() -> void: _remove_tile(cell_k))
-		face_rocket(f)
-		_finale_flyers.append(f)
-
-
-
-func _free_finale_flyer(index: int) -> void:
-	if index >= 0 and index < _finale_flyers.size() and is_instance_valid(_finale_flyers[index]):
-		FxPool.release(_finale_flyers[index] as Node)
-
-
-
-func _free_finale_flyers() -> void:
-	for f in _finale_flyers:
-		if is_instance_valid(f):
-			FxPool.release(f as Node)
-	_finale_flyers.clear()
-
-
-
 ## IR-133: sparks and chunks fly from where something broke; they fall on their own and never hold up the game.
 func _play_debris(particles: Array) -> void:
 	if _fx_layer != null:
@@ -913,12 +879,13 @@ func _collect(cell: Vector2i, d: float) -> void:
 		return
 	var t: GreyboxPieceTile = _tiles[cell]
 	_tiles.erase(cell)
+	_dying.append(t)
 	var tw: Tween = t.create_tween().set_parallel(true)
 	MotionRegistry.claim(t, &"scale", tw)
 	MotionRegistry.claim(t, &"modulate", tw)
 	tw.tween_property(t, "scale", Vector2(1.4, 1.4), d)
 	tw.tween_property(t, "modulate:a", 0.0, d)
-	tw.chain().tween_callback(t.queue_free)
+	tw.chain().tween_callback(func() -> void: _finish_dying(t))
 
 
 
@@ -939,6 +906,7 @@ func _flash(cells: Array, d: float) -> void:
 
 func _add_tile(cell: Vector2i, look: Dictionary) -> GreyboxPieceTile:
 	var t: GreyboxPieceTile = GreyboxPieceTile.new()
+	t.add_to_group("piece_pictures")   # IR-177: the audit counts this group
 	t.size = cell_size - 6.0
 	t.set_look(look)
 	t.position = _center(cell)
@@ -1121,6 +1089,7 @@ func _pop_tile(t: GreyboxPieceTile, d: float, delay: float, cell: Vector2i = NO_
 		start_scale = t.scale.y   # cut short in its landing bounce: pop from the scale it has (IR-146)
 		t.move_tween.kill()
 		t.position = _center(cell)
+	_dying.append(t)
 	var tw: Tween = t.create_tween()
 	MotionRegistry.claim(t, &"scale", tw)
 	if delay > 0.0:
@@ -1129,7 +1098,7 @@ func _pop_tile(t: GreyboxPieceTile, d: float, delay: float, cell: Vector2i = NO_
 		if is_instance_valid(t):
 			t.scale = Vector2.ONE * (JuiceCurves.pop_scale(share) if is_equal_approx(start_scale, 1.0) else JuiceCurves.pop_scale_from(start_scale, share)),
 		0.0, 1.0, d)
-	tw.tween_callback(t.queue_free)
+	tw.tween_callback(func() -> void: _finish_dying(t))
 
 
 
@@ -1268,6 +1237,8 @@ func _hop_tile(cell: Vector2i, rise: float, scale_to: float, d: float) -> void:
 	if tile == null:
 		return
 	var t: GreyboxPieceTile = tile
+	if t.is_moving():
+		return   # IR-176: a piece that is falling or sliding is never hopped (its tween would be killed and it would stop off its cell)
 	var curve: Dictionary = AnimationSteps.tween_curve("back")
 	var tw: Tween = t.create_tween().set_parallel(true)
 	MotionRegistry.claim(t, &"position", tw)
@@ -1284,6 +1255,8 @@ func _react_crane(step: Dictionary) -> void:
 	if tile == null:
 		return
 	var t: GreyboxPieceTile = tile
+	if t.is_moving():
+		return   # IR-176: see _hop_tile
 	var curve: Dictionary = AnimationSteps.tween_curve(String(step.hop_ease))
 	var hop: float = float(step.hop_time)
 	var flap: float = float(step.flap_time)
@@ -1374,16 +1347,17 @@ func _play_shake(step: Dictionary) -> void:
 
 ## A Rocket (or any special) the plan puts on the board. A finale Rocket pops in over the cell it empties in the same frame (IR-162).
 func _play_special(step: Dictionary, d: float) -> void:
-	if step.has("finale_index"):
-		_free_finale_flyer(int(step.finale_index))
 	if String(step.get("launch", "")) == "edge":
 		_show_edge_special(step)
+		if step.has("counter_after"):
+			moves_shown.emit(int(step.counter_after))
 		return
 	var cell: Vector2i = step.cell
 	_remove_tile(cell)
 	var t: GreyboxPieceTile = _add_tile(cell, step.look)
-	if step.has("finale_index"):
-		t.scale = Vector2.ONE   # IR-168: the flying Rocket becomes the standing one at full size, no pop-in and no bounce
+	if step.has("counter_after"):
+		moves_shown.emit(int(step.counter_after))   # IR-183: the moves counter drops by one as each Rocket appears
+		t.scale = Vector2.ONE   # it stands at once, full size: no flight, no pop-in, no bounce
 		return
 	t.scale = Vector2(0.3, 0.3)   # any other special made by a move still pops in (IR-140)
 	var tw: Tween = t.create_tween()
@@ -1397,6 +1371,7 @@ func _show_edge_special(step: Dictionary) -> void:
 	if _edge_tiles.has(key) and is_instance_valid(_edge_tiles[key]):
 		(_edge_tiles[key] as Node).queue_free()
 	var t: GreyboxPieceTile = GreyboxPieceTile.new()
+	t.add_to_group("piece_pictures")
 	t.size = cell_size - 6.0
 	t.set_look(step.look)
 	t.position = ((step.pop_pos as Vector2) + Vector2(0.5, 0.5)) * cell_size
@@ -1414,10 +1389,9 @@ func _draw() -> void:
 	if board == null:
 		return
 	var font: Font = ThemeDB.fallback_font
-	for y in range(board.height):
-		for x in range(board.width):
-			if board.is_playable(x, y):
-				ObstacleTheme.draw_floor(self, _cell_rect(Vector2i(x, y)), x, y)
+	_draw_frame_lines()
+	for c in drawn_background_cells():   # IR-184: a background only under a playable cell
+		ObstacleTheme.draw_floor(self, _cell_rect(c), c.x, c.y)
 	for cell in _obstacles.underlay:
 		var u: Dictionary = _obstacles.underlay[cell]
 		ObstacleTheme.draw_underlay(self, _cell_rect(cell), String(u.id), int(u.hp))
@@ -1516,3 +1490,134 @@ func _set_armed(cells: Array[Vector2i]) -> void:
 			(_tiles[c] as GreyboxPieceTile).modulate = Color(1.6, 1.5, 0.9)
 	_armed = cells
 	_overlay_layer.queue_redraw()
+
+
+# ---------------------------------------------------------------- the board's shape (IR-184)
+
+## The frame lines of a board that is not a full rectangle: one short bar along each side of a playable cell that faces a void cell
+## or the outside. A full board keeps the screen's nine-patch frame (the same outline), so nothing is drawn here for it.
+const FRAME_BAR: float = 10.0
+
+func drawn_frame_segments() -> Array:
+	if board == null:
+		return []
+	return BoardFrame.frame_segments(BoardFrame.rows_of(board))
+
+
+## The cells that get a floor picture (the playable ones).
+func drawn_background_cells() -> Array[Vector2i]:
+	if board == null:
+		return [] as Array[Vector2i]
+	return BoardFrame.background_cells(BoardFrame.rows_of(board))
+
+
+func _draw_frame_lines() -> void:
+	var rows: Array[String] = BoardFrame.rows_of(board)
+	if BoardFrame.is_full(rows):
+		return
+	var w: float = FRAME_BAR
+	for s in BoardFrame.frame_segments(rows):
+		var r: Rect2 = _cell_rect(s.cell)
+		var bar: Rect2
+		match String(s.side):
+			"top":
+				bar = Rect2(r.position.x - w, r.position.y - w, r.size.x + 2.0 * w, w)
+			"bottom":
+				bar = Rect2(r.position.x - w, r.end.y, r.size.x + 2.0 * w, w)
+			"left":
+				bar = Rect2(r.position.x - w, r.position.y - w, w, r.size.y + 2.0 * w)
+			_:
+				bar = Rect2(r.end.x, r.position.y - w, w, r.size.y + 2.0 * w)
+		draw_rect(bar, UiKit.BROWN, true)
+
+
+# ---------------------------------------------------------------- the picture count (IR-177)
+
+## A picture that was popping or collecting is gone: forget it and free it.
+func _finish_dying(t: Node) -> void:
+	_dying.erase(t)
+	if is_instance_valid(t):
+		t.queue_free()
+
+
+## Frees every picture still popping or collecting (their tweens were killed by Skip, the watchdog or a new board).
+func _free_dying() -> void:
+	for t in _dying:
+		if is_instance_valid(t):
+			(t as Node).queue_free()
+	_dying.clear()
+
+
+## Empties the piece layers completely, orphans the table lost included (a level ends or restarts).
+func _free_every_picture() -> void:
+	_tiles.clear()
+	_free_dying()
+	for layer in [_pieces_layer, _ghost_layer]:
+		if layer == null:
+			continue
+		for child in layer.get_children():
+			MotionRegistry.end_all(child)
+			layer.remove_child(child)
+			child.queue_free()
+	_ghosts.clear()
+	_converted.clear()
+	_hidden_under.clear()
+	_edge_tiles.clear()
+
+
+## Every picture node of the group "piece_pictures" under this view, not counting the ones queued for deletion.
+func picture_nodes() -> Array[Node2D]:
+	var out: Array[Node2D] = []
+	if not is_inside_tree():
+		return out
+	for n in get_tree().get_nodes_in_group("piece_pictures"):
+		if is_ancestor_of(n) and not n.is_queued_for_deletion():
+			out.append(n as Node2D)
+	return out
+
+
+func view_piece_picture_count() -> int:
+	return picture_nodes().size()
+
+
+## Instance ids of the pictures this view knows and owns: on its cells, waiting specials, edge Rockets, pictures popping out.
+func owned_pictures() -> Dictionary:
+	var out: Dictionary = {}
+	for t in _tiles.values():
+		if is_instance_valid(t):
+			out[(t as Node).get_instance_id()] = true
+	for t in _ghosts.values():
+		if is_instance_valid(t):
+			out[(t as Node).get_instance_id()] = true
+	for t in _edge_tiles.values():
+		if is_instance_valid(t):
+			out[(t as Node).get_instance_id()] = true
+	for t in _dying:
+		if is_instance_valid(t):
+			out[(t as Node).get_instance_id()] = true
+	return out
+
+
+## True when the cell's picture is a real node in the tree (not freed, not queued for deletion).
+func has_live_picture(cell: Vector2i) -> bool:
+	var t: Variant = _tiles.get(cell)
+	return t != null and is_instance_valid(t) and not (t as Node).is_queued_for_deletion() and (t as Node).is_inside_tree()
+
+
+## Puts a fresh picture on the cell (the old table entry, if any, goes).
+func rebuild_picture(cell: Vector2i, look: Dictionary) -> void:
+	if _tiles.has(cell):
+		var old: Variant = _tiles[cell]
+		_tiles.erase(cell)
+		if is_instance_valid(old):
+			(old as Node).queue_free()
+	_add_tile(cell, look)
+
+
+## IR-177: frees extra pictures and rebuilds missing ones (ViewAudit); the queue calls it after every move and after a watchdog fire.
+func audit_pictures() -> Dictionary:
+	return ViewAudit.run(self, level_id)
+
+
+func is_pulling() -> bool:
+	return _pull_tile != null

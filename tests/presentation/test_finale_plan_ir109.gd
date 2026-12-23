@@ -1,6 +1,9 @@
-# GUT tests for IR-109 (win finale timing): ~2 s intro, fires 0.08 s apart, Skip from time 0, 6 s cap, coins unchanged.
-# Pure planned times, no waiting. New API (tests/API_CONTRACT.md, section "IR-108 to IR-115"): class FinalePlan,
-# src/presentation/finale_plan.gd, static: build(rockets: int) -> Dictionary, skip_at(plan: Dictionary, t: float) -> Dictionary.
+# GUT tests for IR-109 (win finale timing), CHANGED 23 Dec 2026 by IR-183 (owner round 9 item 8): the Rockets no longer fly in from the moves counter; they APPEAR on their cells at
+# t0 + (k - 1) x gap, gap = min(0.15, 1.5 / N) (PROVISIONAL, OQ-262 (b)), the counter drops one per appearance to 0, then all fire in ONE frame after a hold of at most 0.3 s. The Skip button
+# from time 0, the 2.25 s appearance cap, the 6.0 s cap and the coins stay. Pure planned times, no waiting.
+# API (tests/API_CONTRACT.md section 48.8): FinalePlan.build(rockets) -> {has_finale, has_skip, skip_visible_from, appear_starts (N), gap, go_at, fire_starts (N, all go_at), fire_duration,
+#   counter_after_each ([N-1 .. 0]), end, coins}; NO flight_starts, NO from. FinalePlan.skip_at(plan, t) as before.
+# Removed by this change: "every flight starts by 0.5 s", "from moves_counter", gap 0.08, fires 0.08 s apart.
 # Check: run the GUT suite on res://tests/presentation.
 extends GutTest
 
@@ -20,19 +23,25 @@ func test_IR109_four_moves_left_timeline() -> void:
 	if p.is_empty():
 		return
 	assert_true(bool(p.has_finale))
-	var flights: Array = p.flight_starts
-	assert_eq(flights.size(), 4, "one flight per leftover move")
-	for t in flights:
-		assert_lte(float(t), 0.5 + EPS, "every flight starts by 0.5 s")
-	assert_between(float(p.intro_end), 1.75, 2.25 + EPS, "the intro is about 2 s")
-	assert_almost_eq(float(p.intro_end), 2.0, EPS)
+	var appear: Array = p.get("appear_starts", [])
+	assert_eq(appear.size(), 4, "one appearance per leftover move")
+	if appear.size() != 4:
+		return
+	for k in range(appear.size()):
+		assert_almost_eq(float(appear[k]) - float(appear[0]), 0.15 * k, EPS, "Rocket %d appears %.2f s after the first" % [k + 1, 0.15 * k])
+	assert_lte(float(appear[appear.size() - 1]), 2.25 + EPS, "all have appeared by 2.25 s")
+	assert_almost_eq(float(p.gap), 0.15, EPS)
 	var fires: Array = p.fire_starts
 	assert_eq(fires.size(), 4)
-	for k in range(4):
-		assert_almost_eq(float(fires[k]), 2.0 + 0.08 * k, EPS, "fire %d" % k)
+	var go: float = float(p.get("go_at", -1.0))
+	for t in fires:
+		assert_almost_eq(float(t), go, EPS, "every fire starts in the same frame")
+	assert_between(go - float(appear[3]), 0.0, 0.3 + EPS, "take-off 0 to 0.3 s after the last appearance")
 	assert_lte(float(p.fire_duration), 0.25 + EPS, "each effect at most 0.25 s")
-	assert_lte(float(p.end), 2.6, "the plan ends by 2.6 s")
+	assert_lte(float(p.end), 6.0 + EPS, "the plan ends by 6.0 s")
 	assert_eq(int(p.coins), 40, "20 + 5 x 4")
+	assert_false(p.has("flight_starts") and not (p.flight_starts as Array).is_empty(), "no flights")
+	assert_false(p.has("from") and String(p.from) != "", "and no flight origin")
 
 
 func test_IR109_skip_is_visible_from_time_zero() -> void:
@@ -40,10 +49,10 @@ func test_IR109_skip_is_visible_from_time_zero() -> void:
 	if p.is_empty():
 		return
 	assert_true(bool(p.has_skip))
-	assert_eq(float(p.skip_visible_from), 0.0, "not hidden during the intro")
+	assert_eq(float(p.skip_visible_from), 0.0, "not hidden during the appearances")
 
 
-func test_IR109_skip_during_the_intro_jumps_to_the_result_with_the_same_coins() -> void:
+func test_IR109_skip_during_the_appearances_jumps_to_the_result_with_the_same_coins() -> void:
 	var p: Dictionary = _plan(4)
 	if p.is_empty():
 		return
@@ -60,13 +69,15 @@ func test_IR109_sixty_moves_left_shrinks_the_gap_but_drops_nothing() -> void:
 	if p.is_empty():
 		return
 	assert_eq((p.fire_starts as Array).size(), 60, "all 60 Rockets fire")
-	assert_eq((p.flight_starts as Array).size(), 60)
-	assert_almost_eq(float(p.gap), (4.0 - 0.25) / 59.0, 0.001, "gap = (4.0 - 0.25) / 59")
+	assert_eq((p.get("appear_starts", []) as Array).size(), 60, "all 60 appear")
+	assert_almost_eq(float(p.gap), 1.5 / 60.0, 0.0001, "gap = 1.5 / N")
 	assert_lte(float(p.end), 6.0 + EPS, "at or before 6.0 s")
 	assert_eq(int(p.coins), 320, "20 + 5 x 60")
-	var fires: Array = p.fire_starts
+	var a: Array = p.get("appear_starts", [])
+	if a.size() < 10:
+		return
 	for k in range(1, 60):
-		assert_gt(float(fires[k]), float(fires[k - 1]) - EPS, "fires stay in order")
+		assert_gt(float(a[k]), float(a[k - 1]) - EPS, "appearances stay in order")
 
 
 func test_IR109_won_on_the_last_move_has_no_finale_and_no_skip() -> void:
@@ -80,12 +91,16 @@ func test_IR109_won_on_the_last_move_has_no_finale_and_no_skip() -> void:
 	assert_eq(int(p.coins), 20)
 
 
-func test_IR109_ten_moves_left_total_at_most_six_seconds() -> void:
+func test_IR109_ten_moves_left_use_the_normal_gap_and_end_by_six_seconds() -> void:
 	var p: Dictionary = _plan(10)
 	if p.is_empty():
 		return
 	assert_lte(float(p.end), 6.0 + EPS)
-	assert_almost_eq(float(p.gap), 0.08, EPS, "the normal gap is kept while it fits")
+	assert_almost_eq(float(p.gap), 0.15, EPS, "the normal gap is kept while it fits (10 x 0.15 = 1.5 s)")
+	var a: Array = p.get("appear_starts", [])
+	if a.size() < 10:
+		return
+	assert_almost_eq(float(a[9]) - float(a[0]), 1.35, EPS, "the last one appears 1.35 s after the first")
 
 
 func test_IR109_cap_holds_for_every_count_up_to_200() -> void:
@@ -95,39 +110,37 @@ func test_IR109_cap_holds_for_every_count_up_to_200() -> void:
 			return
 		assert_lte(float(p.end), 6.0 + EPS, "n=%d" % n)
 		assert_eq((p.fire_starts as Array).size(), n, "n=%d: none dropped, none merged" % n)
+		assert_eq((p.get("appear_starts", []) as Array).size(), n, "n=%d: every Rocket appears" % n)
+		if (p.get("appear_starts", []) as Array).size() == n:
+			assert_lte(float((p.get("appear_starts", []) as Array)[n - 1]), 2.25 + EPS, "n=%d: all appeared by 2.25 s" % n)
+		assert_almost_eq(float(p.gap), minf(0.15, 1.5 / float(n)), 0.0001, "n=%d gap" % n)
 		assert_eq(int(p.coins), 20 + 5 * n, "n=%d coins" % n)
 
 
-func test_IR109_the_logic_still_fires_one_rocket_per_leftover_move_with_the_same_coins() -> void:
-	# The plan changes only the picture: the resolver's finale is the same as before (IR-16).
+func test_IR109_the_logic_still_makes_one_rocket_per_leftover_move_with_the_same_coins() -> void:
 	var board: BoardModel = BB.blank(9, 9, 5)
 	board.palette = BB.spread_palette()
 	board.moves = 4
 	var events: Array[BoardEvent] = MatchResolver.fire_finale(board)
-	var fires: int = 0
+	var made: int = 0
 	for e in events:
 		if e.type == "special_created" and bool(e.data.get("finale", false)):
-			fires += 1
-	assert_eq(fires, 4, "4 finale Rockets")
+			made += 1
+	assert_eq(made, 4, "4 finale Rockets")
 	assert_eq(GoalTracker.win_coins(4), 40)
 	var p: Dictionary = _plan(4)
 	if not p.is_empty():
 		assert_eq(int(p.coins), GoalTracker.win_coins(4), "the plan's coins are the tracker's coins")
 
 
-# ---------------------------------------------------------------- CHANGED 21 Dec 2026 (second owner decision): flights leave the moves counter
-
-func test_IR109_every_flight_leaves_from_the_moves_counter_never_the_top_bar() -> void:
+func test_IR109_the_counter_drops_one_per_appearance_to_zero() -> void:
 	var p: Dictionary = _plan(4)
 	if p.is_empty():
 		return
-	assert_eq(String(p.get("from", "")), "moves_counter", "the point kind every flight starts from")
-	assert_ne(String(p.get("from", "")), "top_bar")
-	var nums: Array = p.get("counter_after_each", [])
-	assert_eq(nums, [3, 2, 1, 0], "the counter shows 4 at the start, then 3, 2, 1, 0 as each one leaves")
+	assert_eq(p.get("counter_after_each", []), [3, 2, 1, 0], "the counter shows 4, then 3, 2, 1, 0 as each Rocket appears")
 
 
-func test_IR109_with_no_moves_left_there_is_no_flight_origin() -> void:
+func test_IR109_with_no_moves_left_there_is_nothing_to_count() -> void:
 	var p: Dictionary = _plan(0)
 	if p.is_empty():
 		return

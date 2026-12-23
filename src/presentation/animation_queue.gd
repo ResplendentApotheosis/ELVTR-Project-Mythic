@@ -196,6 +196,7 @@ func _finish() -> void:
 	_skip = false
 	finale_playing = false
 	combo_playing = false
+	_audit_stage()   # IR-177: one picture per occupied cell, nothing left over
 	finished.emit()
 
 
@@ -205,6 +206,7 @@ func _snap_to_final(announce: bool = true) -> void:
 	var seconds: float = float(Time.get_ticks_msec() - _started_ms) / 1000.0
 	if announce:
 		watchdog_count += 1
+		MoveWatchdog.fired_count += 1   # IR-176
 		print("WATCHDOG: move animation exceeded %.1fs, snapped to final state" % seconds)
 	_generation += 1
 	if stage != null:
@@ -219,6 +221,18 @@ func _snap_to_final(announce: bool = true) -> void:
 		_playing = false
 		_deadline_ms = 0
 		FxPool.end_playback()
+
+
+## IR-176: the outer watchdog ended this move already: stop playing it, quietly (no `finished`).
+func abort_playback() -> void:
+	if _playing:
+		_snap_to_final(false)
+
+
+## IR-177: asks the stage (when it can) to free pictures nobody owns and rebuild missing ones.
+func _audit_stage() -> void:
+	if stage != null and stage.has_method("audit_pictures"):
+		stage.audit_pictures()
 
 
 ## Waits until the clock reaches `until` (ms), or less when skip() is called or the watchdog snaps the move meanwhile.

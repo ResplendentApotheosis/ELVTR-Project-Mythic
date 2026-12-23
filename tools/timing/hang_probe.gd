@@ -40,7 +40,8 @@ func _initialize() -> void:
 		_speed = float(args[4])
 	if args.size() > 5:
 		_save_path = "user://zf_hang_probe_%s.json" % args[5]
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path))
+	if OS.get_environment("KEEP_SAVE") != "1":   # KEEP_SAVE=1 reuses a copy of a real save placed at that throwaway path
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path))
 	_scene = (load(SCENE) as PackedScene).instantiate() as Control
 	_scene.set("save_path", _save_path)
 	root.add_child(_scene)

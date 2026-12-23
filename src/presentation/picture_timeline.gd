@@ -84,6 +84,8 @@ static func _picture(entry: Dictionary, t: float, extra: Dictionary) -> Dictiona
 ## Scale of a picture at `t`: 1 at rest; a pop-in grows 0 -> 1.2 -> 1 (JuiceCurves); a carried item is 0.45 and grows when its fire starts.
 static func _scale_of(anim: Dictionary, t: float) -> float:
 	match String(anim.get("kind", "")):
+		"pop_out":
+			return JuiceCurves.pop_scale(clampf((t - float(anim.t0)) / maxf(float(anim.dur), 0.0001), 0.0, 1.0))
 		"pop":
 			var dur: float = maxf(float(anim.dur), 0.0001)
 			return JuiceCurves.pop_in_scale(clampf((t - float(anim.t0)) / dur, 0.0, 1.0) * JuiceCurves.POP_IN_TIME)
@@ -192,10 +194,10 @@ static func _step_ops(steps: Array) -> Array[Dictionary]:
 			"invalid_swap":
 				ops.append(_op(t0, 0, "bounce", {"a": s.from, "b": s.to, "end": t0 + d}))
 			"clear":
-				_clear_ops(ops, s, t0, d)
+				_clear_ops(ops, s, t0, float(s.get("pop", d)))
 			"wave":
 				for k in range((s.cells as Array).size()):
-					_pop_ops(ops, (s.cells as Array)[k], t0, t0 + float((s.pop_delays as Array)[k]) + float(s.pop))
+					_pop_ops(ops, (s.cells as Array)[k], t0 + float((s.pop_delays as Array)[k]), t0 + float((s.pop_delays as Array)[k]) + float(s.pop))
 			"special":
 				if s.get("launch", "") == "edge":
 					ops.append(_op(t0, 1, "edge_show", {"look": s.look, "anim": {}}))   # IR-168: full size at once, no pop
@@ -210,7 +212,7 @@ static func _step_ops(steps: Array) -> Array[Dictionary]:
 				for p in s.pieces:
 					ops.append(_op(t0, 1, "set_slot", {"cell": p.cell, "look": p.look, "anim": {}}))
 			"collect":
-				_pop_ops(ops, s.cell, t0, t0 + d)
+				_detach_ops(ops, s.cell, t0, t0 + d)
 			"convert":
 				for k in range((s.cells as Array).size()):
 					var cell: Vector2i = (s.cells as Array)[k]
@@ -232,10 +234,17 @@ static func _finale_remove_op(ops: Array[Dictionary], s: Dictionary, cell: Vecto
 
 
 ## A cleared piece leaves its cell when the step starts (the cell is free for what falls in) and finishes its pop as a moving copy until `end`.
-static func _pop_ops(ops: Array[Dictionary], cell: Vector2i, start: float, end: float) -> void:
+static func _detach_ops(ops: Array[Dictionary], cell: Vector2i, start: float, end: float) -> void:
 	var token: String = "dying:%s@%f" % [cell, start]
 	ops.append(_op(start, 0, "detach", {"cell": cell, "token": token}))
 	ops.append(_op(end, 0, "dying_end", {"token": token}))
+
+
+## IR-180: a cleared piece STANDS on its cell, shrinking, from `start` (the pop begins) until `end`; then the cell is free. It is only removed if it is still the same piece then.
+static func _pop_ops(ops: Array[Dictionary], cell: Vector2i, start: float, end: float) -> void:
+	var token: String = "pop:%s@%f" % [cell, start]
+	ops.append(_op(start, 0, "pop_start", {"cell": cell, "token": token, "t0": start, "dur": end - start}))
+	ops.append(_op(end, 0, "pop_end", {"cell": cell, "token": token}))
 
 
 static func _clear_ops(ops: Array[Dictionary], s: Dictionary, t0: float, d: float) -> void:
@@ -249,7 +258,11 @@ static func _clear_ops(ops: Array[Dictionary], s: Dictionary, t0: float, d: floa
 		elif bool(s.get("skip_pop", false)):
 			ops.append(_op(t0, 0, "remove", {"cell": c}))
 		else:
-			_pop_ops(ops, c, t0, t0 + (float(delays[k]) if k < delays.size() else 0.0) + d)
+			var wait: float = float(delays[k]) if k < delays.size() else 0.0
+			if not bool(s.get("beam_clear", false)):
+				_detach_ops(ops, c, t0, t0 + wait + d)   # a clear with no per-cell times: the piece leaves at once
+			else:
+				_pop_ops(ops, c, t0 + wait, t0 + wait + d)
 
 
 ## Pieces of one fall: at the step's start every piece leaves its cell and is assigned to its final cell (that is what the view does);
@@ -268,8 +281,9 @@ static func _fall_ops(ops: Array[Dictionary], s: Dictionary, t0: float) -> void:
 		if from == to:
 			continue
 		var land: float = t0 + float(delays.get((to as Vector2i).x, 0.0)) + float(s.get("fall_time", s.get("duration", 0.0)))
-		ops.append(_op(t0, 0, "fall_pick", {"from": from, "token": "%s>%s@%f" % [from, to, t0]}))
-		ops.append(_op(t0, 1, "fall_drop", {"to": to, "token": "%s>%s@%f" % [from, to, t0], "end": land}))
+		var go: float = t0 + (float(delays.get((to as Vector2i).x, 0.0)) if bool(s.get("staggered", false)) else 0.0)   # IR-180: a staggered piece leaves when its own column starts
+		ops.append(_op(go, 0, "fall_pick", {"from": from, "token": "%s>%s@%f" % [from, to, t0]}))
+		ops.append(_op(go, 1, "fall_drop", {"to": to, "token": "%s>%s@%f" % [from, to, t0], "end": land}))
 
 
 static func _spawn_ops(ops: Array[Dictionary], s: Dictionary, t0: float) -> void:
@@ -280,7 +294,7 @@ static func _spawn_ops(ops: Array[Dictionary], s: Dictionary, t0: float) -> void
 			continue
 		var c: Vector2i = p.cell
 		var delay: float = float(delays.get(c, columns.get(c.x, 0.0)))
-		ops.append(_op(t0, 1, "spawn", {"cell": c, "look": p.look, "show_at": t0 + delay, "end": t0 + delay + float(s.get("fall_time", 0.25))}))
+		ops.append(_op(t0 + (delay if bool(s.get("staggered", false)) else 0.0), 1, "spawn", {"cell": c, "look": p.look, "show_at": t0 + delay, "end": t0 + delay + float(s.get("fall_time", 0.25))}))
 
 
 ## A fire step. Returns the number of flights seen so far (the k-th take-off lands on the k-th landing step).
@@ -370,25 +384,25 @@ static func _event_ops(events: Array, steps: Array) -> Array[Dictionary]:
 			"clear":
 				if String(s.type) == "wave":
 					for k in range(e.cells.size()):
-						_pop_ops(ops, e.cells[k], t0, t0 + float((s.pop_delays as Array)[k]) + float(s.pop))
+						_pop_ops(ops, e.cells[k], t0 + float((s.pop_delays as Array)[k]), t0 + float((s.pop_delays as Array)[k]) + float(s.pop))
 				else:
-					_clear_ops(ops, {"cells": e.cells, "lifted": s.get("lifted", []), "delays": s.get("delays", []), "skip_pop": s.get("skip_pop", false)}, t0, d)
+					_clear_ops(ops, {"cells": e.cells, "lifted": s.get("lifted", []), "delays": s.get("delays", []), "skip_pop": s.get("skip_pop", false), "beam_clear": s.get("beam_clear", false)}, t0, float(s.get("pop", d)))
 			"special_created":
 				_finale_remove_op(ops, s, e.cell)   # IR-168
 				ops.append(_op(t0, 1, "set_slot", {"cell": e.cell, "look": {"kind": e.kind, "color": e.color, "item": ""}, "anim": {}}))
 			"fall":
-				_fall_ops(ops, {"moves": e.data.get("moves", []), "column_delays": s.get("column_delays", {}), "fall_time": s.get("fall_time", d)}, t0)
+				_fall_ops(ops, {"moves": e.data.get("moves", []), "column_delays": s.get("column_delays", {}), "fall_time": s.get("fall_time", d), "staggered": s.get("staggered", false)}, t0)
 			"refill":
 				var pieces: Array = []
 				for p in s.pieces:
 					if not bool(p.get("held", false)) and e.cells.has(p.cell):
 						pieces.append(p)
-				_spawn_ops(ops, {"pieces": pieces, "cell_delays": s.get("cell_delays", {}), "column_delays": s.get("column_delays", {}), "fall_time": s.get("fall_time", 0.25)}, t0)
+				_spawn_ops(ops, {"pieces": pieces, "cell_delays": s.get("cell_delays", {}), "column_delays": s.get("column_delays", {}), "fall_time": s.get("fall_time", 0.25), "staggered": s.get("staggered", false)}, t0)
 			"shuffle":
 				for p in s.pieces:
 					ops.append(_op(t0, 1, "set_slot", {"cell": p.cell, "look": p.look, "anim": {}}))
 			"collected":
-				_pop_ops(ops, e.cell, t0, t0 + d)
+				_detach_ops(ops, e.cell, t0, t0 + d)
 			"rocket_fire", "blast", "orb_fire", "crane_takeoff":
 				flights = _fire_ops(ops, typed, st, found, landings, flights)
 	# the conversion of a Jade Orb combo and the final sync are plan-only steps
@@ -511,6 +525,15 @@ static func _apply(state: Dictionary, o: Dictionary, hands: Dictionary, extra: A
 				slots.erase(o.cell)
 		"dying_end":
 			free.erase(o.token)
+		"pop_start":
+			if slots.has(o.cell):
+				var held_piece: Dictionary = (slots[o.cell] as Dictionary).duplicate()
+				held_piece["anim"] = {"kind": "pop_out", "t0": o.t0, "dur": o.dur}
+				held_piece["token"] = o.token
+				slots[o.cell] = held_piece
+		"pop_end":
+			if slots.has(o.cell) and String(slots[o.cell].get("token", "")) == String(o.token):
+				slots.erase(o.cell)
 		"ghost_take":
 			if slots.has(o.cell) and not ghosts.has(o.cell):
 				ghosts[o.cell] = {"look": slots[o.cell].look, "anim": {}}
@@ -588,3 +611,35 @@ static func _apply(state: Dictionary, o: Dictionary, hands: Dictionary, extra: A
 			free.clear()
 			for c in o.grid:
 				slots[c] = {"look": o.grid[c], "phase": "standing", "anim": {}}
+
+
+# ---------------------------------------------------------------- dew (IR-186)
+
+## Layer order of a dew picture: below every piece picture (whose "z" is 0 or more).
+const DEW_Z: int = -10
+
+
+## The cells whose dew picture is drawn at time `t`: the dew the board had before the move, plus every "dew_given" step whose "appear_at" has come.
+## The value is the grow-in share, 0..1 (a dew that was there before is 1).
+static func dew_at(steps: Array, before_dew: Array, t: float) -> Dictionary:
+	var out: Dictionary = {}
+	for c in before_dew:
+		out[c] = 1.0
+	for s in steps:
+		if String(s.type) != "dew_given":
+			continue
+		var at: float = float(s.get("appear_at", 0.0))
+		if t + EPS < at:
+			continue
+		var d: float = maxf(float(s.get("duration", 0.0)), EPS)
+		out[s.cell] = clampf((t - at) / d, 0.0, 1.0)
+	return out
+
+
+## The dew cells once Skip has shown the final board: everything the move gave.
+static func dew_after_skip(steps: Array, before_dew: Array) -> Array:
+	var out: Array = before_dew.duplicate()
+	for s in steps:
+		if String(s.type) == "dew_given" and not out.has(s.cell):
+			out.append(s.cell)
+	return out

@@ -77,6 +77,10 @@ var _allies_played: int = 0             # pangolins whose bubble and roll were a
 ## PROVISIONAL (AI, 19 Dec): sound and music switches. There are no sounds yet: they only mute the "SFX" and
 ## "Music" audio buses if those exist, and are not saved. Wire them to the save when the sound library lands.
 var _layout_queued: bool = false       # a _layout call is waiting for the end of the frame (_queue_layout)
+var watchdog: MoveWatchdog = null     # IR-176: the outer safety net for the board (deadline, stall, off-cell audit)
+var booster_nudge: Label = null           # IR-178: "Tap the Tail Slam first!" - ONE node, reused (built in _ready)
+var _nudge_left: float = 0.0            # seconds the nudge still shows
+var _nudge_booster: String = ""         # the booster the nudge hand points at ("" = no hand)
 var _sound_on: bool = true
 var _music_on: bool = true
 
@@ -90,6 +94,20 @@ func _ready() -> void:
 	queue.finished.connect(_on_queue_finished)
 	queue.goal_reached.connect(_on_goal_reached)
 	queue.plan_ready.connect(_update_skip_button)
+	_build_booster_nudge()
+	board_grid.moves_shown.connect(func(moves: int) -> void: hud.set_moves(moves))   # IR-183
+	watchdog = MoveWatchdog.new()
+	watchdog.name = "MoveWatchdog"
+	watchdog.view = board_grid
+	watchdog.is_locked = Callable(self, "_input_locked")
+	watchdog.note = func() -> String:
+		var kinds: Array[String] = []
+		for s in queue.current_plan:
+			kinds.append(String(s.type) + (":" + String(s.name) if s.has("name") else ""))
+		return " ".join(kinds)
+	watchdog.repaired.connect(_on_view_repaired)
+	add_child(watchdog)
+	queue.plan_ready.connect(_arm_plan_deadline)
 	$Background.color = ObstacleTheme.LEVEL_BACKGROUND   # owner decision, 20 Dec 2026: beige; the faint picture goes over it
 	board_frame.texture = UiKit.scaled("UI_FRAME", UiKit.scale_of("UI_FRAME"))
 	var m: Array = UiArt.NINE_SLICE["UI_FRAME"]
@@ -193,7 +211,7 @@ func _layout() -> void:
 	var frame: Rect2 = rect.grow(UiLayout.FRAME_THICKNESS)
 	board_frame.position = frame.position
 	board_frame.size = frame.size
-	board_frame.visible = board != null and (home_view == null or not home_view.visible)
+	board_frame.visible = board != null and (home_view == null or not home_view.visible) and BoardFrame.is_full(BoardFrame.rows_of(board))   # IR-184: a shaped board draws its own outline
 	_place_skip_button(frame)
 	if board != null and (input == null or not is_equal_approx(input.cell_size, board_grid.cell_size)):
 		input = BoardInput.new(board.width, board.height, board_grid.cell_size)   # touches map to the new cells
@@ -536,6 +554,7 @@ func _use_hero_booster(cell: Vector2i) -> void:
 	var before: Dictionary = BoardSnapshot.piece_grid(session.board())
 	var result: Dictionary = session.use_hero_booster(cell)
 	if bool(result.get("ok", false)):
+		_clear_booster_nudge()
 		_play(result.events, before, false)   # hero booster: no combo word
 	elif String(result.get("reason", "")) == "line_choice":
 		_note = "Pick a line for %s (tap anywhere else to cancel)" % UiKit.booster_label("peach_toss")
@@ -549,7 +568,16 @@ func _can_play() -> bool:
 
 func _do(intent: Dictionary) -> void:
 	if session.booster_tutorial_pending() != "":
-		return   # IR-119: only the booster button works until the tutorial use is taken
+		# IR-119: only the booster button works until the tutorial use is taken. IR-178: a refused swap or tap says so.
+		match String(intent.get("action", "none")):
+			"swap":
+				session.swap(intent.from, intent.to)
+			"tap":
+				session.tap(intent.cell)
+		var refusal: Dictionary = session.last_refusal()
+		if not refusal.is_empty():
+			_show_booster_nudge(String(refusal.booster))
+		return
 	match String(intent.get("action", "none")):
 		"select":
 			board_grid.set_selected(intent.cell)
@@ -583,7 +611,11 @@ func _play(events: Array[BoardEvent], before: Dictionary, combo_word: bool = tru
 	idle.move_made()   # the hand goes away after a move and comes back after 5 s idle again
 	_hint_dirty = true
 	session.set_busy(true)   # no button or cell taps until the animation is done
-	board_grid.finale_origin = board_grid.to_local(hud.moves_counter_rect().get_center())   # IR-109: finale Rockets fly in from the moves counter
+	watchdog.move_no += 1
+	watchdog.level_id = _level_number()
+	board_grid.level_id = watchdog.level_id
+	watchdog.begin_lock(6.0)   # IR-176: the plan is not known yet; the longest plan is 6 s (re-armed with the real plan in _arm_plan_deadline)
+
 	queue.play(events, before, session.board(), _allies_played, bool(save.setting("pangolin_bubble")))
 	_allies_played = session.allies_freed
 	_update_skip_button()
@@ -679,6 +711,8 @@ func _use_feather_fan() -> void:
 ## A hero booster button: tap to arm (this disarms the other one), tap again to cancel.
 func _on_hero_button(booster: String) -> void:
 	_note = ""
+	if booster == _nudge_booster:
+		_clear_booster_nudge()   # IR-178: the button was tapped: no more text or hand
 	if booster == "feather_fan":
 		_use_feather_fan()
 		return
@@ -1094,6 +1128,7 @@ func _update_skip_button() -> void:
 func _on_queue_finished() -> void:
 	skip_button.visible = false
 	session.set_busy(false)
+	watchdog.end_lock()
 	_refresh()
 	_show_combo_word()
 	# Levels 25 and 50: the scene plays after the win finale, before the win result screen (IR-87); after 50 the
@@ -1212,6 +1247,7 @@ func _process(delta: float) -> void:
 		return
 	_update_prompt()
 	_run_tally(delta)
+	_run_booster_nudge(delta)
 	if input == null:
 		return
 	var in_level: bool = not home_view.visible and session.board() != null and session.state == LevelSession.PLAYING
@@ -1429,7 +1465,8 @@ func _update_prompt() -> void:
 		skip_link.position = Vector2(size.x - s.x - 24.0, hud.booster_bar_top() - s.y - 14.0)
 	if line.is_empty() or covered:
 		prompt_bubble.hide_line()
-		prompt_hand.stop()
+		if _nudge_booster == "" or covered:
+			prompt_hand.stop()   # IR-178: the nudge hand on a booster button stays
 		_bubble_key = ""
 		_last_target = {}
 		return
@@ -1511,3 +1548,119 @@ func _input(event: InputEvent) -> void:
 		_tally_t = CoinTally.duration(session.win_coins)
 		GreyboxPopups.set_row_value(popups.win_coins, "+%d" % session.win_coins)
 		get_viewport().set_input_as_handled()
+
+
+# ---------------------------------------------------------------- the board's shape (IR-184)
+
+## The frame sides the screen draws now (the same set BoardFrame gives for the loaded level).
+func drawn_frame_segments() -> Array:
+	return board_grid.drawn_frame_segments()
+
+
+## How many cell backgrounds the screen draws (one per playable cell).
+func drawn_background_count() -> int:
+	return board_grid.drawn_background_cells().size()
+
+
+# ---------------------------------------------------------------- the safety net (IR-176)
+
+## True while input is locked and the queue is not playing anything: nothing can end this lock any more, so the watchdog may repair it.
+func _input_locked() -> bool:
+	return session != null and session.is_busy() and not queue.is_playing()
+
+
+## The plan is known: the deadline of this move is its own length + 1.5 s.
+func _arm_plan_deadline() -> void:
+	if watchdog != null and queue.is_playing():
+		watchdog.begin_lock(AnimationSteps.total_duration(queue.current_plan) * queue.slow_motion)
+
+
+## The watchdog snapped the picture to the real board: input is free again and the screen shows the real state.
+func _on_view_repaired(kind: String) -> void:
+	if kind == "offcell":
+		return
+	queue.abort_playback()
+	session.set_busy(false)
+	watchdog.end_lock()
+	_refresh()
+
+
+# ---------------------------------------------------------------- the booster nudge (IR-178)
+# While a booster's forced tutorial step is pending (levels 11, 23, 29, 36) a refused swap or tap shows "Tap the <booster> first!" for 2 s
+# and a pointing hand on that booster's button, until the booster is armed or the step is cleared (use or Skip).
+
+func _build_booster_nudge() -> void:
+	booster_nudge = Label.new()
+	booster_nudge.name = "BoosterNudge"
+	booster_nudge.visible = false
+	booster_nudge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	booster_nudge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	booster_nudge.add_theme_font_override("font", UiKit.font())
+	booster_nudge.add_theme_font_size_override("font_size", 40)
+	booster_nudge.add_theme_color_override("font_color", UiKit.BROWN)
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = Color(1.0, 0.96, 0.86, 0.96)
+	style.border_color = UiKit.BROWN
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(10)
+	booster_nudge.add_theme_stylebox_override("normal", style)
+	add_child(booster_nudge)
+	move_child(booster_nudge, popups.get_index())
+
+
+## The text the nudge shows now ("" when hidden).
+func booster_nudge_text() -> String:
+	return booster_nudge.text if booster_nudge != null and booster_nudge.visible else ""
+
+
+## Seconds the nudge has left (2.0 right after a refusal).
+func booster_nudge_left() -> float:
+	return maxf(_nudge_left, 0.0)
+
+
+func _show_booster_nudge(booster: String) -> void:
+	booster_nudge.text = "Tap the %s first!" % UiKit.booster_label(booster)
+	booster_nudge.visible = true
+	_nudge_left = 2.0
+	_nudge_booster = booster
+	_place_booster_nudge()
+	var r: Rect2 = hud.booster_rect(booster)
+	if r.size.x > 0.0:
+		prompt_hand.tap(r.get_center())
+
+
+## Under the board frame, or above it when the booster row leaves no room; never over the board.
+func _place_booster_nudge() -> void:
+	var box: Vector2 = booster_nudge.get_combined_minimum_size()
+	booster_nudge.size = box
+	var frame_bottom: float = board_frame.position.y + board_frame.size.y
+	var y: float = frame_bottom + 6.0
+	if y + box.y > hud.booster_bar_top() - 4.0:
+		y = board_frame.position.y - box.y - 6.0
+	booster_nudge.position = Vector2((size.x - box.x) / 2.0, maxf(y, 0.0))
+
+
+func _clear_booster_nudge() -> void:
+	if booster_nudge != null:
+		booster_nudge.visible = false
+	_nudge_left = 0.0
+	if _nudge_booster != "":
+		_nudge_booster = ""
+		prompt_hand.stop()
+
+
+## Every frame: counts the 2 s down, and takes the nudge and its hand away when the step is over (the booster is armed, used or skipped).
+func _run_booster_nudge(delta: float) -> void:
+	if booster_nudge == null:
+		return
+	if _nudge_booster != "" and (session == null or session.booster_tutorial_pending() != _nudge_booster or session.armed_hero_booster() == _nudge_booster \
+			or home_view.visible or session.board() == null):
+		_clear_booster_nudge()
+		return
+	if _nudge_left > 0.0:
+		_nudge_left -= delta
+		if _nudge_left <= 0.0:
+			booster_nudge.visible = false
+		else:
+			_place_booster_nudge()

@@ -159,10 +159,14 @@ func test_IR147_six_columns_reach_the_0_05_s_cap_and_none_waits_longer() -> void
 	delays.sort()
 	assert_eq(delays.size(), 6, "six columns fall")
 	if delays.size() == 6:
-		var want: Array = [0.0, 0.02, 0.04, 0.05, 0.05, 0.05]
-		for k in range(6):
-			assert_almost_eq(float(delays[k]), float(want[k]), 0.002, "column place %d starts at %s s (0.02 x place, at most 0.05 s)" % [k, want[k]])
-		assert_lte(float(delays[5]), 0.05 + EPS, "no column waits more than 0.05 s (IR-130 cap)")
+		# CHANGED 23 Dec 2026 (IR-180): a row Rocket's columns now start as the beam passes each one, so their delays
+		# follow the beam, not the fixed 0.02 s steps. What is kept from IR-130/IR-147: the first column starts at once,
+		# the delays only grow, and each column's own extra wait over the one before stays at most 0.05 s (no slow stairs).
+		assert_almost_eq(float(delays[0]), 0.0, 0.002, "the first column starts at once")
+		for k in range(1, 6):
+			var gap: float = float(delays[k]) - float(delays[k - 1])
+			assert_gte(gap, -EPS, "column place %d does not start before the one before it" % k)
+			assert_lte(gap, 0.05 + EPS, "column place %d waits at most 0.05 s after the column before it (IR-130 cap per step)" % k)
 
 
 func test_IR147_a_plain_three_match_is_at_most_1_s_with_the_0_12_s_swap_and_the_landing_motion() -> void:

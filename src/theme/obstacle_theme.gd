@@ -293,7 +293,7 @@ static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, f
 		else:
 			_draw_content_placeholder(canvas, rect, content, font, fragment_art)
 	elif id == WaterGourd.WATER_GOURD_ID and has_art(GOURD_SEALED_KEY):
-		_draw_art(canvas, GOURD_SEALED_KEY, rect, false)
+		_draw_art(canvas, GOURD_SEALED_KEY, gourd_rect(rect.grow(3.0), GOURD_SEALED_KEY), false)   # IR-185: centred in its cell
 	else:
 		var key: String = art_key(id, hp)
 		if key == "":
@@ -481,3 +481,49 @@ static func _draw_art(canvas: CanvasItem, key: String, rect: Rect2, turned: bool
 	canvas.draw_set_transform(rect.get_center(), -PI / 2.0 + extra_angle)
 	canvas.draw_texture_rect(texture, Rect2(-rect.size.y / 2.0, -rect.size.x / 2.0, rect.size.y, rect.size.x), false)
 	canvas.draw_set_transform(Vector2.ZERO)
+
+
+# ---------------------------------------------------------------- the gourd, centred (IR-185)
+
+static var _gourd_shift: Dictionary = {}   # key -> the picture's opaque-pixel centre as a share of its size (0..1), measured once
+
+
+## The rectangle the gourd picture (GOURD_SEALED_KEY or GOURD_OPEN_KEY) is drawn into: a square of the usual one-cell obstacle size
+## (the cell minus 6 px), moved so the centre of the picture's visible (opaque) pixels is on the cell's centre. The same for both
+## pictures, so closed to open never jumps. A picture that is already centred is not moved.
+static func gourd_rect(cell_rect: Rect2, key: String) -> Rect2:
+	var side: float = minf(cell_rect.size.x, cell_rect.size.y) - 6.0
+	var centre: Vector2 = cell_rect.get_center()
+	var share: Vector2 = _opaque_centre_share(key)
+	var rect: Rect2 = Rect2(centre - Vector2(side, side) / 2.0, Vector2(side, side))
+	rect.position -= (share - Vector2(0.5, 0.5)) * side
+	return rect
+
+
+## Centre of the bounding box of the pixels with alpha above 0.1, as a share of the picture (0.5, 0.5 when it cannot be read).
+static func _opaque_centre_share(key: String) -> Vector2:
+	if _gourd_shift.has(key):
+		return _gourd_shift[key]
+	var share: Vector2 = Vector2(0.5, 0.5)
+	var value: Variant = textures.get(key, "")
+	var img: Image = null
+	if value is String and String(value) != "":
+		img = Image.load_from_file(ProjectSettings.globalize_path(String(value)))
+	if (img == null or img.is_empty()) and _texture(key) != null:
+		img = _texture(key).get_image()
+	if img != null and not img.is_empty():
+		var x0: int = img.get_width()
+		var y0: int = img.get_height()
+		var x1: int = -1
+		var y1: int = -1
+		for y in range(img.get_height()):
+			for x in range(img.get_width()):
+				if img.get_pixel(x, y).a > 0.1:
+					x0 = mini(x0, x)
+					x1 = maxi(x1, x)
+					y0 = mini(y0, y)
+					y1 = maxi(y1, y)
+		if x1 >= 0:
+			share = Vector2(float(x0 + x1 + 1) / 2.0 / float(img.get_width()), float(y0 + y1 + 1) / 2.0 / float(img.get_height()))
+	_gourd_shift[key] = share
+	return share

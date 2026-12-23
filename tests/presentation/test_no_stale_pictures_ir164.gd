@@ -9,6 +9,7 @@ const PA := preload("res://tests/helpers/picture_api.gd")
 const R3 := preload("res://tests/helpers/round3.gd")
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const BB := preload("res://tests/helpers/board_builder.gd")
+const R8 := preload("res://tests/helpers/round8.gd")
 const FRAME: float = 1.0 / 60.0
 const EPS: float = 0.0005
 
@@ -19,30 +20,44 @@ func _need() -> bool:
 
 ## The cleared cells of every "clear" step show nothing standing from the end of their pop until the next fall's pieces have been moving for a moment.
 func _assert_no_ghosts_after_clears(r: Dictionary, label: String) -> void:
+	# CHANGED 23 Dec 2026 (IR-180): cells are removed one by one as a beam passes (the clear step's `delays`, parallel to
+	# `cells`), and a refill may begin 0.02 s later. So each cell is checked from ITS OWN removal time, in the short
+	# window before any piece can fall into it: the cleared piece's picture must be gone (no ghost).
 	var steps: Array = r.steps
 	var st: Array[float] = R3.starts(steps)
-	var end: float = PA.plan_end(steps)
 	for i in range(steps.size()):
 		if steps[i].type != "clear":
 			continue
-		var clear_end: float = st[i] + float(steps[i].duration)
-		var stop: float = end
-		for j in range(i + 1, steps.size()):
-			if steps[j].type == "fall" or steps[j].type == "spawn":
-				if st[j] >= clear_end - EPS:
+		var lifted: Array = steps[i].get("lifted", [])
+		var delays: Array = steps[i].get("delays", [])
+		if delays.is_empty():
+			# no per-cell timing (not a beam): the original check, to the moment the next fall's pieces have moved a little
+			var clear_end: float = st[i] + float(steps[i].duration)
+			var stop: float = PA.plan_end(steps)
+			for j in range(i + 1, steps.size()):
+				if (steps[j].type == "fall" or steps[j].type == "spawn") and st[j] >= clear_end - EPS:
 					stop = minf(stop, st[j] + 0.05)
 					break
-		var lifted: Array = steps[i].get("lifted", [])
-		var t: float = clear_end + 0.001
-		while t <= stop:
-			var board: Dictionary = PA.board_at(steps, t, r.before)
-			for c in steps[i].cells:
-				if lifted.has(c):
-					continue
-				assert_true(board.get(c, []).is_empty(), "%s: t=%.3f: a ghost picture on cleared cell %s (%s)" % [label, t, c, PA.keys(board.get(c, []))])
+			var t: float = clear_end + 0.001
+			while t <= stop:
+				var b2: Dictionary = PA.board_at(steps, t, r.before)
+				for c in steps[i].cells:
+					if not lifted.has(c):
+						assert_true(b2.get(c, []).is_empty(), "%s: t=%.3f: a ghost picture on cleared cell %s (%s)" % [label, t, c, PA.keys(b2.get(c, []))])
+				if get_fail_count() > 5:
+					return
+				t += FRAME
+			continue
+		for k in range(steps[i].cells.size()):
+			var c: Vector2i = steps[i].cells[k]
+			if lifted.has(c):
+				continue
+			var removed: float = st[i] + (float(delays[k]) if k < delays.size() else 0.0) + float(steps[i].duration)
+			for dt in [0.001, 0.01, 0.019]:
+				var board: Dictionary = PA.board_at(steps, removed + float(dt), r.before)
+				assert_true(board.get(c, []).is_empty(), "%s: t=%.3f: a ghost picture on cleared cell %s (%s)" % [label, removed + float(dt), c, PA.keys(board.get(c, []))])
 			if get_fail_count() > 5:
 				return
-			t += FRAME
 
 
 func test_IR164_the_owners_case_the_firecracker_is_not_on_its_cell_from_the_take_off_frame() -> void:
@@ -178,6 +193,45 @@ func _random_move(board: BoardModel, rng: RandomNumberGenerator) -> Dictionary:
 	return options[rng.randi_range(0, options.size() - 1)]
 
 
+## IR-180: after a Crane take-off, pieces above the Crane's own cell drop in while the Crane is still in the air (an extra fall and
+## spawn, which the event model, written for the logic order, does not know). Returns the cells such an EARLY fall or spawn has
+## touched by `t` (its piece has left, or a new piece has landed there). Only falls that start between a Crane take-off and the end of its landing count.
+func _departed_early(steps: Array[Dictionary], t: float) -> Dictionary:
+	var out: Dictionary = {}
+	var st: Array[float] = R3.starts(steps)
+	var lo: float = INF
+	var hi: float = -INF
+	for i in range(steps.size()):
+		if steps[i].type == "fire" and String(steps[i].get("name", "")) == "crane_takeoff":
+			lo = minf(lo, st[i])
+		if steps[i].type == "fire" and String(steps[i].get("name", "")) == "crane_landing":
+			hi = maxf(hi, st[i] + float(steps[i].duration))
+	for i in range(steps.size()):
+		if (steps[i].type != "fall" and steps[i].type != "spawn") or st[i] < lo - 0.0001 or st[i] > hi + 0.0001 or st[i] > t + 0.0001:
+			continue
+		var delays: Dictionary = steps[i].get("column_delays", {})
+		if steps[i].type == "fall":
+			for m in steps[i].moves:
+				if st[i] + float(delays.get(m["from"].x, 0.0)) <= t + 0.0001:
+					out[m["from"]] = true
+				out[m["to"]] = true
+		else:
+			for p in steps[i].pieces:
+				out[p.cell] = true
+	return out
+
+
+## First difference between the plan's pictures and the logic model, ignoring only the cells an early Crane-time fall or spawn (IR-180) has touched. A ghost anywhere else is still a failure.
+func _plan_diff(steps: Array[Dictionary], got: Dictionary, want: Dictionary, t: float) -> String:
+	var touched: Dictionary = _departed_early(steps, t)
+	var g: Dictionary = got.duplicate()
+	var w: Dictionary = want.duplicate()
+	for c in touched:
+		g.erase(c)
+		w.erase(c)
+	return PA.first_diff(g, w)
+
+
 func _check_plan(label: String, before: Dictionary, events: Array[BoardEvent], board: BoardModel) -> void:
 	var steps: Array[Dictionary] = AnimationSteps.build(events, before, board)
 	var end: float = PA.plan_end(steps)
@@ -186,7 +240,7 @@ func _check_plan(label: String, before: Dictionary, events: Array[BoardEvent], b
 	while t <= end + 0.0001:
 		var got: Dictionary = PA.flatten(PA.board_at(steps, t, before))
 		var want: Dictionary = PA.flatten(PA.expected_board_at(events, t, steps, before))
-		var diff: String = PA.first_diff(got, want)
+		var diff: String = _plan_diff(steps, got, want, t)
 		assert_eq(diff, "", "%s t=%.3f: the pictures equal what the logic says (ghost or missing picture)" % [label, t])
 		if diff != "":
 			return
@@ -236,6 +290,7 @@ func test_IR164_fuzz_200_plans_pictures_equal_the_logic_in_every_frame() -> void
 	assert_gte(plans, 190, "about 200 plans were checked (levels with no legal move are skipped)")
 
 
+# CHANGED 23 Dec 2026 (IR-183 replaces IR-168's landing / 0.1 s vanish): each finale Rocket's plain piece is gone in the SAME frame its Rocket appears (appear_at), no frame in between.
 func test_IR164_a_finale_with_6_moves_left_each_replaced_piece_is_gone_in_its_rockets_first_frame() -> void:
 	var p: Dictionary = PA.finale_plan(func() -> BoardModel:
 		var b: BoardModel = BB.blank(6, 6, 5)
@@ -253,17 +308,13 @@ func test_IR164_a_finale_with_6_moves_left_each_replaced_piece_is_gone_in_its_ro
 		if s.type != "special" or not bool(s.get("finale", false)):
 			continue
 		var cell: Vector2i = s.cell
-		var T: float = st[i]
-		# IR-168: the old piece goes at R = max(T - 0.1, flight start); nothing between R and T; the Rocket alone from T.
-		var R: float = float(s.get("remove_at", T - 0.1))
-		var before_keys: Array = PA.keys(PA.pictures_at(p.steps, cell, R - 0.0001, p.before))
-		assert_eq(before_keys.size(), 1, "Rocket %d: one picture until 0.1 s before it lands" % k)
+		var T: float = float(s.get("appear_at", -1.0))
+		assert_almost_eq(T, st[i], EPS, "Rocket %d: appear_at is the step's start" % k)
+		var before_keys: Array = PA.keys(PA.pictures_at(p.steps, cell, T - 0.0001, p.before))
+		assert_eq(before_keys.size(), 1, "Rocket %d: one picture until the frame it appears" % k)
 		assert_true(before_keys.size() == 1 and String(before_keys[0]).begins_with("plain"), "Rocket %d: the plain piece it replaces" % k)
-		if T - R > 0.001:
-			assert_eq(PA.keys(PA.pictures_at(p.steps, cell, (R + T) / 2.0, p.before)).size(), 0, "Rocket %d: none between removal and landing" % k)
-			assert_eq(PA.keys(PA.pictures_at(p.steps, cell, T - 0.0001, p.before)).size(), 0, "Rocket %d: none a hair before landing" % k)
-		assert_eq(PA.keys(PA.pictures_at(p.steps, cell, T, p.before)).size(), 1, "Rocket %d: exactly one picture in its first frame" % k)
-		var fire: int = PA.step_index(p.steps, "fire", "rocket_fire", k)
+		assert_eq(PA.keys(PA.pictures_at(p.steps, cell, T, p.before)), ["rocket_row:"] if String((s.get("look", {}) as Dictionary).get("kind", "")) == "rocket_row" else ["rocket_col:"], "Rocket %d: in its first frame the Rocket alone, no gap" % k)
+		var fire: int = R8.step_at(p.steps, "fire", "rocket_fire", cell)
 		assert_gte(fire, 0, "Rocket %d has a fire step" % k)
 		if fire >= 0:
 			for key in PA.keys(PA.pictures_at(p.steps, cell, st[fire] + 0.0001, p.before)):

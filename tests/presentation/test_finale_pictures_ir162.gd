@@ -1,4 +1,4 @@
-# GUT tests for IR-162 (owner playtest 22 Dec 2026; its same-frame and pop-in parts are CHANGED by IR-168): a finale Rocket never covers a special,
+# GUT tests for IR-162 (owner playtest 22 Dec 2026; its same-frame, pop-in and intro parts are CHANGED by IR-168 and IR-183): a finale Rocket never covers a special,
 # and an edge-launch Rocket (IR-16) shows outside the board and replaces nothing. Presentation only: events and coins equal the logic-only run.
 # NEW API (tests/API_CONTRACT.md section 46): PictureTimeline.pictures_at / board_at / moving_at (see tests/helpers/picture_api.gd); the finale's
 # "special" step (finale true) holds "landing_at" (absolute time T the flight lands, equals the step's start), "pop_in" {duration <= 0.3, keys [0, 1.2, 1.0]}
@@ -164,9 +164,13 @@ func test_IR162_events_and_coins_equal_the_logic_only_run_and_the_timing_caps_ho
 	assert_eq(JM.sig(p.events), JM.sig(logic_events), "the events equal a logic-only run")
 	assert_eq(BoardSnapshot.piece_grid(p.board), BoardSnapshot.piece_grid(logic), "same final board")
 	assert_eq(GoalTracker.win_coins(10), 70, "coins unchanged: 20 + 5 x 10")
-	var intro: int = PA.step_index(p.steps, "finale_intro")
-	assert_gte(intro, 0)
-	if intro >= 0:
-		var st: Array[float] = R3.starts(p.steps)
-		assert_lte(st[intro] + float(p.steps[intro].duration), 2.25 + EPS, "the intro still ends by 2.25 s")
+	# CHANGED 23 Dec 2026 (IR-183): there is no flying-in intro step any more; every Rocket must have APPEARED (appear_at) by 2.25 s.
+	var st: Array[float] = R3.starts(p.steps)
+	var appeared: int = 0
+	for i in range(p.steps.size()):
+		if p.steps[i].type == "special" and bool(p.steps[i].get("finale", false)):
+			appeared += 1
+			assert_true(p.steps[i].has("appear_at"), "a finale Rocket step names its appear_at")
+			assert_lte(st[i], 2.25 + EPS, "every Rocket has appeared by 2.25 s")
+	assert_eq(appeared, 10, "ten finale Rockets appear")
 	assert_lte(JM.total(p.steps), 6.0 + EPS, "the whole finale ends by 6.0 s")

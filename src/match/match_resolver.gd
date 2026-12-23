@@ -83,18 +83,19 @@ static func settle(board: BoardModel) -> Array[BoardEvent]:
 	return events
 
 
-## Win finale (IR-16, IR-05): each leftover move becomes one Bamboo Rocket, fired one after another;
-## board.moves ends at 0. Owner decisions OQ-40 and OQ-53 (chat 27 Nov 2026): each Rocket's
-## direction is an independent 50/50 pick, the FIRST board.rng draw of that Rocket, unless
-## `directions[i]` ("rocket_row" / "rocket_col") overrides it (a test seam). Owner decision OQ-58
-## (chat 27 Nov 2026): it then replaces a random uncovered plain piece (the second draw);
-## `cells[i]` (a Vector2i) overrides that cell (a test seam). With NO such piece (22 Dec 2026, OQ-249)
-## it replaces nothing and launches from outside the board edge along a random row or column
-## (the second draw; `lines[i]` overrides it). Owner decision, chat 27 Nov 2026 > OQ-60 (b):
-## one Rocket at a time; each fully resolves (fall, refill, cascades) before the next draws.
+## Win finale (IR-16, IR-05, IR-183): each leftover move becomes one Bamboo Rocket; board.moves ends at 0.
+## Owner decision, 23 Dec 2026 (OQ-262 Option A): ALL N Rockets are drawn first, in order 1 to N, on the board the winning move
+## left settled. Each Rocket's direction is an independent 50/50 pick, the FIRST board.rng draw of that Rocket, unless
+## `directions[i]` ("rocket_row" / "rocket_col") overrides it (a test seam). It then replaces a random uncovered plain piece (the
+## second draw; `cells[i]` overrides that cell); a Rocket already placed is no longer plain, so later draws never pick its cell.
+## With NO such piece it replaces nothing and launches from outside the board edge along a random row or column
+## (the second draw; `lines[i]` overrides it). Then all N fire in draw order inside ONE resolve (a Rocket an earlier line set off
+## fires once, from the shared waiting list of IR-41, no fall between), and ONE settle (fall, refill, cascades) follows.
+## Event order: every `special_created`, then the fires and blasts, then the first fall.
 static func fire_finale(board: BoardModel, directions: Array = [], cells: Array = [], lines: Array = []) -> Array[BoardEvent]:
 	var events: Array[BoardEvent] = []
 	GoalHook.begin(board)   # the level is already won, so the tracker only watches here
+	var orders: Array[FireOrder] = []
 	var index: int = 0
 	while board.moves > 0:
 		var kind: String = ""
@@ -110,18 +111,22 @@ static func fire_finale(board: BoardModel, directions: Array = [], cells: Array 
 			line_stub = int(lines[index])
 		board.moves -= 1
 		index += 1
-		var order: FireOrder = _place_finale_rocket(board, kind, stub, line_stub, events)
-		# IR-16 / IR-56 (OQ-72): the winning move already settled the board, so Rocket 1 needs no
-		# fall first; each later Rocket finds the board settled by the cascade below.
-		SpecialFiring.run(board, [order] as Array[FireOrder], events)
-		cascade(board, events)
+		orders.append(_place_finale_rocket(board, kind, stub, line_stub, events, index))
+	var waiting: Array[FireOrder] = []
+	for order in orders:   # one resolve: every line in draw order, no fall between them
+		SpecialFiring.fire(board, order, waiting, events)
+	var guard: int = 0
+	while not waiting.is_empty() and guard < SpecialFiring.MAX_FIRES:   # the specials the lines set off, lowest then left-most (IR-41)
+		SpecialFiring.fire(board, SpecialFiring.pop_lowest(waiting), waiting, events)
+		guard += 1
+	cascade(board, events)   # one settle
 	GoalHook.finish(board, events, false)
 	return events
 
 
 ## IR-16: the Rocket replaces a seeded random uncovered plain piece (never a special, fragment, drop
 ## item, hatchling, obstacle or covered cell). With none it launches from the board edge (OQ-249).
-static func _place_finale_rocket(board: BoardModel, kind: String, stub: Vector2i, line_stub: int, events: Array[BoardEvent]) -> FireOrder:
+static func _place_finale_rocket(board: BoardModel, kind: String, stub: Vector2i, line_stub: int, events: Array[BoardEvent], finale_index: int = 0) -> FireOrder:
 	var options: Array[Vector2i] = []
 	for y in range(board.height):
 		for x in range(board.width):
@@ -135,6 +140,7 @@ static func _place_finale_rocket(board: BoardModel, kind: String, stub: Vector2i
 		var edge: FireOrder = FireOrder.new(kind, "", Vector2i(-1, -1), false)
 		edge.launch = "edge"
 		edge.line = line
+		edge.finale_index = finale_index
 		return edge
 	var cell: Vector2i = stub
 	if cell == NO_CELL:
@@ -143,10 +149,11 @@ static func _place_finale_rocket(board: BoardModel, kind: String, stub: Vector2i
 	var made: BoardEvent = BoardEvent.new("special_created")
 	made.cell = cell
 	made.kind = kind
-	made.data = {"finale": true}
+	made.data = {"finale": true, "finale_index": finale_index}
 	events.append(made)
 	var order: FireOrder = FireOrder.new(kind, "", cell, true)
 	order.launch = "cell"
+	order.finale_index = finale_index
 	return order
 
 

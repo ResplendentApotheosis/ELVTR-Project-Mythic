@@ -1665,3 +1665,85 @@ GreyboxBoardView._end_move(tile, tween_id: int), face_rocket(tile): no error whe
 ```
 Static scan of awaits (test_watchdog_ir172.gd): allowed = `get_tree().process_frame` inside a loop with a time or generation exit, `create_timer(`, `wait_or_timeout(`, and the queue's own `play_steps(` / `_wait_until(`. Any other await in src/presentation, scenes, src/ui, src/board fails the test and is listed.
 Counters used by test_no_pileup_ir173.gd (existing, nothing new needed): FxPool/"Effects" layer children, SceneTree.get_processed_tweens() (live ones), MotionRegistry.max_active_now(), GreyboxBoardView._timers, signal connections, Performance OBJECT_NODE_COUNT / OBJECT_ORPHAN_NODE_COUNT. Names the spec lists but the code does not have (FxPool.active_count, MotionRegistry.total_active, non_board_node_count, MoveWatchdog.fired_count) are replaced by these.
+
+## 48. Playtest round 9 (IR-176 to IR-186; IR-16, IR-109, IR-162, IR-164, IR-168 CHANGED; 23 Dec 2026; OQ-261 to OQ-270) - NEW / CHANGED API, presentation only except IR-183 (finale order, OQ-262 Option A APPROVED)
+Tests: tests/presentation/test_stuck_board_ir176.gd, test_no_leftover_pictures_ir177.gd, test_no_flicker_ir179.gd, test_empty_cells_ir180.gd, test_hit_specials_ir181.gd, test_merged_specials_ir182.gd,
+test_finale_appear_ir183.gd, test_board_shape_ir184.gd, test_gourd_centred_ir185.gd, test_dew_orb_ir186.gd; tests/greybox/test_booster_nudge_ir178.gd; changed: tests/match_resolver/test_finale_rockets.gd,
+tests/presentation/test_finale_plan_ir109.gd, test_no_stale_pictures_ir164.gd (finale case); REMOVED: tests/presentation/test_finale_landing_ir168.gd (replaced by IR-183). Helper: tests/helpers/round9.gd.
+The tests name the engineer's functions where the spec leaves them open; a missing function fails ONE test with "missing API". Numbers are the rules' defaults (provisional unless said).
+
+### 48.1 IR-176 stuck board
+```
+MotionRegistry.total_active() -> int            every valid registered tween (0 after any repair / watchdog fire / cancel_effects)
+MoveWatchdog (src/presentation/move_watchdog.gd, extends Node)
+   var view: GreyboxBoardView; var is_locked: Callable (() -> bool); var level_id: int; var move_no: int
+   func tick(delta: float) -> void              real seconds; _process calls it, tests call it with 1/60. Stall: is_locked true AND MotionRegistry.total_active() == 0 AND no pending view timer for 0.5 s
+                                                -> snap every picture to its cell, log, emit repaired("stall"), count. Audit (every 0.5 s while NOT locked): a picture > 0.5 px off its cell with no tween on it
+                                                -> snap, ONE log line listing every such cell, repaired("offcell").
+   func begin_lock(plan_seconds: float = -1.0) -> void   arms the deadline (plan + 1.5 s, or 3.0 s when < 0); at the deadline: snap, cancel effects, "WATCHDOG ..." line, repaired("deadline"), fired_count + 1
+   func end_lock() -> void
+   signal repaired(kind: String)                "stall" | "offcell" | "deadline"
+   static var fired_count, stall_count, offcell_count: int;  static func reset_counters() -> void
+log lines (printed): "STALL repaired: level=<id> move=<n> locked_s=<x> pieces_off=<k>"; "OFFCELL repaired: level=<id> cells=<list of (x, y)>"; "WATCHDOG ..." (the existing queue line "WATCHDOG: move animation exceeded ..." counts)
+AnimationQueue: a watchdog fire also adds 1 to MoveWatchdog.fired_count; after `finished` or a fire it calls stage.audit_pictures() when the stage has it (also IR-177)
+greybox.gd owns a MoveWatchdog, and every `set_busy(true)` site is paired with begin_lock( (the test counts both in the source)
+```
+Settled state (round9.gd settled_problems): each cell tile at its cell centre within 0.01 px, scale 1 (a special 1.00 to 1.03), rotation 0, alpha 1, no live tween on position/scale/rotation/modulate. Repairs never touch the model (hash, moves).
+
+### 48.2 IR-177 no leftover pictures
+```
+every piece picture node (view tiles, waiting-special ghosts, edge Rockets) is add_to_group("piece_pictures")
+GreyboxBoardView.view_piece_picture_count() -> int      group scan under the view, not counting nodes queued for deletion
+GreyboxBoardView.audit_pictures() -> Dictionary         ViewAudit.run(self, level id)
+ViewAudit (src/presentation/view_audit.gd): static run(view, level_id := 0) -> {"extra": int, "missing": int} (frees extras, rebuilds missing, logs "PICTURES repaired: level=<id> extra=<k> missing=<m>", repair_count += 1 only when it repaired); static var repair_count; static reset_counters()
+GreyboxBoardView.clear() / setup(): free EVERY child of the piece layer (orphans included)
+```
+Occupied cells = BoardSnapshot.piece_grid(board).size() (the tests read it that way; no BoardModel.occupied_count needed). Level 18 holds 33 piece cells (the 65 playable cells minus its pillars); the spec's "65" is read as playable cells, see 48.10.
+
+### 48.3 IR-178 booster nudge
+```
+LevelSession.last_refusal() -> Dictionary     {"reason": "booster_tutorial_pending", "booster": "<id>"} after a refused swap / tap while the step is pending; {} after an accepted move or a use
+GreyboxScene.booster_nudge: Label (ONE reused node in the prompt band, never over board_frame); booster_nudge_text() -> String ("" when hidden); booster_nudge_left() -> float (2.0 at a refusal, restarts on a new one)
+text "Tap the <Hoof Tap|Tail Slam|Peach Toss|Feather Fan> first!"; the hand is the scene's prompt_hand on that booster's button (within 60 px of booster_rect) from the first refusal until armed or Skip
+GreyboxScene._do({"action": "swap", "from", "to"} | {"action": "tap", "cell"}) is the refusal path; arming = hud.booster_pressed, then GreyboxScene._use_hero_booster(cell)
+```
+### 48.4 IR-179 no flicker
+```
+project: rendering/2d/snap/snap_2d_transforms_to_pixel = false, snap_2d_vertices_to_pixel = false (both exist in 4.7.2, false today), rendering/textures/canvas_textures/default_texture_filter = 2 (is 1 today)
+imports: mipmaps/generate=true on assets/board/{piece_r,y,b,g, special_crane,firecracker,orb,rocket_col,rocket_row, item_soul_fragment, obstacle_ob11, crane_fly_a,b,c,hit}.png.import (all false today)
+effective filter of a piece tile = LINEAR_WITH_MIPMAPS (tile's own texture_filter, a parent's, or the project default 2)
+FlickerProbe (tools/timing/flicker_probe.gd, class_name FlickerProbe, static): return_share(frames: Array of Image) -> float; report(per_move: Dictionary name -> share) -> {"worst", "worst_share", "ok" (all <= 0.01)}
+```
+Spec question for rules-keeper: IR-179 (5) says a slide's progress never decreases, yet IR-145's swap overshoot (0.10) is not in the listed `bounce` windows; the test allows ONE direction change in the swap ease (as IR-165 (3) does).
+### 48.5 IR-180 empty cells
+No new function. The plan removes each cleared piece at contact + 0.12 s (row Rocket: s + j x travel / 9 + 0.12 for column j; a column Rocket one cell after another) and starts the fall / refill per cell; measured by tests/presentation/test_empty_cells_ir180.gd with PictureTimeline.board_at + moving_at (falling copy id "piece:<destination cell>").
+### 48.6 IR-181 hit specials
+```
+"special_hop" and "crane_react" steps of a SET-OFF special: "knock": true, "contact": <absolute c> (= "start" within 1/60 s); a "clear"/"pop"/"hit_flash"/"flash" step never lists that cell unless in its "lifted" list
+```
+### 48.7 IR-182 merged specials
+No new function. Combos fire from ONE cell (OQ-269): both specials stay on their cells from the swap's end until the combo's first fire step / first motion; Rocket + Firecracker through the spin; Orb until its first ball leaves. Mostly regression guards (they pass today).
+### 48.8 IR-183 finale (OQ-262 Option A APPROVED; gap 0.15 s and hold 0.3 s provisional)
+```
+MatchResolver.fire_finale(board, directions, cells, lines): draws ALL N Rockets first in order 1..N (per Rocket: direction, then cell among uncovered plain pieces not yet taken, else the edge line); each finale special_created and each
+   finale-origin rocket_fire carries data.finale_index (1..N); then all N fire in draw order in ONE resolve (set-off Rockets fire once); then ONE settle. board.moves ends 0. Event order: all special_created, the fires and blasts, then the first fall / refill.
+finale "special" step: "appear_at" (= start), "counter_after" (N - k); no flight_start / landing_at / remove_at / pop_in; edge launch keeps launch/pop_pos/line/direction; waits between appearances: hold true, hold_rule "IR-109"
+every finale-origin rocket_fire step starts in one frame T_go (0 to 0.3 s after the last appearance); last appearance <= 2.25 s; total <= 6.0 s
+final "sync" step carries "moves": 0
+FinalePlan.build(n): appear_starts[N], gap = min(0.15, 1.5 / N), go_at, fire_starts (all go_at), fire_duration <= 0.25, counter_after_each [N-1..0], end <= 6.0, coins; no flight_starts, no from
+```
+### 48.9 IR-186 dew + Orb (OQ-270 default: "clears dew" = "puts dew down")
+```
+"dew_given" steps: "appear_at" (absolute contact time: beam s + d x travel / 9, ring time, ball landing) and "duration" <= 0.2 (grow-in); one per dew_given event; none for a cell that already had dew or a surviving goo cell
+PictureTimeline.dew_at(steps, before_dew: Array, t) -> Dictionary {Vector2i: grow share 0..1};  dew_after_skip(steps, before_dew) -> Array;  const DEW_Z: int (below every piece picture's "z")
+```
+### 48.10 IR-184 board shape
+```
+BoardFrame (src/presentation/board_frame.gd, class_name BoardFrame, static): frame_segments(cells: Array[String]) -> Array of {"cell": Vector2i, "side": "top"|"bottom"|"left"|"right"}; background_cells(cells) -> Array[Vector2i]
+GreyboxScene.drawn_frame_segments() -> Array (same shape); drawn_background_count() -> int; the cell size and board position of Level 18 equal a full 9x9 level's
+```
+### 48.11 IR-185 gourd
+```
+ObstacleTheme.gourd_rect(cell_rect: Rect2, key: String) -> Rect2   key GOURD_SEALED_KEY | GOURD_OPEN_KEY; square (cell - 6 px) shifted so the opaque-pixel centre is on the cell centre (within 0.5 px); used by the sealed draw and by _gourd_pulse
+```
+The art today is off-centre by 8.4 px (sealed) and 7.1 px (open) at a 58 px square, so gourd_rect must correct it (or the new art must be centred).

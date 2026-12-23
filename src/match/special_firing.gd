@@ -29,7 +29,7 @@ static func fire_set_offs(board: BoardModel, waiting: Array[FireOrder], events: 
 	var fired: int = 0
 	while not waiting.is_empty() and fired < MAX_FIRES:
 		BoardGravity.apply(board, events)
-		var next: FireOrder = _pop_lowest(waiting)
+		var next: FireOrder = pop_lowest(waiting)
 		fire(board, next, waiting, events)
 		fired += 1
 
@@ -76,6 +76,8 @@ static func fire_rocket_line(board: BoardModel, order: FireOrder, cells: Array[V
 	e.cells = cells
 	if order.launch != "":
 		e.data = {"launch": order.launch, "line": order.line}
+		if order.finale_index > 0:
+			e.data["finale_index"] = order.finale_index
 	events.append(e)
 	cover(board, cells, hitset, source, waiting, events, own)
 
@@ -205,7 +207,7 @@ static func sort_lowest_first(cells: Array[Vector2i]) -> void:
 		return a.y > b.y or (a.y == b.y and a.x < b.x))
 
 
-static func _pop_lowest(waiting: Array[FireOrder]) -> FireOrder:
+static func pop_lowest(waiting: Array[FireOrder]) -> FireOrder:
 	var best: int = 0
 	for i in range(waiting.size()):
 		var c: Vector2i = waiting[i].cell

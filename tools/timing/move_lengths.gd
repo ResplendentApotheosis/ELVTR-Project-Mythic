@@ -49,8 +49,9 @@ func _initialize() -> void:
 						var st: Array[float] = AnimationSteps.start_times(kept)
 						var intro: int = -1
 						for i in range(kept.size()):
-							if String(kept[i].type) == "finale_intro":
-								intro = i
+							if String(kept[i].type) == "special" and bool(kept[i].get("finale", false)):
+								if intro < 0:
+									intro = i   # the first Rocket to appear
 						longest_finale_note = "%s: the finale starts at %.2f s and the whole plan ends at %.2f s" % [where, st[intro] if intro >= 0 else -1.0, total]
 					continue
 				if total > longest:

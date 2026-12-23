@@ -182,6 +182,7 @@ func set_debug_moves(n: int) -> void:
 func swap(from: Vector2i, to: Vector2i, bump: bool = false) -> Array[BoardEvent]:
 	dismiss_tutorial_prompt()   # IR-124: any touch dismisses the bubble, even a refused swap
 	if state != PLAYING or _armed != "" or booster_tutorial_pending() != "":
+		_note_booster_step_refusal()
 		return [] as Array[BoardEvent]
 	var events: Array[BoardEvent] = MatchResolver.swap(attempt.board, from, to, bump)
 	_after_move(events)
@@ -192,6 +193,7 @@ func swap(from: Vector2i, to: Vector2i, bump: bool = false) -> Array[BoardEvent]
 func tap(cell: Vector2i) -> Array[BoardEvent]:
 	dismiss_tutorial_prompt()
 	if state != PLAYING or _armed != "" or booster_tutorial_pending() != "":
+		_note_booster_step_refusal()
 		return [] as Array[BoardEvent]
 	var events: Array[BoardEvent] = MatchResolver.tap(attempt.board, cell)
 	_after_move(events)
@@ -234,6 +236,7 @@ func hero_booster_state(booster: String) -> Dictionary:
 
 ## IR-119: marks the tutorial done when the use that went through was the pending booster's.
 func _finish_tutorial_if_pending(booster: String) -> void:
+	_last_refusal = {}
 	if booster_tutorial_pending() == booster:
 		_save.mark_booster_tutorial_done(booster)
 		_tutorial_just_done = true
@@ -386,6 +389,7 @@ func use_feather_fan() -> Dictionary:
 func _after_move(events: Array[BoardEvent]) -> void:
 	if events.is_empty():
 		return
+	_last_refusal = {}
 	_note_events(events)
 	var last: BoardEvent = events.back()
 	if last.type == "win":
@@ -712,3 +716,26 @@ func goal_rows() -> Array[Dictionary]:
 
 func _attempt_open() -> bool:
 	return state == PLAYING or state == OFFER
+
+
+## True while the scene plays a move's events (IR-176: the watchdog reads it).
+func is_busy() -> bool:
+	return _busy
+
+
+# ---------------------------------------------------------------- the refusal the screen explains (IR-178)
+
+var _last_refusal: Dictionary = {}
+
+
+## IR-178: what the last refused swap or tap was refused for, as data the screen reads: {"reason": "booster_tutorial_pending", "booster": id}.
+## {} after an accepted move or a booster use.
+func last_refusal() -> Dictionary:
+	return _last_refusal
+
+
+## Called when a swap or tap is refused. Only the forced booster step (levels 11, 23, 29, 36) is remembered; the model is not touched.
+func _note_booster_step_refusal() -> void:
+	var pending: String = booster_tutorial_pending()
+	if pending != "" and state == PLAYING and _armed == "":
+		_last_refusal = {"reason": "booster_tutorial_pending", "booster": pending}
