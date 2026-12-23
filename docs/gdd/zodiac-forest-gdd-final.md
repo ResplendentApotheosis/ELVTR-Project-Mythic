@@ -151,7 +151,7 @@ Standard swap-to-match on a board up to 9×9 with 4 colours, four special pieces
 - Every level starts with at least 3 valid moves, no pre-made matches, and one area where a special is easy to make.
 - No possible move: free shuffle with a short animation.
 - Specials fire when swapped, tapped (tap costs a move) or hit by another special; they have no colour and are never part of a match.
-- Win: all goals done before moves run out. Leftover moves become Bamboo Rockets that fire for bonus coins ("Forest Festival" finale). Each finale Rocket is a row or column Rocket, 50/50, picked independently (seeded), and replaces a random uncovered plain piece (seeded); if none is left, it still pays 5 coins and fires from a random playable cell without replacing what is there. Finale Rockets go one at a time: the board settles fully (fall, refill, cascades, set-off specials) before the next one. Everything a move does (matches, cascades, specials) counts for it, so finishing the goals on the last move is a win with 0 finale Rockets. The moment a goal's count is reached, the game shows it as done (a "goal done" event) while the rest of the move still plays; if one hit finishes two goals, they show in goal-bar order. When the last goal is done, the rest of that move still happens in full (the rest of the match or special, falls, refills, waiting specials, second blasts, cascades, any free shuffle); the win is declared once the move has fully settled, and the finale starts on that settled board. The fail is also checked only once the move has fully settled.
+- Win: all goals done before moves run out. Leftover moves become Bamboo Rockets that fire for bonus coins ("Forest Festival" finale). Each finale Rocket is a row or column Rocket, 50/50, picked independently (seeded), and replaces a random uncovered plain piece (seeded), never a special, fragment, drop item, hatchling or obstacle; if none is left, it still pays 5 coins and fires along a row or column from just outside the board edge, replacing nothing (owner, 23 Dec 2026). Finale Rockets go one at a time: the board settles fully (fall, refill, cascades, set-off specials) before the next one. Everything a move does (matches, cascades, specials) counts for it, so finishing the goals on the last move is a win with 0 finale Rockets. The moment a goal's count is reached, the game shows it as done (a "goal done" event) while the rest of the move still plays; if one hit finishes two goals, they show in goal-bar order. When the last goal is done, the rest of that move still happens in full (the rest of the match or special, falls, refills, waiting specials, second blasts, cascades, any free shuffle); the win is declared once the move has fully settled, and the finale starts on that settled board. The fail is also checked only once the move has fully settled.
 - **Fail flow:** an optional "+5 moves" when moves run out, offered up to 5 times per attempt (300 coins, then 500 each) whatever the board state; declining goes to the retry screen. No "you'll lose event progress" warning.
 - **Retries:** each attempt gets a new random seed, so a retry shows a new starting board and new refills; every "seeded" draw uses the attempt's seed. Tests and the bot pass a seed in to repeat a run exactly.
 
@@ -192,7 +192,7 @@ Every board is a rescue (principle 2). Creatures and soul fragments are **allies
 
 | Ally | Where | What the player does | What the player sees |
 |---|---|---|---|
-| Wrapped creature (Mummified creature, OB07), for example the pangolins | From level 17 | **Unwrap** it: match next to it; a special also loosens the wrap | The bandages loosen with each hit. On the last one the creature pops free, says "Thank you!" or "Yay!" in a small bubble, and **rolls off the board**. The goal counter says "freed" |
+| Wrapped creature (Mummified creature, OB07), for example the pangolins | From level 17 | **Unwrap** it: match next to it; a special also loosens the wrap | The bandages loosen with each hit. On the last one the creature pops free, says "Thank you!" or "Yay!" in a small bubble (shown only for the first one freed in each level), and **rolls off the board**. The goal counter says "freed" |
 | Soul fragment in a creep cocoon (OB07) | Levels 26–33 | **Unwrap** it the same way | It floats up to the goal bar. The counter says "freed" |
 | Lost hatchling (OB11) and a soul fragment riding a piece (OB11) | Hatchlings from 34, fragments from 38 | **Bring it down** to the bottom row | It hops into the goal bar. The counter says "saved" |
 
@@ -294,9 +294,9 @@ These answer the Rules Keeper's open questions OQ-01 to OQ-153, and OQ-158 to OQ
 | 55 | How matches fill a lantern shrine | Each needed-colour piece in a match next to it fills it by one; lit when no colours are needed or hp reaches 0; a Crane landing counts as one needed piece and doesn't lower hp *Changed 13 Dec 2026: row 161.* |
 | 56 | Dew onto creep goo | Goo blocks dew: the goo takes its hit first; the cell gets dew only if that hit removed the goo |
 | 57 | Cascade special made on a covered cell | Appears under the overlay, locked: can't be swapped, fall or be tapped; another special can set it off |
-| 58 | Where a finale Rocket appears | Replaces a random uncovered plain piece (seeded); if none is left, it still pays 5 coins and appears on a random playable cell |
+| 58 | Where a finale Rocket appears | Replaces a random uncovered plain piece (seeded), never a special, fragment, drop item, hatchling or obstacle; if none is left, it still pays 5 coins and fires from the board edge (row 60). *Changed 23 Dec 2026* |
 | 59 | Shrine: which match pieces count | If any piece of a match touches it, every needed-colour piece in that match fills it. Matches never lower hp. A lit shrine is removed and its cells fill by falling |
-| 60 | Fallback finale Rocket and settling | It replaces nothing and fires from its cell, hitting what's there like any special. The board settles fully before the next finale Rocket |
+| 60 | Fallback finale Rocket and settling | With no plain piece left, the Rocket fires along a row or column from just outside the board edge, replacing nothing and hitting each cell on its line like any special. The board settles fully before the next finale Rocket. *Changed 23 Dec 2026* |
 | 61 | Coloured special in a match next to a shrine | Void since row 131: no special is ever part of a match |
 | 62 | One unit of a goal (*trial*) | One obstacle fully gone (a bramble with no layers left, a moss or goo cell cleared, a pillar ground down, a creature freed, an idol cleared, a shrine lit, a drop item collected, a cell given dew); the count equals the number placed |
 | 63 | Goals finished by the last move | Everything a move does counts for it; finishing on the last move is a win with 0 finale Rockets |
@@ -481,12 +481,23 @@ Each layer is pitched above the last, so every move resolves upwards; the quiet 
 | --- | --- |
 | Swap | 0.12 s with a small overshoot (back-out curve); invalid swap bounces back in 0.2 s |
 | Match clear | Pop to 120%, gone in 0.12 s, particle burst in the piece's colour |
-| Fall | Accelerating, columns staggered 0.02 s; land with a 12% squash, a 6% overshoot bounce and a 0.12 s settle |
+| Fall | Accelerating, columns staggered 0.02 s; only a piece that comes to rest at its final cell lands with a 12% squash and one 4% overshoot with a 0.12 s settle; a piece passing through gets none |
 | Special created | 0.25 s merge and glow |
-| Firecracker | 0.2 s blast, 4 px screen shake, short phone haptic |
+| Firecracker | 0.2 s blast, short phone haptic |
 | Combo callouts | "Great!" / "Amazing!" / "Legendary!" at 3 / 5 / 8 cascades, plus a quip from the hero whose colour made the combo (see The four heroes) |
 | Win finale | Starts once the winning move has fully settled. Leftover moves fire as rockets one at a time; each launches 0.15 s after the board settles from the last. A **Skip** button shows while it plays: it jumps straight to the result with the same coins (added 4 Dec 2026; build it with the full animations) |
 | Idle hint | After 5 s, a valid swap wiggles (owner confirmed 5 s on 21 Dec 2026) |
+| Finale Rockets arrive | Each finale Rocket flies in; the piece it replaces disappears 0.1 s before it arrives, and the Rocket lands with no bounce and takes the cell at once. It is never drawn over a special (owner, 23 Dec 2026) |
+| Chain reactions | When a moving special passes through or hits another special, that special reacts at the moment of contact (timed by distance and speed); it does not wait for the first blast to finish (owner, 23 Dec 2026) |
+| Combo start | No flash before a combo; the spin of Rocket + Firecracker starts directly (owner, 23 Dec 2026) |
+| Chain speed | Each chain step at most 0.4 s and a whole move at most 3 s with Skip; if a move's animation runs past 3 s, every piece snaps to its final state and play continues (owner, 23 Dec 2026) |
+| Screen shake | Only in the win finale and Orb + Orb, one at a time (owner, 22 Dec 2026) |
+| Crane landing | The 4 neighbours push 3 px and settle with one overshoot in 0.18 s, plus a dust puff, no shake (22 Dec 2026) |
+| Still board | A still board never moves; idle specials pulse at most 3% in scale (22 Dec 2026) |
+| Smooth playback | No dead time over 0.05 s apart from named holds; no frame over 25 ms at 60 fps; effects are pooled (22 Dec 2026) |
+| Crane carrying a special | A Crane carrying a Rocket or Firecracker is drawn as one picture holding the item small under its body (about 45% size), and the item leaves its cell at take-off (22 Dec 2026) |
+| Swap demo | In the level 1 hint and every swap demo, only the two real pieces move; nothing is left under them and nothing is committed; they snap back at the end (owner, 23 Dec 2026) |
+| Paper-screen lantern display | Shows a plain circle in the exact colour of the tile it needs, colour only, no piece picture. Display only, no rule change (owner, 23 Dec 2026) |
 
 **Godot setup:** a pool of 8–12 `AudioStreamPlayer` voices; one `AudioStreamRandomizer` per sound family; separate SFX and Music buses, with music ducked 3–6 dB during big combos; shard sequences scheduled by a small timer queue. Record real objects for sources (ceramic cups, a wooden box, stirring honey, a cork pop): free, and they sound more ASMR than synthesised tones.
 
@@ -606,6 +617,7 @@ The art is 2D storybook chibi with a sense of wonder and innocence, in deep, ric
 
 | Date | Change | Reason |
 | --- | --- | --- |
+| 23 Dec 2026 | Feel and rules text brought in line with the 22 and 23 Dec playtests: finale Rockets replace only plain pieces and fire from the board edge when none is left (line 154, rows 58 and 60); fall bounce is 4% and only at rest (was 6% on every landing); Firecracker no longer shakes the screen; pangolin bubble shows once per level; new Feel rows for finale arrival, chain reactions, combo start, chain speed and watchdog, screen shake, Crane landing, still board, smooth playback, Crane carry look, swap demo and lantern colour display | Playtest rounds 5b, 7 and 8; the crew's round 16 list of GDD text to update |
 | 22 Dec 2026 | Effect pictures added in `assets/fx/`: Orb ball, spark, dust puff, rocket flame, Firecracker burst, wing swish, a spare glitter Orb, and the breaking set (rock, goo, dust, splinter). Asset count unchanged (these are effects, not pieces) | The crew's animation pass draws code versions until real pictures exist; these replace them |
 | 22 Dec 2026 | Visual timing changed to the owner's round 4 numbers: swap 0.12 s (was 0.15 s), fall stagger 0.02 s (was 0.03 s), landing squash 12% with a 6% overshoot and a 0.12 s settle (was a 10% squash and one small bounce). The Paper Crane gets four wing pictures for the flap, flight and hit hop (`assets/board/crane_fly_a.png`, `_b`, `_c`, `_hit`) | The playtest of 22 Dec found the movement heavy and the Crane not flapping. The crew's code-drawn wings were too faint to see; real pictures fix that |
 | 21 Dec 2026 | All four hero boosters (Hoof Tap, Tail Slam, Peach Toss, Feather Fan) have three free uses in their tutorial level, and the tutorial forces the first one (row 146 and the booster table; Hoof Tap alone was three before). Juice targets from the owner's reference video are in `handoffs/juice-targets-s1-video.md` | The owner decided on 21 Dec 2026 that every hero gets three free uses; the crew had already built it that way |
