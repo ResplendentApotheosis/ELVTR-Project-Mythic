@@ -198,10 +198,10 @@ func test_IR149_a_touch_removes_the_hand_and_the_copies_at_once() -> void:
 		fail_test("missing API: TutorialHand.show_swap / copies_visible (API_CONTRACT.md section 42.11)")
 		return
 	hand.call("show_swap", Vector2i(3, 5), Vector2i(2, 5), CS)
-	assert_true(bool(hand.call("copies_visible")), "the two picture copies show with the hand")
+	assert_false(bool(hand.call("copies_visible")), "CHANGED 23 Dec 2026 (IR-167): the hand draws no picture copies; the board view slides the real pieces")
 	assert_true((hand as CanvasItem).visible, "the hand shows")
 	hand.call("stop")
-	assert_false(bool(hand.call("copies_visible")), "a touch hides the copies")
+	assert_false(bool(hand.call("copies_visible")), "a touch leaves no copies")
 	assert_false((hand as CanvasItem).visible, "and the hand")
 
 

@@ -67,6 +67,7 @@ var _refill_open: bool = false         # the life refill offer is open (Play or 
 var _combo_key: String = ""            # the word the playing move earned ("" = none), shown when it finishes
 var prompt_bubble: PromptBubble = null   # the hero's speech bubble: a tutorial prompt (IR-124) or the idle hint line (IR-126)
 var prompt_hand: TutorialHand = null    # the hand a tutorial prompt points with (swap, tap or button)
+var _demo_owner: TutorialHand = null   # IR-167: the hand whose swap loop the board view's demo goes with
 var skip_link: Button = null            # IR-119: "Skip" while the booster tutorial step cannot be done
 var _bubble_key: String = ""            # what the bubble shows now: a prompt id, "idle:N" or ""
 var _band_plan: Dictionary = {}         # IR-161: PromptBubble.plan() of this level screen ({} = the level has no prompts, no band reserved)
@@ -100,6 +101,7 @@ func _ready() -> void:
 	hand = TutorialHand.new()
 	hand.name = "TutorialHand"
 	board_grid.add_child(hand)
+	hand.swap_stopped.connect(func() -> void: _end_demo_of(hand))
 	hud.pause_pressed.connect(_on_pause)
 	hud.booster_pressed.connect(_on_hero_button)
 	_build_skip_button()
@@ -582,7 +584,7 @@ func _play(events: Array[BoardEvent], before: Dictionary, combo_word: bool = tru
 	_hint_dirty = true
 	session.set_busy(true)   # no button or cell taps until the animation is done
 	board_grid.finale_origin = board_grid.to_local(hud.moves_counter_rect().get_center())   # IR-109: finale Rockets fly in from the moves counter
-	queue.play(events, before, session.board(), _allies_played)
+	queue.play(events, before, session.board(), _allies_played, bool(save.setting("pangolin_bubble")))
 	_allies_played = session.allies_freed
 	_update_skip_button()
 	_show_crane_trace()
@@ -1178,8 +1180,17 @@ func _update_hand() -> void:
 				var swap: Dictionary = _swap_hint_args(_hint_cells[0], _hint_cells[1])   # IR-149: the hand drags the mover while two copies trade places, in a loop
 				if not swap.is_empty():
 					hand.show_swap(swap.mover, swap.other, board_grid.cell_size, swap.looks)
+					_demo_owner = hand
+					board_grid.start_swap_demo(swap.mover, swap.other)   # IR-167: the real pieces slide
 	elif not idle.is_showing() and hand.visible:
 		hand.stop()
+
+
+## IR-167: the board view's swap demo goes with the hand that started it; when that hand stops, the pieces snap home.
+func _end_demo_of(owner: TutorialHand) -> void:
+	if _demo_owner == owner:
+		_demo_owner = null
+		board_grid.stop_swap_demo()
 
 
 ## IR-149: the pieces a swap hint shows: the MOVER (the piece that forms the taught match, which the hand drags), the other piece
@@ -1361,6 +1372,7 @@ func _build_prompt_views() -> void:
 	prompt_hand = TutorialHand.new()
 	prompt_hand.name = "PromptHand"
 	add_child(prompt_hand)
+	prompt_hand.swap_stopped.connect(func() -> void: _end_demo_of(prompt_hand))
 	prompt_hand.z_index = 4   # over the HUD (the hand may point at a booster button), under nothing that can be open at the same time
 	move_child(prompt_hand, popups.get_index())
 	skip_link = UiKit.button("Skip", true, Vector2(200, 92))
@@ -1443,6 +1455,8 @@ func _point_prompt_hand(target: Dictionary) -> void:
 				var swap: Dictionary = _swap_hint_args(cells[0], cells[1])   # IR-149: the same loop for a prompt's hand
 				if not swap.is_empty():
 					prompt_hand.show_swap(swap.mover, swap.other, board_grid.cell_size, swap.looks, board_grid.to_global(Vector2.ZERO))
+					_demo_owner = prompt_hand
+					board_grid.start_swap_demo(swap.mover, swap.other)
 				return
 		"tap", "cell", "needs_row":
 			if not cells.is_empty():

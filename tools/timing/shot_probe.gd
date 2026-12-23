@@ -1,10 +1,11 @@
 # Plays one move on the real game screen (540 x 960 window, throwaway save) and saves a contact sheet of the board every few frames.
-# Usage: "$GODOT_BIN" --path . --resolution 540x960 -s res://tools/timing/shot_probe.gd -- finale_orb|crane_firecracker|orb_firecracker [out.png] [every_n_frames]
+# Usage: "$GODOT_BIN" --path . --resolution 540x960 -s res://tools/timing/shot_probe.gd -- finale_orb|crane_firecracker|orb_firecracker|swap_hint|rocket_crane|rocket_firecracker [out.png] [every_n_frames]
 # Check: the sheet is written (default screenshots/2026-12-22/r7_<name>.png) and the last line printed is "DONE". Never touches the real save.
 extends SceneTree
 
 const SCENE: String = "res://scenes/greybox/greybox.tscn"
 const LEVEL: String = "res://levels/level_010.json"
+const LEVEL_ONE: String = "res://levels/level_001.json"
 const COLORS: Array[String] = ["R", "Y", "B", "G"]
 const COLUMNS: int = 5
 const TILE: int = 300
@@ -43,21 +44,33 @@ func _process(_delta: float) -> bool:
 				var beats: Array = []
 				for i in range(1, 61):
 					beats.append(i)
-				save.debug_set({"next_level": 10, "coins": 1000, "lives": 5, "seen_beats": beats})
+				save.debug_set({"next_level": 1 if _name == "swap_hint" else 10, "coins": 1000, "lives": 5, "seen_beats": beats})
 				_scene.set("save", save)
-				_scene.call("_open_level", LEVEL, false)
+				_scene.call("_open_level", LEVEL_ONE if _name == "swap_hint" else LEVEL, false)
 				_state = "wait"
 				_frames = 0
 		"wait":
 			if _frames == 30:
 				if _scene.get("_story") != null:
 					_scene.call("_on_story_skip")
-			if _frames == 60:
+			if _frames == 60 and _name != "swap_hint":
 				_prepare()
+			if _frames == 90 and _name == "swap_hint":
+				_start_hint()
+				_state = "hint"
+				_frames = 0
 			if _frames == 90:
 				_play()
 				_state = "record"
 				_frames = 0
+		"hint":
+			if _frames % _every == 0:
+				_grab()
+			if _frames == 90:
+				_scene.get("board_grid").stop_swap_demo()   # the snap back, then two more frames
+			if _frames > 94:
+				_grab()
+				_finish()
 		"record":
 			if _frames % _every == 0:
 				_grab()
@@ -85,6 +98,12 @@ func _prepare() -> void:
 		"crane_firecracker":
 			board.set_piece(4, 2, "crane", "")
 			board.set_piece(4, 3, "firecracker", "")
+		"rocket_crane":
+			board.set_piece(1, 4, "rocket_row", "")
+			board.set_piece(5, 4, "crane", "")
+		"rocket_firecracker":
+			board.set_piece(4, 2, "rocket_row", "")
+			board.set_piece(4, 3, "firecracker", "")
 		"orb_firecracker":
 			board.set_piece(2, 6, "orb", "")
 			board.set_piece(3, 6, "firecracker", "")
@@ -101,9 +120,29 @@ func _play() -> void:
 		var events: Array[BoardEvent] = MatchResolver.fire_finale(board)
 		queue.play(events, before, board)
 		return
+	if _name == "rocket_crane":
+		_scene.call("_do", {"action": "tap", "cell": Vector2i(1, 4)})
+		return
+	if _name == "rocket_firecracker":
+		_scene.call("_do", {"action": "swap", "from": Vector2i(4, 3), "to": Vector2i(4, 2)})
+		return
 	var from: Vector2i = Vector2i(4, 3) if _name == "crane_firecracker" else Vector2i(2, 6)
 	var to: Vector2i = Vector2i(4, 2) if _name == "crane_firecracker" else Vector2i(3, 6)
 	_scene.call("_do", {"action": "swap", "from": from, "to": to})   # the real game path: session, coins, queue
+
+
+## IR-167: the swap hint of level 1 slides the REAL pieces (the first move's two cells); a frame every `every` frames, the snap back at the end.
+func _start_hint() -> void:
+	var grid: GreyboxBoardView = _scene.get("board_grid")
+	var session: LevelSession = _scene.get("session")
+	var hint: Array = HintFinder.find(session.board()).cells
+	var a: Vector2i = Vector2i(2, 2)
+	var b: Vector2i = Vector2i(3, 2)
+	if hint.size() >= 2:
+		a = hint[0]
+		b = hint[1]
+	print("hint cells ", a, " ", b)
+	grid.start_swap_demo(a, b)
 
 
 func _grab() -> void:

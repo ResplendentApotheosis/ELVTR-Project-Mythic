@@ -293,6 +293,22 @@ func tutorial_seen_ids() -> Array:
 	return (_data.tutorial_seen as Array).duplicate()
 
 
+# ---------------------------------------------------------------- player settings (IR-174)
+
+## A player setting, e.g. "pangolin_bubble". A missing key reads as its default (true).
+func setting(key: String) -> Variant:
+	var map: Dictionary = _data.settings
+	if map.has(key):
+		return map[key]
+	return SaveFile.DEFAULT_SETTINGS.get(key, true)
+
+
+## Written at once.
+func set_setting(key: String, value: Variant) -> void:
+	(_data.settings as Dictionary)[key] = value
+	_save()
+
+
 # ---------------------------------------------------------------- test seam (not for game code)
 
 ## Sets the listed fields and writes the save. Keys: tests/API_CONTRACT.md section 12.9.

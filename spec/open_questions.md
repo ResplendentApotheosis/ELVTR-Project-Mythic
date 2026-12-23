@@ -2387,7 +2387,7 @@ GDD says: Feel and animation › Win finale: "A **Skip** button shows while it p
 - Option B: no Skip on combos; the 3.0 s cap of IR-128 alone keeps them short.
 Owner decides. Under A, what a tap on the board does while Skip shows is also open (default: only the Skip button reacts).
 
-### OQ-232 · Cranes drawn at the same time against "Cranes fly one at a time" (IR-132, IR-128) — ANSWERED (owner, 21 Dec 2026; Human decision)
+### OQ-232 · Cranes drawn at the same time against "Cranes fly one at a time" (IR-132, IR-128) — ANSWERED (owner, 21 Dec 2026; Human decision); CHANGED 23 Dec 2026 (owner round 8): the overlap decision stands, but its "target 3 s / hard max 5 s" numbers are REPLACED by IR-171 (3.0 s per move, 0.4 s per chain step)
 GDD says: Combos (Crane + Crane, Jade Orb + Crane) describe Cranes flying "one at a time" (IR-94 reads this as the order of targets and results). The owner's juice target wanted several Cranes in the air together, each with a trail.
 - Option A: "one at a time" means only the logic order and results; the pictures overlap.
 - Option B: keep real one-at-a-time flights and shorten each so that a 3-Crane combo fits 3.0 s.
@@ -2575,22 +2575,22 @@ The owner's round 4 numbers that differ from the GDD (the GDD is not edited by a
 
 ## Playtest round 7 and 5b (22 Dec 2026): OQ-249 to OQ-252
 
-### OQ-249 · Where a finale Rocket goes when no uncovered plain piece is left (IR-16, IR-162) — OPEN, provisional default in use (22 Dec 2026)
+### OQ-249 · Where a finale Rocket goes when no uncovered plain piece is left (IR-16, IR-162) — ANSWERED (owner round 8, 23 Dec 2026; Human): approved as the provisional default (edge launch, Option A, (b) the seeded line; IR-168 adds no bounce at the edge either)
 Owner decided (Human): a finale Rocket must not appear on a cell holding a special, fragment, drop item, hatchling or obstacle ("final specials should not override existing specials"; they must REPLACE tiles). GDD Core gameplay line 154 and row 58 say "if none is left, it still pays 5 coins and fires from a random playable cell without replacing anything"; row 60 says "It replaces nothing and fires from its cell, hitting what's there like any special". The two disagree, so the owner's decision wins (IR-16 changed) but the fallback needs your choice. Note: a cell with no special, fragment, drop item, hatchling, obstacle or cover IS an uncovered plain piece, so the "random playable cell with nothing on it" fallback you proposed is always empty when the plain-piece draw is empty.
 (a) What happens then. Option A (default in IR-16): the Rocket fires from just outside the board edge along a row or column, replaces nothing, hits every cell on its line as IR-09, IR-41 and IR-28 say, and still pays 5 coins. Option B: the Rocket still pays 5 coins but does not fire and shows nothing on the board.
 (b) Which line, under A. Default: a third seeded draw, uniform over the board's rows (for a row Rocket) or columns (for a column Rocket); a row Rocket enters from the left, a column Rocket from the top (view only). Option: the owner picks another rule (for example the line with the most obstacles, or the middle line).
 Not blocking: the edge launch only happens on a board with no plain piece, which is rare.
 
-### OQ-250 · May a finale flight pass over a special on its way to its cell? (IR-162) — OPEN, provisional default in use (22 Dec 2026)
+### OQ-250 · May a finale flight pass over a special on its way to its cell? (IR-162) — ANSWERED (owner round 8, 23 Dec 2026; Human): approved as the provisional default (Option A, the flight may cross a special in the air)
 Owner: "an existing special/Orb on the board is never covered, hidden or drawn over by a finale Rocket". The flights from the moves counter are in the air and cross cells. Option A (default): the flight is an effect drawn above the board for a moment, it may cross a special in the air and never stops or lands on one; only standing pictures count. Option B: flights are drawn under the board's special pictures, or fly along a path that avoids special cells, so a special is never drawn over, even for a moment (more art and path work).
 
-### OQ-251 · Small readings in the Crane carry look and the smoothness rule (IR-163, IR-165) — OPEN, provisional defaults in use (22 Dec 2026)
+### OQ-251 · Small readings in the Crane carry look and the smoothness rule (IR-163, IR-165) — ANSWERED (owner round 8, 23 Dec 2026; Human): approved as the provisional defaults (carried item 45%, holds list, 25 ms frame limit); a 30 to 50 ms hitch on winning Orb moves is accepted (IR-171 (8))
 (a) Carry look numbers. Default: item at 45% (allowed 40 to 50%), top-centre at the Crane's bottom-centre, overlap at most 15% of the item, Crane in front, item grows to full size in the first 0.10 s of its fire step; the wing flap does not squash it. Option B: the owner tunes after seeing it, or the optional Gemini picture `crane_carry` replaces the composition.
 (b) Allowed holds in IR-165 (1). Default: LIFT_HOLD, a Crane's wait after its reaction, a converted special's primed wait, the finale intro, the swap-back after a refused swap. The producer said "intended holds in the timing table"; the repo has no such table, so the list is built from the spec. Owner or producer: confirm or add.
 (c) Frame limit. Default: 25 ms per frame, or twice the playback's median if the machine's median is above 16.7 ms (cannot hold 60 fps). Option B: always 25 ms (a slow machine then fails).
 (d) Not blocking.
 
-### OQ-252 · Round 5b "calm the board": four small readings (IR-166, IR-147, IR-152, IR-153, IR-140) — OPEN, provisional defaults in use (22 Dec 2026)
+### OQ-252 · Round 5b "calm the board": four small readings (IR-166, IR-147, IR-152, IR-153, IR-140) — ANSWERED (owner round 8, 23 Dec 2026; Human): approved as the provisional defaults (Firecracker shake off, final cell Option A, spawn growth without overshoot, shake sizes as built)
 (a) Firecracker shake. The GDD Feel table (line 486) gives the Firecracker a 4 px screen shake. The owner said shake is allowed only for the finale and Orb + Orb. Option A (default): the Firecracker shake is off. Option B: the Firecracker keeps its 4 px shake (then "only" in the owner's sentence would be wrong).
 (b) "Final cell". Option A (default): a piece's cell is final when no later step of the same plan moves, clears or sets it off. Option B: final only means the next step does not touch it (a piece that sits still for one step and is cleared two steps later still bounces).
 (c) Spawn growth (IR-153). The owner said bounce only at rest; the new piece's 0.6 to 1.0 growth used a back ease that passed 100% by up to 10%. Option A (default): ease-out that ends exactly at 100%, no overshoot while falling. Option B: keep the back ease (it is a scale, not a landing).
@@ -2606,3 +2606,45 @@ The owner edits `docs/`; agents do not. Places to change:
 4. Feel and animation: add rows "Crane landing: the 4 neighbours push 3 px and settle with one overshoot in 0.18 s, a dust puff, no shake" (IR-152; this replaces item 3 of round 14 which said 6 px, elastic and a 3 px shake) and "A still board never moves: idle specials pulse at most 3% in scale" (IR-166). Round 14 item 3 should be corrected to match.
 5. Feel and animation: add "Smooth playback: no dead time over 0.05 s apart from named holds; no frame over 25 ms at 60 fps; effects pooled" (IR-165) and "A Crane carrying a Rocket or Firecracker is drawn holding it small under its body" (IR-163) next to Combos › Paper Crane + Firecracker and + Rocket.
 6. Round 14 item 2 (Fall row) already carries "6%": read it as 4% too.
+
+Note (23 Dec 2026, owner round 8): the round 16 edits are made by the art/design chat, not by the producer or any agent. OQ-249 to OQ-252 are ANSWERED as their defaults, so the "provisional" wording in those GDD edits can be final. Round 17 (below) adds the round 8 items.
+
+## Playtest round 8 (23 Dec 2026): OQ-253 to OQ-260 (IR-167 to IR-175)
+
+All defaults below are in use now (provisional) and none blocks the build.
+
+### OQ-253 · Swap demo: when "it ends", and a real swap during a demo (IR-167) — OPEN, provisional default in use
+Owner: "when it ends the pieces snap back". (a) Reading. Default A: it ends at each loop's reset (slide 0.35 s, hold 0.8 s, then snap back at once, loop again; IR-149 timing unchanged). Option B: the pieces snap back right after the slide (no 0.8 s hold of the swapped result). (b) A touch or real swap during the demo. Default: the pieces snap back in the same frame, then the real swap plays from rest. Option: the real swap starts from where the demo piece is (a jump-free blend, more code).
+
+### OQ-254 · Finale Rocket landing: flight size and frame slack (IR-168) — OPEN, provisional default in use
+(a) The owner said "flies in and lands with NO bounce". Default A: the flying Rocket is drawn at its standing size (1.0) the whole flight, so nothing scales on landing. Option B: it grows during the flight to 1.0 and arrives at exactly 1.0 (no overshoot). (b) "No frame with an empty cell longer than 0.1 s". Default: the plan's gap is exactly 0.1 s at most; a frame-sampled test allows one frame (1/60 s) of slack. Option: strict 6 frames.
+
+### OQ-255 · Instant chains: reaction times and overlapping effects (IR-169) — OPEN, provisional default in use
+GDD row 04 says set-off specials are lifted and fire from a shared waiting list "after the first special has finished" in logic order; the owner now wants the reaction to start at contact. This is read as timing only (events and order unchanged). (a) Reaction time of a Rocket, Firecracker or Orb before it fires. Default: the 0.12 s hop of IR-142, so it fires at contact + 0.12 s. Option: it fires at contact (no hop wait). (b) A cell covered by two effects that overlap in time. Default: it pops at the first arrival of either; logic credits (hp, goals, coins) are unchanged. Option: it pops at the arrival of the effect the logic credits (may look later than the beam that visibly reached it). (c) HUD counters (goals, coins) update at the pop time of the cell (default), not at the plan's end.
+
+### OQ-256 · Speed caps: what a "chain step" is, floors, exemptions (IR-171) — OPEN, provisional default in use
+(a) Floors, to keep the owner's per-effect minimums readable. Default: one table `STEP_FLOORS`: 0.12 s for every step except snaps; the Crane reaction (hop 0.20 + flap 0.15 = 0.35 s, owner round 5) and a Crane flight (0.40 s, IR-132) are never compressed. Option: let the Crane reaction compress with everything else (down to 0.12 s) to fit 3.0 s more often. (b) Step meaning. Default: a chain step is measured start to start between a step and the step that depends on it directly; the Jade Orb + Jade Orb wave (0.8 s to 3.0 s, IR-129) is exempt from the 0.4 s step cap, not from the 3.0 s cap. Option: no exemption (the wave becomes 0.4 s per ring). (c) The win finale (intro 2.25 s, 6.0 s total, IR-109) keeps its own caps and is not a "move". Option: the finale also gets 3.0 s. (d) The accepted 30 to 50 ms hitch on winning Orb moves: default read as a 50 ms frame limit for those frames only (IR-165 stays 25 ms elsewhere).
+Also note: the old figures "target 3 s, hard maximum 5 s" and the "gaps shrink first" text (OQ-232, IR-128, IR-132, IR-151) are CHANGED.
+
+### OQ-257 · Watchdog deadline (IR-172) — OPEN, provisional default in use
+The owner wrote "longer than 3 s (or plan duration + 1.5 s real time)". Default A: deadline = the plan's duration + 1.5 s (a plan is at most 3.0 s, so at most 4.5 s). Option B: a flat 3.0 s from the move's start (a move at the 3.0 s cap then has no margin and could trip on a slow frame). Option C: the smaller of the two.
+
+### OQ-258 · Counters for "no pile-up" and tolerance (IR-173) — OPEN, provisional default in use
+Default: zero tolerance on effect, tween, timer and connection counts after each move; node count must equal baseline plus the board-picture difference. Option: allow a small named growth (a fixed list) for engine caches.
+
+### OQ-259 · Pangolin bubble: details (IR-174) — OPEN, provisional default in use
+(a) "First pangolin in each level": default is each attempt (a retry shows it again); two freed in the same move: only the first in event order. Option: once per level for the whole session, or the first freed at all. (b) Which line: default "Thank you!" (the first line of IR-122); "Yay!" is unused. Option: random or alternate across levels. (c) Where the flag lives: default `settings.pangolin_bubble` in the save, schema_version +1, no UI now. Option: a Settings screen toggle now.
+
+### OQ-260 · Lantern look: the screen state (IR-175) — OPEN, provisional default in use
+The owner said the lantern shows a plain circle in the tile's exact colour. Default: only the symbol changes; how a closed screen and its hp are shown stays as built. Option A: the screen is also drawn as a plain ring or number only. Option B: no screen indication at all (the hp is learned by playing). Also: colour-blind marks are not added (default).
+
+## GDD text to update (round 17, owner / art-design chat only): owner round 8, 23 Dec 2026
+
+The GDD edits are made by the art/design chat. Places to change (all presentation, none changes a game rule):
+1. Feel and animation: add "A whole move plays in 3.0 s at most, each chain step in 0.4 s at most, Skip always available; a slower plan is compressed, then snapped" (IR-171); this replaces any 3 s target / 5 s maximum in the notes of rounds 13 and 14.
+2. Feel and animation › Win finale: "the replaced tile vanishes 0.1 s before the Rocket lands; the Rocket lands with no bounce" (IR-168, replaces round 16's same-frame wording of IR-162).
+3. Rules clarifications row 04 (set-off specials): add "they start reacting at the moment the first special touches them; the list order and results are unchanged" (IR-169).
+4. Allies and goals, wrapped creature: "the 'Thank you!' bubble shows for the first creature freed in a level only; the roll-off is for every creature; a setting switches it off" (IR-174).
+5. Obstacle table, OB08: "the lantern shows a plain circle in the colour of the tile to match" (IR-175).
+6. Technical design › Save file: add `settings` (`pangolin_bubble`, default true) (IR-174).
+7. Technical design: add the watchdog (a move whose animation runs over its deadline is snapped to its final state) and "no pile-up" (IR-172, IR-173).

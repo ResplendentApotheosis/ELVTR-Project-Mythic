@@ -1,4 +1,4 @@
-# GUT tests for IR-162 (owner playtest 22 Dec 2026, 1:48): a finale Rocket REPLACES the plain piece in the same frame, never covers a special,
+# GUT tests for IR-162 (owner playtest 22 Dec 2026; its same-frame and pop-in parts are CHANGED by IR-168): a finale Rocket never covers a special,
 # and an edge-launch Rocket (IR-16) shows outside the board and replaces nothing. Presentation only: events and coins equal the logic-only run.
 # NEW API (tests/API_CONTRACT.md section 46): PictureTimeline.pictures_at / board_at / moving_at (see tests/helpers/picture_api.gd); the finale's
 # "special" step (finale true) holds "landing_at" (absolute time T the flight lands, equals the step's start), "pop_in" {duration <= 0.3, keys [0, 1.2, 1.0]}
@@ -37,44 +37,8 @@ func _finale_special(steps: Array, nth: int = 0) -> int:
 	return -1
 
 
-func test_IR162_the_plain_piece_vanishes_in_the_frame_the_rocket_shows() -> void:
-	var cell: Vector2i = Vector2i(3, 3)
-	var p: Dictionary = PA.finale_plan(func() -> BoardModel:
-		var b: BoardModel = R3.board()
-		b.moves = 1
-		return b, ["rocket_row"], [cell])
-	var steps: Array = p.steps
-	var i: int = _finale_special(steps)
-	assert_gte(i, 0, "the plan has a finale special step")
-	if i < 0 or not PA.need(self, "pictures_at"):
-		return
-	var T: float = R3.starts(steps)[i]
-	assert_almost_eq(float(steps[i].get("landing_at", -1.0)), T, EPS, "landing_at is the instant the flight lands = the step's start")
-	var pop: Dictionary = steps[i].get("pop_in", {})
-	assert_lte(float(pop.get("duration", 9.0)), 0.3 + EPS, "the pop-in lasts at most 0.3 s")
-	assert_eq(pop.get("keys", []), [0.0, 1.2, 1.0], "scale 0 -> 1.2 -> 1.0")
-	assert_lte(T + float(pop.get("duration", 9.0)), 2.25 + EPS, "the pop-in ends inside the intro")
-	var plain_key: String = "plain:%s" % BB.filler_color(3, 3)
-	var k: int = 0
-	var t: float = T - 0.1
-	while t <= T + 0.5:
-		var pics: Array = PA.pictures_at(steps, cell, t, p.before)
-		assert_lte(pics.size(), 1, "t=%.4f: never two pictures on the cell" % t)
-		if t < T - 0.0001:
-			assert_eq(PA.keys(pics), [plain_key], "t=%.4f: the plain piece only, before T" % t)
-		elif t > T + 0.0001:
-			assert_eq(PA.keys(pics), ["rocket_row:"], "t=%.4f: the Rocket only, from T" % t)
-		k += 1
-		t = T - 0.1 + float(k) * FRAME
-	assert_eq(PA.keys(PA.pictures_at(steps, cell, T, p.before)), ["rocket_row:"], "at T itself the Rocket is shown and the plain piece is gone")
-	assert_eq(PA.keys(PA.pictures_at(steps, cell, T - 0.0001, p.before)), [plain_key], "a hair before T it is still the plain piece")
-	var first: Array = PA.pictures_at(steps, cell, T, p.before)
-	if not first.is_empty():
-		assert_lte(float(first[0].get("scale", 1.0)), 0.05, "the Rocket's first frame is at scale about 0")
-	var later: Array = PA.pictures_at(steps, cell, T + float(pop.get("duration", 0.3)) + 0.01, p.before)
-	if not later.is_empty():
-		assert_almost_eq(float(later[0].get("scale", 0.0)), 1.0, 0.03, "and 1.0 when the pop-in is over")
-
+# REPLACED 23 Dec 2026 (owner round 8, IR-168): the old same-frame swap and the 0 -> 1.2 -> 1.0 pop-in test was removed here. The plain piece now goes
+# 0.1 s BEFORE the Rocket lands and the Rocket lands at scale 1.0: see tests/presentation/test_finale_landing_ir168.gd. The rest of IR-162 below stays.
 
 func test_IR162_an_orb_and_a_firecracker_keep_their_pictures_and_the_rocket_goes_to_the_one_plain_piece() -> void:
 	var p: Dictionary = PA.finale_plan(func() -> BoardModel:

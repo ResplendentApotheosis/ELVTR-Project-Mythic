@@ -1,4 +1,4 @@
-# The tutorial hand (UI_HAND, about 120 px): show_swap() drags a piece onto its neighbour while two picture copies trade places (IR-149), point() slides its fingertip from one cell to another, tap() taps one spot, again and again,
+# The tutorial hand (UI_HAND, about 120 px): show_swap() drags the fingertip along a swap loop (IR-149; the board view slides the real pieces, IR-167), point() slides its fingertip from one cell to another, tap() taps one spot, again and again,
 # until stop() is called (the player's first move). Looks only; provisional look.
 # Check: F5 the greybox scene, press L, type 2, Enter: the hand slides between the two hint cells; type 4: it taps the Rocket.
 class_name TutorialHand
@@ -10,6 +10,9 @@ const SLIDE_SECONDS: float = 0.8
 const PAUSE_SECONDS: float = 0.35
 
 var _tween: Tween = null
+var _swapping: bool = false   # a swap loop is running (the board view's demo goes with it)
+
+signal swap_stopped   # the swap loop ended (stop() was called while it ran): the screen stops the board view's demo
 
 
 func _ready() -> void:
@@ -42,7 +45,10 @@ func stop() -> void:
 		_tween.kill()
 		_tween = null
 	visible = false
-	_free_copies()   # IR-149: the two picture copies go with the hand
+	set_process(false)
+	if _swapping:
+		_swapping = false
+		swap_stopped.emit()
 
 
 ## A tap hint (IR-111, IR-124): the hand rests on the one point `at` and taps it again and again (it dips and comes back).
@@ -61,13 +67,12 @@ func tap(at: Vector2) -> void:
 
 
 # ---------------------------------------------------------------- the swap hint loop (IR-149)
-# The hand drags the MOVER onto the other piece while two picture copies trade places, holds the result for a moment and starts again.
+# The hand drags the MOVER onto the other piece while the board view slides the two real pieces, holds the result for a moment and starts again.
 # The positions are written as pure statics (board pixels: cell (x, y) is the square at (x * cell_size, y * cell_size)).
 
 const LOOP_SLIDE: float = 0.35   # its own demo speed, not the 0.12 s of a real swap
 const LOOP_PAUSE: float = 0.8
 
-var _copies: Array[GreyboxPieceTile] = []
 var _loop_time: float = 0.0
 var _mover: Vector2i = Vector2i.ZERO
 var _other: Vector2i = Vector2i.ZERO
@@ -107,8 +112,7 @@ static func fingertip_cell(hand_point: Vector2, cell_size: float) -> Vector2i:
 	return Vector2i(floori(hand_point.x / cell_size), floori(hand_point.y / cell_size))
 
 
-## Starts the loop: the hand on `mover` drags it onto `other`. `looks` = {"mover": look, "other": look} for the two copies;
-## `origin` = where the board's corner is in this node's parent (default: the same space).
+## Starts the loop: the hand on `mover` drags it onto `other`. `looks` is not used any more (no copies are drawn). `origin` = where the board's corner is in this node's parent (default: the same space).
 func show_swap(mover: Vector2i, other: Vector2i, cell_size: float, looks: Dictionary = {}, origin: Vector2 = Vector2.ZERO) -> void:
 	stop()
 	_mover = mover
@@ -116,32 +120,20 @@ func show_swap(mover: Vector2i, other: Vector2i, cell_size: float, looks: Dictio
 	_cell_px = cell_size
 	_origin = origin
 	_loop_time = 0.0
-	var parent: Node = get_parent()
-	for key in ["mover", "other"]:
-		var copy: GreyboxPieceTile = GreyboxPieceTile.new()
-		copy.size = cell_size - 6.0
-		copy.set_look(looks.get(key, {"kind": "plain", "color": "?", "item": ""}))
-		copy.z_index = z_index - 1
-		if parent != null:
-			parent.add_child(copy)
-		_copies.append(copy)
 	modulate.a = 1.0
 	visible = true
+	_swapping = true
 	set_process(true)
 	_apply_loop()
 
 
+## IR-167: the hand draws no picture copies any more.
 func copies_visible() -> bool:
-	if _copies.size() != 2:
-		return false
-	for c in _copies:
-		if not is_instance_valid(c) or not c.visible:
-			return false
-	return true
+	return false
 
 
 func _process(delta: float) -> void:
-	if _copies.is_empty():
+	if not _swapping:
 		return
 	_loop_time += delta
 	_apply_loop()
@@ -150,14 +142,4 @@ func _process(delta: float) -> void:
 func _apply_loop() -> void:
 	var p: Dictionary = swap_preview(_mover, _other, _cell_px, _loop_time)
 	position = _origin + (p.hand as Vector2)
-	if _copies.size() == 2:
-		_copies[0].position = _origin + (p.mover_piece as Vector2)
-		_copies[1].position = _origin + (p.other_piece as Vector2)
 
-
-func _free_copies() -> void:
-	for c in _copies:
-		if is_instance_valid(c):
-			c.queue_free()
-	_copies.clear()
-	set_process(false)

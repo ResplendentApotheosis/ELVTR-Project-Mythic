@@ -153,19 +153,18 @@ static func flyer_to(parent: Node, look: Dictionary, from_px: Vector2, to_px: Ve
 	t.size = cell - 6.0
 	t.set_look(look)
 	t.position = from_px
-	t.scale = Vector2(0.4, 0.4)
+	t.scale = Vector2.ONE   # IR-168: drawn at its standing size, no growing and no bounce
 	t.modulate.a = 0.0
 	t.z_index = 6
 	parent.add_child(t)
 	var tw: Tween = t.create_tween()
 	FxPool.track(t, tw)
-	for property in [&"position", &"scale", &"modulate"]:
+	for property in [&"position", &"modulate"]:
 		MotionRegistry.claim(t, property, tw)
 	tw.tween_interval(delay)
 	tw.tween_property(t, "modulate:a", 1.0, 0.05)
 	tw.set_parallel(true)
-	tw.tween_property(t, "position", to_px, seconds).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(t, "scale", Vector2.ONE, seconds)
+	tw.tween_property(t, "position", to_px, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)   # IR-168: never past the target
 	return t
 
 

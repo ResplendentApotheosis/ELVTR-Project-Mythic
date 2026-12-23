@@ -1593,3 +1593,75 @@ the converted special's fire step (from_slot): "idle_pulse": {"max_scale": 1.03,
 ```
 Still board (level 20 and a board with every kind of picture, 180 frames of `view._process(1.0 / 60.0)`): offset 0, rotation 0, constant colour for every picture; plain, obstacle-free pieces, fragments, drop items scale exactly (1, 1); Rocket/Firecracker/Crane/Orb scale between 1.00 and 1.03, square, frame-to-frame change <= 0.01.
 The old 0.03-cell wobble test: none existed in tests/ (nothing to delete); the wobble is only asserted absent.
+
+## 47. Playtest round 8 (IR-167 to IR-171, IR-174, IR-175; IR-122, IR-128, IR-132, IR-149, IR-151, IR-162, IR-163 CHANGED; 23 Dec 2026; OQ-253 to OQ-260 defaults) - NEW / CHANGED API, presentation only
+Tests: tests/presentation/test_swap_demo_ir167.gd, test_finale_landing_ir168.gd, test_instant_chains_ir169.gd, test_no_flash_ir170.gd, test_speed_caps_ir171.gd, test_pangolin_bubble_ir174.gd, test_lantern_circle_ir175.gd,
+tests/save_service/test_settings_ir174.gd. Helper: tests/helpers/round8.gd. NOT written yet (the engineer is building them): IR-172 (watchdog), IR-173 (no pile-up).
+Changed old tests: test_finale_pictures_ir162.gd (the same-frame / pop-in test removed, replaced by IR-168), test_crane_react_ir151.gd (the 5.0 s asserts removed, 3.0 s stays), test_ally_free_ir122.gd (only the first pangolin has a line),
+test_swap_hint_loop_ir149.gd (the hand draws no copies). Every file also compares events, the finished board and coins with a logic-only run. All numbers below are the rules' PROVISIONAL defaults.
+
+### 47.1 IR-167 swap demo (real pieces) - GreyboxBoardView (scenes/greybox/greybox_board_view.gd), TutorialHand
+```
+start_swap_demo(a: Vector2i, b: Vector2i) -> void   takes the two picture nodes already on the cells and slides them; loop 1.15 s = slide 0.35 s (swap ease) + hold 0.8 s; at the loop's reset both are home in the SAME frame (OQ-253 default A)
+swap_demo_running() -> bool;  swap_demo_time() -> float (0..1.15 inside the loop);  swap_demo_tick(delta: float) -> void (the view's _process calls it; tests call it with 1/60)
+stop_swap_demo() -> void                            both nodes at their own cell centres, scale (1,1), rotation 0, no tween, in that frame; running false; later ticks move nothing
+piece_picture_count() -> int                        piece picture nodes (never changes: no copy, no extra node, before / during / after)
+cell_picture(cell) -> Node2D                        the node standing on the cell (null if none)
+board_pictures_at(cell) -> Array                    visible piece nodes whose centre is inside the cell's square (a sliding piece counts where it is). During the slide only the two real nodes may appear on the two cells (no ghost); in the hold each cell holds exactly the other piece.
+play_step({"type": "swap", ...}) while a demo runs ends it first (same frame, both home). A touch (the screen calls stop_swap_demo) does the same.
+TutorialHand.show_swap(mover, other, cell_size, looks = {}, origin = Vector2.ZERO): adds NO node to its parent; copies_visible() is always false; the hand fingertip loop (swap_preview) stays.
+greybox.gd starts the demo with board_view.start_swap_demo for the idle hint AND the first_move prompt (the source holds "start_swap_demo(" at least twice).
+```
+Levels 1, 5, 9: the swap comes from HintFinder.find(board, level). BoardModel hash = cells, obstacles, goals, moves, coins, rng state (tests/helpers/round8.gd model_hash): equal at every frame.
+
+### 47.2 IR-168 finale Rocket landing (CHANGES IR-162 (1) and (6))
+```
+finale "special" step (finale true): "flight_start" (absolute), "landing_at" (T = the step's start), "remove_at" (R = max(T - 0.1, flight_start); ABSENT or negative for an edge launch); NO "pop_in" key
+AnimationSteps.finale_remove_at(flight_start: float, landing_at: float) -> float
+AnimationSteps.finale_flight_at(step: Dictionary, t: float) -> Dictionary   {"visible": bool, "pos": Vector2 (cell units, centre), "scale": float}  scale always 1.0 (OQ-254 A); pos reaches the target (the cell, or "pop_pos" for an edge launch) exactly at T and never moves away from it
+PictureTimeline.pictures_at reads the step's own remove_at / landing_at: plain piece for t < R, nothing for R <= t < T, the Rocket alone at scale exactly 1.0 for t >= T
+```
+Empty window T - R <= 0.1 s; sampled every 1/60 s the longest empty run on the cell is <= 7 frames (6 + 1 slack, OQ-254 (b)). A single Rocket lands by 2.25 s; with 10 Rockets the landing instants are not capped at 2.25 s (they follow the pieces coming to rest); the finale_intro step ends by 2.25 s and the whole by 6.0 s.
+
+### 47.3 IR-169 instant chains - no new function
+Contact c = beam: step start + d x travel / board width (d = cells from the beam's origin to the hit cell; the spec's 0.35 s example gives 0.117 s and 0.233 s; this plan's Rocket beam has "travel" 0.25 s so the tests use the plan's own travel and a tolerance of 0.015 s);
+blast drawn in one go: the blast step's start; Crane landing: the landing step's start; arrival by falling: the fall's landing (>= fall step start + 0.25). Rocket / Firecracker / Orb: special_hop.start = c, its fire step starts at c + 0.12; Crane: crane_react.start = c, take_off = start + 0.35. List order of events and plan steps unchanged.
+Old holds that wait for the first effect to end (the IR-41 LIFT_HOLD wait, the Crane's wait for the first step) go away for set-off specials.
+
+### 47.4 IR-170 no flash
+Exactly one step of a swapped combo's plan has "first_motion": true; no step has type "flash", "tint" or "overlay"; first_motion.start - (swap start + duration) is within [0, 0.05]. Rocket + Firecracker: it is the "spin" (0.4 s, 6 beams). Hop, react, pop-in steps stay.
+
+### 47.5 IR-171 speed caps (floors PROVISIONAL, OQ-256)
+```
+step "depends_on": int   plan index of the step this one directly follows (clear -> fall, fall -> next clear, contact -> special_hop / crane_react / fire, take-off -> landing, Orb ball -> target reaction). link = start - start of that step <= 0.4 s (the "wave" step and anything depending on it is exempt)
+AnimationSteps.STEP_FLOORS: Dictionary = {"default": 0.12, "crane_react": 0.35, "crane_takeoff": 0.40, "snap": 0.0}   the only place; a "fire" step uses its name as the key, any other step its type
+AnimationSteps.compress_plan(steps: Array[Dictionary], cap: float = 3.0, floors: Dictionary = STEP_FLOORS) -> Array[Dictionary]
+    over cap: durations and "at" offsets x cap / T, except a step at its floor (crane_react keeps hop_time 0.2 + flap_time 0.15); steps that cannot finish by the cap become {"snap": true, "duration": 0.0, "at": cap}, in plan (= event) order, none dropped or merged
+```
+build() applies it: every plan (JM.total) <= 3.0 s, every link <= 0.4 s; a Crane flight with a dependent landing is 0.40 s; Orb + Orb wave 0.8 to 3.0 s; Skip (skip_at) shows the logic board. The 200-seed fuzz is R8.fuzz_case(seed).
+
+### 47.6 IR-174 pangolin bubble
+```
+AnimationSteps.build(events, before, after, allies_freed_before: int = 0, pangolin_bubble: bool = true)
+    ally_free steps keep roll_to / roll_seconds / cell / blocks false for EVERY creature; new "show_bubble": bool (true only when pangolin_bubble and allies_freed_before == 0 and it is the first ally step of the move); "line": "Thank you!" when shown, "" otherwise; "bubble": 0.8 when shown, 0.0 otherwise
+AnimationQueue.play(events, before, board, allies_freed_before: int = 0, pangolin_bubble: bool = true)     greybox.gd passes save.setting("pangolin_bubble")
+GreyboxBoardView.bubble_label() -> Label   one Label made in setup, reused (text, visible); the view holds exactly one Label; playing ally steps adds no Label (only the rolling pictures)
+SaveService.setting(key: String) -> Variant;  SaveService.set_setting(key: String, value: Variant)   file key "settings": {"pangolin_bubble": bool}; missing key or map reads true; SaveFile.SCHEMA_VERSION 3 -> 4; older saves get the default once; no UI toggle (home view and popups do not mention it)
+```
+### 47.7 IR-175 lantern circle
+```
+ObstacleTheme.lantern_marks(content: Dictionary, rect: Rect2) -> Array[Dictionary]   exactly one {"shape": "circle", "color": PieceArt.COLORS[content.color], "center": Vector2 (inside rect), "radius": float}; pure, no random call, independent of hp
+draw_lantern_marker draws that circle only: its source holds "lantern_marks(" and none of PieceArt.draw_shape, draw_texture, draw_arc, draw_polyline, draw_colored_polygon, randi, randf, and at most one draw_circle
+```
+
+### 47.8 IR-172 watchdog and IR-173 no pile-up (REAL API, built; tests only read it)
+```
+AnimationQueue.watchdog_count: int           times a move was snapped (deadline = max(still_time, total_duration) x slow_motion + 1.5 s real, taken in play_steps; 3.0 s before the plan exists)
+AnimationQueue.THREAD_EVENTS = 120, WATCHDOG_EXTRA = 1.5, THREAD_WAIT = 1.5
+AnimationQueue.plan_ready                    sent once per move, also when the thread plan is empty or late (it is then built directly, printing "WATCHDOG: plan was not ready ...")
+AnimationQueue.skip()                        pressed while the plan is being built it is honoured (play_steps(steps, gen, keep_skip))
+fire: prints "WATCHDOG: move animation exceeded <x>s, snapped to final state", calls stage.cancel_effects() then stage.sync_to_board() (if the stage has them), emits finished once; the old coroutine ends quietly
+GreyboxBoardView._end_move(tile, tween_id: int), face_rocket(tile): no error when board == null (after clear())
+```
+Static scan of awaits (test_watchdog_ir172.gd): allowed = `get_tree().process_frame` inside a loop with a time or generation exit, `create_timer(`, `wait_or_timeout(`, and the queue's own `play_steps(` / `_wait_until(`. Any other await in src/presentation, scenes, src/ui, src/board fails the test and is listed.
+Counters used by test_no_pileup_ir173.gd (existing, nothing new needed): FxPool/"Effects" layer children, SceneTree.get_processed_tweens() (live ones), MotionRegistry.max_active_now(), GreyboxBoardView._timers, signal connections, Performance OBJECT_NODE_COUNT / OBJECT_ORPHAN_NODE_COUNT. Names the spec lists but the code does not have (FxPool.active_count, MotionRegistry.total_active, non_board_node_count, MoveWatchdog.fired_count) are replaced by these.

@@ -4,7 +4,8 @@
 class_name SaveFile
 extends RefCounted
 
-const SCHEMA_VERSION: int = 3   # 2 = stored hero booster uses and tutorial marks (IR-120); 3 = tutorial_seen (IR-125)
+const SCHEMA_VERSION: int = 4   # 2 = stored hero booster uses and tutorial marks (IR-120); 3 = tutorial_seen (IR-125); 4 = settings (IR-174)
+const DEFAULT_SETTINGS: Dictionary = {"pangolin_bubble": true}   # IR-174: player settings, no screen toggle yet
 
 static var last_read_migrated: bool = false   # true when the last read() found an older file (SaveService then writes it back)
 
@@ -25,6 +26,7 @@ static func new_save() -> Dictionary:
 		"boosters_unlocked": [],         # written to the file as "boosters"
 		"booster_uses": {},               # id -> stored count 0..3; no entry while locked (IR-120)
 		"booster_tutorial_done": [],      # ids whose tutorial use was taken (IR-119)
+		"settings": DEFAULT_SETTINGS.duplicate(),   # IR-174: {"pangolin_bubble": bool}
 		"tutorial_seen": [],              # IR-125: the prompt ids already shown, e.g. "4.start", "home.first_visit"
 		"pre_boosters_unlocked": false,
 		"pre_owned": {"rocket": 0, "crane": 0, "firecracker": 0},   # owned counts (OQ-135); an old "pre_boosters" key is ignored (OQ-136 c)
@@ -86,10 +88,12 @@ static func migrate(data: Dictionary) -> Dictionary:
 				done.append(id)
 		data.booster_uses = uses
 		data.booster_tutorial_done = done
-	if version < 3:
+	if version < 3 or not (data.get("tutorial_seen") is Array):   # a save with no list at all is an old save
 		data.tutorial_seen = _seen_for_old_save(int(data.get("level", 1)))
 	elif data.get("tutorial_seen") is Array:
 		data.tutorial_seen = _known_ids(data.tutorial_seen as Array)
+	if version < 4 or not (data.get("settings") is Dictionary):
+		data.settings = DEFAULT_SETTINGS.duplicate()   # IR-174: older saves get the defaults once
 	data.erase("boosters")
 	data.boosters_unlocked = unlocked
 	data.schema_version = maxi(version, SCHEMA_VERSION)

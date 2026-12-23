@@ -254,9 +254,14 @@ func test_IR164_a_finale_with_6_moves_left_each_replaced_piece_is_gone_in_its_ro
 			continue
 		var cell: Vector2i = s.cell
 		var T: float = st[i]
-		var before_keys: Array = PA.keys(PA.pictures_at(p.steps, cell, T - 0.0001, p.before))
-		assert_eq(before_keys.size(), 1, "Rocket %d: one picture before it lands" % k)
+		# IR-168: the old piece goes at R = max(T - 0.1, flight start); nothing between R and T; the Rocket alone from T.
+		var R: float = float(s.get("remove_at", T - 0.1))
+		var before_keys: Array = PA.keys(PA.pictures_at(p.steps, cell, R - 0.0001, p.before))
+		assert_eq(before_keys.size(), 1, "Rocket %d: one picture until 0.1 s before it lands" % k)
 		assert_true(before_keys.size() == 1 and String(before_keys[0]).begins_with("plain"), "Rocket %d: the plain piece it replaces" % k)
+		if T - R > 0.001:
+			assert_eq(PA.keys(PA.pictures_at(p.steps, cell, (R + T) / 2.0, p.before)).size(), 0, "Rocket %d: none between removal and landing" % k)
+			assert_eq(PA.keys(PA.pictures_at(p.steps, cell, T - 0.0001, p.before)).size(), 0, "Rocket %d: none a hair before landing" % k)
 		assert_eq(PA.keys(PA.pictures_at(p.steps, cell, T, p.before)).size(), 1, "Rocket %d: exactly one picture in its first frame" % k)
 		var fire: int = PA.step_index(p.steps, "fire", "rocket_fire", k)
 		assert_gte(fire, 0, "Rocket %d has a fire step" % k)

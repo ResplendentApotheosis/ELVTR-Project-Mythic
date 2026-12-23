@@ -198,12 +198,10 @@ static func _step_ops(steps: Array) -> Array[Dictionary]:
 					_pop_ops(ops, (s.cells as Array)[k], t0, t0 + float((s.pop_delays as Array)[k]) + float(s.pop))
 			"special":
 				if s.get("launch", "") == "edge":
-					ops.append(_op(t0, 1, "edge_show", {"look": s.look, "anim": {"kind": "pop", "t0": t0, "dur": float((s.get("pop_in", {}) as Dictionary).get("duration", 0.3))}}))
+					ops.append(_op(t0, 1, "edge_show", {"look": s.look, "anim": {}}))   # IR-168: full size at once, no pop
 				else:
-					var pop: Dictionary = {}
-					if s.has("pop_in") and bool(s.get("finale", false)):
-						pop = {"kind": "pop", "t0": t0, "dur": float((s.pop_in as Dictionary).get("duration", 0.3))}
-					ops.append(_op(t0, 1, "set_slot", {"cell": s.cell, "look": s.look, "anim": pop}))
+					_finale_remove_op(ops, s, s.cell)   # IR-168: the plain piece goes 0.1 s before the Rocket lands
+					ops.append(_op(t0, 1, "set_slot", {"cell": s.cell, "look": s.look, "anim": {}}))
 			"fall":
 				_fall_ops(ops, s, t0)
 			"spawn":
@@ -224,6 +222,13 @@ static func _step_ops(steps: Array) -> Array[Dictionary]:
 			"sync":
 				ops.append(_op(t0, 1, "sync", {"grid": s.get("grid", {})}))
 	return ops
+
+
+## IR-168: a finale Rocket's plain piece leaves its cell at the step's "remove_at" (before the Rocket lands); absent or negative = nothing leaves.
+static func _finale_remove_op(ops: Array[Dictionary], s: Dictionary, cell: Vector2i) -> void:
+	var at: float = float(s.get("remove_at", -1.0))
+	if bool(s.get("finale", false)) and at >= 0.0:
+		ops.append(_op(at, 0, "remove", {"cell": cell}))
 
 
 ## A cleared piece leaves its cell when the step starts (the cell is free for what falls in) and finishes its pop as a moving copy until `end`.
@@ -369,10 +374,8 @@ static func _event_ops(events: Array, steps: Array) -> Array[Dictionary]:
 				else:
 					_clear_ops(ops, {"cells": e.cells, "lifted": s.get("lifted", []), "delays": s.get("delays", []), "skip_pop": s.get("skip_pop", false)}, t0, d)
 			"special_created":
-				var pop: Dictionary = {}
-				if s.has("pop_in") and bool(s.get("finale", false)):
-					pop = {"kind": "pop", "t0": t0, "dur": float((s.pop_in as Dictionary).get("duration", 0.3))}
-				ops.append(_op(t0, 1, "set_slot", {"cell": e.cell, "look": {"kind": e.kind, "color": e.color, "item": ""}, "anim": pop}))
+				_finale_remove_op(ops, s, e.cell)   # IR-168
+				ops.append(_op(t0, 1, "set_slot", {"cell": e.cell, "look": {"kind": e.kind, "color": e.color, "item": ""}, "anim": {}}))
 			"fall":
 				_fall_ops(ops, {"moves": e.data.get("moves", []), "column_delays": s.get("column_delays", {}), "fall_time": s.get("fall_time", d)}, t0)
 			"refill":
@@ -398,7 +401,7 @@ static func _event_ops(events: Array, steps: Array) -> Array[Dictionary]:
 				ops.append(_op(st[i], 0, "ghost_take", {"cell": cell}))
 				ops.append(_op(st[i] + float((s.delays as Array)[k]), 1, "ghost_look", {"cell": cell, "look": look, "anim": {"kind": "pop", "t0": st[i] + float((s.delays as Array)[k]), "dur": AnimationSteps.POP_IN}}))
 		elif String(s.type) == "special" and s.get("launch", "") == "edge":
-			ops.append(_op(st[i], 1, "edge_show", {"look": s.look, "anim": {"kind": "pop", "t0": st[i], "dur": float((s.get("pop_in", {}) as Dictionary).get("duration", 0.3))}}))
+			ops.append(_op(st[i], 1, "edge_show", {"look": s.look, "anim": {}}))
 		elif String(s.type) == "sync":
 			ops.append(_op(st[i], 1, "sync", {"grid": s.get("grid", {})}))
 	return ops

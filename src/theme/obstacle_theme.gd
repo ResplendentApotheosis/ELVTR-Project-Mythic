@@ -289,7 +289,7 @@ static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, f
 		var lantern: String = lantern_key(hp)
 		if has_art(lantern):
 			_draw_art(canvas, lantern, rect, false)
-			draw_lantern_marker(canvas, rect, String(content.get("color", "")))
+			draw_lantern_marker(canvas, rect, content)
 		else:
 			_draw_content_placeholder(canvas, rect, content, font, fragment_art)
 	elif id == WaterGourd.WATER_GOURD_ID and has_art(GOURD_SEALED_KEY):
@@ -310,19 +310,22 @@ static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, f
 		draw_fragment_badge(canvas, rect, pulse)
 
 
-## The lantern's colour marker: one colour shape (the same shapes as the pieces, so it reads in greyscale) on a
-## dark disc with a white ring, in the middle of the lantern body, clear of its top and bottom bands. Shown on
-## all three looks, because the art itself has no colour.
-static func draw_lantern_marker(canvas: CanvasItem, rect: Rect2, color: String) -> void:
+## IR-175: what the lantern's colour marker draws: exactly one plain circle in the plain tile's colour
+## (the shared PieceArt.COLORS value). Pure: no random call, and it does not depend on the screen's hp.
+static func lantern_marks(content: Dictionary, rect: Rect2) -> Array[Dictionary]:
+	var marks: Array[Dictionary] = []
+	var color: String = String(content.get("color", ""))
+	if not PieceArt.COLORS.has(color):
+		return marks
 	var side: float = minf(rect.size.x, rect.size.y)
-	var center: Vector2 = rect.get_center()
-	var r: float = side * 0.17
-	canvas.draw_circle(center, r, Color(0.10, 0.10, 0.12, 0.85))
-	canvas.draw_arc(center, r, 0.0, TAU, 32, Color(1, 1, 1, 0.95), maxf(1.5, side * 0.03), true)
-	if PieceArt.COLORS.has(color):
-		PieceArt.draw_shape(canvas, color, center, r * 0.62, 1.5, false)
-	else:
-		canvas.draw_circle(center, r * 0.45, ObstacleArt.WINDOW_GLOW)
+	marks.append({"shape": "circle", "color": PieceArt.COLORS[color], "center": rect.get_center(), "radius": side * 0.17})
+	return marks
+
+
+## The lantern's colour marker: the circle of lantern_marks, nothing else (colour only, no shape, no picture).
+static func draw_lantern_marker(canvas: CanvasItem, rect: Rect2, content: Dictionary) -> void:
+	for mark in lantern_marks(content, rect):
+		canvas.draw_circle(mark.center, mark.radius, mark.color)
 
 
 ## The soft pink-white glow behind a fragment: a few see-through circles around `center`; `pulse` 0..1 makes it

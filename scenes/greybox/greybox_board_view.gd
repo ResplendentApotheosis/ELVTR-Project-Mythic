@@ -36,6 +36,13 @@ var _carriers: Dictionary = {}       # cell -> FireFx of a Crane that landed car
 var _converted: Dictionary = {}      # cell -> true: a converted special waits there and pulses
 var _hidden_under: Dictionary = {}   # cell -> tile that fell onto a cell where a special still waits (hidden until it is released)
 var _edge_tiles: Dictionary = {}     # "row:3" / "column:5" -> finale Rocket picture waiting outside the board edge
+var _bubble_label: Label = null        # IR-174: the ONE speech bubble for the first freed pangolin, made once and reused
+var _bubble_left: float = 0.0          # seconds the bubble still shows
+var _demo_running: bool = false           # IR-167: a swap demo slides the two REAL pictures of these cells
+var _demo_time: float = 0.0
+var _demo_cells: Array[Vector2i] = []
+var _demo_nodes: Array[GreyboxPieceTile] = []
+var _demo_z: int = 0
 
 
 func _ready() -> void:
@@ -53,6 +60,7 @@ func _ready() -> void:
 	_fx_layer.name = "Effects"
 	add_child(_fx_layer)
 	tree_exiting.connect(_hand_back_effects)
+	_make_bubble_label()
 
 
 ## Every frame, each Rocket icon is turned to face the way it should from where it is now (IR-106), so it
@@ -67,6 +75,8 @@ func _process(delta: float) -> void:
 		face_rocket(g as GreyboxPieceTile)
 	_pulse_fragments(delta)
 	_idle_pulse()
+	_run_bubble(delta)
+	swap_demo_tick(delta)
 
 
 ## IR-166: a special lying still breathes between 100% and 103% (a slow, smooth wave); every other picture on a still board stays
@@ -120,7 +130,7 @@ func face_rocket(tile: GreyboxPieceTile) -> void:
 	var kind: String = String(tile.look.get("kind", ""))
 	if kind != "rocket_row" and kind != "rocket_col":
 		return
-	if tile.is_moving():
+	if tile.is_moving() or board == null:   # no board: the view was cleared while this tween ran (a level changed)
 		return
 	var cell: Vector2i = Vector2i(floori(tile.position.x / cell_size), floori(tile.position.y / cell_size))
 	tile.set_facing(RocketFacing.shown_facing(kind, tile.facing, cell, board.width, board.height))
@@ -132,12 +142,12 @@ func _track_move(tile: GreyboxPieceTile, tw: Tween) -> void:
 	MotionRegistry.claim(tile, &"position", tw)
 	tile.set_moving(true)
 	tile.move_tween = tw
-	tw.finished.connect(_end_move.bind(tile, tw))
+	tw.finished.connect(_end_move.bind(tile, tw.get_instance_id()))   # the id, not the tween: a tween bound to its own signal could never be freed (a leak)
 
 
 
-func _end_move(tile: GreyboxPieceTile, tw: Tween) -> void:
-	if is_instance_valid(tile) and tile.move_tween == tw:
+func _end_move(tile: GreyboxPieceTile, tween_id: int) -> void:
+	if is_instance_valid(tile) and tile.move_tween != null and tile.move_tween.get_instance_id() == tween_id:
 		tile.move_tween = null
 		tile.set_moving(false)
 		face_rocket(tile)
@@ -145,7 +155,9 @@ func _end_move(tile: GreyboxPieceTile, tw: Tween) -> void:
 
 ## Shows a new board from scratch (start or retry).
 func setup(new_board: BoardModel) -> void:
+	_demo_running = false   # the old pictures are freed below; nothing to put back
 	board = new_board
+	_make_bubble_label()
 	selected = NO_CELL
 	for t in _tiles.values():
 		(t as Node).queue_free()
@@ -155,6 +167,10 @@ func setup(new_board: BoardModel) -> void:
 
 ## Shows no board at all (e.g. while another level's story card plays before its board is built).
 func clear() -> void:
+	_demo_running = false
+	_bubble_left = 0.0
+	if _bubble_label != null:
+		_bubble_label.visible = false
 	_clear_waiting_effects()
 	for t in _tiles.values():
 		(t as Node).queue_free()
@@ -195,6 +211,7 @@ func board_pixel_size() -> Vector2:
 func sync_to_board() -> void:
 	if board == null:
 		return
+	stop_swap_demo()
 	_kill_pending()
 	_clear_waiting_effects()
 	var wanted: Dictionary = BoardSnapshot.piece_grid(board)
@@ -309,14 +326,110 @@ func _hand_back_effects() -> void:
 
 
 
+# ---------------------------------------------------------------- the swap demo (IR-167)
+# The hint's swap is shown by sliding the two REAL pictures: no copy, nothing drawn under them. The loop is 1.15 s: a 0.35 s slide
+# (the swap's own ease), then 0.8 s holding the result, then both snap home in one frame and it starts again. The model is never touched.
+
+const DEMO_SLIDE: float = 0.35
+const DEMO_LOOP: float = 1.15
+
+
+## Takes the two pictures standing on `a` and `b` and starts the loop. Does nothing when either cell is empty.
+func start_swap_demo(a: Vector2i, b: Vector2i) -> void:
+	stop_swap_demo()
+	var ta: Variant = _tiles.get(a)
+	var tb: Variant = _tiles.get(b)
+	if ta == null or tb == null or a == b:
+		return
+	_demo_cells = [a, b]
+	_demo_nodes = [ta as GreyboxPieceTile, tb as GreyboxPieceTile]
+	_demo_z = (ta as GreyboxPieceTile).z_index
+	for n in _demo_nodes:
+		MotionRegistry.end_all(n)
+		n.set_moving(true)   # a Rocket keeps its facing and the resting pulse leaves it alone
+		n.z_index = _demo_z + 1   # the two pieces slide over the others
+	_demo_time = 0.0
+	_demo_running = true
+	_place_demo()
+
+
+func swap_demo_running() -> bool:
+	return _demo_running
+
+
+## Seconds into the current loop (0 to 1.15).
+func swap_demo_time() -> float:
+	return _demo_time
+
+
+func swap_demo_tick(delta: float) -> void:
+	if not _demo_running:
+		return
+	_demo_time += delta
+	if _demo_time >= DEMO_LOOP:
+		_demo_time = 0.0   # the reset: both pictures are home in this same frame
+	_place_demo()
+
+
+## Both pictures to their own cell centres in this frame: scale 1, rotation 0, no tween. Safe to call when no demo runs.
+func stop_swap_demo() -> void:
+	if not _demo_running:
+		return
+	_demo_running = false
+	_demo_time = 0.0
+	for k in range(_demo_nodes.size()):
+		var n: GreyboxPieceTile = _demo_nodes[k]
+		if is_instance_valid(n):
+			n.position = _center(_demo_cells[k])
+			n.scale = Vector2.ONE
+			n.rotation = 0.0
+			n.z_index = _demo_z
+			n.set_moving(false)
+	_demo_nodes.clear()
+	_demo_cells.clear()
+
+
+func _place_demo() -> void:
+	var share: float = AnimationSteps.swap_ease(_demo_time / DEMO_SLIDE) if _demo_time < DEMO_SLIDE else 1.0
+	var ca: Vector2 = _center(_demo_cells[0])
+	var cb: Vector2 = _center(_demo_cells[1])
+	if is_instance_valid(_demo_nodes[0]):
+		_demo_nodes[0].position = ca.lerp(cb, share)
+	if is_instance_valid(_demo_nodes[1]):
+		_demo_nodes[1].position = cb.lerp(ca, share)
+
+
+## How many piece pictures the view holds (never changes during a demo: no copy, no extra node).
+func piece_picture_count() -> int:
+	return _tiles.size()
+
+
+## The picture node standing on the cell (null when none).
+func cell_picture(cell: Vector2i) -> Node2D:
+	return _tiles.get(cell) as Node2D
+
+
+## The visible piece pictures whose centre is inside the cell's square (a sliding piece counts where it is).
+func board_pictures_at(cell: Vector2i) -> Array:
+	var square: Rect2 = Rect2(Vector2(cell) * cell_size, Vector2(cell_size, cell_size))
+	var out: Array = []
+	for t in _tiles.values():
+		var tile: GreyboxPieceTile = t as GreyboxPieceTile
+		if tile.visible and square.has_point(tile.position):
+			out.append(tile)
+	return out
+
+
 # ---------------------------------------------------------------- playing steps (called by AnimationQueue)
 
 func play_step(step: Dictionary) -> void:
 	var d: float = float(step.get("duration", 0.0))
 	match String(step.type):
 		"swap":
+			stop_swap_demo()   # IR-167 (5): the pictures snap home first, then the real swap plays from rest
 			_play_swap(step.from, step.to, d, String(step.get("ease", "back")))
 		"invalid_swap":
+			stop_swap_demo()
 			_play_bounce(step.from, step.to, d, String(step.get("ease", "back")))
 		"clear":
 			var lifted: Array = step.get("lifted", [])
@@ -420,6 +533,54 @@ func _play_light_up(step: Dictionary) -> void:
 	fx.start(footprint, content, float(step.get("glow", 0.2)), float(step.get("sparkles", 0.2)), float(step.get("fade", 0.2)), int(step.get("sparkle_count", 5)))
 
 
+## IR-174: the pangolin's "Thank you!" bubble is ONE Label made once for the view and reused (text set, shown, hidden).
+func _make_bubble_label() -> void:
+	if _bubble_label != null:
+		_bubble_left = 0.0
+		_bubble_label.visible = false
+		return
+	_bubble_label = Label.new()
+	_bubble_label.name = "PangolinBubble"
+	_bubble_label.visible = false
+	_bubble_label.z_index = 7
+	_bubble_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bubble_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bubble_label.add_theme_font_override("font", UiKit.font())
+	_bubble_label.add_theme_color_override("font_color", UiKit.BROWN)
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = Color(1.0, 0.96, 0.86, 0.96)
+	style.border_color = UiKit.BROWN
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(8)
+	_bubble_label.add_theme_stylebox_override("normal", style)
+	add_child(_bubble_label)
+
+
+func bubble_label() -> Label:
+	return _bubble_label
+
+
+## Counts the bubble down and hides it when its time is up.
+func _run_bubble(delta: float) -> void:
+	if _bubble_left > 0.0:
+		_bubble_left -= delta
+		if _bubble_left <= 0.0 and _bubble_label != null:
+			_bubble_label.visible = false
+
+
+func _show_bubble(cell: Vector2i, line: String, seconds: float) -> void:
+	if _bubble_label == null:
+		return
+	_bubble_label.text = line
+	_bubble_label.add_theme_font_size_override("font_size", int(maxf(cell_size * 0.3, 16.0)))
+	var box: Vector2 = _bubble_label.get_combined_minimum_size()
+	_bubble_label.size = box
+	_bubble_label.position = _center(cell) - Vector2(box.x * 0.5, cell_size * 1.2)
+	_bubble_label.visible = true
+	_bubble_left = seconds
+
+
 ## IR-122: the freed pangolin says its line, then rolls along its row off the nearer side of the board. It sits on the effects
 ## layer (above the board), so it can leave the board's edge.
 func _play_ally_free(step: Dictionary) -> void:
@@ -429,7 +590,9 @@ func _play_ally_free(step: Dictionary) -> void:
 	var edge: float = -cell_size if String(step.get("roll_to", "left")) == "left" else board_pixel_size().x + cell_size
 	var fx: AllyFx = AllyFx.new()
 	_fx_layer.add_child(fx)
-	fx.start(_center(cell), edge, cell_size, String(step.get("line", "")), float(step.get("bubble", 0.8)), float(step.get("roll_seconds", 0.9)))
+	if bool(step.get("show_bubble", false)):
+		_show_bubble(cell, String(step.get("line", "")), float(step.get("bubble", 0.8)))
+	fx.start(_center(cell), edge, cell_size, float(step.get("bubble", 0.0)), float(step.get("roll_seconds", 0.9)))
 
 
 ## Placeholder dew splash: a dew drop on the cell pops up and fades. Not a moving tile.
@@ -475,6 +638,8 @@ func _gourd_pulse(cell: Vector2i, d: float) -> void:
 func _play_fire(step: Dictionary, d: float) -> void:
 	var fire_name: String = String(step.get("name", ""))
 	var cell: Vector2i = step.get("cell", NO_CELL)
+	if bool(step.get("set_off", false)) and _tiles.has(step.get("from", cell)) and not _ghosts.has(step.get("from", cell)):
+		_lift(step.get("from", cell))   # IR-169: it fires at contact, before the pop that would lift it
 	match fire_name:
 		"crane_target":
 			_show_target(cell)   # stays until the Crane lands
@@ -497,7 +662,8 @@ func _play_fire(step: Dictionary, d: float) -> void:
 	if fire_name == "rocket_fire":
 		_take_off_rocket(step, cell)
 	_release_ghost(cell)   # a waiting special fires from where it sat
-	_flash(step.cells, d)
+	if not bool(step.get("no_flash", false)):   # IR-170: a combo starts with its first motion, no flash
+		_flash(step.cells, d)
 	if fire_name == "rocket_fire":
 		_rocket_streak(cell, step.cells, String(step.get("direction", "")), d, step.get("beam", {}))
 
@@ -713,6 +879,10 @@ func _play_finale_intro(step: Dictionary, d: float) -> void:
 		if k < lands.size():
 			seconds = maxf(float(lands[k]) - started - delay, 0.15)
 		var f: GreyboxPieceTile = FireFx.flyer_to(_fx_layer, look, finale_origin, to_px, cell_size, delay, seconds)
+		var remove_at: float = float((step.get("removes", []) as Array)[k]) if k < (step.get("removes", []) as Array).size() else -1.0
+		if remove_at >= 0.0:   # IR-168: the plain piece under the Rocket goes 0.1 s before it lands
+			var cell_k: Vector2i = cells[k]
+			_after(maxf(remove_at - started, 0.0), func() -> void: _remove_tile(cell_k))
 		face_rocket(f)
 		_finale_flyers.append(f)
 
@@ -1206,28 +1376,23 @@ func _play_shake(step: Dictionary) -> void:
 func _play_special(step: Dictionary, d: float) -> void:
 	if step.has("finale_index"):
 		_free_finale_flyer(int(step.finale_index))
-	var pop: Dictionary = step.get("pop_in", {})
-	var pop_time: float = float(pop.get("duration", d))
 	if String(step.get("launch", "")) == "edge":
-		_show_edge_special(step, pop_time)
+		_show_edge_special(step)
 		return
 	var cell: Vector2i = step.cell
 	_remove_tile(cell)
 	var t: GreyboxPieceTile = _add_tile(cell, step.look)
+	if step.has("finale_index"):
+		t.scale = Vector2.ONE   # IR-168: the flying Rocket becomes the standing one at full size, no pop-in and no bounce
+		return
+	t.scale = Vector2(0.3, 0.3)   # any other special made by a move still pops in (IR-140)
 	var tw: Tween = t.create_tween()
 	MotionRegistry.claim(t, &"scale", tw)
-	if pop.is_empty():
-		t.scale = Vector2(0.3, 0.3)
-		tw.tween_property(t, "scale", Vector2.ONE, d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	else:
-		t.scale = Vector2.ZERO
-		tw.tween_method(func(x: float) -> void:
-			if is_instance_valid(t):
-				t.scale = Vector2.ONE * JuiceCurves.pop_in_scale(x), 0.0, AnimationSteps.POP_IN, pop_time)
+	tw.tween_property(t, "scale", Vector2.ONE, d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## IR-162: a finale Rocket of an edge launch pops in OUTSIDE the board, beside its row or above its column, and replaces nothing.
-func _show_edge_special(step: Dictionary, pop_time: float) -> void:
+func _show_edge_special(step: Dictionary) -> void:
 	var key: String = "%s:%d" % [String(step.get("direction", "row")), int(step.get("line", 0))]
 	if _edge_tiles.has(key) and is_instance_valid(_edge_tiles[key]):
 		(_edge_tiles[key] as Node).queue_free()
@@ -1238,12 +1403,7 @@ func _show_edge_special(step: Dictionary, pop_time: float) -> void:
 	t.set_facing("right" if String(step.get("direction", "row")) == "row" else "down")
 	_pieces_layer.add_child(t)
 	_edge_tiles[key] = t
-	t.scale = Vector2.ZERO
-	var tw: Tween = t.create_tween()
-	MotionRegistry.claim(t, &"scale", tw)
-	tw.tween_method(func(x: float) -> void:
-		if is_instance_valid(t):
-			t.scale = Vector2.ONE * JuiceCurves.pop_in_scale(x), 0.0, AnimationSteps.POP_IN, pop_time)
+	t.scale = Vector2.ONE   # IR-168: full size at once
 
 
 

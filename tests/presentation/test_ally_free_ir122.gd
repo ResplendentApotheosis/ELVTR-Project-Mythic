@@ -1,4 +1,4 @@
-# GUT tests for IR-122 (a freed pangolin says "Thank you!" / "Yay!" in a bubble and rolls off the board; the goal reads "freed").
+# GUT tests for IR-122 (a freed pangolin rolls off the board; the goal reads "freed"). CHANGED 23 Dec 2026 (IR-174): the "Thank you!" bubble shows only for the first pangolin of an attempt (see test_pangolin_bubble_ir174.gd).
 # NEW API (tests/API_CONTRACT.md section 39.2):
 #   AnimationSteps.build(events, before, after, allies_freed_before: int = 0) adds, for each OB07 creature freed (an `obstacle_cleared`
 #   event with data.id "OB07"; NOT a soul-fragment cocoon, which is a `collected` event with carrier "OB07"), one step
@@ -41,7 +41,7 @@ func _allies(steps: Array[Dictionary]) -> Array:
 	return out
 
 
-func test_IR122_three_pangolins_in_one_attempt_say_thank_you_yay_thank_you() -> void:
+func test_IR122_three_pangolins_in_one_attempt_only_the_first_says_thank_you_CHANGED_IR174() -> void:
 	var lines: Array = []
 	var before: int = 0
 	for x in [1, 2, 3]:
@@ -51,7 +51,7 @@ func test_IR122_three_pangolins_in_one_attempt_say_thank_you_yay_thank_you() -> 
 			return
 		lines.append(a[0].line)
 		before += 1
-	assert_eq(lines, ["Thank you!", "Yay!", "Thank you!"])
+	assert_eq(lines, ["Thank you!", "", ""], "CHANGED 23 Dec 2026 (IR-174): only the first pangolin of the attempt has a bubble; every one still has its roll step")
 
 
 func test_IR122_a_retry_starts_counting_again() -> void:
@@ -85,7 +85,7 @@ func test_IR122_two_freed_in_one_move_get_two_bubbles_and_two_rolls_in_event_ord
 	if a.size() != 2:
 		return
 	assert_eq([a[0].roll_to, a[1].roll_to], ["left", "right"])
-	assert_eq([a[0].line, a[1].line], ["Thank you!", "Yay!"], "event order")
+	assert_eq([a[0].line, a[1].line], ["Thank you!", ""], "IR-174: the first in event order shows the bubble, the second none; both roll")
 
 
 func test_IR122_the_fall_after_the_freeing_starts_as_early_as_without_the_effect() -> void:

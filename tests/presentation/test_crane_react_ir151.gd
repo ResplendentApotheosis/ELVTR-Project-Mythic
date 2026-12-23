@@ -6,7 +6,7 @@
 #    "hop_px": 12, "hop_time": 0.2, "hop_ease": "back", "flap_scale": [1.0, 1.25, 1.0], "flap_time": 0.15, "take_off": float (ABSOLUTE seconds of its take-off)}
 #   OWNER ROUND 5 (OQ-243 (b) ANSWERED): the hop and flap are NEVER played faster: hop_time 0.2 and flap_time 0.15 always, take_off >= start + 0.35 s
 #   (the take-off is the later of the Crane's list turn and the hit start + 0.35 s); set-off Cranes have no 0.10 s upper bound on take-off gaps;
-#   the plan is at most 3.0 s (target; other gaps shrink first) and never above 5.0 s; later reactions may overlap earlier ones
+#   the plan is at most 3.0 s (CHANGED 23 Dec 2026, IR-171: the 5.0 s hard maximum is gone, 3.0 s is the one cap); later reactions may overlap earlier ones
 # A hit Crane gets NO "special_hop" (IR-142). Check: run the GUT suite on res://tests/presentation.
 extends GutTest
 
@@ -195,7 +195,6 @@ func test_IR151_eight_cranes_under_a_firecracker_blast_fit_3_s_with_full_reactio
 	var r: Dictionary = R3.check_events(self, R3.builder(_eight_under_blast()), R3.tap_move(Vector2i(4, 4)), "8 cranes under a blast")
 	_check_all_reacts(r, 8, "8 cranes")
 	assert_lte(JM.total(r.steps), 3.0 + EPS, "the plan ends by the 3.0 s target (other gaps shrink first)")
-	assert_lte(JM.total(r.steps), 5.0 + EPS, "and never passes the 5.0 s maximum")
 	var st: Array[float] = R3.starts(r.steps)
 	var offs: Array[int] = R3.idx(r.steps, "fire", "crane_takeoff")
 	var order: Array = []
@@ -208,10 +207,9 @@ func test_IR151_eight_cranes_under_a_firecracker_blast_fit_3_s_with_full_reactio
 		assert_gte(st[offs[k]], st[offs[k - 1]] - EPS, "take-off %d is not before take-off %d" % [k, k - 1])
 
 
-## Owner round 5, the 5.0 s hard maximum: a Rocket line over 8 Cranes in its row (the beam front reaches each at its own time).
-func test_IR151_a_rocket_line_over_eight_cranes_never_passes_5_s_and_drops_no_flight() -> void:
+## Owner round 5 (IR-171: at most 3.0 s, no 5.0 s maximum): a Rocket line over 8 Cranes in its row (the beam front reaches each at its own time).
+func test_IR151_a_rocket_line_over_eight_cranes_never_passes_3_s_and_drops_no_flight() -> void:
 	var tokens: Dictionary = {"R-": [[0, 4]], "RC": [[1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [7, 4], [8, 4]]}
 	var r: Dictionary = R3.check_events(self, R3.builder(tokens), R3.tap_move(Vector2i(0, 4)), "rocket over 8 cranes")
 	_check_all_reacts(r, 8, "row of 8")
-	assert_lte(JM.total(r.steps), 5.0 + EPS, "never above the 5.0 s hard maximum")
-	assert_lte(JM.total(r.steps), 3.0 + EPS, "and the 3.0 s target holds too (gaps elsewhere shrink first)")
+	assert_lte(JM.total(r.steps), 3.0 + EPS, "the one 3.0 s cap holds (IR-171)")
