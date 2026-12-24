@@ -10,7 +10,10 @@ extends RefCounted
 # (GDD rows 160 and 202). The GDD gives no tutorial for them ("found through play"), so they count as taught
 # from level 5, where the Crane itself is taught. Combos not listed (Firecracker + Firecracker, Jade Orb + special,
 # Orb + Orb, Crane + Jade Orb) are never taught, so the bot never swaps them on purpose.
+# Owner decision (24 Dec): on levels 1 to 4 every special type is allowed (SPECIAL_ALL_ALLOWED_UNTIL). From level 5
+# the table below applies unchanged (the Orb still waits for level 6). Combos are not affected.
 const SPECIAL_TAUGHT_AT: Dictionary = {"rocket_row": 2, "rocket_col": 2, "firecracker": 3, "crane": 5, "orb": 6}
+const SPECIAL_ALL_ALLOWED_UNTIL: int = 4
 const COMBO_TAUGHT_AT: Dictionary = {
 	"rocket+rocket": 8, "firecracker+rocket": 12,
 	"crane+rocket": 5, "crane+firecracker": 5, "crane+crane": 5,
@@ -324,7 +327,9 @@ static func _apply(board: BoardModel, move: Dictionary) -> Array[BoardEvent]:
 # ---------------------------------------------------------------- taught specials and combos
 
 static func _special_taught(kind: String, level_id: int) -> bool:
-	return SPECIAL_TAUGHT_AT.has(kind) and level_id >= int(SPECIAL_TAUGHT_AT[kind])
+	if not SPECIAL_TAUGHT_AT.has(kind):
+		return false
+	return level_id <= SPECIAL_ALL_ALLOWED_UNTIL or level_id >= int(SPECIAL_TAUGHT_AT[kind])
 
 
 ## A plain match is always allowed; using a special (tap, swap with a piece) needs it taught; swapping two
