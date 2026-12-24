@@ -33,18 +33,26 @@ Obstacle names are the GDD names. In playtest the owner called the Lantern shrin
 | 8 | At the start | Kancil | Swap two Rockets side by side: they fire a row and a column together! |
 | 10 | At the start | Peafowl | The Lantern shrine needs these colours. Match them next to it and it will light up! |
 | 11 | When Hoof Tap unlocks (you have 3 free taps; the first move must be one) | Kancil | This is my Hoof Tap! Tap the button, then tap a piece to clear it. Try one now! |
-| 11 | After the first tap | Kancil | Great! Use this whenever you are stuck! |
+| 11 | After the first tap | Kancil | Use this whenever you are stuck! |
 | 12 | At the start | Red Panda | A Rocket and a Firecracker together make a huge blast. Try these two! |
 | 13 | At the start | Red Panda | A fallen pillar! Match next to it to grind it down, one layer at a time. |
 | 16 | At the start | Peafowl | Swap two specials together for a much bigger effect. Try these two! |
 | 17 | At the start | Red Panda | The pangolins are wrapped in bandages. Match next to them to unwrap and free them. |
 | 17 | Each time one is freed (it rolls off the board) | The freed pangolin | Thank you! (or) Yay! |
 | 22 | At the start | Binturong | Paper-screen lanterns: first open the screen with any match beside it, then match its colour to light it. |
-| 26 | At the start | Monkey | The Rat's soul fragment is sealed in a creep cocoon. Match next to it to break the cocoon and free it! |
-| 34 | At the start | Red Panda | A lost hatchling! Bring it down to the bottom row to save it. |
-| 38 | At the start | Monkey | This soul fragment is riding on a piece. Bring it down to the bottom row to collect it! |
+| 23 | When Tail Slam unlocks (button lit; the first move must be one) | Binturong | This is my Tail Slam! Tap the button, then tap a spot to smash a 3x3 block. Try it! |
+| 23 | After the first use | Binturong | Boom! You have 2 more free tries. Use it when you are stuck. |
+| 26 | At the start | Monkey | The Rat's soul fragment is sealed in a cocoon. Match next to it to break the cocoon, then bring it to the bottom row. |
+| 29 | When Peach Toss unlocks (step 1, pointing at the button; the first move must be one) | Red Panda | This is my Peach Toss! It clears a whole line. Tap the button first. |
+| 29 | Step 2, pointing at a piece | Red Panda | Now tap any piece. |
+| 29 | Step 3, pointing at the four arrows | Red Panda | Pick a line: across, up and down, or a diagonal. The arrows show where it goes. |
+| 29 | After the first use | Red Panda | Whoosh! You have 2 more free tries. |
+| 34 | At the start | Red Panda | A lost hatchling! Clear the pieces under it. Bring it to the bottom row to save it. |
+| 36 | When Feather Fan unlocks (pointing at the button; the first move must be one) | Peafowl | This is my Feather Fan! Tap it to shuffle the whole board when you are stuck. |
+| 36 | After the first use | Peafowl | A fresh board! You have 2 more free tries. |
+| 38 | At the start | Monkey | This soul fragment is riding on a piece. Bring it to the bottom row to collect it. |
 
-(Hoof Tap unlocks on level 11. Which special each level teaches follows the level files: Rocket 2 and 4, Firecracker 3, Paper Crane 5, Jade Orb 6, Rocket + Rocket 8, Rocket + Firecracker 12.)
+(The "2 more free tries" lines count the first use as one of the 3 free tries. Levels 26, 34 and 38 are prompts only, with no forced action (owner, 24 Dec 2026). Hoof Tap unlocks on level 11. Which special each level teaches follows the level files: Rocket 2 and 4, Firecracker 3, Paper Crane 5, Jade Orb 6, Rocket + Rocket 8, Rocket + Firecracker 12.)
 
 ## 3. Idle hint (no move for 5 seconds, as built)
 
