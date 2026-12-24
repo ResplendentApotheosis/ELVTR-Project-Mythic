@@ -133,8 +133,9 @@ func test_IR123_shipped_speakers_and_texts_of_the_fixed_lines() -> void:
 	assert_eq(lv["4"].start.text, "Look, water gourds! Only a special can break it. Tap the rocket to break it.")
 	assert_eq(lv["7"].start.speaker, "Peafowl")
 	assert_true(String(lv["7"].start.text).begins_with("Creep moss locks the pieces under it."))
-	if not bool(lv["26"].start.get("pending", false)):   # IR-195: the owner may replace the text; a pending row has no text
-		assert_true(String(lv["26"].start.get("text", "")).begins_with("The Rat's soul fragment is sealed in a creep cocoon."))
+	# CHANGED 24 Dec 2026 (IR-195): the owner's text replaced "...sealed in a creep cocoon. ..." and the pending state is gone; the exact strings are checked in test_prompts_round10_ir195.gd.
+	assert_true(String(lv["26"].start.get("text", "")).begins_with("The Rat's soul fragment is sealed in a cocoon."))
+	assert_false(bool(lv["26"].start.has("pending")), "no pending field")
 	var d: Dictionary = TA.shipped()
 	assert_eq(d.ally_lines, ["Thank you!", "Yay!"])
 	assert_eq(((d.idle_hints as Array).map(func(h: Dictionary) -> String: return h.text)), TA.IDLE)
@@ -194,8 +195,7 @@ func test_IR123_no_shipped_line_is_written_in_src() -> void:
 	var lines: Array[String] = []
 	for lv in data.get("levels", {}):
 		for m in data.levels[lv]:
-			if data.levels[lv][m].has("text"):   # IR-195: a pending row has no text
-				lines.append(String(data.levels[lv][m].text))
+			lines.append(String(data.levels[lv][m].get("text", "")))   # CHANGED 24 Dec 2026: every row has a text now (no pending rows, IR-195); get() so a missing text is reported by IR-195 T1, not by a script error
 	for k in data.get("home", {}):
 		lines.append(String(data.home[k].text))
 	for h in data.get("idle_hints", []):

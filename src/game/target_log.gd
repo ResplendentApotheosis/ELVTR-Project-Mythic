@@ -1,5 +1,5 @@
 # Writes one "TARGET ..." log line for every special that fires (IR-192, owner round 10 item 6). A LOG ONLY: it reads the
-# events and the board after the move and never changes either, so no targeting rule changes (OQ-271 option A).
+# events and the board after the move and never changes either,.
 # Check: run res://tests/game/test_target_log_ir192.gd. Level 11 report: tools/timing/target_report.gd.
 class_name TargetLog
 extends RefCounted
@@ -35,6 +35,7 @@ static func lines_for(board: BoardModel, events: Array[BoardEvent], level_id: in
 			"crane_target":
 				var rec: Dictionary = _record("orb_converted" if converting else "crane", Vector2i(-1, -1), [e.cell] as Array[Vector2i], "IR-49")
 				rec["target"] = e.cell
+				rec["aim"] = e.data
 				records.append(rec)
 			"crane_takeoff":
 				if not records.is_empty() and records.back().has("target"):
@@ -87,9 +88,14 @@ static func _format(board: BoardModel, rec: Dictionary, level_id: int, move_no: 
 			top += 1
 	var rule: String = String(rec.rule)
 	if rec.has("target"):
-		var target: Vector2i = rec.target
-		var goal: String = _id_at(board, target)
-		rule = "IR-49 goal=%s hits_left=%d" % [goal, _hits_left(board, goal)]
+		var aim: Dictionary = rec.aim
+		var scores: PackedStringArray = PackedStringArray()
+		for g in (aim.get("goal_scores", {}) as Dictionary):
+			scores.append("%s:%d" % [g, int(aim.goal_scores[g])])
+		var old: Vector2i = aim.get("old_rule_pick", Vector2i(-1, -1))
+		rule = "IR-196 goal=%s hits_left=%d value=%d goal_scores=%s tie=%s old_rule_pick=%d,%d" % [
+			String(aim.get("goal", "")), int(aim.get("hits_left", 0)), int(aim.get("value", 0)),
+			",".join(scores), String(aim.get("tie", "none")), old.x, old.y]
 	var from: Vector2i = rec.from
 	return "TARGET level=%d move=%d kind=%s from=%d,%d area=%s goal_hits=%d goal_hits_top3=%d rule=%s goals_left_top3=%d" % [
 		level_id, move_no, rec.kind, from.x, from.y, _area_text(rec.area), hits, top, rule, left_top]

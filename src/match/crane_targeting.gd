@@ -1,8 +1,8 @@
-# Chooses the Paper Crane's target cell (IR-49): an unfreed fragment first, else the goal with the
-# fewest hits left; ties go to the closest cell (straight-line), then top-most, then left-most. No goal
-# left: the nearest obstacle or uncovered dew target; none: a piece picked with board.rng. A Crane carrying a Rocket or
-# Firecracker picks its goal the same way, then lands where the carried special hits most targets (CraneBlastValue).
-# Check: test_special_effects.gd IR-20, IR-49; test_crane_blast_value_ir49.gd.
+# Chooses the Paper Crane's goal and landing cell (IR-196, owner answer 24 Dec 2026): an unfreed fragment first, else
+# the goal whose best landing cell has the highest blast value (CraneBlastValue); ties go to the goal with the MOST hits
+# left, then the nearest cell, then top-most, then left-most. No goal left: the nearest obstacle or uncovered dew target;
+# none: a piece picked with board.rng. A Crane carrying a Rocket or Firecracker scores the carried special's blast.
+# Check: tests/match_resolver/test_crane_aim_ir196.gd, test_special_effects.gd (IR-20, IR-49).
 class_name CraneTargeting
 extends RefCounted
 
@@ -10,10 +10,135 @@ const LanternShrine: GDScript = preload("res://src/obstacles/ob05_lantern_shrine
 
 
 ## `start` is the Crane's cell (used for distance); `exclude` cells are never chosen. `avoid` (Crane + Crane,
-## IR-27, PROVISIONAL OQ-176): cells earlier Cranes of the combo targeted; they are left out within each stage,
-## and if that leaves the stage empty the Crane shares (picks over all of the stage's candidates).
+## IR-27): cells earlier Cranes of the combo targeted; they are left out, and if that leaves nothing the Crane shares.
 ## `carried` ("rocket_row", "rocket_col", "firecracker" or "") is the special the Crane carries (IR-91, IR-93).
 static func choose(board: BoardModel, start: Vector2i, exclude: Array[Vector2i], avoid: Array[Vector2i] = [], carried: String = "") -> Vector2i:
+	return choose_from(board, start, exclude, avoid, carried, plan(board, start, exclude, avoid, carried))
+
+
+## Same as choose, for a caller that already holds the plan (saves working it out twice). Only this can draw a random number.
+static func choose_from(board: BoardModel, start: Vector2i, exclude: Array[Vector2i], avoid: Array[Vector2i], carried: String, p: Dictionary) -> Vector2i:
+	var cell: Vector2i = p.cell
+	if cell.x >= 0:
+		if board.debug_trace and carried != "" and String(p.goal) != "":
+			_write_trace(board, start, carried, p)
+		return cell
+	# No obstacle left: a seeded random piece.
+	var both: Array[Vector2i] = exclude.duplicate()
+	both.append_array(avoid)
+	var pieces: Array[Vector2i] = _piece_cells(board, both)
+	if pieces.is_empty():
+		pieces = _piece_cells(board, exclude)
+	if pieces.is_empty():
+		return Vector2i(-1, -1)
+	return pieces[board.rng.randi_range(0, pieces.size() - 1)]
+
+
+## READ ONLY (no random draw): the whole decision. Keys: cell, goal ("fragment", an obstacle id or "" when no goal is left),
+## hits_left (of that goal), value (V of the cell), goal_scores (goal id -> best V), tie ("none", "hits_left", "distance",
+## "position": the last tie-break that decided the goal), old_rule_pick (the 14 Dec 2026 choice, for the log only),
+## cells (the chosen goal's candidate cells, for the trace).
+static func plan(board: BoardModel, start: Vector2i, exclude: Array[Vector2i], avoid: Array[Vector2i] = [], carried: String = "") -> Dictionary:
+	var both: Array[Vector2i] = exclude.duplicate()
+	both.append_array(avoid)
+	var result: Dictionary = {"cell": Vector2i(-1, -1), "goal": "", "hits_left": 0, "value": 0, "goal_scores": {},
+		"tie": "none", "old_rule_pick": _old_rule_pick(board, start, exclude, avoid, carried), "cells": [] as Array[Vector2i]}
+	var cands: Dictionary = _candidates(board, both)
+	if cands.is_empty():
+		cands = _candidates(board, exclude)
+	var scores: Dictionary = {}
+	var best_cell: Dictionary = {}
+	for g in cands:
+		var best: Vector2i = Vector2i(-1, -1)
+		var best_v: int = -1
+		for c in _nearest_first(cands[g], start):
+			var v: int = CraneBlastValue.value(board, c, carried)
+			if v > best_v:
+				best_v = v
+				best = c
+		scores[g] = best_v
+		best_cell[g] = best
+	result.goal_scores = scores
+	if cands.is_empty():
+		var rest: Array[Vector2i] = _stage_cells(board, 3, both)
+		if rest.is_empty():
+			rest = _stage_cells(board, 3, exclude)
+		if not rest.is_empty():
+			var c3: Vector2i = _closest(rest, start)
+			result.cell = c3
+			result.value = CraneBlastValue.value(board, c3, carried)
+		return result
+	var goal: String = ""
+	if cands.has("fragment"):
+		goal = "fragment"
+	else:
+		var tied: Array = scores.keys().filter(func(g: Variant) -> bool: return scores[g] == scores.values().max())
+		if tied.size() > 1:
+			result.tie = "hits_left"
+			var most: int = -1
+			for g in tied:
+				most = maxi(most, _hits_for(board, String(g), cands))
+			tied = tied.filter(func(g: Variant) -> bool: return _hits_for(board, String(g), cands) == most)
+			if tied.size() > 1:
+				result.tie = "distance"
+				var near: int = 1 << 30
+				for g in tied:
+					near = mini(near, _distance_squared(best_cell[g], start))
+				tied = tied.filter(func(g: Variant) -> bool: return _distance_squared(best_cell[g], start) == near)
+				if tied.size() > 1:
+					result.tie = "position"
+					var pair: Array[Vector2i] = []
+					for g in tied:
+						pair.append(best_cell[g])
+					var top: Vector2i = _closest(pair, start)
+					tied = tied.filter(func(g: Variant) -> bool: return best_cell[g] == top)
+		goal = String(tied[0])
+	result.goal = goal
+	result.cell = best_cell[goal]
+	result.value = scores[goal]
+	result.hits_left = _hits_for(board, goal, cands)
+	result.cells = cands[goal]
+	return result
+
+
+## Candidate cells per unfinished goal: "fragment" alone when an unfreed fragment is left (it comes first),
+## else every goal that still has cells. Dictionary goal id -> Array[Vector2i]; goals without cells are left out.
+static func _candidates(board: BoardModel, exclude: Array[Vector2i]) -> Dictionary:
+	var out: Dictionary = {}
+	for g in board.goals:
+		var goal: String = String(g)
+		var cells: Array[Vector2i] = _goal_cells(board, goal, exclude)
+		if not cells.is_empty():
+			out[goal] = cells
+	if out.has("fragment"):
+		return {"fragment": out["fragment"]}
+	return out
+
+
+static func _hits_for(board: BoardModel, goal: String, cands: Dictionary) -> int:
+	if goal == "fragment":
+		return (cands[goal] as Array).size()
+	return _hits_left(board, goal)
+
+
+## The cells sorted nearest first, then top-most, then left-most (so the first best value found wins ties).
+static func _nearest_first(cells: Array, start: Vector2i) -> Array:
+	var sorted: Array = cells.duplicate()
+	sorted.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var da: int = _distance_squared(a, start)
+		var db: int = _distance_squared(b, start)
+		if da != db:
+			return da < db
+		if a.y != b.y:
+			return a.y < b.y
+		return a.x < b.x)
+	return sorted
+
+
+# ---------------------------------------------------------------- the 14 Dec 2026 rule, kept for the log only
+
+## What the old rule (fewest hits left) would pick. Never used to move the Crane; draws nothing.
+static func _old_rule_pick(board: BoardModel, start: Vector2i, exclude: Array[Vector2i], avoid: Array[Vector2i], carried: String) -> Vector2i:
 	var both: Array[Vector2i] = exclude.duplicate()
 	both.append_array(avoid)
 	for stage in [1, 2, 3]:
@@ -22,18 +147,9 @@ static func choose(board: BoardModel, start: Vector2i, exclude: Array[Vector2i],
 			cells = _stage_cells(board, stage, exclude, start, carried != "")
 		if not cells.is_empty():
 			if carried != "" and stage < 3:
-				var winner: Vector2i = _best_blast_value(board, cells, start, carried)
-				if board.debug_trace:
-					_write_trace(board, start, carried, stage, cells, winner)
-				return winner
+				return _best_blast_value(board, cells, start, carried)
 			return _closest(cells, start)
-	# 4. No obstacle left: a seeded random piece.
-	var pieces: Array[Vector2i] = _piece_cells(board, both)
-	if pieces.is_empty():
-		pieces = _piece_cells(board, exclude)
-	if pieces.is_empty():
-		return Vector2i(-1, -1)
-	return pieces[board.rng.randi_range(0, pieces.size() - 1)]
+	return Vector2i(-1, -1)
 
 
 ## The candidate cells of one stage: 1 = an unfreed fragment, 2 = the goal(s) with the fewest hits left,
@@ -151,7 +267,7 @@ static func _best_blast_value(board: BoardModel, cells: Array[Vector2i], start: 
 	var best_value: int = -1
 	var best_cells: Array[Vector2i] = []
 	for c in cells:
-		var v: int = CraneBlastValue.value(board, c, carried)
+		var v: int = CraneBlastValue.value(board, c, carried) / 10   # old rule: targets only
 		if v > best_value:
 			best_value = v
 			best_cells = [c] as Array[Vector2i]
@@ -179,18 +295,11 @@ static func _distance_squared(a: Vector2i, b: Vector2i) -> int:
 
 ## IR-115 (debug only): writes one record into board.crane_trace saying how a carrying Crane picked its landing cell.
 ## It only READS the decision (no random draw, no board change). `candidates` hold the Manhattan distance the owner
-## reads, plus `distance_sq`, the squared straight-line distance the real tie-break uses.
-static func _write_trace(board: BoardModel, start: Vector2i, carried: String, stage: int, cells: Array[Vector2i], winner: Vector2i) -> void:
-	var goal: String = "fragment"
-	if stage == 2:
-		goal = ""
-		for g in board.goals:
-			if String(g) != "fragment" and _goal_cells(board, String(g), [] as Array[Vector2i]).has(cells[0]):
-				goal = String(g)
-				break
+## reads, plus `distance_sq`, the squared straight-line distance the real tie-break uses. `value` is the IR-196 blast value.
+static func _write_trace(board: BoardModel, start: Vector2i, carried: String, p: Dictionary) -> void:
 	var candidates: Array[Dictionary] = []
 	var best_value: int = -1
-	for c in cells:
+	for c in p.cells:
 		var v: int = CraneBlastValue.value(board, c, carried)
 		best_value = maxi(best_value, v)
 		candidates.append({
@@ -209,7 +318,7 @@ static func _write_trace(board: BoardModel, start: Vector2i, carried: String, st
 			tied = tied.filter(func(d: Dictionary) -> bool: return d.cell.y == top)
 			tie_break = "top-most" if tied.size() == 1 else "left-most"
 	board.crane_trace.append({
-		"from": start, "carried": carried, "goal": goal,
-		"reason": "unfreed fragment first" if stage == 1 else "fewest hits left",
-		"candidates": candidates, "winner": winner, "tie_break": tie_break,
+		"from": start, "carried": carried, "goal": String(p.goal),
+		"reason": "unfreed fragment first" if String(p.goal) == "fragment" else "highest blast value (IR-196)",
+		"candidates": candidates, "winner": p.cell, "tie_break": tie_break,
 	})

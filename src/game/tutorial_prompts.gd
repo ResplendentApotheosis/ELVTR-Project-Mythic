@@ -18,7 +18,7 @@ const MOMENTS: Dictionary = {
 	"1": ["start", "first_move", "after_first_match"], "2": ["start"], "3": ["start"], "4": ["start", "after_gourd_open"],
 	"5": ["hint"], "6": ["start"], "7": ["start"], "8": ["start"], "10": ["start"],
 	"12": ["start"], "13": ["start"], "16": ["start"], "17": ["start"], "22": ["start"], "23": ["unlock", "after_first_use"], "26": ["start"],
-	"29": ["unlock", "after_first_use"], "34": ["start"], "36": ["unlock", "after_first_use"], "38": ["start"],   # 23, 29, 36: IR-195
+	"29": ["unlock", "tap_piece", "pick_line", "after_first_use"], "34": ["start"], "36": ["unlock", "after_first_use"], "38": ["start"],   # 23, 29, 36: IR-195
 }
 
 
@@ -109,9 +109,10 @@ static func _check_line(id: String, line: Variant, level: String, problems: Arra
 	elif speaker == "Monkey" and not MONKEY_LEVELS.has(level):
 		problems.append("%s: Monkey speaks only on levels 26 and 38" % id)
 	var d: Dictionary = line as Dictionary
-	if d.has("text") or not (d.get("pending", false) is bool and bool(d.get("pending", false))):
-		if not _good_text(d.get("text")):   # IR-195: text is 1 to 140 characters, unless the line is marked pending
-			problems.append("%s: text must be 1 to %d characters (or the line must be marked pending)" % [id, MAX_TEXT])
+	if d.has("pending"):
+		problems.append("%s: a pending field is not allowed (IR-195)" % id)
+	if not _good_text(d.get("text")):
+		problems.append("%s: text must be 1 to %d characters" % [id, MAX_TEXT])
 	if d.has("target") and not _good_target(d.get("target")):
 		problems.append("%s: target must be none, or button, cell, lines joined by +" % id)
 
@@ -206,9 +207,9 @@ static func _load(path: String) -> Dictionary:
 	return json.data as Dictionary
 
 
-# ---------------------------------------------------------------- pending text (IR-195, OQ-277)
+# ---------------------------------------------------------------- release guard (IR-195: no pending text any more)
 
-## "<level>.<moment>" of every level line marked pending, in file order.
+## "<level>.<moment>" of every level line that still has a `pending` field (none may: check() rejects it), in file order.
 static func pending_ids(path: String = "") -> Array[String]:
 	var out: Array[String] = []
 	var levels: Dictionary = _levels(path)
@@ -217,21 +218,19 @@ static func pending_ids(path: String = "") -> Array[String]:
 			continue
 		for m in (levels[lv] as Dictionary):
 			var line: Variant = (levels[lv] as Dictionary)[m]
-			if line is Dictionary and bool((line as Dictionary).get("pending", false)):
+			if line is Dictionary and (line as Dictionary).has("pending"):
 				out.append("%s.%s" % [lv, m])
 	return out
 
 
-## The release build refuses to ship while a line is pending: one problem per pending id ([] = fine to ship).
+## One problem per line that still has a `pending` field ([] = fine to ship).
 static func release_check(path: String = "") -> Array[String]:
 	var out: Array[String] = []
 	for id in pending_ids(path):
-		out.append("%s: the owner's text has not arrived (pending)" % id)
+		out.append("%s: has a pending field" % id)
 	return out
 
 
-## The text a line shows. A pending line shows nothing in a release build and a marked placeholder in debug.
-static func shown_text(id: String, line: Dictionary, release: bool) -> String:
-	if bool(line.get("pending", false)) and String(line.get("text", "")) == "":
-		return "" if release else "[PENDING %s]" % id
+## The text a line shows.
+static func shown_text(_id: String, line: Dictionary, _release: bool) -> String:
 	return String(line.get("text", ""))

@@ -1800,3 +1800,63 @@ Open question to rules-keeper: the shrine (3,2) is in row 2 yet IR-192 test 1 sa
 
 ### 49.9 IR-195 tutorial structure
 `data/tutorial/prompts.json` rows `23.unlock`, `23.after_first_use`, `29.unlock`, `29.after_first_use`, `36.unlock`, `36.after_first_use` and a `target` on `26.start`, `34.start`, `38.start`; every entry `{"speaker", "target": "button" | "button+cell" | "button+cell+lines" | "none", "text" | "pending": true}`; `TutorialPrompts.MOMENTS` / `moments_table` gain "23", "29", "36"; `check()` accepts pending without text; `pending_ids(path)`, `release_check(path)`, `shown_text(id, line, release)`. The LevelSession triggers work like level 11's (IR-124); the release guard test T5b is `pending()` while ids are pending (OQ-277).
+
+## 50. Playtest round 10, owner answers (24 Dec 2026): IR-196 Crane aim by blast value (GAME RULE CHANGE), IR-197 effect preload, IR-194 (8) pop-up clear of the arrows, IR-195 exact tutorial text, IR-183 / IR-109 finale step, IR-192 new log fields
+
+Tests: `tests/match_resolver/test_crane_aim_ir196.gd` (NEW), `tests/presentation/test_fx_preload_ir197.gd` (NEW), `tests/boosters/test_peach_popup_rect_ir194.gd` (NEW), `tests/tutorial/test_prompts_round10_ir195.gd` (REWRITTEN),
+`tests/game/test_target_log_ir192.gd` (T1 changed, T6 new). Old tests updated for the new rules are listed in 50.7. Defaults read: OQ-279 (fragment first stays, V = 10 x targets + plain pieces), OQ-280 (a) (plain Crane goes to the biggest goal;
+(b) no `after_first_use` prompt after the Skip link; (c) all three of bubble, nudge and standing label stay), OQ-281 (no spot: nearest least-overlap spot, the test reports the size), OQ-282 (the 50 ms limit is hard for loading).
+
+### 50.1 IR-196 Crane aim (src/match/)
+```
+CraneBlastValue.value(board, landing: Vector2i, carried: String) -> int     CHANGED: 10 x T + P (was T). carried: "" (a plain Crane: the area is the landing cell only), "rocket_row", "rocket_col", "firecracker".
+   T = targets in the area (IR-196 (3)): each obstacle once on its top layer (multi-cell, shrine, lantern once), an uncovered dew cell once per cell (a dew cell that is also another goal's top layer counts two),
+       plus the landing cell's own uncollected drop item or unfreed fragment of an unfinished goal (one target); fragments or drop items elsewhere in the area, cells of finished goals, non-goal obstacles are NOT targets.
+   P = cells of the area that hold an uncovered plain piece and no target and no other obstacle (specials, fragments, drop items, covered pieces are not plain).   Reads the board only; no random draw.
+CraneTargeting.plan(board, start: Vector2i, exclude: Array[Vector2i], avoid: Array[Vector2i], carried: String) -> Dictionary     NEW, READ ONLY (no draw, board and rng.state unchanged)
+   {"cell": Vector2i, "goal": String ("fragment", an obstacle id, or "" when no goal is left), "hits_left": int (of the chosen goal), "value": int (V of the cell),
+    "goal_scores": Dictionary goal id -> best V (every unfinished goal), "tie": "none"|"hits_left"|"distance"|"position" (the last tie-break that decided the GOAL), "old_rule_pick": Vector2i (the cell the 14 Dec 2026 rule would choose; log only)}
+CraneTargeting.choose(...) keeps its signature and returns plan(...).cell.
+Choice order: (i) unfreed fragment's goal first; (ii) highest S(goal) = best V over its candidate cells; (iii) tie: the goal with the MOST hits left; (iv) tie: nearest best cell, then top-most, then left-most; (v) in the goal: highest V, ties nearest, top-most, left-most.
+```
+The old `BoardModel.crane_trace` (IR-115) is NOT changed by these tests: see "Questions" in the report (its `reason` "fewest hits left" and its candidate `value` as a target count conflict with IR-196; rules-keeper to say if the trace is updated).
+
+### 50.2 IR-197 effect preload (src/presentation/)
+```
+FxCatalog (src/presentation/fx_catalog.gd, class_name FxCatalog, all static)
+   required_for_level(level_id: int) -> Array[String]    picture names, no folder or size ("fx_orb_ball"); level 17 holds fx_orb_ball, fx_rocket_flame, fx_firecracker_burst, fx_spark, fx_dust_puff, fx_wing_swish;
+                                                          level 1 holds none of the special-only pictures (fx_orb_ball, fx_orb_glitter, fx_firecracker_burst, fx_rocket_flame, fx_wing_swish); level 1 set is a subset of level 17's
+   preload_for_level(level_id: int) -> void              loads both sizes of every required picture into the FxArt cache; idempotent; called during the level load, before the board accepts input, and again on a retry
+FxArt.is_cached(name: String) -> bool;  FxArt.clear_cache() -> void (test hook);  FxArt.cached_names() -> Array[String]
+GreyboxScene: opening a level (R9.open_scene) leaves every required_for_level(level) name cached
+Counter: the existing FxPool.runtime_loads (loads during FxPool.begin_playback() .. end_playback()) is 0 over the scripted run; FxPool.created_during_playback stays 0
+```
+The wall-clock half of IR-197 test 3 (first spawn within 10 ms of the second) is not asserted (headless timing is too noisy); the deterministic form is "0 loads during the first spawn".
+
+### 50.3 IR-194 (8) Peach Toss pop-up never intersects an arrow
+```
+GreyboxPopups.peach_toss_popup_rect(cell: Vector2i, screen_size: Vector2) -> Rect2     static, pure, deterministic (scenes/greybox/greybox_popups.gd)
+   screen_size = the VIEW size (1080x2337, 1080x2400, 1080x1920, 1334x1920, 1440x1920 for the five windows of IR-161). The rect is the pop-up's outer box. It must lie fully on screen, cover no booster button, no prompt band
+   (board frame bottom to the booster row's top) and no arrow. It uses the same layout as the built level screen; the built pop-up of the scene sits at this rect (test T9b).
+Arrows as the tests rebuild them from BoosterService.peach_line_cells and the real scene's cell rectangles: band = oriented rectangle one cell wide from the first covered cell's outer edge to the last's; arrowhead = triangle at each end
+(base on the band's end edge, a cell wide, tip half a cell beyond); a one-cell line is a marked cell (one cell square). Exact convex-polygon test; edge touching under 0.5 px is no hit.
+```
+OQ-281 default: if no spot on a size avoids every arrow (the test searches the screen on a 12 px grid to prove it), the size is reported, not failed.
+
+### 50.4 IR-195 tutorial text
+`data/tutorial/prompts.json`: the twelve strings of IR-195's table, character for character, speakers as the table; no `pending` key anywhere; level 29 has `unlock`, `tap_piece`, `pick_line`, `after_first_use` (targets: `button`, `cell`, `lines`, `none`);
+`23.unlock` target `button+cell`; `36.unlock` `button`; 26/34/38 `start` with a target that is not `none`; `11.after_first_tap` = "Use this whenever you are stuck!".
+`TutorialPrompts.check()` rejects any entry with a `pending` key and any text over 140; `MOMENTS` and `moments_table` hold the 29 row above; `release_check("")` (if kept) returns [].
+`LevelSession.tutorial_prompt_due()` gives `29.tap_piece` once the Peach Toss is armed and `29.pick_line` in the frame the line pop-up opens (the only prompt that may show while a pop-up is open); each shows once; `after_first_use` is not due after a Skip.
+
+### 50.5 IR-183 / IR-109 finale step
+The gap between finale appearances is exactly 0 (all in one frame) or min(0.05, 1.5 / N): `FinalePlan.build(n).gap`, `AnimationSteps.FINALE_GAP` (0 or 0.05), the plan's `appear_starts`. With gap 0 the counter shows 0 in the one frame (`counter_after` 0). The 0.3 s hold, caps and seeded order are unchanged.
+
+### 50.6 IR-192 new log fields
+Every `crane` TARGET line (also a Crane carrying a Rocket or Firecracker) holds `rule=IR-196 goal=<id> hits_left=<n>`, `value=<V>`, `goal_scores=<id:S,...>` (for example `OB02:10,OB05:10`), `tie=<none|hits_left|distance|position>` and `old_rule_pick=<x,y>`.
+
+### 50.7 Old tests updated by the new rules (each carries a "CHANGED 24 Dec 2026" comment)
+tests/match_resolver/test_crane_blast_value_ir49.gd (CS-4, CS-5, CS-6 landings; header), test_special_effects.gd (`test_ir49_most_hits_left_goal_wins_the_blast_value_tie_ir196`), tests/goal_tracker/test_goal_units.gd (three Crane aim tests),
+tests/obstacles/test_ob08_paper_screen_lantern_ir74.gd (two Crane aim tests), tests/match_resolver/test_crane_firecracker_ir91.gd (dew tests 7, 7b, 7c and test 19), test_crane_rocket_ir93.gd (the two dew landing tests),
+tests/presentation/test_finale_appear_ir183.gd, test_finale_plan_ir109.gd, tests/greybox/test_animation_steps.gd (finale gap), tests/tutorial/test_prompts_round10_ir195.gd, test_prompts_file_ir123.gd, tests/helpers/tutorial_api.gd (MOMENTS "29"),
+tests/game/test_target_log_ir192.gd (T1, T6).

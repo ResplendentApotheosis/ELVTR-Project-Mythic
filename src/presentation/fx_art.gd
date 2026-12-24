@@ -36,6 +36,34 @@ static func warm_up() -> void:
 		_load(DIR + name + "_128.png")
 
 
+## Loads both sizes of one picture into the cache (IR-197).
+static func load_both(name: String) -> void:
+	_load(DIR + name + ".png")
+	_load(DIR + name + "_128.png")
+
+
+## True when the picture (either size) is in the cache.
+static func is_cached(name: String) -> bool:
+	return _cache.has(DIR + name + ".png") or _cache.has(DIR + name + "_128.png")
+
+
+## Names (no folder, no size) of the cached pictures.
+static func cached_names() -> Array[String]:
+	var out: Array[String] = []
+	for path in _cache:
+		var n: String = String(path).get_file().get_basename()
+		if n.ends_with("_128"):
+			n = n.trim_suffix("_128")
+		if not out.has(n):
+			out.append(n)
+	return out
+
+
+## Test hook: empties the cache.
+static func clear_cache() -> void:
+	_cache.clear()
+
+
 static func kind_name(kind: StringName) -> String:
 	return String(KINDS.get(kind, "fx_spark"))
 

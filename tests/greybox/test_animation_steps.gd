@@ -54,7 +54,8 @@ func test_GDD_timings() -> void:
 	assert_eq(AnimationSteps.CLEAR, 0.12)
 	assert_eq(AnimationSteps.SPECIAL, 0.25)
 	assert_eq(AnimationSteps.BLAST, 0.2)
-	assert_eq(AnimationSteps.FINALE_GAP, 0.15)
+	# CHANGED 24 Dec 2026 (IR-183 (2), OQ-278): the step is at most 0.05 s, or 0 for one frame (was 0.15).
+	assert_true(AnimationSteps.FINALE_GAP == 0.0 or AnimationSteps.FINALE_GAP == 0.05, "FINALE_GAP is 0 or 0.05 (was 0.15)")
 
 
 func test_IR16_finale_rocket_gets_wait_before_it() -> void:

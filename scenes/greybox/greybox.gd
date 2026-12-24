@@ -183,6 +183,7 @@ func _now() -> int:
 ## Places the background, board and frame for the current view size, and keeps the HUD clear of a notch.
 ## Runs at start, on every resize and whenever a new board is shown.
 func _layout() -> void:
+	GreyboxPopups.layout_owner = self   # IR-194 (8): the pop-up rect reads this screen's layout
 	if board_grid == null:
 		return
 	var view: Vector2 = size
@@ -406,6 +407,7 @@ func _show_board() -> void:
 	var board: BoardModel = session.board()
 	if board == null:
 		return
+	FxCatalog.preload_for_level(_level_number())   # IR-197: this level's effect pictures are loaded before the first tap
 	FxPool.prepare()   # IR-165: every effect and effect picture is made before the first move, so nothing loads while a move plays
 	board_grid.setup(board)
 	board_grid.warm_draw.call_deferred()   # first-use hitches are paid here, not in the first move
@@ -644,14 +646,9 @@ func _show_line_popup() -> void:
 		return
 	if board_grid.line_preview().get("tapped", GreyboxBoardView.NO_CELL) != cell:
 		board_grid.show_line_preview(cell)   # IR-194: the 4 lines appear in the frame the pop-up opens
-	var size_px: Vector2 = line_popup.get_combined_minimum_size()
-	var cell_px: float = board_grid.cell_size
-	var pos: Vector2 = board_grid.position + Vector2(cell.x + 1, cell.y) * cell_px
-	if pos.x + size_px.x > board_grid.position.x + board_grid.board_pixel_size().x:
-		pos.x = board_grid.position.x + cell.x * cell_px - size_px.x
-	pos.y = clampf(pos.y - (size_px.y - cell_px) / 2.0, board_grid.position.y, board_grid.position.y + board_grid.board_pixel_size().y - size_px.y)
-	line_popup.position = pos
-	line_popup.size = size_px
+	var rect: Rect2 = GreyboxPopups.peach_toss_popup_rect(cell, size)   # IR-194 (8): never covers an arrow
+	line_popup.size = rect.size
+	line_popup.global_position = rect.position
 	line_popup.visible = true
 	board_grid.set_selected(cell)
 

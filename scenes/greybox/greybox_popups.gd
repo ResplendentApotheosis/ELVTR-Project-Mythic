@@ -315,3 +315,54 @@ func _build_line_popup() -> void:
 		grid.add_child(b)
 		line_buttons[line] = b
 	add_child(line_popup)
+
+
+# ---------------------------------------------------------------- where the Peach Toss pop-up sits (IR-194 rule 8)
+
+## The level screen whose layout the pop-up rect reads (set by greybox.gd every layout). Without a matching screen the rect
+## falls back to a plain centred 9 x 9 board.
+static var layout_owner: Object = null
+
+
+## The pop-up's outer box for a tap on `cell` on a view of `screen_size`: right of the cell (left near the board's right edge), moved to
+## the nearest spot that is on screen, off the booster buttons and the prompt band and clear of all four arrows. Same arguments, same Rect2.
+static func peach_toss_popup_rect(cell: Vector2i, screen_size: Vector2) -> Rect2:
+	var screen: Rect2 = Rect2(Vector2.ZERO, screen_size)
+	var owner_ok: bool = layout_owner != null and is_instance_valid(layout_owner) and (layout_owner as Control).size.is_equal_approx(screen_size) \
+			and (layout_owner.get("session") as LevelSession) != null and (layout_owner.get("session") as LevelSession).board() != null
+	var popup_size: Vector2 = Vector2(LINE_BUTTON * 2.0 + 10.0 + 72.0, LINE_BUTTON * 2.0 + 10.0 + 72.0)
+	var origin: Vector2
+	var cs: float
+	var board: BoardModel
+	var blockers: Array[Rect2] = []
+	var soft: Array[Rect2] = []
+	if owner_ok:
+		var grid: Node2D = layout_owner.get("board_grid") as Node2D
+		cs = float(grid.get("cell_size"))
+		origin = grid.global_position
+		board = (layout_owner.get("session") as LevelSession).board()
+		var line_popup: Control = (layout_owner.get("popups") as GreyboxPopups).line_popup
+		popup_size = line_popup.get_combined_minimum_size()
+		var hud: GreyboxHud = layout_owner.get("hud") as GreyboxHud
+		var frame: Rect2 = (layout_owner.get("board_frame") as Control).get_global_rect()
+		var top: float = hud.booster_bar_top()
+		soft.append(Rect2(0.0, 0.0, screen_size.x, hud.goal_row_bottom()))   # keep the top bar and goal row visible if there is room
+		if top > frame.end.y:
+			blockers.append(Rect2(0.0, frame.end.y, screen_size.x, top - frame.end.y))   # the prompt band
+		for b in ["hoof_tap", "tail_slam", "peach_toss", "feather_fan"]:
+			var r: Rect2 = hud.booster_rect(b)
+			if r.size.x > 0.0 and r.size.y > 0.0:
+				blockers.append(r)
+	else:
+		var rect: Rect2 = UiLayout.board_rect(screen_size, UiLayout.BOARD_CELLS, UiLayout.BOARD_CELLS)
+		origin = rect.position
+		cs = rect.size.x / float(UiLayout.BOARD_CELLS)
+		board = BoardModel.new(UiLayout.BOARD_CELLS, UiLayout.BOARD_CELLS)
+	var board_px: Vector2 = Vector2(board.width, board.height) * cs
+	# The default spot (the old one): right of the cell, or left of it near the right edge, centred on the cell's row.
+	var pos: Vector2 = origin + Vector2(cell.x + 1, cell.y) * cs
+	if pos.x + popup_size.x > origin.x + board_px.x:
+		pos.x = origin.x + cell.x * cs - popup_size.x
+	pos.y = clampf(pos.y - (popup_size.y - cs) / 2.0, origin.y, origin.y + board_px.y - popup_size.y)
+	var shapes: Array[PackedVector2Array] = PeachPopupSpot.arrows(board, cell, origin, cs)
+	return PeachPopupSpot.choose(Rect2(pos, popup_size), screen, blockers, shapes, soft)

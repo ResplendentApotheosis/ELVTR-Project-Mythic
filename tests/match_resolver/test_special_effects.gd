@@ -900,14 +900,16 @@ func _crane_target(board: BoardModel) -> Vector2i:
 	return targets[0].cell
 
 
-func test_ir49_fewest_hits_left_goal_wins() -> void:
+# CHANGED 24 Dec 2026 (IR-196, OQ-271 = B): was "fewest hits left goal wins" (expected the creature at (6,2)). A plain Crane scores every target cell 10, so the goal with the MOST hits left
+# wins the tie: brambles (6 hits) against the creature (1 hit); (1,1) and (7,7) are 4.24 away, top-most (1,1).
+func test_ir49_most_hits_left_goal_wins_the_blast_value_tie_ir196() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "GC", [[4, 4]])
 	board.add_content("OB02", 1, 1, 3)
 	board.add_content("OB02", 7, 7, 3)
 	board.add_content("OB07", 6, 2, 1)
 	board.goals = ["OB02", "OB07"]
-	assert_eq(_crane_target(board), Vector2i(6, 2))
+	assert_eq(_crane_target(board), Vector2i(1, 1))
 
 
 func test_ir49_tie_goes_to_the_leftmost_cell() -> void:
@@ -1006,25 +1008,29 @@ func test_ir49_no_goal_left_uncovered_dew_target_counts_as_an_obstacle() -> void
 	assert_true(EV.cleared(events).has(Vector2i(4, 6)), "OQ-49 B: the piece on the target cell is cleared")
 
 
+# CHANGED 24 Dec 2026 (IR-196 test 7): was "1 hatchling to collect < 2 bramble hits: the hatchling". Equal blast values, so the goal with MORE hits left wins: the bramble.
 func test_ir49_hatchling_goal_counts_items_still_to_collect() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "GC", [[4, 4]])
 	BB.put(board, "H", [[2, 2]])
 	board.add_content("OB02", 6, 6, 2)
 	board.goals = ["OB11", "OB02"]
-	assert_eq(_crane_target(board), Vector2i(2, 2), "1 hatchling to collect < 2 bramble hits")
-	assert_eq(board.collected_count("OB11"), 1, "hatchling collected")
+	assert_eq(_crane_target(board), Vector2i(6, 6), "1 hatchling to collect < 2 bramble hits: the bramble wins (IR-196)")
+	assert_eq(board.collected_count("OB11"), 0, "hatchling not collected")
+	assert_eq(board.content_hp(6, 6), 1, "bramble 2 -> 1")
 
 
+# CHANGED 24 Dec 2026 (IR-196 test 8): was "4 pieces needed < 5 bramble hits: the shrine". Now the brambles (5 > 4) win; the shrine is untouched.
 func test_ir49_shrine_goal_counts_pieces_still_needed_and_takes_the_most_needed_colour() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "GC", [[4, 4]])
 	BB.add_shrine(board, 1, 1, {"R": 3, "B": 1}, 1, 1, 3)
 	board.add_content("OB02", 6, 6, 5)
 	board.goals = ["OB05", "OB02"]
-	assert_eq(_crane_target(board), Vector2i(1, 1), "4 pieces needed < 5 bramble hits")
-	assert_eq(BB.shrine_need(board, 1, 1, "R"), 2, "the landing counts as one red piece")
+	assert_eq(_crane_target(board), Vector2i(6, 6), "4 pieces needed < 5 bramble hits: the brambles (IR-196)")
+	assert_eq(BB.shrine_need(board, 1, 1, "R"), 3, "the shrine is untouched")
 	assert_eq(BB.shrine_need(board, 1, 1, "B"), 1)
+	assert_eq(board.content_hp(6, 6), 4, "bramble 5 -> 4")
 	assert_eq(board.content_hp(1, 1), 3, "hp still 3 (IR-55)")
 
 

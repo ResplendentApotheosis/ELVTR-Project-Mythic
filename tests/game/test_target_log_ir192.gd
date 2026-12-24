@@ -1,3 +1,4 @@
+# CHANGED 24 Dec 2026 (round 10 answers, IR-196 / IR-192): the Crane aim is now a rule, so test T1 reads rule=IR-196 and every Crane line (also a Crane carrying a Rocket or Firecracker) carries value, goal_scores, tie and old_rule_pick (test T6).
 # GUT tests for IR-192 (owner round 10 item 6, 24 Dec 2026; a LOG ONLY, the aim itself is OQ-271): every special that fires writes one line
 #   TARGET level=<id> move=<n> kind=<rocket_row|rocket_col|firecracker|crane|orb_tap|finale_rocket|orb_converted> from=<x,y> area=<cells> goal_hits=<k> goal_hits_top3=<m> rule=<...> goals_left_top3=<count>
 # "top" = rows 0 to 2. Nothing about targeting changes: the board, events and goals equal a run without the log (OQ-271 Option A).
@@ -49,7 +50,9 @@ func _tap_special(kind: String, color: String, cell: Vector2i) -> Dictionary:
 	return {"board": b, "events": events}
 
 
-func test_IR192_T1_a_plain_crane_on_level_11_logs_the_shrine_as_its_goal_by_ir_49() -> void:
+# CHANGED 24 Dec 2026 (IR-196, OQ-271 = B; IR-192 gets four fields): was "rule=IR-49 goal=OB05 hits_left=2" (the shrine). A plain Crane on Level 11 now goes to the brambles:
+# rule=IR-196 goal=OB02 hits_left=58 tie=hits_left value=10, with goal_scores and old_rule_pick (the shrine cell the 14 Dec rule would have chosen).
+func test_IR192_T1_a_plain_crane_on_level_11_logs_the_brambles_as_its_goal_by_ir_196() -> void:
 	var r: Dictionary = _tap_special("crane", "R", Vector2i(4, 6))
 	var lines: Array = _lines(r.board, r.events)
 	assert_eq(lines.size(), 1, "one TARGET line for one Crane")
@@ -57,7 +60,7 @@ func test_IR192_T1_a_plain_crane_on_level_11_logs_the_shrine_as_its_goal_by_ir_4
 		return
 	var l: String = lines[0]
 	assert_true(l.begins_with("TARGET "), "starts with TARGET")
-	for needle in ["level=11", "move=1", "kind=crane", "from=4,6", "rule=IR-49", "goal=OB05", "hits_left=2", "area=", "goal_hits=", "goal_hits_top3=", "goals_left_top3="]:
+	for needle in ["level=11", "move=1", "kind=crane", "from=4,6", "rule=IR-196", "goal=OB02", "hits_left=58", "tie=hits_left", "value=10", "goal_scores=", "OB02:10", "OB05:10", "old_rule_pick=", "area=", "goal_hits=", "goal_hits_top3=", "goals_left_top3="]:
 		assert_true(l.contains(needle), "the line holds '%s': %s" % [needle, l])
 
 
@@ -142,3 +145,21 @@ func test_IR192_T5_every_kind_has_its_name_and_write_prints_one_line_each() -> v
 	NA.script(TL).call("write", fire.board, fire.events, 11, 3)
 	OS.remove_logger(log)
 	assert_eq(log.with_prefix("TARGET ").size(), f.size(), "write prints exactly one TARGET line per fire: %s" % [log.lines])
+
+
+# NEW 24 Dec 2026 (IR-192 new fields, IR-196 (11)): a Crane that carries a Rocket logs the four extra fields too, so the owner can compare Level 11 before and after.
+func test_IR192_T6_a_crane_carrying_a_rocket_logs_value_goal_scores_tie_and_old_rule_pick() -> void:
+	var b: BoardModel = _level11(2)
+	b.set_piece(3, 6, "crane", "R")
+	b.set_piece(4, 6, "rocket_row", "R")
+	var events: Array[BoardEvent] = MatchResolver.swap(b, Vector2i(4, 6), Vector2i(3, 6))
+	assert_eq(events.filter(func(e: BoardEvent) -> bool: return e.type == "invalid_swap").size(), 0, "the swap is accepted")
+	var lines: Array = _lines(b, events)
+	var crane_lines: Array = lines.filter(func(l: String) -> bool: return l.contains("kind=crane") or l.contains("crane"))
+	assert_gte(crane_lines.size(), 1, "the carried flight is logged: %s" % [lines])
+	if crane_lines.is_empty():
+		return
+	var l: String = crane_lines[0]
+	for needle in ["rule=IR-196", "value=", "goal_scores=", "tie=", "old_rule_pick="]:
+		assert_true(l.contains(needle), "the line holds '%s': %s" % [needle, l])
+	assert_gte(_num(l, "value"), 10, "a carried row Rocket's value is at least one target: %s" % l)

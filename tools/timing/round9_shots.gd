@@ -1,5 +1,5 @@
 # Saves contact sheets from the real screen (540 x 960 window, throwaway save): "finale" = a real winning move with moves left over, "stall" = a frozen board repaired by the watchdog.
-# Usage: "$GODOT_BIN" --path . --resolution 540x960 -s res://tools/timing/round9_shots.gd -- finale|stall     Check: prints "DONE" and writes screenshots/2026-12-23/r9_<name>.png.
+# Usage: "$GODOT_BIN" --path . --resolution 540x960 -s res://tools/timing/round9_shots.gd -- finale|stall     Check: prints "DONE" and writes screenshots/2026-12-24/r10a_<name>_<n>.png (15 frames per sheet).
 extends SceneTree
 
 var _name: String = "finale"
@@ -82,9 +82,9 @@ func _tick() -> void:
 					_state = "play"
 					_wait = 20
 		"finale":
-			if _frame % 4 == 0:
+			if _frame % 2 == 0:
 				_grab()
-			if not queue.is_playing() or _shots.size() >= 30:
+			if not queue.is_playing() or _shots.size() >= 90:
 				_grab()
 				_finish()
 		"stall_run":
@@ -118,14 +118,18 @@ func _finish() -> void:
 	var cols: int = 5
 	var tile_w: int = 300
 	var tile_h: int = int(float(_shots[0].get_height()) * 300.0 / float(_shots[0].get_width()))
-	var rows: int = int(ceil(float(_shots.size()) / float(cols)))
-	var sheet: Image = Image.create(cols * tile_w, rows * tile_h, false, Image.FORMAT_RGB8)
-	for i in range(_shots.size()):
-		var img: Image = _shots[i].duplicate()
-		img.convert(Image.FORMAT_RGB8)
-		img.resize(tile_w, tile_h)
-		sheet.blit_rect(img, Rect2i(0, 0, tile_w, tile_h), Vector2i((i % cols) * tile_w, (i / cols) * tile_h))
-	sheet.save_png(ProjectSettings.globalize_path("res://screenshots/2026-12-23/r9_%s.png" % _name))
-	print("moves played ", _moves, " frames ", _shots.size())
+	var per_sheet: int = 15   # a sheet holds 15 frames (3 rows of 5) so each one stays readable
+	var sheets: int = int(ceil(float(_shots.size()) / float(per_sheet)))
+	for s in range(sheets):
+		var count: int = mini(per_sheet, _shots.size() - s * per_sheet)
+		var rows: int = int(ceil(float(count) / float(cols)))
+		var sheet: Image = Image.create(cols * tile_w, rows * tile_h, false, Image.FORMAT_RGB8)
+		for i in range(count):
+			var img: Image = _shots[s * per_sheet + i].duplicate()
+			img.convert(Image.FORMAT_RGB8)
+			img.resize(tile_w, tile_h)
+			sheet.blit_rect(img, Rect2i(0, 0, tile_w, tile_h), Vector2i((i % cols) * tile_w, (i / cols) * tile_h))
+		sheet.save_png(ProjectSettings.globalize_path("res://screenshots/2026-12-24/r10a_%s_%d.png" % [_name, s + 1]))
+	print("moves played ", _moves, " frames ", _shots.size(), " sheets ", sheets)
 	print("DONE")
 	quit(0)

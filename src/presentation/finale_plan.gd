@@ -1,10 +1,10 @@
-# Plans the win finale's timing (IR-109, IR-183): the leftover moves' Rockets APPEAR on the board one after another (0.15 s apart, closer for many),
+# Plans the win finale's timing (IR-109, IR-183): the leftover moves' Rockets APPEAR on the board one after another (0.05 s apart, closer for many),
 # the moves counter drops by one each time, then all of them fire in the same frame after a short hold (at most 0.3 s). Never past 6 s.
 # Pure numbers, no waiting or drawing. Check: run the GUT suite on res://tests/presentation (test_finale_plan_ir109.gd, test_finale_appear_ir183.gd).
 class_name FinalePlan
 extends RefCounted
 
-const GAP: float = 0.15           # seconds between two appearances (provisional, OQ-262)
+const GAP: float = 0.05           # seconds between two appearances (IR-183 (2), OQ-278: at most 0.05 s; the Rockets nearly appear together)
 const APPEAR_WINDOW: float = 1.5  # all appearances fit in this much time, so the gap shrinks for many Rockets
 const HOLD: float = 0.3           # seconds between the last appearance and the take-off (provisional)
 const EFFECT_MAX: float = 0.25    # one fire effect lasts at most this long

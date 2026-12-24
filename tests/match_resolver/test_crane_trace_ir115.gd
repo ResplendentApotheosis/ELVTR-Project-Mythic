@@ -57,13 +57,13 @@ func test_IR115_column_rocket_trace_lists_four_candidates_and_the_closest_winner
 	assert_eq(r.get("from"), Vector2i(1, 1))
 	assert_eq(r.get("carried"), "rocket_col")
 	assert_eq(r.get("goal"), "OB02")
-	assert_eq(r.get("reason"), "fewest hits left")
+	assert_eq(r.get("reason"), "highest blast value (IR-196)")   # CHANGED 24 Dec 2026: was "fewest hits left"
 	var cands: Array = r.get("candidates", [])
 	assert_eq(cands.size(), 4, "all 4 candidates")
-	assert_eq(_value_of(r, Vector2i(3, 3)), 1)
-	assert_eq(_value_of(r, Vector2i(5, 3)), 3)
-	assert_eq(_value_of(r, Vector2i(5, 6)), 3)
-	assert_eq(_value_of(r, Vector2i(5, 7)), 3)
+	assert_eq(_value_of(r, Vector2i(3, 3)), 18, "CHANGED 24 Dec 2026: V = 10 x 1 target + 8 plain (was the target count 1)")
+	assert_eq(_value_of(r, Vector2i(5, 3)), 36, "V = 10 x 3 targets + 6 plain (was 3)")
+	assert_eq(_value_of(r, Vector2i(5, 6)), 36)
+	assert_eq(_value_of(r, Vector2i(5, 7)), 36)
 	for c in cands:
 		if c.cell == Vector2i(5, 3):
 			assert_eq(int(c.distance), 6)

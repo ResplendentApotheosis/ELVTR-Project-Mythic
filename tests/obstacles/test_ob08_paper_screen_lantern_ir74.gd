@@ -298,7 +298,9 @@ func test_IR61_a_lit_lantern_is_counted_once_not_twice() -> void:
 
 # ---------------------------------------------------------------- IR-49: Crane aim with lantern goals
 
-func test_IR49_lantern_hits_left_are_screen_hp_plus_one_per_unlit_lantern() -> void:
+# CHANGED 24 Dec 2026 (IR-196): was "lanterns 4 < brambles 5: the lantern (4,1)". Hits left are still screen hp + 1 per unlit lantern (2 + 1 + 0 + 1 = 4), but the MOST hits left now wins the tie of equal blast values:
+# brambles 5 > lanterns 4; (0,0) and (8,0) are both 5.66 away: top-most equal, left-most (0,0), hp 3 -> 2.
+func test_IR49_lantern_hits_left_are_screen_hp_plus_one_per_unlit_lantern_ir196() -> void:
 	var board: BoardModel = _board()
 	BB.add_lantern(board, 4, 1, 2, "R")
 	BB.add_lantern(board, 8, 8, 0, "R")
@@ -306,20 +308,23 @@ func test_IR49_lantern_hits_left_are_screen_hp_plus_one_per_unlit_lantern() -> v
 	board.add_content("OB02", 8, 0, 2)
 	board.goals = ["OB08", "OB02"]
 	var events: Array[BoardEvent] = _crane_tap(board, Vector2i(4, 4))
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(4, 1)], "lanterns 2+1+0+1 = 4 < brambles 5; (4,1) closer than (8,8)")
-	assert_eq(board.content_hp(4, 1), 1, "screen hp 1")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(0, 0)], "lanterns 2+1+0+1 = 4 < brambles 5: the brambles; (0,0) and (8,0) tie at 5.66: left-most (0,0)")
+	assert_eq(board.content_hp(4, 1), 2, "the lantern is untouched")
+	assert_eq(board.content_hp(0, 0), 2, "bramble hp 3 -> 2")
 	assert_eq(EV.count(events, LIT), 0, "not lit")
 	assert_eq(board.content_id(8, 8), "OB08", "the other lantern is untouched")
 
 
-func test_IR49_bramble_goal_with_fewer_hits_beats_a_lantern_goal() -> void:
+# CHANGED 24 Dec 2026 (IR-196): was "lantern 2 + 1 = 3 hits left > bramble 2: the bramble (8,8)". Now the goal with the MOST hits left wins: the lantern (3 > 2), one screen hit (hp 2 -> 1).
+func test_IR49_lantern_goal_with_more_hits_beats_a_bramble_goal_ir196() -> void:
 	var board: BoardModel = _board()
 	BB.add_lantern(board, 2, 2, 2, "R")
 	board.add_content("OB02", 8, 8, 2)
 	board.goals = ["OB08", "OB02"]
 	var events: Array[BoardEvent] = _crane_tap(board, Vector2i(4, 4))
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(8, 8)], "lantern 2 + 1 = 3 hits left > bramble 2")
-	assert_eq(board.content_hp(2, 2), 2, "lantern untouched")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(2, 2)], "lantern 2 + 1 = 3 hits left > bramble 2: the lantern")
+	assert_eq(board.content_hp(2, 2), 1, "one screen hit")
+	assert_eq(board.content_hp(8, 8), 2, "the bramble is untouched")
 
 
 func test_IR49_a_lit_lantern_is_never_a_crane_target() -> void:

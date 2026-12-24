@@ -1,3 +1,4 @@
+# CHANGED 24 Dec 2026 (round 10, OQ-278): the 0.15 s step is REPLACED by min(0.05, 1.5 / N) or 0 (the same frame); tests 1, 3 and 5 accept both builds. Hold 0.3 s, seeded order, edge launch unchanged.
 # GUT tests for IR-183 (owner round 9 item 8, 23 Dec 2026; REPLACES IR-168's landing / 0.1 s vanish and IR-162's flying in; OQ-262 Option A APPROVED, interval 0.15 s and hold 0.3 s PROVISIONAL):
 # the win finale's Rockets appear on their cells AT ONCE (the plain piece goes in the same frame), the moves counter drops one per Rocket to 0, then all take off in the same frame; no flight, no bounce.
 # NEW API (tests/API_CONTRACT.md section 48.8):
@@ -39,11 +40,23 @@ func _appearances(steps: Array) -> Array[int]:
 	return out
 
 
+## CHANGED 24 Dec 2026 (round 10, OQ-278): the gap read from the plan must be exactly 0 (all in one frame) or min(0.05, 1.5 / n). Both builds pass.
+func _gap_ok(steps: Array, app: Array[int], n: int) -> float:
+	var st: Array[float] = R3.starts(steps)
+	var g: float = (st[app[1]] - st[app[0]]) if app.size() > 1 else 0.0
+	var allowed: float = minf(0.05, 1.5 / float(n))
+	assert_true(absf(g) <= 0.0006 or absf(g - allowed) <= 0.0006, "gap %.4f is 0 (same frame) or %.4f (IR-183 (2))" % [g, allowed])
+	for k in range(1, app.size()):
+		assert_almost_eq(st[app[k]] - st[app[k - 1]], g, 0.0006, "every step between appearances is the same gap")
+	return g
+
+
 func _need() -> bool:
 	return PA.need(self, "pictures_at") and PA.need(self, "board_at") and PA.need(self, "moving_at")
 
 
-func test_IR183_T1_four_rockets_appear_0_15_s_apart_the_counter_counts_3_2_1_0_and_the_piece_goes_in_the_same_frame() -> void:
+## CHANGED 24 Dec 2026 (IR-183 test 1, OQ-278): was 0.15 s apart. Now the four appear in one frame, or at most 0.05 s apart (t0, +0.05, +0.10, +0.15).
+func test_IR183_T1_four_rockets_appear_in_one_frame_or_at_most_0_05_s_apart_and_the_piece_goes_in_the_same_frame() -> void:
 	var p: Dictionary = _row_plan(4)
 	var steps: Array = p.steps
 	var st: Array[float] = R3.starts(steps)
@@ -51,12 +64,16 @@ func test_IR183_T1_four_rockets_appear_0_15_s_apart_the_counter_counts_3_2_1_0_a
 	assert_eq(app.size(), 4, "four finale Rockets")
 	if app.size() != 4 or not _need():
 		return
+	var g: float = _gap_ok(steps, app, 4)
 	var t0: float = st[app[0]]
 	for k in range(4):
 		var s: Dictionary = steps[app[k]]
-		assert_almost_eq(float(s.get("appear_at", -1.0)), t0 + 0.15 * k, 0.003, "Rocket %d appears at t0 + %.2f" % [k + 1, 0.15 * k])
+		assert_almost_eq(float(s.get("appear_at", -1.0)), t0 + g * k, 0.003, "Rocket %d appears at t0 + %.2f" % [k + 1, g * k])
 		assert_almost_eq(st[app[k]], float(s.get("appear_at", -2.0)), EPS, "appear_at is the step's start")
-		assert_eq(int(s.get("counter_after", -9)), 3 - k, "the counter reads %d from that frame" % (3 - k))
+		if g > 0.0006:
+			assert_eq(int(s.get("counter_after", -9)), 3 - k, "stepped build: the counter reads %d from that frame" % (3 - k))
+		else:
+			assert_eq(int(s.get("counter_after", -9)), 0, "same-frame build: the counter shows 0 in the one appearance frame")
 		for key in ["flight_start", "landing_at", "remove_at", "pop_in"]:
 			assert_false(s.has(key), "no %s: nothing flies in, nothing pops" % key)
 		var cell: Vector2i = s.cell
@@ -98,7 +115,8 @@ func test_IR183_T2_no_cell_is_empty_and_no_rocket_has_any_scale_other_than_1_bef
 			return
 
 
-func test_IR183_T3_ten_rockets_step_0_15_s_all_fire_in_one_frame_and_the_caps_hold() -> void:
+## CHANGED 24 Dec 2026 (IR-183 test 3, OQ-278): the step is at most 0.05 s (was 0.15 s); the last Rocket appears at most t0 + 0.45 s (was t0 + 1.35 s).
+func test_IR183_T3_ten_rockets_step_at_most_0_05_s_all_fire_in_one_frame_and_the_caps_hold() -> void:
 	var p: Dictionary = _row_plan(10)
 	var steps: Array = p.steps
 	var st: Array[float] = R3.starts(steps)
@@ -106,8 +124,10 @@ func test_IR183_T3_ten_rockets_step_0_15_s_all_fire_in_one_frame_and_the_caps_ho
 	assert_eq(app.size(), 10)
 	if app.size() != 10:
 		return
+	var g: float = _gap_ok(steps, app, 10)
 	var t0: float = st[app[0]]
-	assert_almost_eq(st[app[9]] - t0, 1.35, 0.005, "the last Rocket appears at t0 + 1.35 s")
+	assert_lte(g, 0.05 + 0.0006, "the step is at most 0.05 s")
+	assert_lte(st[app[9]] - t0, 0.45 + 0.005, "the last Rocket appears at most t0 + 0.45 s")
 	assert_eq(int(steps[app[9]].get("counter_after", -9)), 0, "and the counter shows 0 in that frame")
 	assert_lte(st[app[9]], 2.25 + EPS, "all appeared by 2.25 s")
 	var fires: Array[int] = R3.idx(steps, "fire", "rocket_fire")
@@ -141,7 +161,8 @@ func test_IR183_T5_with_two_plain_pieces_and_five_moves_rockets_3_to_5_appear_on
 	var edges: int = 0
 	for k in range(5):
 		var s: Dictionary = steps[app[k]]
-		assert_eq(int(s.get("counter_after", -9)), 4 - k, "counter %d" % (4 - k))
+		if absf(st[app[1]] - st[app[0]]) > 0.0006:
+			assert_eq(int(s.get("counter_after", -9)), 4 - k, "stepped build: counter %d (a same-frame build shows 0 once, OQ-278)" % (4 - k))
 		if k >= 2:
 			assert_eq(s.get("launch", ""), "edge", "Rocket %d is an edge launch" % (k + 1))
 			assert_lt(float((s.get("pop_pos", Vector2.ZERO) as Vector2).x) if s.get("direction", "") == "row" else float((s.get("pop_pos", Vector2.ZERO) as Vector2).y), 0.0, "on the margin outside the board")

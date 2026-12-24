@@ -1,3 +1,4 @@
+# CHANGED 24 Dec 2026 (IR-196, owner OQ-271 = B): the GOAL is no longer chosen by fewest hits left; CS-4, CS-5, CS-6 are recomputed (new landing cells, same blast results). CS-1 to CS-3, CS-7, CS-8 and IR-20 hold as they were.
 # GUT tests for IR-49 CS-1 to CS-8 and the IR-20 dotted-path test (14 Dec 2026, GDD row 168, OQ-179 to OQ-182): a Crane
 # carrying a Rocket (IR-93) or Firecracker (IR-91) picks its goal as before, then lands on the cell of that goal where the
 # carried special hits the most unfinished-goal targets. Plain Crane flights are unchanged. Coordinates are (x, y).
@@ -96,7 +97,7 @@ func test_IR49_CS3_tie_row_rocket_lands_left_most() -> void:
 
 # ---------------------------------------------------------------- CS-4 goal first; every unfinished goal's targets count
 
-func test_IR49_CS4_goal_comes_first_and_other_goals_targets_count() -> void:
+func test_IR49_CS4_recomputed_by_IR196_blast_value_picks_the_goal_and_other_goals_targets_count() -> void:
 	var board: BoardModel = _blank()
 	board.goals = ["OB07", "OB02"]
 	board.add_content("OB07", 1, 1, 1)
@@ -104,7 +105,7 @@ func test_IR49_CS4_goal_comes_first_and_other_goals_targets_count() -> void:
 	_brambles(board, [[6, 1], [7, 1], [8, 6]])
 	var t: Variant = track(board, [obstacle_goal("OB07", 2), obstacle_goal("OB02", 3)])
 	var events: Array[BoardEvent] = _carry(board, "Y-")
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(1, 1)], "creature goal (2 < 3 hits); row 1 holds 3 targets, row 6 holds 2; old rule: (1,6)")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 1)], "CHANGED 24 Dec 2026 (IR-196 test 3): S(creature) = S(bramble) = 36, brambles have 3 hits left against 2 -> (6,1) (3.61); old rule: (1,1)")
 	assert_eq(units(t, 0), 1, "creature goal 1/2")
 	assert_eq(units(t, 1), 2, "bramble goal 2/3 (the two brambles of row 1)")
 	assert_eq(board.content_hp(1, 6), 1, "the other creature is untouched")
@@ -113,7 +114,7 @@ func test_IR49_CS4_goal_comes_first_and_other_goals_targets_count() -> void:
 
 # ---------------------------------------------------------------- CS-5 a multi-cell obstacle counts once
 
-func test_IR49_CS5_multicell_obstacle_counts_once() -> void:
+func test_IR49_CS5_recomputed_by_IR196_multicell_obstacle_counts_once() -> void:
 	var board: BoardModel = _blank()
 	board.goals = ["OB06", "OB02"]
 	board.add_content("OB06", 7, 0, 1, 1, 3)
@@ -121,7 +122,7 @@ func test_IR49_CS5_multicell_obstacle_counts_once() -> void:
 	_brambles(board, [[0, 0], [3, 8], [5, 8]])
 	var t: Variant = track(board, [obstacle_goal("OB06", 2), obstacle_goal("OB02", 3)])
 	var events: Array[BoardEvent] = _carry(board, "Y|")
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(0, 6)], "column 0 = 2 targets (pillar once + bramble), column 7 = 1; (0,6) is 4.47, (0,7) 5.00")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(0, 0)], "CHANGED 24 Dec 2026 (IR-196 test 4): S(pillars) = S(brambles) = 26, brambles have 3 hits left against 2 -> (0,0); old rule: (0,6), the same column")
 	assert_eq(units(t, 0), 1, "pillar goal 1/2")
 	assert_eq(units(t, 1), 1, "bramble goal 1/3 (the bramble at (0,0))")
 	assert_eq(board.content_id(7, 1), "OB06", "the 1x3 pillar is untouched")
@@ -139,7 +140,7 @@ func test_IR49_CS6_goal_obstacle_under_a_non_goal_overlay_is_not_a_target() -> v
 	board.set_overlay(6, 6, "OB03", 1)
 	track(board, [obstacle_goal("OB07", 2), obstacle_goal("OB10", 4)])
 	var events: Array[BoardEvent] = _carry(board, "Y-")
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(1, 1)], "row 1 = 3 targets, row 6 = 2 (goo under moss not counted); old rule: (1,6)")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(7, 1)], "CHANGED 24 Dec 2026 (IR-196 test 5): S(creature) = S(goo) = 36, goo has 4 hits left against 2 -> (7,1) (4.24 against 5.00); old rule: (1,1)")
 	assert_eq(board.content_hp(1, 1), 0, "creature freed by the landing")
 	assert_eq(board.underlay_hp(7, 1), 0, "row 1 goo removed")
 	assert_eq(board.underlay_hp(8, 1), 0, "row 1 goo removed")

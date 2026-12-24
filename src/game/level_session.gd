@@ -551,6 +551,10 @@ func _moment_ready(moment: String, id: String) -> bool:
 			return _hint_shown
 		"unlock":
 			return booster_tutorial_pending() != ""
+		"tap_piece":   # IR-195 step 2: the Peach Toss button is armed and no cell has been tapped yet
+			return _armed == "peach_toss" and _line_cell == NO_CELL
+		"pick_line":   # IR-195 step 3: in the frame the line pop-up opens (the one prompt allowed while it is open)
+			return _line_cell != NO_CELL
 		"after_first_tap", "after_first_use":   # IR-195: Tail Slam, Peach Toss and Feather Fan follow Hoof Tap exactly
 			return _tutorial_just_done
 	return false
@@ -563,6 +567,11 @@ func _prompt_target(moment: String) -> Dictionary:
 	if moment == "unlock":
 		target.kind = "button"
 		target.button = booster_tutorial_pending()
+		return target
+	if moment == "tap_piece":   # a piece near the middle of the board (all four lines pass through it)
+		return _cell_target(target, _middle_piece())
+	if moment == "pick_line":
+		target.kind = "lines"
 		return target
 	if _level_id == 1 and (moment == "start" or moment == "first_move"):   # owner round 5: level 1 starts with the peach swap hint only
 		var hint: Array[Vector2i] = []
@@ -577,6 +586,10 @@ func _prompt_target(moment: String) -> Dictionary:
 		if found.kind != "none":
 			return {"kind": found.kind, "cells": found.cells, "button": ""}
 		return target
+	if moment == "start" and _level_id == 26:   # IR-195: the soul fragment's own cocoon
+		var cocoon: Vector2i = _first_cell(func(x: int, y: int) -> bool: return attempt.board.get_content(x, y) != null and attempt.board.get_content(x, y).fragment)
+		if cocoon != NO_CELL:
+			return _cell_target(target, cocoon)
 	var obstacle: Dictionary = {1: "OB02", 13: "OB06", 17: "OB07", 22: "OB08", 26: "OB07"}
 	if moment == "start" and obstacle.has(_level_id):
 		return _cell_target(target, _first_cell(func(x: int, y: int) -> bool: return attempt.board.content_id(x, y) == obstacle[_level_id]))
@@ -592,6 +605,20 @@ func _prompt_target(moment: String) -> Dictionary:
 		return _cell_target(target, _first_cell(func(x: int, y: int) -> bool: return attempt.board.get_drop_item(x, y) != ""))
 	return target
 
+
+
+## The plain piece nearest the board's middle (then top-most, then left-most); NO_CELL when none.
+func _middle_piece() -> Vector2i:
+	var mid: Vector2 = Vector2(attempt.board.width - 1, attempt.board.height - 1) / 2.0
+	var best: Vector2i = NO_CELL
+	var best_d: float = INF
+	for y in range(attempt.board.height):
+		for x in range(attempt.board.width):
+			var d: float = Vector2(x, y).distance_squared_to(mid)
+			if attempt.board.get_kind(x, y) == "plain" and d < best_d:
+				best = Vector2i(x, y)
+				best_d = d
+	return best
 
 func _cell_target(target: Dictionary, cell: Vector2i) -> Dictionary:
 	if cell != NO_CELL:

@@ -128,10 +128,15 @@ static func fire_orb(board: BoardModel, order: FireOrder, color: String, waiting
 static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent],
 		hitset: Dictionary = {}, pick_up: Vector2i = Vector2i(-1, -1), avoid: Array[Vector2i] = [], carried: String = "") -> Vector2i:
 	BoardDamage.set_dew_start(board, hitset, [order.cell] as Array[Vector2i])   # the take-off cell is where a Crane starts (IR-53)
-	var target: Vector2i = CraneTargeting.choose(board, order.cell, [order.cell] as Array[Vector2i], avoid, carried)
+	var own_cell: Array[Vector2i] = [order.cell] as Array[Vector2i]
+	var aim: Dictionary = CraneTargeting.plan(board, order.cell, own_cell, avoid, carried)
+	var target: Vector2i = CraneTargeting.choose_from(board, order.cell, own_cell, avoid, carried, aim)
 	var e_target: BoardEvent = BoardEvent.new("crane_target")
 	e_target.cell = target
 	e_target.color = order.color
+	# IR-192 / IR-196 log fields (read by TargetLog only; the view ignores them)
+	e_target.data = {"goal": aim.goal, "hits_left": aim.hits_left, "value": aim.value, "goal_scores": aim.goal_scores,
+		"tie": aim.tie, "old_rule_pick": aim.old_rule_pick}
 	events.append(e_target)
 	var e_off: BoardEvent = BoardEvent.new("crane_takeoff")
 	e_off.cell = order.cell

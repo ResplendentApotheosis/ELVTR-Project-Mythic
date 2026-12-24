@@ -19,7 +19,7 @@
     "10": {"start": {"speaker": "Peafowl", "text": "The Lantern shrine needs these colours. Match them next to it and it will light up!"}},
     "11": {
       "unlock": {"speaker": "Kancil", "text": "This is my Hoof Tap! Tap the button, then tap a piece to clear it. Try one now!"},
-      "after_first_tap": {"speaker": "Kancil", "text": "Great! Use this whenever you are stuck!"}
+      "after_first_tap": {"speaker": "Kancil", "text": "Use this whenever you are stuck!"}
     },
     "12": {"start": {"speaker": "Red Panda", "text": "A Rocket and a Firecracker together make a huge blast. Try these two!"}},
     "13": {"start": {"speaker": "Red Panda", "text": "A fallen pillar! Match next to it to grind it down, one layer at a time."}},
@@ -27,20 +27,22 @@
     "17": {"start": {"speaker": "Red Panda", "text": "The pangolins are wrapped in bandages. Match next to them to unwrap and free them."}},
     "22": {"start": {"speaker": "Binturong", "text": "Paper-screen lanterns: first open the screen with any match beside it, then match its colour to light it."}},
     "23": {
-      "unlock": {"speaker": "Binturong", "target": "button+cell", "pending": true},
-      "after_first_use": {"speaker": "Binturong", "target": "none", "pending": true}
+      "unlock": {"speaker": "Binturong", "target": "button+cell", "text": "This is my Tail Slam! Tap the button, then tap a spot to smash a 3x3 block. Try it!"},
+      "after_first_use": {"speaker": "Binturong", "target": "none", "text": "Boom! You have 2 more free tries. Use it when you are stuck."}
     },
-    "26": {"start": {"speaker": "Monkey", "target": "none", "text": "The Rat's soul fragment is sealed in a creep cocoon. Match next to it to break the cocoon and free it!"}},
+    "26": {"start": {"speaker": "Monkey", "target": "cell", "text": "The Rat's soul fragment is sealed in a cocoon. Match next to it to break the cocoon, then bring it to the bottom row."}},
     "29": {
-      "unlock": {"speaker": "Red Panda", "target": "button+cell+lines", "pending": true},
-      "after_first_use": {"speaker": "Red Panda", "target": "none", "pending": true}
+      "unlock": {"speaker": "Red Panda", "target": "button", "text": "This is my Peach Toss! It clears a whole line. Tap the button first."},
+      "tap_piece": {"speaker": "Red Panda", "target": "cell", "text": "Now tap any piece."},
+      "pick_line": {"speaker": "Red Panda", "target": "lines", "text": "Pick a line: across, up and down, or a diagonal. The arrows show where it goes."},
+      "after_first_use": {"speaker": "Red Panda", "target": "none", "text": "Whoosh! You have 2 more free tries."}
     },
-    "34": {"start": {"speaker": "Red Panda", "target": "none", "text": "A lost hatchling! Bring it down to the bottom row to save it."}},
+    "34": {"start": {"speaker": "Red Panda", "target": "cell", "text": "A lost hatchling! Clear the pieces under it. Bring it to the bottom row to save it."}},
     "36": {
-      "unlock": {"speaker": "Peafowl", "target": "button", "pending": true},
-      "after_first_use": {"speaker": "Peafowl", "target": "none", "pending": true}
+      "unlock": {"speaker": "Peafowl", "target": "button", "text": "This is my Feather Fan! Tap it to shuffle the whole board when you are stuck."},
+      "after_first_use": {"speaker": "Peafowl", "target": "none", "text": "A fresh board! You have 2 more free tries."}
     },
-    "38": {"start": {"speaker": "Monkey", "target": "none", "text": "This soul fragment is riding on a piece. Bring it down to the bottom row to collect it!"}}
+    "38": {"start": {"speaker": "Monkey", "target": "cell", "text": "This soul fragment is riding on a piece. Bring it to the bottom row to collect it."}}
   },
   "ally_lines": ["Thank you!", "Yay!"],
   "idle_hints": [

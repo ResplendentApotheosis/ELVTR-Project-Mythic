@@ -195,6 +195,8 @@ func _dew_line_board(dew_on: Array) -> Array:
 	return [board, t]
 
 
+# CHANGED 24 Dec 2026 (IR-196): the Crane goes to the dew goal (79-80 hits left against the bramble's 1), to the cell of row 2 nearest the take-off (2,7): (2,2) (5.00), not to the bramble (6,2).
+# The dew rules are unchanged: the combo gives no dew, only the landing does.
 func test_IR93_IR53_dew_on_the_line_or_pickup_cell_only_gives_none_but_the_landing_dew() -> void:
 	# IR-93 dew negatives (NEW 18 Dec 2026, OQ-208, owner answer 2): dew under (4,2) only (on the line, not the take-off cell) ->
 	# the combo gives none; only the landing gives (6,2) dew: 2 cells, goal 2/81. Dew under (2,6) only (the pick-up cell) -> same.
@@ -207,10 +209,11 @@ func test_IR93_IR53_dew_on_the_line_or_pickup_cell_only_gives_none_but_the_landi
 		_swap(board)
 		var dew: Array[Vector2i] = BB.dew_cells(board)
 		assert_eq(dew.size(), 2, "2 cells have dew with dew under %s, got %s" % [dew_cell, dew])
-		assert_true(dew.has(dew_cell) and dew.has(Vector2i(6, 2)), "the dew cell and the landing cell")
+		assert_true(dew.has(dew_cell) and dew.has(Vector2i(2, 2)), "the dew cell and the landing cell (2,2) (CHANGED 24 Dec 2026: was (6,2))")
 		assert_eq(units(t, 0), 2, "dew goal 2/81")
 
 
+# CHANGED 24 Dec 2026 (IR-196): the landing is (2,2), not (6,2); row 2 and the take-off cell still get dew.
 func test_IR93_IR53_dew_the_whole_line_for_the_whole_combo() -> void:
 	# IR-93 dew test (CHANGED 18 Dec 2026, OQ-208): dew under (2,7) only, the Crane's take-off cell. The combo starts on dew, so
 	# the 9 cells of row 2 and the take-off cell (2,7) get dew: exactly 10 cells.
@@ -220,7 +223,7 @@ func test_IR93_IR53_dew_the_whole_line_for_the_whole_combo() -> void:
 	if t == null:
 		return
 	var events: Array[BoardEvent] = _swap(board)
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 2)])
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(2, 2)], "CHANGED 24 Dec 2026 (IR-196): the dew goal (80 hits) beats the bramble (1); row 2 is worth 100, (2,2) is nearest; old rule: (6,2)")
 	var dew: Array[Vector2i] = BB.dew_cells(board)
 	assert_eq(dew.size(), 10, "exactly 10 cells have dew: row 2 and the take-off cell (2,7)")
 	for c in EV.row_cells(2):

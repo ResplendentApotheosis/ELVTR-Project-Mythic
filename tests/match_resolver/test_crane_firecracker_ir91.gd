@@ -162,9 +162,11 @@ func _dew_combo_board(dew_on: Array) -> Array:
 	return [board, t]
 
 
+# CHANGED 24 Dec 2026 (IR-196): the Crane no longer goes to the bramble (1 hit) but to the dew goal (79-80 hits left); with a carried Firecracker the best 3x3 holds the bramble (6,6) and 8 dew targets, and (5,7) is the
+# nearest such centre to the take-off cell (2,7) (3.00). So the landing and the blast are on (5,7), not (6,6); dew rules (landing gives dew; the combo gives dew only when it starts on dew) are unchanged.
 func test_IR91_IR53_7b_dew_under_the_pickup_cell_and_inside_the_blast_gives_none() -> void:
 	# IR-91 test 7b (NEW 18 Dec 2026, OQ-208): dew under (2,6) (pick-up cell) and (5,5) (inside the blast) only; the take-off cell
-	# (2,7) has none, so the combo gives none; the landing gives (6,6) dew. Exactly 3 cells: (2,6), (5,5), (6,6); goal 3/81.
+	# (2,7) has none, so the combo gives none; the landing gives (5,7) dew (CHANGED 24 Dec 2026, IR-196: was (6,6)). Exactly 3 cells: (2,6), (5,5), (5,7); goal 3/81.
 	var pair: Array = _dew_combo_board([Vector2i(2, 6), Vector2i(5, 5)])
 	var board: BoardModel = pair[0]
 	var t: Variant = pair[1]
@@ -173,11 +175,12 @@ func test_IR91_IR53_7b_dew_under_the_pickup_cell_and_inside_the_blast_gives_none
 	_swap(board)
 	var dew: Array[Vector2i] = BB.dew_cells(board)
 	assert_eq(dew.size(), 3, "3 cells have dew, got %s" % [dew])
-	for c in [Vector2i(2, 6), Vector2i(5, 5), Vector2i(6, 6)]:
+	for c in [Vector2i(2, 6), Vector2i(5, 5), Vector2i(5, 7)]:
 		assert_true(dew.has(c), "dew at %s" % c)
 	assert_eq(units(t, 0), 3, "dew goal 3/81")
 
 
+# CHANGED 24 Dec 2026 (IR-196): the landing is (5,7), not (6,6); see test 7b.
 func test_IR91_IR53_7c_no_dew_at_all_only_the_landing_gives_dew() -> void:
 	# IR-91 test 7c / IR-53 test 49 (NEW 18 Dec 2026): no dew anywhere; the landing on the uncovered dew target (6,6) gives it
 	# dew; the 3x3 and the take-off cell get none: exactly 1 cell.
@@ -187,27 +190,28 @@ func test_IR91_IR53_7c_no_dew_at_all_only_the_landing_gives_dew() -> void:
 	if t == null:
 		return
 	_swap(board)
-	assert_eq(BB.dew_cells(board), [Vector2i(6, 6)] as Array[Vector2i], "only (6,6) has dew")
+	assert_eq(BB.dew_cells(board), [Vector2i(5, 7)] as Array[Vector2i], "only (5,7) has dew")
 	assert_eq(units(t, 0), 1, "dew goal 1/81")
 
 
+# CHANGED 24 Dec 2026 (IR-196): the landing is (5,7): the dew goal (80 hits left) beats the bramble (1 hit) and the 3x3 around (5,7) holds the bramble (6,6) too. The area is x 4-6, y 6-8.
 func test_IR91_IR53_dew_the_whole_area_for_the_whole_combo() -> void:
 	# IR-91 test 7 (CHANGED 18 Dec 2026, OQ-208): dew under (2,7) only, the Crane's take-off cell. The combo starts on dew, so
-	# the 9 cells (5-7, 5-7) and the take-off cell (2,7) get dew: exactly 10 cells.
+	# the 9 cells (4-6, 6-8) (CHANGED 24 Dec 2026, was 5-7, 5-7) and the take-off cell (2,7) get dew: exactly 10 cells.
 	var pair: Array = _dew_combo_board([Vector2i(2, 7)])
 	var board: BoardModel = pair[0]
 	var t: Variant = pair[1]
 	if t == null:
 		return
 	var events: Array[BoardEvent] = _swap(board)
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 6)], "the bramble: 1 hit left vs 80 dew cells")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(5, 7)], "the dew goal: 80 hits left against 1; the 3x3 around (5,7) holds 8 dew targets plus the bramble; old rule: (6,6)")
 	assert_eq(board.content_hp(6, 6), 0)
 	var dew: Array[Vector2i] = BB.dew_cells(board)
 	assert_eq(dew.size(), 10, "exactly 10 cells have dew: the 3x3 and the take-off cell (2,7)")
-	for c in EV.rect_cells(5, 5, 7, 7):
+	for c in EV.rect_cells(4, 6, 6, 8):
 		assert_true(dew.has(c), "dew at %s" % c)
 	assert_true(dew.has(Vector2i(2, 7)), "dew on the take-off cell")
-	for c in [Vector2i(2, 6), Vector2i(4, 5), Vector2i(5, 4)]:
+	for c in [Vector2i(2, 6), Vector2i(4, 5), Vector2i(5, 5)]:
 		assert_false(dew.has(c), "no dew at %s (not covered; the pick-up cell too)" % c)
 	assert_eq(units(t, 0), 10, "dew goal 10/81 (17 Dec 2026: the count is the playable cells, IR-61)")
 
@@ -422,6 +426,8 @@ func test_IR91_IR49_test18_fragment_first_still_lands_on_the_item() -> void:
 		assert_eq(board.content_hp(c.x, c.y), 1, "bramble at %s untouched" % c)
 
 
+# CHANGED 24 Dec 2026 (IR-196): was "pillar goal (3 < 4 hits); every cell has value 1; nearest cell (1,1)". Blast values are now 10 x targets + plain pieces: a 3x3 over the 2x2 bramble block holds 4 targets and 5 plain
+# pieces (45) against the pillar's 1 target (counted once) and 5 plain (15), so the BRAMBLE goal wins (S = 45), lands on the block cell nearest the take-off (2,7), (6,3) (5.66), and the blast clears all four.
 func test_IR91_IR49_test19_multicell_obstacle_counts_once() -> void:
 	var board: BoardModel = _board(10)
 	board.goals = ["OB06", "OB02"]
@@ -430,7 +436,7 @@ func test_IR91_IR49_test19_multicell_obstacle_counts_once() -> void:
 		board.add_content("OB02", int(c[0]), int(c[1]), 1)
 	track(board, [obstacle_goal("OB06", 1), obstacle_goal("OB02", 4)])
 	var events: Array[BoardEvent] = _swap(board)
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(1, 1)], "pillar goal (3 < 4 hits); every cell has value 1; nearest cell (6.08)")
-	assert_eq(board.content_hp(0, 0), 2, "pillar hp 3 -> 2: one hit for the whole combo")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 3)], "bramble block: value 45 against the pillar's 15; (6,3) is 5.66 from the take-off (2,7)")
+	assert_eq(board.content_hp(0, 0), 3, "the pillar is untouched")
 	for c in [Vector2i(6, 2), Vector2i(6, 3), Vector2i(7, 2), Vector2i(7, 3)]:
-		assert_eq(board.content_hp(c.x, c.y), 1, "bramble at %s untouched" % c)
+		assert_eq(board.content_hp(c.x, c.y), 0, "bramble at %s removed by the one blast" % c)

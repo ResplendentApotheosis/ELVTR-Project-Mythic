@@ -7,14 +7,14 @@ class_name AnimationSteps
 extends RefCounted
 
 # Durations in seconds. GDD › Feel, juice & sound › Visual timing gives swap 0.15, invalid swap 0.2,
-# match clear 0.12, special created 0.25, Firecracker 0.2, and 0.15 between finale Rockets.
+# match clear 0.12, special created 0.25, Firecracker 0.2, and 0.05 between finale Rockets.
 # The rest are greybox guesses (provisional) until the video frames are measured.
 const SWAP: float = 0.12          # IR-145 (round 4): the swap slides 0.12 s with a small overshoot
 const INVALID_SWAP: float = 0.2
 const CLEAR: float = 0.12
 const SPECIAL: float = 0.25
 const BLAST: float = 0.2
-const FINALE_GAP: float = 0.15
+const FINALE_GAP: float = 0.05
 const FALL_BASE: float = 0.25     # IR-130: a fall of 1 cell lasts this long (0.25 to 0.35 s for 1 to 3 cells)
 const SPAWN_ONLY_FALL_MAX: float = 0.25
 const SPAWN_HEAD_START: float = 0.95   # IR-188: a new piece in a cleared column may start this share of its fall before the cells above its own are clear
@@ -232,7 +232,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 			"special_created":
 				looks[e.cell] = {"kind": e.kind, "color": e.color, "item": ""}
 				if bool(e.data.get("finale", false)):
-					steps.append({"type": "wait", "duration": FINALE_GAP, "hold": true, "hold_rule": "IR-109"})   # WAIT-OK IR-109 the finale appearances are 0.15 s apart
+					steps.append({"type": "wait", "duration": FINALE_GAP, "hold": true, "hold_rule": "IR-109"})   # WAIT-OK IR-109 the finale appearances are 0.05 s apart
 				var look: Dictionary = {"kind": e.kind, "color": e.color, "item": ""}
 				var made: Dictionary = {"type": "special", "cell": e.cell, "look": look, "duration": SPECIAL}
 				if bool(e.data.get("finale", false)):
@@ -364,7 +364,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 							anchor = Vector2i(0, line) if e.kind == "rocket_row" else Vector2i(line, 0)
 							fire["launch"] = "edge"
 							fire["line"] = line
-							steps.append({"type": "wait", "duration": FINALE_GAP, "hold": true, "hold_rule": "IR-109"})   # WAIT-OK IR-109 the finale appearances are 0.15 s apart
+							steps.append({"type": "wait", "duration": FINALE_GAP, "hold": true, "hold_rule": "IR-109"})   # WAIT-OK IR-109 the finale appearances are 0.05 s apart
 							var edge_special: Dictionary = _edge_special(e.kind, line)
 							edge_special["finale_index"] = int(e.data.get("finale_index", 0))
 							steps.append(edge_special)
@@ -1798,6 +1798,9 @@ static func without_bounce(steps: Array[Dictionary]) -> Array[Dictionary]:
 ## IR-154: the Skip button shows from the start of a combo, a win finale's plan is judged by the queue, and any plan longer than 1.5 s.
 ## Debris (flying sparks) never counts towards the length.
 static func needs_skip(steps: Array[Dictionary]) -> bool:
+	for s in steps:
+		if bool(s.get("finale", false)):
+			return true   # IR-109: a finale always has Skip (its plan got shorter with the 0.05 s step, OQ-278)
 	return is_combo(steps) or still_time(steps) > SKIP_AFTER + 0.000001
 
 
