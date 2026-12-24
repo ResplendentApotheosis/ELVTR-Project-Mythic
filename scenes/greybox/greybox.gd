@@ -640,7 +640,10 @@ func _show_line_popup() -> void:
 			board_grid.set_highlight([] as Array[Vector2i])
 			board_grid.set_selected(GreyboxBoardView.NO_CELL)
 		line_popup.visible = false
+		board_grid.hide_line_preview()   # IR-194: the preview goes in the frame the pop-up closes
 		return
+	if board_grid.line_preview().get("tapped", GreyboxBoardView.NO_CELL) != cell:
+		board_grid.show_line_preview(cell)   # IR-194: the 4 lines appear in the frame the pop-up opens
 	var size_px: Vector2 = line_popup.get_combined_minimum_size()
 	var cell_px: float = board_grid.cell_size
 	var pos: Vector2 = board_grid.position + Vector2(cell.x + 1, cell.y) * cell_px
@@ -655,6 +658,7 @@ func _show_line_popup() -> void:
 
 func _on_line_hover(line: String) -> void:
 	var cell: Vector2i = session.line_choice_cell()
+	board_grid.set_line_pressed(line)   # IR-194: the line under the pointer is drawn brighter
 	if line == "" or cell == LevelSession.NO_CELL:
 		board_grid.set_highlight([] as Array[Vector2i])
 		return
@@ -667,6 +671,7 @@ func _on_pick_line(line: String) -> void:
 	board_grid.set_highlight([] as Array[Vector2i])
 	board_grid.set_selected(GreyboxBoardView.NO_CELL)
 	if bool(result.get("ok", false)):
+		board_grid.hide_line_preview()   # IR-194: gone in the frame of the pick
 		_play(result.events, before, false)   # hero booster: no combo word
 	else:
 		_note = _refusal_text("peach_toss", String(result.get("reason", "")))

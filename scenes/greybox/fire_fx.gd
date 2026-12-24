@@ -280,6 +280,8 @@ func _draw() -> void:
 			_draw_ball()
 		"dust":
 			_draw_dust()
+		"glow":
+			_draw_glow()
 
 
 ## Draws one effect picture centred on `at`, `px` wide, turned by `rot` radians.
@@ -409,3 +411,16 @@ func _draw_dust() -> void:
 	for i in range(3):
 		var dir: float = float(i - 1)   # left, middle, right
 		_pic(name, Vector2(dir * cell_px * (0.15 + 0.4 * out), cell_px * 0.3 - p * cell_px * 0.2 - absf(dir) * cell_px * 0.1), cell_px * (0.8 + 0.4 * p), 0.0, Color(1, 1, 1, 0.9 * (1.0 - p)))
+
+
+## IR-187: the brief glow of a new special: the fx_spark picture swells a little and fades over `life` seconds (at most 0.35 s).
+static func glow(parent: Node, center: Vector2, cell: float, life: float) -> FireFx:
+	var fx: FireFx = _make("glow", parent, cell)
+	fx.position = center
+	fx._run(minf(life, 0.35), 0.0)
+	return fx
+
+
+func _draw_glow() -> void:
+	var p: float = clampf(progress, 0.0, 1.0)
+	_pic(FxArt.kind_name(&"spark"), Vector2.ZERO, cell_px * (0.9 + 0.5 * p), 0.0, Color(1, 1, 1, 0.9 * (1.0 - p)))

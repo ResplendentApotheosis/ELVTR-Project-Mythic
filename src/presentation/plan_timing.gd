@@ -198,6 +198,11 @@ static func name_links(steps: Array[Dictionary]) -> void:
 						cause = last_move
 					if last_fire > last_clear and last_fire > cause and (not steps[last_fire].has("at") or i_start - starts[last_fire] <= LINK_CAP + 0.0005):   # a pipelined effect whose pops wait for other steps is not their direct cause
 						cause = last_fire
+					if cause != last_move and last_move > last_clear and last_move >= 0:   # IR-189: the pop follows whichever ended last: the effect or the landing before it
+						var fire_end: float = starts[cause] + float(steps[cause].get("duration", 0.0))
+						var move_end: float = starts[last_move] + float(steps[last_move].get("duration", 0.0))
+						if move_end > fire_end + 0.0005 and i_start >= move_end - 0.0005:
+							cause = last_move
 					if cause >= 0:
 						s["depends_on"] = cause
 				if not s.has("with"):   # a clear that plays with a take-off is not a cause of anything
@@ -408,3 +413,30 @@ static func snap(step: Dictionary, cap: float) -> Dictionary:
 	s.erase("depends_on")
 	s["lead"] = 0.0
 	return s
+
+
+# ---------------------------------------------------------------- IR-189: when each step's cause was complete
+
+## Gives every step that names a cause ("depends_on") the plan second its cause was complete ("cause_done"): the end of that step and of the steps that play
+## with it (a fall and its spawn). A step that follows a named hold (IR-01, IR-109, IR-140, IR-151, IR-183) also carries the hold's "hold_rule".
+## A test reads `start - cause_done`: at most one frame, or a named hold in between.
+static func stamp_cause_done(steps: Array[Dictionary]) -> void:
+	var starts: Array[float] = AnimationSteps.start_times(steps)
+	for i in range(steps.size()):
+		var d: int = int(steps[i].get("depends_on", -1))
+		if d < 0 or d >= steps.size():
+			continue
+		var done: float = 0.0
+		for p in _group(steps, d):
+			var held: float = float(steps[p].get("duration", 0.0)) if bool(steps[p].get("blocks", true)) else float(steps[p].get("lead", 0.0))
+			done = maxf(done, starts[p] + held)
+		if int(steps[i].get("with", -1)) == d:   # a fall that starts with its pops: each piece then waits for its own cell (IR-188), so the cause is the pops' start
+			done = starts[d]
+		if String(steps[d].type) == "fire" and String(steps[d].get("name", "")) == "crane_landing" and starts[i] >= starts[d] and starts[i] < starts[d] + float(steps[d].get("duration", 0.0)):   # what a landing breaks starts at the contact, inside the landing
+			done = starts[i]
+		if ["special_hop", "crane_react"].has(String(steps[i].type)):   # a reaction starts at the contact
+			done = starts[i]
+		steps[i]["cause_done"] = done
+		if i > 0 and String(steps[i - 1].type) == "wait" and bool(steps[i - 1].get("hold", false)) and starts[i] - done > 1.0 / 60.0:
+			steps[i]["hold_rule"] = String(steps[i - 1].get("hold_rule", ""))
+			steps[i]["hold"] = true   # IR-165: a step that names a hold says it holds

@@ -1747,3 +1747,56 @@ GreyboxScene.drawn_frame_segments() -> Array (same shape); drawn_background_coun
 ObstacleTheme.gourd_rect(cell_rect: Rect2, key: String) -> Rect2   key GOURD_SEALED_KEY | GOURD_OPEN_KEY; square (cell - 6 px) shifted so the opaque-pixel centre is on the cell centre (within 0.5 px); used by the sealed draw and by _gourd_pulse
 ```
 The art today is off-centre by 8.4 px (sealed) and 7.1 px (open) at a 58 px square, so gourd_rect must correct it (or the new art must be centred).
+
+## 49. Playtest round 10 (IR-187 to IR-195, 24 Dec 2026; OQ-271 Option A, OQ-273 only the three words, numbers provisional)
+
+Helper: `tests/helpers/round10.gd` (R10): `scene_on(test, board)` builds a real `GreyboxBoardView` + `AnimationQueue`; `play_recorded(test, s, move)` records EVERY rendered frame (each node of group `piece_pictures`: position, scale, visible, kind, color, z, tween count); `covered`, `longest_empty` read the screen. Needs only existing classes (`view.cell_size`, `BoardInput.cell_center`, group "piece_pictures", `GreyboxPieceTile.look`). Tests: `tests/presentation/test_special_grow_ir187.gd`, `test_fall_start_ir188.gd`, `test_chain_start_ir189.gd`, `test_frame_log_ir190.gd`, `test_no_callouts_ir191.gd`, `test_lantern_outline_ir193.gd`, `tests/game/test_target_log_ir192.gd`, `tests/boosters/test_peach_toss_preview_ir194.gd`, `tests/tutorial/test_prompts_round10_ir195.gd`.
+
+### 49.1 IR-187 new special grows
+```
+AnimationSteps: const GROW_FROM = 0.4, GROW_TIME = 0.35, GROW_PEAK_MAX = 1.04, GLIDE_TIME = 0.15, QUIET_TIME = 0.5
+AnimationSteps.grow_scale(t) -> float                 t s after t0: 0.4 at 0, >= 0.70 at 0.175, 1.0 at 0.35 and after, max <= 1.04, one overshoot, no second rise
+AnimationSteps.grow_scale_cut(t, cut_at) -> float     the same curve, but exactly 1.0 from cut_at on (a hit inside the growth ends it, IR-187 (6))
+AnimationSteps.glide_pos(from: Vector2i, to: Vector2i, t) -> Vector2    cell units: from at 0, to at >= 0.15, never moves away from `to`
+plan, match-made special (not finale): the "special" step starts WITH its clear step (within 1/60 s) and holds "grow": {"from": 0.4, "duration": 0.35, "peak": <= 1.04}, "quiet_until": 0.5
+   the clear step of that match: "glide_to": <special cell>, "glide_cells": the cleared cells except the special's cell, NO "scale_keys", "duration" 0.15 (the removal time r is t0 + 0.15)
+   one "spark" step per special: {"type": "spark", "cell", "duration" <= 0.35, "art": "fx_spark", "blocks": false, "lead": 0.0}, starts with the special step; the plan ends >= t0 + 0.35
+   no "squash" / "thud" / "bounce" / "hint_wiggle" step lists the special's cell before t0 + 0.5
+converted specials (Orb + Rocket / Firecracker / Crane) and Crane + Crane's extra Crane: the fire step (from_slot) / the "special" step holds "grow" (same numbers), NO "pop_in";
+   "idle_pulse" gets "starts_after": 0.5 (seconds after its landing); first fire >= last landing + 0.35; the swap to the last growth end <= 0.65 s (was 0.60, question to rules-keeper); plan <= 3.0 s
+PictureTimeline: a special's picture scale follows grow_scale from its t0; moving_at lists the gliders as {"id": "glide:<cell>", "scale": 1.0, "pos": Vector2 (cell units)} until t0 + 0.15
+view: the tile's scale is written by ONE tween (MotionRegistry.active_count(tile, "scale") <= 1); the idle pulse starts at 1.0 at t0 + 0.5; FxPool plays fx_spark from the pool
+```
+Updated old tests: test_pop_scale_ir146 (clear steps with "glide_to" skipped), test_converted_visible_ir140 (grow, 0.35 s, 0.65 s), test_orb_projectiles_ir139 (0.65 s), test_no_flash_ir170 ("grow"), test_calm_board_ir166 (note).
+
+### 49.2 IR-188 fall and refill
+No new function. A cleared cell is refilled within ONE frame (1/60 s, measured on PictureTimeline at 1/480 s steps, the removal r = when the "dying:<cell>" copy ends); `AnimationSteps.FALL_GAP` (0.02 today) must be <= 1/60 or removed;
+STAGGER between columns must not delay a column's fall past one frame of its clear (the test measures it); on the BUILT scene: every cell of a Rocket row empty <= 0.25 s (+3 frames of jitter), each falling picture's y grows in every frame from its first move to its landing, one position tween (`MotionRegistry.active_count(node, "position") <= 1`).
+Static scan: any line of src/presentation/animation_queue.gd, animation_steps.gd, plan_timing.gd, scenes/greybox/greybox_board_view.gd, greybox.gd with `create_timer`, `await ... timeout`, `OS.delay` or `"type": "wait"` needs the comment marker `WAIT-OK IR-<id>` (same or previous line), id in IR-01, IR-109, IR-140, IR-151, IR-183.
+
+### 49.3 IR-189 chain steps
+```
+every step with "depends_on" >= 0 (the Orb + Orb wave excepted) holds "cause_done" (absolute plan seconds: a fall's last landing, a beam / blast / landing contact, the end of a named hold)
+   start - cause_done in [0, 1/60]; or the step holds "hold_rule" in IR-01 | IR-109 | IR-140 | IR-151 | IR-183
+every "wait" step holds "hold": true and a "hold_rule" of that set (the Crane-hits-Rocket wait of 0.25 s has none today)
+no step depends on a "spark" or on a special's growth (decorations are never a cause)
+```
+
+### 49.4 IR-190 frame-time log
+`FrameLog` (tools/timing/frame_log.gd, class_name FrameLog, static): `MOVES` (plain_3, invalid_swap, cascade_3, rocket_tap, firecracker_tap, crane_firecracker, orb_rocket_7, orb_crane, orb_orb, finale_10), `ORDER` (l1_first, l17_first, l1_repeat, l17_repeat, l17_fresh), `summarise(frame_ms) -> {frames, median, p99, max, over_25}`, `node_counts(root) -> {pictures, effects, tweens, nodes}`, `compare(a, b) -> {median_diff (b - a), p99_diff, flags}` (flags "median_ratio" when over 1.5 x, "slow_frame:<label>:<ms>:<step>" per frame over 25 ms), `leak_flag(first, repeat) -> bool` (pictures_at_start), `report(blocks, machine, build) -> String` (read-only). Window tool `tools/timing/frame_compare.gd` (SceneTree) uses it on level_001 and level_017.
+
+### 49.5 IR-191 no callouts
+`ComboCallout.word_key(n) -> ""` for every n (cascade_count stays); `ComboCallout.show_word(...)` shows nothing, `is_showing()` false; `static var ComboCallout.shown_total: int` stays 0; `GreyboxScene._show_combo_word()` shows nothing and clears `_combo_key`; the "Level won!" panel stays. The three pictures may stay unused. test_combo_callout.gd: word_key tests changed to "".
+
+### 49.6 IR-192 targeting log
+`TargetLog` (src/game/target_log.gd, class_name TargetLog, static): `lines_for(board_after, events, level_id, move_no) -> Array[String]` (read-only), `write(...)` (print one line each, returns them), `top_reach(lines) -> int`, `report(lines) -> String` ("<k> of <n>"). Line: `TARGET level=<id> move=<n> kind=<rocket_row|rocket_col|firecracker|crane|orb_tap|finale_rocket|orb_converted> from=<x,y> area=<cells> goal_hits=<k> goal_hits_top3=<m> rule=<IR-49 goal=OB05 hits_left=2 | player | IR-16 draw | IR-24 draw> goals_left_top3=<n>`. "top" = rows 0 to 2.
+Open question to rules-keeper: the shrine (3,2) is in row 2 yet IR-192 test 1 says `goal_hits_top3` 0 for a Crane on it, and test 2 says 4 for the row-2 Rocket while the shrine is in row 2 too. The tests assert only `>= 4` for test 2 and nothing for test 1's value.
+
+### 49.7 IR-193 lantern outline
+`ObstacleTheme.lantern_marks(content, rect)` returns 3 entries in draw order: `{"part": "fill", "shape": "circle", "color", "center", "radius"}` (as IR-175), `{"part": "outline", "shape": "ring", "color": one dark brown, "center", "inner": Rf, "outer": Rf + w}` (w >= 2 px, 6 to 10% of the outer diameter), `{"part": "ring", "shape": "ring", "color": cream / white with a <= 0.7, lighter than every palette fill, "center", "inner", "outer"}` (3 to 5% of the diameter, inside the fill with exact fill colour inside and outside it). `draw_lantern_marker` draws exactly these, no node, no texture, no random. IR-175 test updated (fill read on the "fill" entry, 3 entries, up to 3 circle calls).
+
+### 49.8 IR-194 Peach Toss preview
+`GreyboxBoardView.show_line_preview(cell)`, `hide_line_preview()`, `line_preview() -> Dictionary` ({} hidden; else {line: {"cells", "arrows": [first, last], "bright"}} for each of `BoosterService.PEACH_LINES` plus "tapped": cell), `set_line_pressed(line)`, `line_preview_node_count()`. Cells come from the EXISTING `BoosterService.peach_line_cells(board, cell, line)` (the spec's `peach_toss_line_cells` is that function). `GreyboxScene._show_line_popup()` shows / hides it with the pop-up; a refusal for coins keeps both.
+
+### 49.9 IR-195 tutorial structure
+`data/tutorial/prompts.json` rows `23.unlock`, `23.after_first_use`, `29.unlock`, `29.after_first_use`, `36.unlock`, `36.after_first_use` and a `target` on `26.start`, `34.start`, `38.start`; every entry `{"speaker", "target": "button" | "button+cell" | "button+cell+lines" | "none", "text" | "pending": true}`; `TutorialPrompts.MOMENTS` / `moments_table` gain "23", "29", "36"; `check()` accepts pending without text; `pending_ids(path)`, `release_check(path)`, `shown_text(id, line, release)`. The LevelSession triggers work like level 11's (IR-124); the release guard test T5b is `pending()` while ids are pending (OQ-277).

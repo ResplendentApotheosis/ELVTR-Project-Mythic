@@ -104,11 +104,23 @@ func _idle_pulse() -> void:
 		if tile.is_moving() or MotionRegistry.active_count(tile, &"scale") > 0:
 			continue
 		if BoardModel.SPECIAL_KINDS.has(String(tile.look.get("kind", ""))):
+			if tile.has_meta("pulse_from"):   # IR-187: a new special is quiet for 0.5 s, then its pulse starts from scale 1.0
+				var since: float = _glow_time - float(tile.get_meta("pulse_from"))
+				if since < 0.0:
+					tile.scale = Vector2.ONE
+					continue
+				var own: float = 1.0 + (float(pulse.max_scale) - 1.0) * (0.5 - 0.5 * cos(TAU * since / float(pulse.period)))
+				tile.scale = Vector2(own, own)
+				continue
 			tile.scale = Vector2(s, s)
 	for cell in _converted:
 		var g: Variant = _ghosts.get(cell)
 		if g != null and MotionRegistry.active_count(g, &"scale") == 0:
-			(g as GreyboxPieceTile).scale = Vector2(s, s)
+			var own: float = s
+			if (g as Node).has_meta("pulse_from"):   # IR-187: starts 0.5 s after its landing, from scale 1.0
+				var since: float = _glow_time - float((g as Node).get_meta("pulse_from"))
+				own = 1.0 if since < 0.0 else 1.0 + (float(pulse.max_scale) - 1.0) * (0.5 - 0.5 * cos(TAU * since / float(pulse.period)))
+			(g as GreyboxPieceTile).scale = Vector2(own, own)
 
 
 ## One entry per picture on the board (the tests step _process and look at these): where it is from its cell centre, its scale, its turn and its colour.
@@ -170,6 +182,7 @@ func _end_move(tile: GreyboxPieceTile, tween_id: int) -> void:
 ## Shows a new board from scratch (start or retry).
 func setup(new_board: BoardModel) -> void:
 	_demo_running = false   # the old pictures are freed below; nothing to put back
+	hide_line_preview()
 	board = new_board
 	_make_bubble_label()
 	selected = NO_CELL
@@ -447,7 +460,12 @@ func play_step(step: Dictionary) -> void:
 				_lift(c)   # a set-off special stays drawn, glowing, until it fires
 			for k in range(step.cells.size()):
 				var c: Vector2i = step.cells[k]
-				if not lifted.has(c) and not bool(step.get("skip_pop", false)):
+				if step.has("glide_to") and not lifted.has(c):   # IR-187: no pop; the other pieces glide into the new special's cell
+					if (step.get("glide_cells", []) as Array).has(c):
+						_glide_away(c, step.glide_to, d)
+					else:
+						_remove_tile(c)
+				elif not lifted.has(c) and not bool(step.get("skip_pop", false)):
 					_pop_away(c, float(step.get("pop", d)), float(delays[k]) if k < delays.size() else 0.0)
 		"wave":
 			_play_wave(step)
@@ -457,6 +475,8 @@ func play_step(step: Dictionary) -> void:
 			_play_debris(step.particles)
 		"special":
 			_play_special(step, d)
+		"spark":
+			FireFx.glow(_fx_layer, _center(step.cell), cell_size, d)   # IR-187: fx_spark, once, a brief glow
 		"shake":
 			_play_shake(step)
 		"convert":
@@ -464,7 +484,7 @@ func play_step(step: Dictionary) -> void:
 		"pop_in":
 			pass   # drawn by the convert step; this step only spans the time (IR-140)
 		"fall":
-			_play_fall(step.moves, float(step.get("fall_time", d)), step.get("column_delays", {}), String(step.get("ease", "in")), step.get("land", {}), step.get("no_land", []))
+			_play_fall(step.moves, float(step.get("fall_time", d)), step.get("column_delays", {}), String(step.get("ease", "in")), step.get("land", {}), step.get("no_land", []), step.get("move_delays", {}))
 		"spawn":
 			_play_spawn(step, float(step.get("fall_time", d)))
 		"spin":
@@ -967,7 +987,7 @@ func _slide(tile: GreyboxPieceTile, target: Vector2, d: float, ease_name: String
 	tw.tween_property(tile, "position", target, d).set_trans(curve.trans).set_ease(curve.ease)
 
 
-func _play_fall(moves: Array, d: float, delays: Dictionary = {}, ease_name: String = "in", land: Dictionary = {}, no_land: Array = []) -> void:
+func _play_fall(moves: Array, d: float, delays: Dictionary = {}, ease_name: String = "in", land: Dictionary = {}, no_land: Array = [], move_delays: Dictionary = {}) -> void:
 	# Move the tiles in the dictionary one move at a time (like the board did), then slide each
 	# tile once to where it ended up. A piece that only passes through a cell gets no landing squash (IR-166).
 	var moved: Array[GreyboxPieceTile] = []
@@ -988,7 +1008,7 @@ func _play_fall(moves: Array, d: float, delays: Dictionary = {}, ease_name: Stri
 	for cell in _tiles:
 		var tile: GreyboxPieceTile = _tiles[cell]
 		if moved.has(tile):
-			_drop(tile, _center(cell), d, float(delays.get(cell.x, 0.0)), ease_name, {} if no_land.has(cell) else land)
+			_drop(tile, _center(cell), d, float(move_delays.get(cell, delays.get(cell.x, 0.0))), ease_name, {} if no_land.has(cell) else land)
 
 
 
@@ -1074,6 +1094,22 @@ func _hold_picture(cell: Vector2i, delay: float) -> void:
 
 
 
+## IR-187: a piece of a special-making match glides to the new special's cell in `d` seconds (one position tween, smooth, no overshoot), then it is gone.
+func _glide_away(cell: Vector2i, to: Vector2i, d: float) -> void:
+	if not _tiles.has(cell):
+		return
+	var t: GreyboxPieceTile = _tiles[cell]
+	_tiles.erase(cell)
+	MotionRegistry.end_all(t)
+	t.set_moving(false)
+	t.scale = Vector2.ONE
+	_dying.append(t)
+	var tw: Tween = t.create_tween()
+	MotionRegistry.claim(t, &"position", tw)
+	tw.tween_property(t, "position", _center(to), d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func() -> void: _finish_dying(t))
+
+
 ## IR-146: dip to 92%, grow to 120%, shrink to nothing (the plan's scale keys), after `delay` seconds.
 func _pop_away(cell: Vector2i, d: float, delay: float = 0.0) -> void:
 	if not _tiles.has(cell):
@@ -1092,12 +1128,18 @@ func _pop_tile(t: GreyboxPieceTile, d: float, delay: float, cell: Vector2i = NO_
 	_dying.append(t)
 	var tw: Tween = t.create_tween()
 	MotionRegistry.claim(t, &"scale", tw)
-	if delay > 0.0:
-		tw.tween_interval(delay)
-	tw.tween_method(func(share: float) -> void:
-		if is_instance_valid(t):
-			t.scale = Vector2.ONE * (JuiceCurves.pop_scale(share) if is_equal_approx(start_scale, 1.0) else JuiceCurves.pop_scale_from(start_scale, share)),
-		0.0, 1.0, d)
+	# IR-188: the pop follows the real clock, like the queue that starts the fall after it. A long first frame (the one that starts the move) would otherwise
+	# push every pop ahead of its fall and leave the cell empty longer. The tween is only the heartbeat; it is a little longer than the pop so the clock always ends it.
+	var began: int = Time.get_ticks_msec()
+	tw.tween_method(func(_beat: float) -> void:
+		if not is_instance_valid(t):
+			return
+		var share: float = clampf((float(Time.get_ticks_msec() - began) / 1000.0 - delay) / maxf(d, 0.001), 0.0, 1.0)
+		if share > 0.0:
+			t.scale = Vector2.ONE * (JuiceCurves.pop_scale(share) if is_equal_approx(start_scale, 1.0) else JuiceCurves.pop_scale_from(start_scale, share))
+		if share >= 1.0:
+			_finish_dying(t),
+		0.0, 1.0, delay + d + 0.3)
 	tw.tween_callback(func() -> void: _finish_dying(t))
 
 
@@ -1149,9 +1191,10 @@ func _play_convert(step: Dictionary) -> void:
 		tw.tween_callback(func() -> void:
 			tile.set_look(look)
 			face_rocket(tile)
-			tile.scale = Vector2.ZERO
+			tile.scale = Vector2.ONE * AnimationSteps.GROW_FROM
 			FireFx.ring(_fx_layer, _center(cell), cell_size, 0.3))
-		tw.tween_method(func(x: float) -> void: tile.scale = Vector2.ONE * JuiceCurves.pop_in_scale(x), 0.0, AnimationSteps.POP_IN, AnimationSteps.POP_IN)
+		tw.tween_callback(func() -> void: tile.set_meta("pulse_from", _glow_time + AnimationSteps.QUIET_TIME))   # IR-187: no pulse for 0.5 s after its landing
+		tw.tween_method(func(x: float) -> void: tile.scale = Vector2.ONE * AnimationSteps.grow_scale(x), 0.0, AnimationSteps.GROW_TIME, AnimationSteps.GROW_TIME)   # IR-187: 0.4 to 1.0, one tween
 		tw.tween_callback(func() -> void:
 			if _ghosts.get(cell) == tile:
 				_converted[cell] = true)
@@ -1358,6 +1401,15 @@ func _play_special(step: Dictionary, d: float) -> void:
 	if step.has("counter_after"):
 		moves_shown.emit(int(step.counter_after))   # IR-183: the moves counter drops by one as each Rocket appears
 		t.scale = Vector2.ONE   # it stands at once, full size: no flight, no pop-in, no bounce
+		return
+	if step.has("grow"):   # IR-187: 0.4 to 1.0 in 0.35 s with ONE tween; no pulse until 0.5 s after it appears
+		t.scale = Vector2.ONE * AnimationSteps.grow_scale(0.0)
+		t.set_meta("pulse_from", _glow_time + float(step.get("quiet_until", AnimationSteps.QUIET_TIME)))
+		var grow: Tween = t.create_tween()
+		MotionRegistry.claim(t, &"scale", grow)
+		grow.tween_method(func(x: float) -> void:
+			if is_instance_valid(t):
+				t.scale = Vector2.ONE * AnimationSteps.grow_scale(x), 0.0, float((step.grow as Dictionary).duration), float((step.grow as Dictionary).duration))
 		return
 	t.scale = Vector2(0.3, 0.3)   # any other special made by a move still pops in (IR-140)
 	var tw: Tween = t.create_tween()
@@ -1621,3 +1673,101 @@ func audit_pictures() -> Dictionary:
 
 func is_pulling() -> bool:
 	return _pull_tile != null
+
+
+# ---------------------------------------------------------------- Peach Toss line preview (IR-194)
+# When the Peach Toss pop-up opens, the 4 lines through the tapped cell are drawn as highlighted arrows. ONE node draws all four
+# (made once, hidden when not needed, no node per line). The cells come from BoosterService.peach_line_cells, the same function the use calls.
+
+const PREVIEW_COLORS: Dictionary = {   # PROVISIONAL (OQ-275): rose red and gold, as the Peach Toss arrows of the UI kit; one colour per line
+	"row": Color("E0566A"), "col": Color("F2B84B"), "diag_down_right": Color("D8466A"), "diag_down_left": Color("E8A23A"),
+}
+const PREVIEW_BAND_ALPHA: float = 0.30
+const PREVIEW_BRIGHT_ALPHA: float = 0.55
+
+var _preview_node: Node2D = null
+var _preview: Dictionary = {}   # {} = hidden, else line -> {"cells", "arrows", "bright"} plus "tapped" -> cell
+
+
+## Draws the 4 lines through `cell` (the pop-up just opened over it).
+func show_line_preview(cell: Vector2i) -> void:
+	if board == null:
+		return
+	var data: Dictionary = {}
+	for line in BoosterService.PEACH_LINES:
+		var cells: Array[Vector2i] = BoosterService.peach_line_cells(board, cell, line)
+		var ends: Array[Vector2i] = []
+		if not cells.is_empty():
+			ends = [cells[0], cells[cells.size() - 1]]
+		data[line] = {"cells": cells, "arrows": ends, "bright": false}
+	data["tapped"] = cell
+	_preview = data
+	if _preview_node == null:
+		_preview_node = Node2D.new()
+		_preview_node.name = "LinePreview"
+		_preview_node.z_index = 20
+		add_child(_preview_node)
+		_preview_node.draw.connect(_draw_line_preview)
+	_preview_node.visible = true
+	_preview_node.queue_redraw()
+
+
+## Takes the preview away in this call.
+func hide_line_preview() -> void:
+	_preview = {}
+	if _preview_node != null:
+		_preview_node.visible = false
+		_preview_node.queue_redraw()
+
+
+## {} while hidden; else line -> {"cells", "arrows": [first, last], "bright"} for each Peach Toss line, and "tapped" -> the tapped cell.
+func line_preview() -> Dictionary:
+	return _preview.duplicate(true)
+
+
+## The pressed line's preview is brighter; "" clears.
+func set_line_pressed(line: String) -> void:
+	if _preview.is_empty():
+		return
+	for l in BoosterService.PEACH_LINES:
+		if _preview.has(l):
+			_preview[l]["bright"] = (l == line)
+	if _preview_node != null:
+		_preview_node.queue_redraw()
+
+
+## How many nodes the preview owns now (0 while hidden).
+func line_preview_node_count() -> int:
+	return 1 if (not _preview.is_empty() and _preview_node != null) else 0
+
+
+func _draw_line_preview() -> void:
+	if _preview.is_empty():
+		return
+	for line in BoosterService.PEACH_LINES:
+		var entry: Dictionary = _preview[line]
+		var cells: Array = entry.cells
+		if cells.is_empty():
+			continue
+		var color: Color = PREVIEW_COLORS[line]
+		var bright: bool = bool(entry.bright)
+		var band: Color = Color(color, PREVIEW_BRIGHT_ALPHA if bright else PREVIEW_BAND_ALPHA)
+		var width: float = cell_size * (0.5 if bright else 0.38)
+		var first: Vector2 = BoardInput.cell_center(cells[0], cell_size)
+		var last: Vector2 = BoardInput.cell_center(cells[cells.size() - 1], cell_size)
+		if cells.size() > 1:
+			_preview_node.draw_line(first, last, band, width, true)
+			var dir: Vector2 = (last - first).normalized()
+			_draw_arrow_head(last, dir, color, bright)
+			_draw_arrow_head(first, -dir, color, bright)
+		else:
+			_preview_node.draw_circle(first, cell_size * 0.22, band)   # a marked cell without a body
+	var tapped: Vector2 = BoardInput.cell_center(_preview.tapped, cell_size)
+	_preview_node.draw_arc(tapped, cell_size * 0.42, 0.0, TAU, 32, Color(1.0, 0.95, 0.6, 0.9), 3.0, true)
+
+
+func _draw_arrow_head(base: Vector2, dir: Vector2, color: Color, bright: bool) -> void:
+	var side: Vector2 = Vector2(-dir.y, dir.x)
+	var half: float = cell_size * 0.26
+	var tip: Vector2 = base + dir * (cell_size * 0.34)
+	_preview_node.draw_colored_polygon(PackedVector2Array([tip, base + side * half, base - side * half]), Color(color, 0.95 if bright else 0.8))

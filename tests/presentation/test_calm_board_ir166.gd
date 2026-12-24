@@ -1,3 +1,4 @@
+# NOTE 24 Dec 2026 (IR-187 (5), round 10): the idle pulse of (5) does not start until 0.5 s after a special appears; the quiet window and the growth are tested in test_special_grow_ir187.gd (the still-board checks below are unchanged).
 # GUT tests for IR-166 (owner round 5b, 22 Dec 2026, "the board feels nervous and shaky"): bounce only when a piece comes to rest at its final cell, one 4%
 # overshoot, no shake except the finale and Jade Orb + Jade Orb (one at a time), and nothing moves on a still board. Presentation only (IR-148).
 # NEW API (tests/API_CONTRACT.md section 46):

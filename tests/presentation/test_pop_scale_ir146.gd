@@ -1,3 +1,4 @@
+# CHANGED 24 Dec 2026 (round 10 item 1, IR-187): the pieces of a match that MAKES a special glide into its cell over 0.15 s instead of popping (clear steps with "glide_to" are skipped below; see test_special_grow_ir187.gd). Plain matches keep this rule.
 # GUT tests for IR-146 (playtest round 3, note G): a matched piece dips to about 92% for the first quarter of the pop, grows to 120%
 # (the GDD number) and shrinks to nothing, the whole pop at most 0.12 s. Presentation only. Tested on SAMPLED VALUES (IR-148).
 # NEW API (tests/API_CONTRACT.md section 42.8):
@@ -75,7 +76,7 @@ func test_IR146_every_clear_of_a_special_and_of_a_cascade_uses_the_same_keys() -
 		var r: Dictionary = JM.run(id)
 		var seen: int = 0
 		for c in JM.of_type(r.steps, "clear"):
-			if bool(c.get("skip_pop", false)):
+			if bool(c.get("skip_pop", false)) or c.has("glide_to"):   # CHANGED 24 Dec 2026 (IR-187): the pieces of a special-making match glide instead of popping
 				continue
 			seen += 1
 			_keys_ok(c.get("scale_keys", []), "%s clear" % id)

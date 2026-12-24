@@ -17,7 +17,8 @@ const HOOF_MOMENTS: Array[String] = ["unlock", "after_first_tap"]
 const MOMENTS: Dictionary = {
 	"1": ["start", "first_move", "after_first_match"], "2": ["start"], "3": ["start"], "4": ["start", "after_gourd_open"],
 	"5": ["hint"], "6": ["start"], "7": ["start"], "8": ["start"], "10": ["start"],
-	"12": ["start"], "13": ["start"], "16": ["start"], "17": ["start"], "22": ["start"], "26": ["start"], "34": ["start"], "38": ["start"],
+	"12": ["start"], "13": ["start"], "16": ["start"], "17": ["start"], "22": ["start"], "23": ["unlock", "after_first_use"], "26": ["start"],
+	"29": ["unlock", "after_first_use"], "34": ["start"], "36": ["unlock", "after_first_use"], "38": ["start"],   # 23, 29, 36: IR-195
 }
 
 
@@ -107,8 +108,25 @@ static func _check_line(id: String, line: Variant, level: String, problems: Arra
 		problems.append("%s: unknown speaker '%s'" % [id, speaker])
 	elif speaker == "Monkey" and not MONKEY_LEVELS.has(level):
 		problems.append("%s: Monkey speaks only on levels 26 and 38" % id)
-	if not _good_text((line as Dictionary).get("text")):
-		problems.append("%s: text must be 1 to %d characters" % [id, MAX_TEXT])
+	var d: Dictionary = line as Dictionary
+	if d.has("text") or not (d.get("pending", false) is bool and bool(d.get("pending", false))):
+		if not _good_text(d.get("text")):   # IR-195: text is 1 to 140 characters, unless the line is marked pending
+			problems.append("%s: text must be 1 to %d characters (or the line must be marked pending)" % [id, MAX_TEXT])
+	if d.has("target") and not _good_target(d.get("target")):
+		problems.append("%s: target must be none, or button, cell, lines joined by +" % id)
+
+
+## IR-195: "none" alone, or words from button, cell, lines joined by "+".
+static func _good_target(target: Variant) -> bool:
+	if not target is String or (target as String) == "":
+		return false
+	var words: PackedStringArray = (target as String).split("+")
+	if words.has("none"):
+		return words.size() == 1
+	for w in words:
+		if not ["button", "cell", "lines"].has(w):
+			return false
+	return true
 
 
 static func _good_text(text: Variant) -> bool:
@@ -186,3 +204,34 @@ static func _load(path: String) -> Dictionary:
 	if json.parse(FileAccess.get_file_as_string(file)) != OK or not json.data is Dictionary:
 		return {}
 	return json.data as Dictionary
+
+
+# ---------------------------------------------------------------- pending text (IR-195, OQ-277)
+
+## "<level>.<moment>" of every level line marked pending, in file order.
+static func pending_ids(path: String = "") -> Array[String]:
+	var out: Array[String] = []
+	var levels: Dictionary = _levels(path)
+	for lv in levels:
+		if not levels[lv] is Dictionary:
+			continue
+		for m in (levels[lv] as Dictionary):
+			var line: Variant = (levels[lv] as Dictionary)[m]
+			if line is Dictionary and bool((line as Dictionary).get("pending", false)):
+				out.append("%s.%s" % [lv, m])
+	return out
+
+
+## The release build refuses to ship while a line is pending: one problem per pending id ([] = fine to ship).
+static func release_check(path: String = "") -> Array[String]:
+	var out: Array[String] = []
+	for id in pending_ids(path):
+		out.append("%s: the owner's text has not arrived (pending)" % id)
+	return out
+
+
+## The text a line shows. A pending line shows nothing in a release build and a marked placeholder in debug.
+static func shown_text(id: String, line: Dictionary, release: bool) -> String:
+	if bool(line.get("pending", false)) and String(line.get("text", "")) == "":
+		return "" if release else "[PENDING %s]" % id
+	return String(line.get("text", ""))

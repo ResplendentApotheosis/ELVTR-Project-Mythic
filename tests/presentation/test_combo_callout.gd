@@ -88,29 +88,18 @@ func test_real_resolver_chain_counts_at_least_one_cascade() -> void:
 
 # --- word_key ---
 
-func test_word_key_thresholds() -> void:
-	for n in [0, 1, 2]:
-		assert_eq(_cc("word_key", n), "", "%d cascades" % n)
-	for n in [3, 4]:
-		assert_eq(_cc("word_key", n), "UI_COMBO_GREAT", "%d cascades" % n)
-	for n in [5, 6, 7]:
-		assert_eq(_cc("word_key", n), "UI_COMBO_AMAZING", "%d cascades" % n)
-	for n in [8, 9, 20, 100]:
-		assert_eq(_cc("word_key", n), "UI_COMBO_LEGENDARY", "%d cascades" % n)
+func test_word_key_thresholds() -> void:   # CHANGED 24 Dec 2026 (IR-191, owner round 10 item 5): no combo word at any cascade count; see test_no_callouts_ir191.gd
+	for n in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 20, 100]:
+		assert_eq(_cc("word_key", n), "", "%d cascades: no word (IR-191)" % n)
 
 
 func test_word_key_negative_is_empty() -> void:
 	assert_eq(_cc("word_key", -1), "")
 
 
-func test_word_keys_exist_in_ui_art() -> void:
+func test_word_keys_exist_in_ui_art() -> void:   # CHANGED 24 Dec 2026 (IR-191): the three pictures may stay in the project, unused; no cascade count picks one
 	for n in [3, 5, 8]:
-		var wk: String = _cc("word_key", n)
-		assert_true(UiArt.TEXTURES.has(wk), "%s is a UiArt key" % wk)
-		if wk == "UI_COMBO_LEGENDARY" and _legendary_missing():
-			pending(WAIT)
-			continue
-		assert_true(UiArt.has_art(wk))
+		assert_eq(_cc("word_key", n), "", "%d cascades pick no picture" % n)
 
 
 # --- display_size ---

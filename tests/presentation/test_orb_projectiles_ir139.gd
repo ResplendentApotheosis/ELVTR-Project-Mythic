@@ -100,16 +100,33 @@ func test_IR139_each_piece_clears_at_or_after_its_own_projectile_lands() -> void
 	assert_eq(checked, list.size())
 
 
-func test_IR139_falls_start_only_after_the_projectiles_have_landed() -> void:
+func test_IR139_no_piece_falls_into_a_cell_before_it_is_empty_and_the_projectiles_land_one_by_one() -> void:   # CHANGED 24 Dec 2026: IR-188 wins over "first fall after the last projectile" (each cell refills right after it is emptied)
 	var r: Dictionary = R3.play(R3.builder(_red_board()), R3.swap_move(Vector2i(4, 4), Vector2i(5, 4)))
-	var st: Array[float] = R3.starts(r.steps)
-	var last_end: float = 0.0
+	var ends: Dictionary = {}
 	for d in R3.projectiles(r.steps):
-		last_end = maxf(last_end, d.end)
-	var falls: Array[int] = R3.idx(r.steps, "fall")
-	assert_false(falls.is_empty())
-	if not falls.is_empty() and last_end > 0.0:
-		assert_gte(st[falls[0]], last_end - EPS, "the first fall starts after the last projectile has landed (IR-131)")
+		ends[snappedf(float(d.end), 0.001)] = true
+	assert_gt(ends.size(), 1, "the projectiles still land one by one (not all in one frame)")
+	assert_false(R3.idx(r.steps, "fall").is_empty())
+	var PA2 = load("res://tests/helpers/picture_api.gd")
+	var end: float = PA2.plan_end(r.steps)
+	var t: float = 0.0
+	var bad: int = 0
+	while t <= end:
+		var board: Dictionary = PA2.board_at(r.steps, t, r.before)
+		var shown: Dictionary = {}
+		for m in PA2.moving_at(r.steps, t, r.before):
+			if String(m.get("id", "")).begins_with("dying:"):
+				shown[String(m.id).substr(6).split("@")[0]] = true
+		for m in PA2.moving_at(r.steps, t, r.before):
+			if String(m.get("id", "")).begins_with("piece:"):
+				var key: String = String(m.id).substr(6)
+				for c in board:
+					if str(c) == key:
+						bad += 1
+				if shown.has(key):
+					bad += 1
+		t += 1.0 / 120.0
+	assert_eq(bad, 0, "no falling piece is drawn into a cell that still shows a picture")
 
 
 func test_IR139_orb_plus_rocket_seven_converted_pieces_land_within_0_30_s() -> void:
@@ -146,7 +163,7 @@ func test_IR139_orb_plus_rocket_seven_converted_pieces_land_within_0_30_s() -> v
 	if conv.size() == 1:
 		var swap_end: float = R3.starts(r.steps)[conv[0]]
 		assert_lte(last - swap_end, 0.30 + EPS, "the last ball lands at most 0.30 s after the swap")
-		assert_lte(last + 0.3 - swap_end, 0.60 + EPS, "the last converted special is fully drawn at most 0.60 s after the swap (IR-139, IR-128)")
+		assert_lte(last + 0.35 - swap_end, 0.65 + EPS, "the last converted special is fully grown at most 0.65 s after the swap (CHANGED 24 Dec 2026, IR-187 (8): growth 0.35 s, was 0.3 s and 0.60 s; question to rules-keeper)")
 
 
 func test_IR139_a_converted_special_appears_when_its_own_projectile_lands() -> void:

@@ -310,22 +310,40 @@ static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, f
 		draw_fragment_badge(canvas, rect, pulse)
 
 
-## IR-175: what the lantern's colour marker draws: exactly one plain circle in the plain tile's colour
-## (the shared PieceArt.COLORS value). Pure: no random call, and it does not depend on the screen's hp.
+## PROVISIONAL (AI, OQ-276): the lantern circle's dark brown outline and thin light inner ring (IR-193).
+const LANTERN_OUTLINE: Color = Color("3A1A08")
+const LANTERN_RING: Color = Color(1.0, 0.97, 0.88, 0.7)
+
+## IR-175 + IR-193: what the lantern's colour marker draws, in draw order: the fill circle in the plain tile's colour
+## (the shared PieceArt.COLORS value), a dark brown outline ring around its edge, and a thin light ring inside it.
+## Pure: no random call, and it does not depend on the screen's hp.
 static func lantern_marks(content: Dictionary, rect: Rect2) -> Array[Dictionary]:
 	var marks: Array[Dictionary] = []
 	var color: String = String(content.get("color", ""))
 	if not PieceArt.COLORS.has(color):
 		return marks
 	var side: float = minf(rect.size.x, rect.size.y)
-	marks.append({"shape": "circle", "color": PieceArt.COLORS[color], "center": rect.get_center(), "radius": side * 0.17})
+	var centre: Vector2 = rect.get_center()
+	var fill_r: float = side * 0.17
+	var outline_w: float = maxf(2.0, fill_r * 0.19)   # about 8% of the whole circle's width
+	var diameter: float = 2.0 * (fill_r + outline_w)
+	var ring_w: float = diameter * 0.04
+	var ring_inner: float = fill_r * 0.6
+	marks.append({"part": "fill", "shape": "circle", "color": PieceArt.COLORS[color], "center": centre, "radius": fill_r, "inner": 0.0, "outer": fill_r})
+	marks.append({"part": "outline", "shape": "ring", "color": LANTERN_OUTLINE, "center": centre, "inner": fill_r, "outer": fill_r + outline_w})
+	marks.append({"part": "ring", "shape": "ring", "color": LANTERN_RING, "center": centre, "inner": ring_inner, "outer": ring_inner + ring_w})
 	return marks
 
 
-## The lantern's colour marker: the circle of lantern_marks, nothing else (colour only, no shape, no picture).
+## The lantern's colour marker: the parts of lantern_marks (fill, outline, ring), nothing else (no node, no picture).
 static func draw_lantern_marker(canvas: CanvasItem, rect: Rect2, content: Dictionary) -> void:
 	for mark in lantern_marks(content, rect):
-		canvas.draw_circle(mark.center, mark.radius, mark.color)
+		if String(mark.shape) == "circle":
+			canvas.draw_circle(mark.center, mark.radius, mark.color)
+		else:
+			var inner: float = float(mark.inner)
+			var outer: float = float(mark.outer)
+			canvas.draw_arc(mark.center, (inner + outer) * 0.5, 0.0, TAU, 48, mark.color, outer - inner, true)
 
 
 ## The soft pink-white glow behind a fragment: a few see-through circles around `center`; `pulse` 0..1 makes it

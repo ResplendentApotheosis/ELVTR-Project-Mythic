@@ -391,6 +391,8 @@ func _after_move(events: Array[BoardEvent]) -> void:
 		return
 	_last_refusal = {}
 	_note_events(events)
+	if debug_enabled and attempt != null and attempt.board != null:   # IR-192: one log line per special fired (a log only)
+		TargetLog.write(attempt.board, events, _level_id, _moves_made)
 	var last: BoardEvent = events.back()
 	if last.type == "win":
 		finale_rockets = int(last.data.get("moves_left", 0))
@@ -511,7 +513,7 @@ func tutorial_prompt_due() -> Dictionary:
 			continue
 		var line: Dictionary = TutorialPrompts.prompt(_level_id, moment)
 		return {"id": id, "level": _level_id, "moment": moment, "speaker": String(line.get("speaker", "")),
-			"text": String(line.get("text", "")), "target": _prompt_target(moment)}
+			"text": TutorialPrompts.shown_text(id, line, not DebugGate.enabled()), "target": _prompt_target(moment)}
 	return {}
 
 
@@ -549,7 +551,7 @@ func _moment_ready(moment: String, id: String) -> bool:
 			return _hint_shown
 		"unlock":
 			return booster_tutorial_pending() != ""
-		"after_first_tap":
+		"after_first_tap", "after_first_use":   # IR-195: Tail Slam, Peach Toss and Feather Fan follow Hoof Tap exactly
 			return _tutorial_just_done
 	return false
 

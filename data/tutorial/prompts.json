@@ -26,9 +26,21 @@
     "16": {"start": {"speaker": "Peafowl", "text": "Swap two specials together for a much bigger effect. Try these two!"}},
     "17": {"start": {"speaker": "Red Panda", "text": "The pangolins are wrapped in bandages. Match next to them to unwrap and free them."}},
     "22": {"start": {"speaker": "Binturong", "text": "Paper-screen lanterns: first open the screen with any match beside it, then match its colour to light it."}},
-    "26": {"start": {"speaker": "Monkey", "text": "The Rat's soul fragment is sealed in a creep cocoon. Match next to it to break the cocoon and free it!"}},
-    "34": {"start": {"speaker": "Red Panda", "text": "A lost hatchling! Bring it down to the bottom row to save it."}},
-    "38": {"start": {"speaker": "Monkey", "text": "This soul fragment is riding on a piece. Bring it down to the bottom row to collect it!"}}
+    "23": {
+      "unlock": {"speaker": "Binturong", "target": "button+cell", "pending": true},
+      "after_first_use": {"speaker": "Binturong", "target": "none", "pending": true}
+    },
+    "26": {"start": {"speaker": "Monkey", "target": "none", "text": "The Rat's soul fragment is sealed in a creep cocoon. Match next to it to break the cocoon and free it!"}},
+    "29": {
+      "unlock": {"speaker": "Red Panda", "target": "button+cell+lines", "pending": true},
+      "after_first_use": {"speaker": "Red Panda", "target": "none", "pending": true}
+    },
+    "34": {"start": {"speaker": "Red Panda", "target": "none", "text": "A lost hatchling! Bring it down to the bottom row to save it."}},
+    "36": {
+      "unlock": {"speaker": "Peafowl", "target": "button", "pending": true},
+      "after_first_use": {"speaker": "Peafowl", "target": "none", "pending": true}
+    },
+    "38": {"start": {"speaker": "Monkey", "target": "none", "text": "This soul fragment is riding on a piece. Bring it down to the bottom row to collect it!"}}
   },
   "ally_lines": ["Thank you!", "Yay!"],
   "idle_hints": [

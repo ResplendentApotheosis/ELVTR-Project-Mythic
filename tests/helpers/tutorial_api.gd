@@ -12,7 +12,7 @@ const SPEAKERS: Array = ["Kancil", "Binturong", "Red Panda", "Peafowl", "Monkey"
 const MOMENTS: Dictionary = {
 	"1": ["start", "first_move", "after_first_match"], "2": ["start"], "3": ["start"], "4": ["start", "after_gourd_open"],
 	"5": ["hint"], "6": ["start"], "7": ["start"], "8": ["start"], "10": ["start"], "11": ["unlock", "after_first_tap"],
-	"12": ["start"], "13": ["start"], "16": ["start"], "17": ["start"], "22": ["start"], "26": ["start"], "34": ["start"], "38": ["start"],
+	"12": ["start"], "13": ["start"], "16": ["start"], "17": ["start"], "22": ["start"], "23": ["unlock", "after_first_use"], "26": ["start"], "29": ["unlock", "after_first_use"], "34": ["start"], "36": ["unlock", "after_first_use"], "38": ["start"],   # 23, 29, 36 added 24 Dec 2026 (IR-195)
 }
 const IDLE: Array = ["Stuck? Try this swap!", "Look at the glow. That move works.", "Need a hand? This one clears something."]
 const HOME: Dictionary = {
@@ -28,7 +28,7 @@ static func valid_data() -> Dictionary:
 	for lv in MOMENTS:
 		var block: Dictionary = {}
 		for m in MOMENTS[lv]:
-			block[m] = {"speaker": "Monkey" if lv == "26" or lv == "38" else "Kancil", "text": "ok"}
+			block[m] = {"speaker": "Monkey" if lv == "26" or lv == "38" else "Kancil", "text": "ok", "target": "none"}   # "target" added 24 Dec 2026 (IR-195 (5))
 		levels[lv] = block
 	return {
 		"version": 1, "levels": levels, "ally_lines": ["Thank you!", "Yay!"],

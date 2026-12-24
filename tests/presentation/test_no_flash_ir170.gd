@@ -82,9 +82,9 @@ func test_IR170_the_reaction_hop_and_the_pop_in_are_not_flashes_and_still_exist(
 	var orb: Dictionary = _play("Orb + Rocket", "O", "Y-")
 	var popped: int = 0
 	for s in orb.steps:
-		if s.has("pop_in") or s.type == "pop_in":
+		if s.has("grow") or s.has("pop_in") or s.type == "pop_in":   # CHANGED (IR-187): the converted special grows (field "grow")
 			popped += 1
-	assert_gt(popped, 0, "a converted Rocket still pops in (IR-140)")
+	assert_gt(popped, 0, "a converted Rocket still appears with its growth (IR-140, IR-187)")
 
 
 func test_IR170_events_boards_and_coins_equal_the_logic_only_result_for_every_combo() -> void:

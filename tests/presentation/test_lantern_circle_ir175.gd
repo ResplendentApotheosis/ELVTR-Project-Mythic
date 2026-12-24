@@ -1,3 +1,4 @@
+# CHANGED 24 Dec 2026 (round 10 item 7, IR-193): the circle is no longer plain: it has a dark brown outline and a thin light ring (tests in test_lantern_outline_ir193.gd); the IR-175 fill rules below are read on the "fill" entry.
 # GUT tests for IR-175 (owner round 8 item 9; screen look PROVISIONAL, OQ-260): the level 22 paper-screen lantern (OB08) draws ONE plain circle in exactly the colour of the plain
 # tile it needs: colour only, no shape, no picture, no random draw. Presentation only: goals, events and coins are unchanged (IR-74, IR-121 tests stay).
 # NEW API (tests/API_CONTRACT.md section 47.7):
@@ -11,6 +12,14 @@ extends GutTest
 const NA := preload("res://tests/helpers/new_api.gd")
 const THEME: String = "res://src/theme/obstacle_theme.gd"
 const RECT: Rect2 = Rect2(Vector2(224, 336), Vector2(112, 112))
+
+
+## CHANGED 24 Dec 2026 (IR-193): lantern_marks returns the fill circle (part "fill") with an outline and a ring; the IR-175 fill rule is read on the fill entry.
+func _fill(marks: Array) -> Dictionary:
+	for m in marks:
+		if String(m.get("part", "fill")) == "fill":
+			return m
+	return {}
 
 
 func _marks(color: String, hp: int = 1, rect: Rect2 = RECT) -> Array:
@@ -43,8 +52,8 @@ func test_IR175_every_level_22_lantern_has_one_circle_in_the_exact_tile_colour()
 		var m: Array = _marks(String(key.color), int(key.hp))
 		if m.is_empty():
 			return
-		assert_eq(m.size(), 1, "one mark only (no other symbol node)")
-		var e: Dictionary = m[0]
+		assert_eq(m.size(), 3, "CHANGED 24 Dec 2026 (IR-193): the fill circle, a dark brown outline and a thin light ring; nothing else (no symbol node)")
+		var e: Dictionary = _fill(m)
 		assert_eq(e.shape, "circle")
 		assert_eq(e.color, PieceArt.COLORS[String(key.color)], "the fill is the plain tile's palette colour, exact RGB (%s)" % key.color)
 		assert_false(e.has("texture") or e.has("sprite") or e.has("symbol"), "no picture, no symbol")
@@ -59,9 +68,9 @@ func test_IR175_two_lanterns_of_different_colours_give_two_different_palette_cir
 	var b: Array = _marks("B")
 	if a.is_empty() or b.is_empty():
 		return
-	assert_eq(a[0].color, PieceArt.COLORS["R"])
-	assert_eq(b[0].color, PieceArt.COLORS["B"])
-	assert_ne(a[0].color, b[0].color)
+	assert_eq(_fill(a).color, PieceArt.COLORS["R"])
+	assert_eq(_fill(b).color, PieceArt.COLORS["B"])
+	assert_ne(_fill(a).color, _fill(b).color)
 
 
 func test_IR175_the_same_lantern_gives_the_same_circle_every_time_and_draws_no_random_number() -> void:
@@ -101,9 +110,9 @@ func test_IR175_the_marker_draws_only_that_circle() -> void:
 	var b: int = source.find("\nstatic func ", a + 10)
 	var body: String = source.substr(a, (b if b > a else source.length()) - a)
 	assert_true(body.contains("lantern_marks("), "it draws what lantern_marks returns")
-	for banned in ["PieceArt.draw_shape", "draw_texture", "draw_arc", "draw_polyline", "draw_colored_polygon", "randi", "randf"]:
+	for banned in ["PieceArt.draw_shape", "draw_texture", "draw_polyline", "draw_colored_polygon", "randi", "randf"]:
 		assert_false(body.contains(banned), "no %s: colour only, no shape, no picture" % banned)
-	assert_lte(body.count("draw_circle("), 1, "one circle")
+	assert_lte(body.count("draw_circle("), 3, "CHANGED (IR-193): the fill, plus at most the outline and ring drawn as circles")
 
 
 func test_IR175_goals_events_and_coins_are_the_logic_result() -> void:

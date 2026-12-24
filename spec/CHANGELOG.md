@@ -312,3 +312,14 @@
 - 2026-12-23 · OQ-265 ANSWERED; IR-186 NEW; OQ-270 opened · Owner (Human): dew + Orb must be visible. Checked against IR-53: presentation only, no dew rule changes (converted specials already look at their own cell's dew, earlier dew in the move counts). One wording point (a blast "clears dew" vs gives dew) is OQ-270, default: gives dew.
 - 2026-12-23 · IR-176 (7) note, OQ-261 note · Owner (Human): the stuck board and leftover pictures came from the levels 17 to 19 recording; level 19 "started that way"; cause unknown, no seed. Engineer told to reproduce by playing 17, 18, 19 in a row and with the picture-count and leak checks. OQ-266 stays provisional (tutorial text not reached yet).
 - 2026-12-23 · OQ-261 to OQ-269 opened · Provisional defaults in use; OQ-262 and OQ-265 need the owner first. GDD not edited.
+- 2026-12-24 · OQ-270 ANSWERED · Owner (Human, round 10): a blast puts dew down where it lands; IR-186 (8) reworded, no logic change.
+- 2026-12-24 · IR-187 NEW; IR-146, IR-140, IR-166 notes · Owner round 10 item 1: a new special grows 0.4 to 1.0 in 0.35 s, matched pieces glide in 0.15 s, fx_spark glow, 0.5 s with no pulse, squash or bounce.
+- 2026-12-24 · IR-188, IR-189 NEW; IR-180 CHANGED · Owner round 10 items 2 and 3: fall starts within one frame of the clear, one continuous move, no mid-fall pause, no fixed wait between chain steps; checks added on the built scene. Mostly tightens IR-131, IR-180, IR-165, IR-171.
+- 2026-12-24 · IR-190 NEW · Owner round 10 item 4: frame-time log, Level 1 against Level 17, plus the report on the round 9 flicker items (no new flicker rule: IR-179 already holds them).
+- 2026-12-24 · IR-191 NEW · Owner round 10 item 5: no combo callouts; level-won banner stays. Contradicts the GDD Feel table row (OQ-273).
+- 2026-12-24 · IR-192 NEW; OQ-271 opened · Owner round 10 item 6: targeting log only. The GDD does not let the game aim Rockets, Firecrackers or Orbs; Cranes aim by IR-49 (on Level 11 that is the shrine in the middle). No rule changed; owner decides.
+- 2026-12-24 · IR-193 NEW; IR-175 CHANGED · Owner round 10 item 7: lantern circle gets a dark brown outline and a thin light inner ring.
+- 2026-12-24 · IR-194 NEW · Owner round 10 item 8: Peach Toss shows the 4 lines as highlighted arrows when the pop-up opens.
+- 2026-12-24 · IR-195 NEW; IR-124 EXTENDED; OQ-277 opened · Owner round 10 item 9: tutorial structure for levels 23, 29, 36 and the fragment, hatchling and riding-fragment prompts; text pending.
+- 2026-12-24 · IR-183 note; OQ-278 opened · Owner round 10 item 10 repeats round 9; no rule change, two scene-level test cases added.
+- 2026-12-24 · OQ-271 to OQ-278 opened · Provisional defaults in use; OQ-271 and OQ-273 need the owner first. GDD not edited.
