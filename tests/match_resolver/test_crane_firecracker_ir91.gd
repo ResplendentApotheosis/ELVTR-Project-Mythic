@@ -162,7 +162,7 @@ func _dew_combo_board(dew_on: Array) -> Array:
 	return [board, t]
 
 
-# CHANGED 24 Dec 2026 (IR-196): the Crane no longer goes to the bramble (1 hit) but to the dew goal (79-80 hits left); with a carried Firecracker the best 3x3 holds the bramble (6,6) and 8 dew targets, and (5,7) is the
+# CHANGED 24 Dec 2026 (IR-196): the carried Firecracker ties at 10 targets and the dew goal (79-80 hits left) wins the tie; with a carried Firecracker the best 3x3 holds the bramble (6,6) and 8 dew targets, and (5,7) is the
 # nearest such centre to the take-off cell (2,7) (3.00). So the landing and the blast are on (5,7), not (6,6); dew rules (landing gives dew; the combo gives dew only when it starts on dew) are unchanged.
 func test_IR91_IR53_7b_dew_under_the_pickup_cell_and_inside_the_blast_gives_none() -> void:
 	# IR-91 test 7b (NEW 18 Dec 2026, OQ-208): dew under (2,6) (pick-up cell) and (5,5) (inside the blast) only; the take-off cell
@@ -194,7 +194,7 @@ func test_IR91_IR53_7c_no_dew_at_all_only_the_landing_gives_dew() -> void:
 	assert_eq(units(t, 0), 1, "dew goal 1/81")
 
 
-# CHANGED 24 Dec 2026 (IR-196): the landing is (5,7): the dew goal (80 hits left) beats the bramble (1 hit) and the 3x3 around (5,7) holds the bramble (6,6) too. The area is x 4-6, y 6-8.
+# CHANGED 24 Dec 2026 (IR-196): the landing is (5,7): the dew goal and the bramble goal both reach 10 targets (9 dew + the bramble) and the dew goal has more hits left, so it wins; the 3x3 around (5,7) holds the bramble (6,6) too. The area is x 4-6, y 6-8.
 func test_IR91_IR53_dew_the_whole_area_for_the_whole_combo() -> void:
 	# IR-91 test 7 (CHANGED 18 Dec 2026, OQ-208): dew under (2,7) only, the Crane's take-off cell. The combo starts on dew, so
 	# the 9 cells (4-6, 6-8) (CHANGED 24 Dec 2026, was 5-7, 5-7) and the take-off cell (2,7) get dew: exactly 10 cells.
@@ -426,8 +426,8 @@ func test_IR91_IR49_test18_fragment_first_still_lands_on_the_item() -> void:
 		assert_eq(board.content_hp(c.x, c.y), 1, "bramble at %s untouched" % c)
 
 
-# CHANGED 24 Dec 2026 (IR-196): was "pillar goal (3 < 4 hits); every cell has value 1; nearest cell (1,1)". Blast values are now 10 x targets + plain pieces: a 3x3 over the 2x2 bramble block holds 4 targets and 5 plain
-# pieces (45) against the pillar's 1 target (counted once) and 5 plain (15), so the BRAMBLE goal wins (S = 45), lands on the block cell nearest the take-off (2,7), (6,3) (5.66), and the blast clears all four.
+# CHANGED 24 Dec 2026 (IR-196): was "pillar goal (3 < 4 hits); every cell has value 1; nearest cell (1,1)". Blast value is now the number of targets (carried Firecracker only): a 3x3 over the 2x2 bramble block holds 4 targets, against
+# the pillar's 1 target (counted once), so the BRAMBLE goal wins (S = 4), lands on the block cell nearest the take-off (2,7), (6,3) (5.66), and the blast clears all four.
 func test_IR91_IR49_test19_multicell_obstacle_counts_once() -> void:
 	var board: BoardModel = _board(10)
 	board.goals = ["OB06", "OB02"]
@@ -436,7 +436,7 @@ func test_IR91_IR49_test19_multicell_obstacle_counts_once() -> void:
 		board.add_content("OB02", int(c[0]), int(c[1]), 1)
 	track(board, [obstacle_goal("OB06", 1), obstacle_goal("OB02", 4)])
 	var events: Array[BoardEvent] = _swap(board)
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 3)], "bramble block: value 45 against the pillar's 15; (6,3) is 5.66 from the take-off (2,7)")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 3)], "bramble block: 4 targets against the pillar's 1; (6,3) is 5.66 from the take-off (2,7)")
 	assert_eq(board.content_hp(0, 0), 3, "the pillar is untouched")
 	for c in [Vector2i(6, 2), Vector2i(6, 3), Vector2i(7, 2), Vector2i(7, 3)]:
 		assert_eq(board.content_hp(c.x, c.y), 0, "bramble at %s removed by the one blast" % c)

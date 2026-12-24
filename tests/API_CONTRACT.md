@@ -1801,25 +1801,27 @@ Open question to rules-keeper: the shrine (3,2) is in row 2 yet IR-192 test 1 sa
 ### 49.9 IR-195 tutorial structure
 `data/tutorial/prompts.json` rows `23.unlock`, `23.after_first_use`, `29.unlock`, `29.after_first_use`, `36.unlock`, `36.after_first_use` and a `target` on `26.start`, `34.start`, `38.start`; every entry `{"speaker", "target": "button" | "button+cell" | "button+cell+lines" | "none", "text" | "pending": true}`; `TutorialPrompts.MOMENTS` / `moments_table` gain "23", "29", "36"; `check()` accepts pending without text; `pending_ids(path)`, `release_check(path)`, `shown_text(id, line, release)`. The LevelSession triggers work like level 11's (IR-124); the release guard test T5b is `pending()` while ids are pending (OQ-277).
 
-## 50. Playtest round 10, owner answers (24 Dec 2026): IR-196 Crane aim by blast value (GAME RULE CHANGE), IR-197 effect preload, IR-194 (8) pop-up clear of the arrows, IR-195 exact tutorial text, IR-183 / IR-109 finale step, IR-192 new log fields
+## 50. Playtest round 10, owner answers (24 Dec 2026): IR-196 Crane aim by blast value for a carried Rocket or Firecracker (GAME RULE CHANGE), IR-197 effect preload, IR-194 (8) pop-up clear of the arrows, IR-195 exact tutorial text, IR-183 / IR-109 finale step, IR-192 new log fields
 
 Tests: `tests/match_resolver/test_crane_aim_ir196.gd` (NEW), `tests/presentation/test_fx_preload_ir197.gd` (NEW), `tests/boosters/test_peach_popup_rect_ir194.gd` (NEW), `tests/tutorial/test_prompts_round10_ir195.gd` (REWRITTEN),
-`tests/game/test_target_log_ir192.gd` (T1 changed, T6 new). Old tests updated for the new rules are listed in 50.7. Defaults read: OQ-279 (fragment first stays, V = 10 x targets + plain pieces), OQ-280 (a) (plain Crane goes to the biggest goal;
+`tests/game/test_target_log_ir192.gd` (T1 changed, T6 new). Old tests updated for the new rules are listed in 50.7. Defaults read (narrowed 24 Dec 2026): IR-196 applies to a Crane carrying a Rocket or Firecracker only, V = number of targets, OQ-279 (fragment first stays), OQ-280 (a) (now moot: a plain Crane stays on IR-49;
 (b) no `after_first_use` prompt after the Skip link; (c) all three of bubble, nudge and standing label stay), OQ-281 (no spot: nearest least-overlap spot, the test reports the size), OQ-282 (the 50 ms limit is hard for loading).
 
-### 50.1 IR-196 Crane aim (src/match/)
+### 50.1 IR-196 Crane aim (src/match/), NARROWED 24 Dec 2026 to a Crane CARRYING a Rocket or Firecracker
 ```
-CraneBlastValue.value(board, landing: Vector2i, carried: String) -> int     CHANGED: 10 x T + P (was T). carried: "" (a plain Crane: the area is the landing cell only), "rocket_row", "rocket_col", "firecracker".
-   T = targets in the area (IR-196 (3)): each obstacle once on its top layer (multi-cell, shrine, lantern once), an uncovered dew cell once per cell (a dew cell that is also another goal's top layer counts two),
-       plus the landing cell's own uncollected drop item or unfreed fragment of an unfinished goal (one target); fragments or drop items elsewhere in the area, cells of finished goals, non-goal obstacles are NOT targets.
-   P = cells of the area that hold an uncovered plain piece and no target and no other obstacle (specials, fragments, drop items, covered pieces are not plain).   Reads the board only; no random draw.
-CraneTargeting.plan(board, start: Vector2i, exclude: Array[Vector2i], avoid: Array[Vector2i], carried: String) -> Dictionary     NEW, READ ONLY (no draw, board and rng.state unchanged)
-   {"cell": Vector2i, "goal": String ("fragment", an obstacle id, or "" when no goal is left), "hits_left": int (of the chosen goal), "value": int (V of the cell),
-    "goal_scores": Dictionary goal id -> best V (every unfinished goal), "tie": "none"|"hits_left"|"distance"|"position" (the last tie-break that decided the GOAL), "old_rule_pick": Vector2i (the cell the 14 Dec 2026 rule would choose; log only)}
+CraneBlastValue.value(board, landing: Vector2i, carried: String) -> int     CHANGED: V = T, the number of targets in the area (no plain pieces, no 10x, no drop-item bonus).
+   carried "rocket_row" (the whole row), "rocket_col" (the whole column), "firecracker" (3x3, off-board cells skipped) are the aiming cases.
+   carried "" (a plain Crane): the area is the landing cell alone, so the value is the number of targets on that one cell (0, 1 or 2). It is a PURE HELPER that nothing uses to aim: a plain Crane, Crane + Crane and Crane + Jade Orb use IR-49.
+   T = IR-196 (3): each obstacle once on its top layer (multi-cell, shrine, lantern once), an uncovered dew cell once per cell, a dew cell that is also another unfinished goal's top layer counts two;
+       fragments, drop items, cells of finished goals and non-goal obstacles are NOT targets.   Reads the board only; no random draw.
+CraneTargeting.plan(board, start: Vector2i, exclude: Array[Vector2i], avoid: Array[Vector2i], carried: String) -> Dictionary     READ ONLY (no draw, board and rng.state unchanged)
+   carried "rocket_row" / "rocket_col" / "firecracker": {"cell", "goal" (obstacle id, "fragment" or ""), "hits_left" (of the chosen goal), "value" (V of the cell), "goal_scores" (goal id -> best V),
+       "tie": "none"|"hits_left"|"distance"|"position", "old_rule_pick": Vector2i (the cell the 14 Dec 2026 rule would choose; log only)}.
+   carried "": the IR-49 choice (fewest hits left, fragment first, closest, top-most, left-most): "cell", "goal", "hits_left" are tested; the other keys are optional.
 CraneTargeting.choose(...) keeps its signature and returns plan(...).cell.
-Choice order: (i) unfreed fragment's goal first; (ii) highest S(goal) = best V over its candidate cells; (iii) tie: the goal with the MOST hits left; (iv) tie: nearest best cell, then top-most, then left-most; (v) in the goal: highest V, ties nearest, top-most, left-most.
+Carried order: (i) unfreed fragment's goal first; (ii) highest S(goal) = best V over its candidate cells; (iii) tie: the goal with the MOST hits left; (iv) tie: closest best cell, then top-most, then left-most; (v) in the goal: highest V, ties closest, top-most, left-most.
 ```
-The old `BoardModel.crane_trace` (IR-115) is NOT changed by these tests: see "Questions" in the report (its `reason` "fewest hits left" and its candidate `value` as a target count conflict with IR-196; rules-keeper to say if the trace is updated).
+`BoardModel.crane_trace` (IR-115) records only Cranes that carry a Rocket or Firecracker, so its `reason` for them is "highest blast value (IR-196)" ("unfreed fragment first" for a fragment) and each candidate `value` is the target count T. A plain Crane writes no record.
 
 ### 50.2 IR-197 effect preload (src/presentation/)
 ```
@@ -1853,10 +1855,11 @@ OQ-281 default: if no spot on a size avoids every arrow (the test searches the s
 The gap between finale appearances is exactly 0 (all in one frame) or min(0.05, 1.5 / N): `FinalePlan.build(n).gap`, `AnimationSteps.FINALE_GAP` (0 or 0.05), the plan's `appear_starts`. With gap 0 the counter shows 0 in the one frame (`counter_after` 0). The 0.3 s hold, caps and seeded order are unchanged.
 
 ### 50.6 IR-192 new log fields
-Every `crane` TARGET line (also a Crane carrying a Rocket or Firecracker) holds `rule=IR-196 goal=<id> hits_left=<n>`, `value=<V>`, `goal_scores=<id:S,...>` (for example `OB02:10,OB05:10`), `tie=<none|hits_left|distance|position>` and `old_rule_pick=<x,y>`.
+Only a Crane CARRYING a Rocket or Firecracker holds `rule=IR-196 goal=<id> hits_left=<n>`, `value=<V>`, `goal_scores=<id:S,...>`, `tie=<none|hits_left|distance|position>` and `old_rule_pick=<x,y>`. A plain Crane (tapped, matched, Crane + Crane, Crane + Jade Orb) logs `rule=IR-49 goal=<id> hits_left=<n>` and needs none of the new fields.
 
-### 50.7 Old tests updated by the new rules (each carries a "CHANGED 24 Dec 2026" comment)
-tests/match_resolver/test_crane_blast_value_ir49.gd (CS-4, CS-5, CS-6 landings; header), test_special_effects.gd (`test_ir49_most_hits_left_goal_wins_the_blast_value_tie_ir196`), tests/goal_tracker/test_goal_units.gd (three Crane aim tests),
-tests/obstacles/test_ob08_paper_screen_lantern_ir74.gd (two Crane aim tests), tests/match_resolver/test_crane_firecracker_ir91.gd (dew tests 7, 7b, 7c and test 19), test_crane_rocket_ir93.gd (the two dew landing tests),
-tests/presentation/test_finale_appear_ir183.gd, test_finale_plan_ir109.gd, tests/greybox/test_animation_steps.gd (finale gap), tests/tutorial/test_prompts_round10_ir195.gd, test_prompts_file_ir123.gd, tests/helpers/tutorial_api.gd (MOMENTS "29"),
-tests/game/test_target_log_ir192.gd (T1, T6).
+### 50.7 Old tests updated by the new rules (each carries a "CHANGED 24 Dec 2026" or "RESTORED 24 Dec 2026" comment)
+CARRIED-special tests recomputed for V = T: tests/match_resolver/test_crane_blast_value_ir49.gd (CS-4, CS-5, CS-6 landings; header), test_crane_firecracker_ir91.gd (dew tests 7, 7b, 7c and test 19), test_crane_rocket_ir93.gd (the two dew landing tests; the first no longer names the landing cell),
+test_crane_trace_ir115.gd (reason "highest blast value (IR-196)", candidate values are target counts), tests/game/test_target_log_ir192.gd (T6).
+Plain-Crane tests RESTORED to the IR-49 rule: tests/match_resolver/test_special_effects.gd (`test_ir49_fewest_hits_left_goal_wins`, hatchling, shrine), tests/goal_tracker/test_goal_units.gd (three Crane aim tests),
+tests/obstacles/test_ob08_paper_screen_lantern_ir74.gd (two Crane aim tests), tests/game/test_target_log_ir192.gd (T1).
+Other: tests/presentation/test_finale_appear_ir183.gd, test_finale_plan_ir109.gd, tests/greybox/test_animation_steps.gd (finale gap), tests/tutorial/test_prompts_round10_ir195.gd, test_prompts_file_ir123.gd, tests/helpers/tutorial_api.gd (MOMENTS "29").

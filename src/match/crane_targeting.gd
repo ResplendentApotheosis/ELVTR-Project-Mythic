@@ -1,4 +1,4 @@
-# Chooses the Paper Crane's goal and landing cell (IR-196, owner answer 24 Dec 2026): an unfreed fragment first, else
+# Chooses the Paper Crane's goal and landing cell. A plain Crane uses IR-49 (fragment first, else fewest hits left, ties closest). A Crane CARRYING a Rocket or Firecracker uses IR-196: an unfreed fragment first, else
 # the goal whose best landing cell has the highest blast value (CraneBlastValue); ties go to the goal with the MOST hits
 # left, then the nearest cell, then top-most, then left-most. No goal left: the nearest obstacle or uncovered dew target;
 # none: a piece picked with board.rng. A Crane carrying a Rocket or Firecracker scores the carried special's blast.
@@ -43,6 +43,23 @@ static func plan(board: BoardModel, start: Vector2i, exclude: Array[Vector2i], a
 	both.append_array(avoid)
 	var result: Dictionary = {"cell": Vector2i(-1, -1), "goal": "", "hits_left": 0, "value": 0, "goal_scores": {},
 		"tie": "none", "old_rule_pick": _old_rule_pick(board, start, exclude, avoid, carried), "cells": [] as Array[Vector2i]}
+	if carried == "":   # a plain Crane, Crane + Crane and Crane + Jade Orb stay on IR-49 (fewest hits left)
+		var pick: Vector2i = result.old_rule_pick
+		result.cell = pick
+		if pick.x >= 0:
+			result.value = CraneBlastValue.value(board, pick, "")
+			for g in board.goals:
+				if _goal_cells(board, String(g), [] as Array[Vector2i]).has(pick):
+					result.goal = String(g)
+					result.hits_left = _hits_left(board, String(g))
+					if String(g) == "OB05":   # the shrine is reported by its hp (as the log does)
+						var hp: int = 0
+						for content in board.all_contents():
+							if content.id == "OB05" and not content.lit:
+								hp += content.hp
+						result.hits_left = hp
+					break
+		return result
 	var cands: Dictionary = _candidates(board, both)
 	if cands.is_empty():
 		cands = _candidates(board, exclude)
@@ -267,7 +284,7 @@ static func _best_blast_value(board: BoardModel, cells: Array[Vector2i], start: 
 	var best_value: int = -1
 	var best_cells: Array[Vector2i] = []
 	for c in cells:
-		var v: int = CraneBlastValue.value(board, c, carried) / 10   # old rule: targets only
+		var v: int = CraneBlastValue.value(board, c, carried)
 		if v > best_value:
 			best_value = v
 			best_cells = [c] as Array[Vector2i]

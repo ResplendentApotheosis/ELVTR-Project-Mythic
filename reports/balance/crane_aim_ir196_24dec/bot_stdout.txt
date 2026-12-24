@@ -1,0 +1,82 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 1 (intro): 267/500 wins (53.4%), avg moves left on win 19.21, avg goal progress on fail 0.86 -> res://reports/balance/crane_aim_ir196_24dec/new/level_001_bot.json
+bump setting: soft
+level 2 (easy): 490/500 wins (98.0%), avg moves left on win 8.66, avg goal progress on fail 0.94 -> res://reports/balance/crane_aim_ir196_24dec/new/level_002_bot.json
+bump setting: soft
+level 3 (easy): 500/500 wins (100.0%), avg moves left on win 12.42, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_003_bot.json
+bump setting: soft
+level 4 (intro): 500/500 wins (100.0%), avg moves left on win 15.07, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_004_bot.json
+bump setting: soft
+level 5 (easy): 486/500 wins (97.2%), avg moves left on win 7.43, avg goal progress on fail 0.98 -> res://reports/balance/crane_aim_ir196_24dec/new/level_005_bot.json
+bump setting: soft
+level 6 (easy): 500/500 wins (100.0%), avg moves left on win 14.65, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_006_bot.json
+bump setting: soft
+level 7 (intro): 500/500 wins (100.0%), avg moves left on win 25.81, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_007_bot.json
+bump setting: soft
+level 8 (easy): 482/500 wins (96.4%), avg moves left on win 12.16, avg goal progress on fail 0.88 -> res://reports/balance/crane_aim_ir196_24dec/new/level_008_bot.json
+bump setting: soft
+level 9 (easy): 500/500 wins (100.0%), avg moves left on win 15.58, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_009_bot.json
+bump setting: soft
+level 10 (intro): 500/500 wins (100.0%), avg moves left on win 28.53, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_010_bot.json
+bump setting: soft
+level 11 (easy): 277/500 wins (55.4%), avg moves left on win 3.19, avg goal progress on fail 0.93 -> res://reports/balance/crane_aim_ir196_24dec/new/level_011_bot.json
+bump setting: soft
+level 12 (medium): 476/500 wins (95.2%), avg moves left on win 7.18, avg goal progress on fail 0.98 -> res://reports/balance/crane_aim_ir196_24dec/new/level_012_bot.json
+bump setting: soft
+level 13 (intro): 500/500 wins (100.0%), avg moves left on win 28.04, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_013_bot.json
+bump setting: soft
+level 14 (easy): 483/500 wins (96.6%), avg moves left on win 8.37, avg goal progress on fail 0.87 -> res://reports/balance/crane_aim_ir196_24dec/new/level_014_bot.json
+bump setting: soft
+level 15 (hard): 479/500 wins (95.8%), avg moves left on win 7.75, avg goal progress on fail 0.91 -> res://reports/balance/crane_aim_ir196_24dec/new/level_015_bot.json
+bump setting: soft
+level 16 (easy): 500/500 wins (100.0%), avg moves left on win 21.51, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_016_bot.json
+bump setting: soft
+level 17 (intro): 500/500 wins (100.0%), avg moves left on win 22.12, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_017_bot.json
+bump setting: soft
+level 18 (easy): 500/500 wins (100.0%), avg moves left on win 17.55, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_018_bot.json
+bump setting: soft
+level 19 (medium): 405/500 wins (81.0%), avg moves left on win 4.88, avg goal progress on fail 0.91 -> res://reports/balance/crane_aim_ir196_24dec/new/level_019_bot.json
+bump setting: soft
+level 20 (hard): 500/500 wins (100.0%), avg moves left on win 12.46, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_020_bot.json
+bump setting: soft
+level 21 (easy): 500/500 wins (100.0%), avg moves left on win 19.66, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_021_bot.json
+bump setting: soft
+level 22 (intro): 500/500 wins (100.0%), avg moves left on win 22.16, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_022_bot.json
+bump setting: soft
+level 23 (easy): 499/500 wins (99.8%), avg moves left on win 10.19, avg goal progress on fail 0.97 -> res://reports/balance/crane_aim_ir196_24dec/new/level_023_bot.json
+bump setting: soft
+level 24 (medium): 242/500 wins (48.4%), avg moves left on win 3.19, avg goal progress on fail 0.90 -> res://reports/balance/crane_aim_ir196_24dec/new/level_024_bot.json
+bump setting: soft
+level 25 (finale): 499/500 wins (99.8%), avg moves left on win 11.93, avg goal progress on fail 0.97 -> res://reports/balance/crane_aim_ir196_24dec/new/level_025_bot.json
+bump setting: soft
+level 26 (easy): 500/500 wins (100.0%), avg moves left on win 14.57, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_026_bot.json
+bump setting: soft
+level 27 (easy): 500/500 wins (100.0%), avg moves left on win 16.48, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_027_bot.json
+bump setting: soft
+level 28 (intro): 500/500 wins (100.0%), avg moves left on win 20.28, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_028_bot.json
+bump setting: soft
+level 29 (easy): 496/500 wins (99.2%), avg moves left on win 8.69, avg goal progress on fail 0.95 -> res://reports/balance/crane_aim_ir196_24dec/new/level_029_bot.json
+bump setting: soft
+level 30 (hard): 473/500 wins (94.6%), avg moves left on win 7.47, avg goal progress on fail 0.98 -> res://reports/balance/crane_aim_ir196_24dec/new/level_030_bot.json
+bump setting: soft
+level 31 (easy): 500/500 wins (100.0%), avg moves left on win 14.16, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_031_bot.json
+bump setting: soft
+level 32 (easy): 494/500 wins (98.8%), avg moves left on win 12.94, avg goal progress on fail 0.65 -> res://reports/balance/crane_aim_ir196_24dec/new/level_032_bot.json
+bump setting: soft
+level 33 (medium): 319/500 wins (63.8%), avg moves left on win 3.95, avg goal progress on fail 0.96 -> res://reports/balance/crane_aim_ir196_24dec/new/level_033_bot.json
+bump setting: soft
+level 34 (intro): 500/500 wins (100.0%), avg moves left on win 23.72, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_034_bot.json
+bump setting: soft
+level 35 (hard): 500/500 wins (100.0%), avg moves left on win 14.24, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_035_bot.json
+bump setting: soft
+level 36 (easy): 500/500 wins (100.0%), avg moves left on win 18.22, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_036_bot.json
+bump setting: soft
+level 37 (easy): 500/500 wins (100.0%), avg moves left on win 15.96, avg goal progress on fail 0.00 -> res://reports/balance/crane_aim_ir196_24dec/new/level_037_bot.json
+bump setting: soft
+level 38 (medium): 308/500 wins (61.6%), avg moves left on win 4.23, avg goal progress on fail 0.97 -> res://reports/balance/crane_aim_ir196_24dec/new/level_038_bot.json
+bump setting: soft
+level 39 (medium): 329/500 wins (65.8%), avg moves left on win 3.43, avg goal progress on fail 0.84 -> res://reports/balance/crane_aim_ir196_24dec/new/level_039_bot.json
+bump setting: soft
+level 40 (hard): 496/500 wins (99.2%), avg moves left on win 8.44, avg goal progress on fail 0.99 -> res://reports/balance/crane_aim_ir196_24dec/new/level_040_bot.json
+bump setting: soft

@@ -1,4 +1,0 @@
-Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
-
-level 5 (easy): 487/500 wins (97.4%), avg moves left on win 7.42, avg goal progress on fail 0.98 -> res://reports/balance/level_005_bot.json
-bump setting: soft

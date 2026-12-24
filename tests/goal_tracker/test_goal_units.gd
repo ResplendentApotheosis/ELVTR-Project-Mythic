@@ -681,10 +681,9 @@ func test_ir48_crane_landing_that_lights_a_shrine_counts() -> void:
 
 # ---------------------------------------------------------------- IR-49 (hits left vs units)
 
-# CHANGED 24 Dec 2026 (IR-196): was "the Crane picks the bramble goal" (fewest hits left). Now a plain Crane scores every target cell 10 and the goal with the MOST hits left wins: the pillar (3 > 2),
-# at its cell nearest (4,4), (1,1). The goal still counts units (pillar 0/1, brambles 0/2).
-func test_ir49_crane_aims_by_most_hits_left_ir196_but_the_goal_counts_units() -> void:
-	# OB06: 1 unit left, 3 hits left. OB02: 2 units left, 2 hits left -> the Crane picks the pillar goal (3 > 2).
+# RESTORED 24 Dec 2026 (IR-196 narrowed to carried specials): a plain Crane still aims by fewest hits left.
+func test_ir49_crane_aims_by_hits_left_but_the_goal_counts_units() -> void:
+	# OB06: 1 unit left, 3 hits left. OB02: 2 units left, 2 hits left -> the Crane picks the bramble goal.
 	var board: BoardModel = BB.blank()
 	board.add_content("OB06", 0, 0, 3, 2, 2)
 	board.add_content("OB02", 8, 7, 1)
@@ -696,10 +695,10 @@ func test_ir49_crane_aims_by_most_hits_left_ir196_but_the_goal_counts_units() ->
 		return
 	assert_eq(int(t.goal_units_total(1)), 2, "OB02 goal needs 2 units")
 	MatchResolver.tap(board, Vector2i(4, 4))
-	assert_eq(board.content_hp(8, 7), 1, "the brambles are untouched")
-	assert_eq(board.content_hp(8, 8), 1, "both stay")
-	assert_eq(board.content_hp(0, 0), 2, "the pillar takes one hit from the landing at (1,1): hp 3 -> 2")
-	assert_eq(units(t, 1), 0, "OB02 goal 0/2")
+	assert_eq(board.content_hp(8, 7), 0, "the closer bramble is removed")
+	assert_eq(board.content_hp(8, 8), 1, "the other stays")
+	assert_eq(board.content_hp(0, 0), 3, "the pillar is untouched")
+	assert_eq(units(t, 1), 1, "OB02 goal 1/2")
 	assert_eq(units(t, 0), 0, "OB06 goal 0/1")
 
 
@@ -730,8 +729,8 @@ func test_ir49_crane_after_the_goals_flies_by_the_no_goal_case_and_the_win_waits
 	assert_eq(board.moves, 4)
 
 
-# CHANGED 24 Dec 2026 (IR-196): was "11 dew hits left < 12 bramble hits: dew". Now the goal with the MOST hits left wins the tie of equal blast values: the brambles (12 > 11); the four are 4.00 away: top-most (4,0).
-func test_ir49_dew_hits_left_are_cells_without_dew_the_bigger_bramble_goal_wins_ir196() -> void:
+# RESTORED 24 Dec 2026 (IR-196 narrowed): a plain Crane counts hits left again; 11 dew cells left < 12 bramble hits.
+func test_ir49_dew_hits_left_are_cells_without_dew_not_the_goal_count_minus_progress() -> void:
 	# 9x9, dew goal count 81 (every playable cell, IR-61; was 72 before 17 Dec 2026), 70 cells have dew (goal 70/81),
 	# 11 cells without = 81 - 70. Bramble goal with 12 hits left.
 	var board: BoardModel = _crane_dew_board([Vector2i(1, 1), Vector2i(7, 7)], 12)
@@ -743,9 +742,9 @@ func test_ir49_dew_hits_left_are_cells_without_dew_the_bigger_bramble_goal_wins_
 	var targets: Array = EV.of_type(events, "crane_target")
 	assert_eq(targets.size(), 1)
 	if targets.size() == 1:
-		assert_eq(targets[0].cell, Vector2i(4, 0), "12 bramble hits > 11 dew cells left: a bramble cell (all at distance 4, top-most)")
-	assert_false(BB.has_dew(board, 1, 1), "no dew landing")
-	assert_eq(units(t, 0), 70, "dew goal stays 70/81")
+		assert_eq(targets[0].cell, Vector2i(1, 1), "11 dew hits left < 12 bramble hits: dew; (1,1) and (7,7) tie: top-most")
+	assert_true(BB.has_dew(board, 1, 1), "the landing gives (1,1) dew")
+	assert_eq(units(t, 0), 71, "dew goal 71/81")
 
 
 func _crane_dew_board(far_bare: Array, bramble_hits: int) -> BoardModel:
@@ -767,15 +766,15 @@ func _crane_dew_board(far_bare: Array, bramble_hits: int) -> BoardModel:
 	return board
 
 
-# CHANGED 24 Dec 2026 (IR-196): was "10 bramble hits < 11 dew cells: a bramble cell". Now 11 dew hits > 10 bramble hits: the dew goal; (1,1) and (7,7) are 4.24 away: top-most (1,1) gets dew.
-func test_ir49_dew_goal_with_more_hits_than_the_bramble_goal_is_chosen_ir196() -> void:
+# RESTORED 24 Dec 2026 (IR-196 narrowed): a plain Crane counts hits left again; 10 bramble hits < 11 dew cells left.
+func test_ir49_bramble_goal_with_fewer_hits_than_the_dew_cells_left_is_chosen() -> void:
 	var board: BoardModel = _crane_dew_board([Vector2i(1, 1), Vector2i(7, 7)], 10)
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))
 	var targets: Array = EV.of_type(events, "crane_target")
 	assert_eq(targets.size(), 1)
 	if targets.size() == 1:
-		assert_eq(targets[0].cell, Vector2i(1, 1), "11 dew cells left > 10 bramble hits: the dew goal; (1,1) and (7,7) tie: top-most")
-	assert_true(BB.has_dew(board, 1, 1), "(1,1) gets dew from the landing")
+		assert_eq(targets[0].cell, Vector2i(4, 0), "10 bramble hits < 11 dew cells: a bramble cell (all at distance 4, top-most)")
+	assert_false(BB.has_dew(board, 1, 1), "no dew landing")
 
 
 # ---------------------------------------------------------------- IR-53 / IR-55

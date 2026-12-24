@@ -1,4 +1,4 @@
-# CHANGED 24 Dec 2026 (IR-196, owner OQ-271 = B): the GOAL is no longer chosen by fewest hits left; CS-4, CS-5, CS-6 are recomputed (new landing cells, same blast results). CS-1 to CS-3, CS-7, CS-8 and IR-20 hold as they were.
+# CHANGED 24 Dec 2026 (IR-196, narrowed to a Crane carrying a Rocket or Firecracker; V = targets only): CS-4, CS-5, CS-6 are recomputed (new landing cells, same blast results). CS-1 to CS-3, CS-7, CS-8 and IR-20 hold as they were.
 # GUT tests for IR-49 CS-1 to CS-8 and the IR-20 dotted-path test (14 Dec 2026, GDD row 168, OQ-179 to OQ-182): a Crane
 # carrying a Rocket (IR-93) or Firecracker (IR-91) picks its goal as before, then lands on the cell of that goal where the
 # carried special hits the most unfinished-goal targets. Plain Crane flights are unchanged. Coordinates are (x, y).
@@ -105,7 +105,7 @@ func test_IR49_CS4_recomputed_by_IR196_blast_value_picks_the_goal_and_other_goal
 	_brambles(board, [[6, 1], [7, 1], [8, 6]])
 	var t: Variant = track(board, [obstacle_goal("OB07", 2), obstacle_goal("OB02", 3)])
 	var events: Array[BoardEvent] = _carry(board, "Y-")
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 1)], "CHANGED 24 Dec 2026 (IR-196 test 3): S(creature) = S(bramble) = 36, brambles have 3 hits left against 2 -> (6,1) (3.61); old rule: (1,1)")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 1)], "CHANGED 24 Dec 2026 (IR-196 test 3): S(creature) = S(bramble) = 3 targets, brambles have 3 hits left against 2 -> (6,1) (3.61); old rule: (1,1)")
 	assert_eq(units(t, 0), 1, "creature goal 1/2")
 	assert_eq(units(t, 1), 2, "bramble goal 2/3 (the two brambles of row 1)")
 	assert_eq(board.content_hp(1, 6), 1, "the other creature is untouched")
@@ -122,7 +122,7 @@ func test_IR49_CS5_recomputed_by_IR196_multicell_obstacle_counts_once() -> void:
 	_brambles(board, [[0, 0], [3, 8], [5, 8]])
 	var t: Variant = track(board, [obstacle_goal("OB06", 2), obstacle_goal("OB02", 3)])
 	var events: Array[BoardEvent] = _carry(board, "Y|")
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(0, 0)], "CHANGED 24 Dec 2026 (IR-196 test 4): S(pillars) = S(brambles) = 26, brambles have 3 hits left against 2 -> (0,0); old rule: (0,6), the same column")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(0, 0)], "CHANGED 24 Dec 2026 (IR-196 test 4): S(pillars) = S(brambles) = 2 targets, brambles have 3 hits left against 2 -> (0,0); old rule: (0,6), the same column")
 	assert_eq(units(t, 0), 1, "pillar goal 1/2")
 	assert_eq(units(t, 1), 1, "bramble goal 1/3 (the bramble at (0,0))")
 	assert_eq(board.content_id(7, 1), "OB06", "the 1x3 pillar is untouched")
@@ -140,7 +140,7 @@ func test_IR49_CS6_goal_obstacle_under_a_non_goal_overlay_is_not_a_target() -> v
 	board.set_overlay(6, 6, "OB03", 1)
 	track(board, [obstacle_goal("OB07", 2), obstacle_goal("OB10", 4)])
 	var events: Array[BoardEvent] = _carry(board, "Y-")
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(7, 1)], "CHANGED 24 Dec 2026 (IR-196 test 5): S(creature) = S(goo) = 36, goo has 4 hits left against 2 -> (7,1) (4.24 against 5.00); old rule: (1,1)")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(7, 1)], "CHANGED 24 Dec 2026 (IR-196 test 5): S(creature) = S(goo) = 3 targets, goo has 4 hits left against 2 -> (7,1) (4.24 against 5.00); old rule: (1,1)")
 	assert_eq(board.content_hp(1, 1), 0, "creature freed by the landing")
 	assert_eq(board.underlay_hp(7, 1), 0, "row 1 goo removed")
 	assert_eq(board.underlay_hp(8, 1), 0, "row 1 goo removed")
@@ -180,7 +180,8 @@ func test_IR49_CS7_fragment_cocoon_with_a_firecracker() -> void:
 		assert_eq(board.content_hp(c.x, c.y), 1, "bramble at %s untouched" % c)
 
 
-# ---------------------------------------------------------------- CS-8 several drop items: blast value chooses
+
+# CS-8 CHANGED 24 Dec 2026 (IR-196 (6)(iii), GDD row 168 "Ties: the goal with the most hits left"): the hatchling goal is no longer chosen by fewest hits left. Column 7 holds 2 targets (the brambles; hatchlings are never targets), so both goals score 2 and the brambles (3 hits left against 2) win; the Crane lands on the top-most of (7,0) and (7,8) (both 5.00).
 
 func test_IR49_CS8_several_drop_items_blast_value_chooses_among_them() -> void:
 	var board: BoardModel = _blank()
@@ -189,11 +190,12 @@ func test_IR49_CS8_several_drop_items_blast_value_chooses_among_them() -> void:
 	_brambles(board, [[7, 0], [7, 8], [3, 8]])
 	var t: Variant = track(board, [obstacle_goal("OB11", 2), obstacle_goal("OB02", 3)])
 	var events: Array[BoardEvent] = _carry(board, "Y|")
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(7, 6)], "column 7 holds 2 targets, column 3 holds 1; old rule: (3,1)")
-	assert_eq(board.collected_count("OB11"), 1, "the hatchling at (7,6) is collected")
-	assert_eq(units(t, 0), 1, "hatchling goal 1/2")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(7, 0)], "S(hatchlings) = S(brambles) = 2; brambles have 3 hits left against 2; (7,0) and (7,8) are 5.00 away: top-most (7,0). Old rule: (7,6)")
+	assert_eq(board.collected_count("OB11"), 1, "the Crane did not land on a hatchling; the column blast spares the hatchling at (7,6) (IR-28) and, with (7,7) and (7,8) cleared, it falls to the bottom row and is collected there")
+	assert_eq(units(t, 0), 1, "hatchling goal 1/2 (collected by the fall)")
 	assert_eq(units(t, 1), 2, "bramble goal 2/3 (column 7 fired)")
 	assert_eq(board.content_hp(3, 8), 1, "(3,8) untouched")
+
 
 
 # ---------------------------------------------------------------- IR-20 the dotted path shows the landing cell

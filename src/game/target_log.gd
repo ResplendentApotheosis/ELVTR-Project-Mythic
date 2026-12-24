@@ -89,6 +89,12 @@ static func _format(board: BoardModel, rec: Dictionary, level_id: int, move_no: 
 	var rule: String = String(rec.rule)
 	if rec.has("target"):
 		var aim: Dictionary = rec.aim
+		if String(aim.get("carried", "")) == "":   # a plain Crane: IR-49, no new fields
+			var plain_goal: String = _id_at(board, rec.target)
+			var line: String = "IR-49 goal=%s hits_left=%d" % [plain_goal, _hits_left(board, plain_goal)]
+			var f: Vector2i = rec.from
+			return "TARGET level=%d move=%d kind=%s from=%d,%d area=%s goal_hits=%d goal_hits_top3=%d rule=%s goals_left_top3=%d" % [
+				level_id, move_no, rec.kind, f.x, f.y, _area_text(rec.area), hits, top, line, left_top]
 		var scores: PackedStringArray = PackedStringArray()
 		for g in (aim.get("goal_scores", {}) as Dictionary):
 			scores.append("%s:%d" % [g, int(aim.goal_scores[g])])

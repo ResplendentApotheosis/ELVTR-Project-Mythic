@@ -1,4 +1,4 @@
-# CHANGED 24 Dec 2026 (round 10 answers, IR-196 / IR-192): the Crane aim is now a rule, so test T1 reads rule=IR-196 and every Crane line (also a Crane carrying a Rocket or Firecracker) carries value, goal_scores, tie and old_rule_pick (test T6).
+# CHANGED 24 Dec 2026 (IR-196 narrowed): a plain Crane logs rule=IR-49 (T1); a Crane carrying a Rocket or Firecracker logs rule=IR-196 with value, goal_scores, tie and old_rule_pick (T6).
 # GUT tests for IR-192 (owner round 10 item 6, 24 Dec 2026; a LOG ONLY, the aim itself is OQ-271): every special that fires writes one line
 #   TARGET level=<id> move=<n> kind=<rocket_row|rocket_col|firecracker|crane|orb_tap|finale_rocket|orb_converted> from=<x,y> area=<cells> goal_hits=<k> goal_hits_top3=<m> rule=<...> goals_left_top3=<count>
 # "top" = rows 0 to 2. Nothing about targeting changes: the board, events and goals equal a run without the log (OQ-271 Option A).
@@ -50,9 +50,9 @@ func _tap_special(kind: String, color: String, cell: Vector2i) -> Dictionary:
 	return {"board": b, "events": events}
 
 
-# CHANGED 24 Dec 2026 (IR-196, OQ-271 = B; IR-192 gets four fields): was "rule=IR-49 goal=OB05 hits_left=2" (the shrine). A plain Crane on Level 11 now goes to the brambles:
-# rule=IR-196 goal=OB02 hits_left=58 tie=hits_left value=10, with goal_scores and old_rule_pick (the shrine cell the 14 Dec rule would have chosen).
-func test_IR192_T1_a_plain_crane_on_level_11_logs_the_brambles_as_its_goal_by_ir_196() -> void:
+# RESTORED 24 Dec 2026 (IR-196 narrowed to carried specials): a plain Crane on Level 11 still goes to the shrine by IR-49 (fewest hits left) and logs rule=IR-49 goal=OB05 hits_left=2.
+# The four new fields are not required for a plain Crane; test T6 covers the carried special.
+func test_IR192_T1_a_plain_crane_on_level_11_logs_the_shrine_as_its_goal_by_ir_49() -> void:
 	var r: Dictionary = _tap_special("crane", "R", Vector2i(4, 6))
 	var lines: Array = _lines(r.board, r.events)
 	assert_eq(lines.size(), 1, "one TARGET line for one Crane")
@@ -60,7 +60,7 @@ func test_IR192_T1_a_plain_crane_on_level_11_logs_the_brambles_as_its_goal_by_ir
 		return
 	var l: String = lines[0]
 	assert_true(l.begins_with("TARGET "), "starts with TARGET")
-	for needle in ["level=11", "move=1", "kind=crane", "from=4,6", "rule=IR-196", "goal=OB02", "hits_left=58", "tie=hits_left", "value=10", "goal_scores=", "OB02:10", "OB05:10", "old_rule_pick=", "area=", "goal_hits=", "goal_hits_top3=", "goals_left_top3="]:
+	for needle in ["level=11", "move=1", "kind=crane", "from=4,6", "rule=IR-49", "goal=OB05", "hits_left=2", "area=", "goal_hits=", "goal_hits_top3=", "goals_left_top3="]:
 		assert_true(l.contains(needle), "the line holds '%s': %s" % [needle, l])
 
 
@@ -162,4 +162,4 @@ func test_IR192_T6_a_crane_carrying_a_rocket_logs_value_goal_scores_tie_and_old_
 	var l: String = crane_lines[0]
 	for needle in ["rule=IR-196", "value=", "goal_scores=", "tie=", "old_rule_pick="]:
 		assert_true(l.contains(needle), "the line holds '%s': %s" % [needle, l])
-	assert_gte(_num(l, "value"), 10, "a carried row Rocket's value is at least one target: %s" % l)
+	assert_gte(_num(l, "value"), 1, "a carried row Rocket's value is at least one target: %s" % l)

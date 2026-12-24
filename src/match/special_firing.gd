@@ -136,7 +136,7 @@ static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireO
 	e_target.color = order.color
 	# IR-192 / IR-196 log fields (read by TargetLog only; the view ignores them)
 	e_target.data = {"goal": aim.goal, "hits_left": aim.hits_left, "value": aim.value, "goal_scores": aim.goal_scores,
-		"tie": aim.tie, "old_rule_pick": aim.old_rule_pick}
+		"tie": aim.tie, "old_rule_pick": aim.old_rule_pick, "carried": carried}
 	events.append(e_target)
 	var e_off: BoardEvent = BoardEvent.new("crane_takeoff")
 	e_off.cell = order.cell
