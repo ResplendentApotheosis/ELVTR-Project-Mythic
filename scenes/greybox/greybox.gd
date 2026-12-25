@@ -1103,6 +1103,7 @@ func _on_goal_reached(step: Dictionary) -> void:
 func _show_goals() -> void:
 	var shown: Array[Dictionary] = []
 	var rows: Array[Dictionary] = session.goal_rows()
+	var lantern_color: String = GoalIcon.first_lantern_color(session.attempt.level) if session.attempt != null else ""   # IR-204: a lantern goal icon has its colour
 	for i in range(rows.size()):
 		var g: Dictionary = rows[i]
 		var total: int = int(g.total)
@@ -1117,7 +1118,7 @@ func _show_goals() -> void:
 			_was_done[i] = true
 		else:
 			_was_done.erase(i)
-		shown.append({"id": g.id, "fragment": g.fragment, "shown": done, "total": total, "done": is_done})
+		shown.append({"id": g.id, "fragment": g.fragment, "shown": done, "total": total, "done": is_done, "lantern_color": lantern_color})
 	hud.set_goals(shown)
 
 

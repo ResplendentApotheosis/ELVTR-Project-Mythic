@@ -236,7 +236,7 @@ func set_goals(rows: Array[Dictionary]) -> void:
 			continue
 		var g: Dictionary = rows[i]
 		root.visible = true
-		(slot.icon as GoalIcon).show_goal(String(g.id), bool(g.fragment))
+		(slot.icon as GoalIcon).show_goal(String(g.id), bool(g.fragment), String(g.get("lantern_color", "")))
 		var text: String = GoalHud.progress_text(String(g.id), int(g.shown), int(g.total))   # IR-122: "3 / 24 freed" for pangolins
 		var label: Label = slot.count
 		label.text = text

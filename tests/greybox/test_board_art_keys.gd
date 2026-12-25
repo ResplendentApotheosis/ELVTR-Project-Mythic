@@ -1,5 +1,5 @@
 # Checks the obstacle art keys wired into ObstacleTheme.TEXTURES (handoff sections 1-8): keys exist, images load,
-# plus the moss wash alpha, the paper-screen lantern look, the fragment key and the 3-block pillar. No game rule.
+# plus the moss wash alpha, the lantern keys (colour keys: see IR-204), the fragment key and the 3-block pillar. No game rule.
 # Check: run the GUT suite; this file is tests/greybox/test_board_art_keys.gd.
 extends GutTest
 
@@ -19,10 +19,20 @@ const KEYS: Dictionary = {
 	"OB07_1": "res://assets/board/obstacle_ob07_1.png",
 	"OB04": "res://assets/board/underlay_ob04.png",
 	"OB10": "res://assets/board/underlay_ob10.png",
-	"OB08_closed": "res://assets/board/obstacle_ob08_closed.png",
-	"OB08_torn": "res://assets/board/obstacle_ob08_torn.png",
-	"OB08_open": "res://assets/board/obstacle_ob08_open.png",
 	"OB11": "res://assets/board/obstacle_ob11.png",
+	# CHANGED 25 Dec 2026 (IR-204, IR-205): the three old lantern keys are replaced by twelve colour keys (details in tests/theme/test_lantern_keys_ir204.gd).
+	"OB08_r_closed": "res://assets/board/obstacle_ob08_r_closed.png",
+	"OB08_r_torn": "res://assets/board/obstacle_ob08_r_torn.png",
+	"OB08_r_open": "res://assets/board/obstacle_ob08_r_open.png",
+	"OB08_b_closed": "res://assets/board/obstacle_ob08_b_closed.png",
+	"OB08_b_torn": "res://assets/board/obstacle_ob08_b_torn.png",
+	"OB08_b_open": "res://assets/board/obstacle_ob08_b_open.png",
+	"OB08_g_closed": "res://assets/board/obstacle_ob08_g_closed.png",
+	"OB08_g_torn": "res://assets/board/obstacle_ob08_g_torn.png",
+	"OB08_g_open": "res://assets/board/obstacle_ob08_g_open.png",
+	"OB08_y_closed": "res://assets/board/obstacle_ob08_y_closed.png",
+	"OB08_y_torn": "res://assets/board/obstacle_ob08_y_torn.png",
+	"OB08_y_open": "res://assets/board/obstacle_ob08_y_open.png",
 	"OB12_2": "res://assets/board/obstacle_ob12_2.png",
 	"OB12_1": "res://assets/board/obstacle_ob12_1.png",
 	"FRAGMENT": "res://assets/board/item_soul_fragment.png",
@@ -87,18 +97,8 @@ func test_moss_wash_colour() -> void:
 	assert_eq(ObstacleTheme.MOSS_WASH, Color(0.69, 0.67, 0.80))
 
 
-# ---------------------------------------------------------------- lantern (section 7)
+# CHANGED 25 Dec 2026 (IR-204, IR-205): the two one-argument lantern_key tests (old closed/torn/open keys) moved to tests/theme/test_lantern_keys_ir204.gd (colour + state, 12 keys).
 
-func test_lantern_key_by_screen_hp() -> void:
-	assert_eq(ObstacleTheme.lantern_key(3), "OB08_closed")
-	assert_eq(ObstacleTheme.lantern_key(2), "OB08_closed")
-	assert_eq(ObstacleTheme.lantern_key(1), "OB08_torn")
-	assert_eq(ObstacleTheme.lantern_key(0), "OB08_open")
-
-
-func test_lantern_keys_all_have_art() -> void:
-	for hp in [0, 1, 2, 3]:
-		assert_true(ObstacleTheme.has_art(ObstacleTheme.lantern_key(hp)), "lantern art for screen hp %d" % hp)
 
 
 # ---------------------------------------------------------------- fragment (section 8)

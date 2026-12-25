@@ -24,7 +24,7 @@ func can_be_hit(_content: BoardContent) -> bool:
 ## after_content_hit. The paper-screen lantern (OB08) overrides this.
 func on_special_hit(board: BoardModel, content: BoardContent, events: Array[BoardEvent]) -> void:
 	content.hp -= 1
-	events.append(BoardDamage.make_hit_event(content.rect.position, "content", content.id, content.hp))
+	events.append(BoardDamage.make_content_hit_event(content))
 	after_content_hit(board, content, events)
 
 

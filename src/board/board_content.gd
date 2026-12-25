@@ -6,6 +6,7 @@ extends RefCounted
 
 var id: String = ""
 var hp: int = 0
+var hp_start: int = 0            # the hp it started with; a hit never changes it (IR-200: the pillar's picture stage)
 var rect: Rect2i = Rect2i()      # top-left cell and size in cells
 var fragment: bool = false       # true = a soul fragment is sealed inside (cocoon, IR-29)
 var needs: Dictionary = {}       # lantern shrine (OB05) only: pieces still needed per colour, e.g. {"R": 3}
@@ -17,6 +18,7 @@ var color: String = ""           # paper-screen lantern (OB08) only: "R", "Y", "
 func _init(content_id: String = "", content_hp: int = 0, area: Rect2i = Rect2i(), has_fragment: bool = false) -> void:
 	id = content_id
 	hp = content_hp
+	hp_start = content_hp
 	rect = area
 	fragment = has_fragment
 

@@ -432,6 +432,7 @@ func copy() -> BoardModel:
 			continue
 		if not copies.has(c):
 			var n: BoardContent = BoardContent.new(c.id, c.hp, c.rect, c.fragment)
+			n.hp_start = c.hp_start
 			n.needs = c.needs.duplicate(true)
 			n.needs_total = c.needs_total.duplicate(true)
 			n.lit = c.lit

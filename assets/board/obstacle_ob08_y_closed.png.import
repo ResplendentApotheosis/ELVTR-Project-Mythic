@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dip53rcbg1b36"
-path="res://.godot/imported/obstacle_ob08_torn.png-5414b8fbd379f524daee2867a51c09f8.ctex"
+uid="uid://yhtd1ni5umd3"
+path="res://.godot/imported/obstacle_ob08_y_closed.png-e08876912ca8d6e9f7b5b2b83137c710.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/board/obstacle_ob08_torn.png"
-dest_files=["res://.godot/imported/obstacle_ob08_torn.png-5414b8fbd379f524daee2867a51c09f8.ctex"]
+source_file="res://assets/board/obstacle_ob08_y_closed.png"
+dest_files=["res://.godot/imported/obstacle_ob08_y_closed.png-e08876912ca8d6e9f7b5b2b83137c710.ctex"]
 
 [params]
 

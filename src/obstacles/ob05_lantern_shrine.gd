@@ -19,7 +19,7 @@ func can_be_hit(content: BoardContent) -> bool:
 ## nothing to fill if it needs none). Lit by either; a lit shrine is removed (OQ-59 (c)).
 func on_special_hit(board: BoardModel, content: BoardContent, events: Array[BoardEvent]) -> void:
 	content.hp -= 1
-	events.append(BoardDamage.make_hit_event(content.rect.position, "content", content.id, content.hp))
+	events.append(BoardDamage.make_content_hit_event(content))
 	var color: String = most_needed_color(board, content)
 	if color != "":
 		content.needs[color] = int(content.needs[color]) - 1

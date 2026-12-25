@@ -41,7 +41,7 @@ static func obstacle_grid(board: BoardModel) -> Dictionary:
 	var content: Dictionary = {}
 	for c in board.all_contents():
 		content[c.rect.position] = {
-			"id": c.id, "hp": c.hp, "rect": c.rect, "fragment": c.fragment,
+			"id": c.id, "hp": c.hp, "hp_start": c.hp_start, "rect": c.rect, "fragment": c.fragment,
 			"needs": c.needs.duplicate(), "needs_total": c.needs_total.duplicate(), "lit": c.lit, "color": c.color,
 		}
 	return {"underlay": under, "overlay": over, "content": content}
@@ -52,7 +52,13 @@ static func obstacle_grid(board: BoardModel) -> Dictionary:
 static func apply_step(obstacles: Dictionary, step: Dictionary, board: BoardModel = null) -> void:
 	match String(step.get("type", "")):
 		"hit":
-			apply_hit(obstacles, String(step.layer), step.cell, String(step.id), int(step.hp))
+			if String(step.id) == "OB06" and String(step.layer) == "content" and int(step.hp) <= 0:
+				# IR-201: the last hit leaves the crumbling pillar standing; its collapse step (obstacle_cleared) removes it
+				var key: Variant = content_key_at(obstacles, step.cell)
+				if key != null:
+					obstacles.content[key].hp = 0
+			else:
+				apply_hit(obstacles, String(step.layer), step.cell, String(step.id), int(step.hp))
 		"obstacle_cleared", "light_up":   # a lit lantern leaves the copy like a cleared obstacle (IR-121)
 			apply_cleared(obstacles, step.cell, String(step.id))
 		"dew_given":

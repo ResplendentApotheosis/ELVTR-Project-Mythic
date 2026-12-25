@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cgforctltwjko"
-path="res://.godot/imported/obstacle_ob08_closed.png-48fdb9ec5d8736b97d9c2d04296d10aa.ctex"
+uid="uid://nnribdd1e817"
+path="res://.godot/imported/obstacle_cart_open.png-faf7c34433d591f3750cf69fe0adc686.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/board/obstacle_ob08_closed.png"
-dest_files=["res://.godot/imported/obstacle_ob08_closed.png-48fdb9ec5d8736b97d9c2d04296d10aa.ctex"]
+source_file="res://assets/board/obstacle_cart_open.png"
+dest_files=["res://.godot/imported/obstacle_cart_open.png-faf7c34433d591f3750cf69fe0adc686.ctex"]
 
 [params]
 

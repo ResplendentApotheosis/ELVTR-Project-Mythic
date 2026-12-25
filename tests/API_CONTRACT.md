@@ -1863,3 +1863,49 @@ test_crane_trace_ir115.gd (reason "highest blast value (IR-196)", candidate valu
 Plain-Crane tests RESTORED to the IR-49 rule: tests/match_resolver/test_special_effects.gd (`test_ir49_fewest_hits_left_goal_wins`, hatchling, shrine), tests/goal_tracker/test_goal_units.gd (three Crane aim tests),
 tests/obstacles/test_ob08_paper_screen_lantern_ir74.gd (two Crane aim tests), tests/game/test_target_log_ir192.gd (T1).
 Other: tests/presentation/test_finale_appear_ir183.gd, test_finale_plan_ir109.gd, tests/greybox/test_animation_steps.gd (finale gap), tests/tutorial/test_prompts_round10_ir195.gd, test_prompts_file_ir123.gd, tests/helpers/tutorial_api.gd (MOMENTS "29").
+
+## 51. Level order v2, step 1: art wiring (IR-200 to IR-205, 25 Dec 2026; presentation only, no game rule changes)
+Tests: `tests/theme/test_pillar_stages_ir200.gd`, `tests/presentation/test_pillar_hits_ir201.gd`, `tests/theme/test_pangolin_keys_ir202.gd`, `tests/presentation/test_gourd_burst_ir203.gd`,
+`tests/theme/test_lantern_keys_ir204.gd`, `tests/theme/test_lantern_no_circle_ir205.gd`; helper `tests/helpers/art_files.gd`. The new picture files need `godot --headless --import` once (the `.import` files).
+
+### 51.1 Model: the starting hp (IR-200)
+`BoardContent` has `hp` only. The engineer adds `var hp_start: int` to `BoardContent`: set in `_init` to the `content_hp` argument, never changed by a hit; `BoardModel.copy()` copies it (the copy of a damaged pillar must keep the original
+starting hp, not reset it to the damaged hp); a retry rebuilds the board so hp == hp_start again. `BoardSnapshot.obstacle_grid` content entries gain `"hp_start"`; `apply_hit` changes `hp` only and keeps `hp_start`.
+The `hit` event of a content obstacle (`BoardDamage.make_hit_event` or the content path of `ObstacleBehaviour.on_special_hit`) gains `data.hp_start` (int) and `data.rect` (Rect2i, the footprint); `data.hp` is unchanged (hp left).
+
+### 51.2 ObstacleTheme (IR-200, IR-204)
+```
+ObstacleTheme.pillar_stage(hp: int, hp_start: int) -> String        "fresh" | "cracked" | "crumbling" (table in IR-200 test 1; hp == hp_start = fresh; else hp 1 = crumbling; else cracked)
+ObstacleTheme.pillar_plan(rect: Rect2, hp: int, hp_start: int = -1) -> Array[Dictionary]     -1 = hp_start equals hp (fresh); keys OB06_{cap,mid,base} + "" | "_cracked" | "_crumbling"; one stage for the whole plan;
+                                                                    any missing stage picture = empty plan (placeholder)
+ObstacleTheme.TEXTURES   adds OB06_{cap,mid,base}_cracked, OB06_{cap,mid,base}_crumbling (assets/board/obstacle_ob06_<part>_<stage>.png), and OB08_{r,b,g,y}_{closed,torn,open} (assets/board/obstacle_ob08_<l>_<state>.png);
+                         removes OB08_closed, OB08_torn, OB08_open
+ObstacleTheme.lantern_key(screen_hp: int, color: String) -> String  color "R","B","G","Y" -> "OB08_<r|b|g|y>_<closed (hp>=2) | torn (hp 1) | open (hp<=0)>"; any other colour (incl. "red", "", "P") -> ""
+ObstacleTheme.content_keys(content: Dictionary, rect: Rect2) -> Array[String]     the picture keys draw_content draws for one content entry (BoardSnapshot content entry shape: id, hp, hp_start (optional = hp), color):
+                                                                    OB06 -> the pillar_plan keys; OB08 -> [lantern_key(hp, color)] (exactly ONE picture); other ids -> [art_key(id, hp)] ([] when none).
+                                                                    draw_content must draw from it (single source), so tests see what the view draws.
+REMOVED: ObstacleTheme.lantern_marks, ObstacleTheme.draw_lantern_marker, LANTERN_OUTLINE, LANTERN_RING (IR-205).
+```
+`draw_content` passes `content.get("hp_start", hp)` to the pillar plan.
+
+### 51.3 GoalIcon (IR-204, OQ-300)
+```
+GoalIcon.key_for(id: String, is_fragment: bool, lantern_color: String = "") -> String      "OB08" + "B" -> "OB08_b_closed" (no old key; the OB08 entry is dropped from KEYS)
+GoalIcon.first_lantern_color(level: Dictionary) -> String      board letter ("R","B","G","Y") of the first object with type OB08 in level["objects"] (words red/blue/green/yellow mapped like the loader), "" when none
+```
+The goal HUD passes `first_lantern_color(level)` when it builds an OB08 goal icon.
+
+### 51.4 AnimationSteps (IR-201, IR-203), presentation only
+```
+"hit" step, id OB06, leaves the pillar standing:   adds "stage": "cracked" | "crumbling" (stage AFTER the hit, from data.hp and data.hp_start),
+                                                   "burst": {"art": "fx_break_rock", "cell": top-left cell, "cells": Array[Vector2i] footprint}   one per hit step (a 2-cell cover is one hit event = one burst)
+"obstacle_cleared" step, id OB06:                  adds "collapse": Array of >= 2 {"index": 0.., "start": f, "end": f}, index 0 = top block (left block of a sideways pillar); start and end never decrease with the index,
+                                                   start(last) > start(first), end > start, all end <= 1.5 s; the step stays "blocks": false and the next fall starts at the same time as for any other obstacle's clear.
+"gourd_opened" step:                               adds "burst": {"cell": the gourd's cell, "duration": 0 < d <= 0.5}; no burst step without a gourd_opened event
+```
+`BoardSnapshot.apply_step` keeps working on these steps (a "hit" step changes hp; the picture follows through `content_keys`; the cleared step removes the entry).
+
+### 51.5 Old tests changed (each carries a "CHANGED 25 Dec 2026" comment)
+- `tests/greybox/test_board_art_keys.gd`: the three old lantern keys in `KEYS` replaced by the twelve colour keys; the two one-argument `lantern_key` tests removed (now `tests/theme/test_lantern_keys_ir204.gd`).
+- `tests/presentation/test_lantern_circle_ir175.gd` and `test_lantern_outline_ir193.gd` DELETED (IR-175 and IR-193 are RETIRED); `tests/theme/test_lantern_no_circle_ir205.gd` asserts there is no circle code, no old file, no old key.
+- IR-205 test 2 scans only `*.gd` under `src/` and `tests/`; this contract file and `spec/` are not scanned (section 47.7 and 49.7 above describe the retired circle and stay as history).

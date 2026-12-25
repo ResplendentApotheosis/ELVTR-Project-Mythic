@@ -503,9 +503,13 @@ func play_step(step: Dictionary) -> void:
 			BoardSnapshot.apply_step(_obstacles, step)
 			_flash([step.cell], d)
 			_redraw_all()
+			if step.has("burst"):
+				_rock_burst((step.burst as Dictionary).cells)   # IR-201: one burst per hit
 		"obstacle_cleared":
 			BoardSnapshot.apply_step(_obstacles, step)
 			_redraw_all()
+			if step.has("collapse"):
+				_play_collapse(step)   # IR-201
 		"light_up":
 			_play_light_up(step)
 		"ally_free":
@@ -515,6 +519,8 @@ func play_step(step: Dictionary) -> void:
 			_redraw_all()
 			_dew_splash(step.cell, d)
 		"gourd_opened":
+			if step.has("burst"):
+				_water_burst(step.burst.cell, float(step.burst.duration))   # IR-203
 			_gourd_pulse(step.cell, d)
 		"collect":
 			_collect(step.cell, d)
@@ -1771,3 +1777,75 @@ func _draw_arrow_head(base: Vector2, dir: Vector2, color: Color, bright: bool) -
 	var half: float = cell_size * 0.26
 	var tip: Vector2 = base + dir * (cell_size * 0.34)
 	_preview_node.draw_colored_polygon(PackedVector2Array([tip, base + side * half, base - side * half]), Color(color, 0.95 if bright else 0.8))
+
+
+# ---------------------------------------------------------------- pillar hits and collapse (IR-201), gourd burst (IR-203)
+
+## IR-201: one burst of rock chunks (fx_break_rock) from the middle of a hit pillar's footprint.
+func _rock_burst(cells: Array) -> void:
+	if _fx_layer == null or cells.is_empty():
+		return
+	var middle: Vector2 = Vector2.ZERO
+	for c in cells:
+		middle += Vector2(c as Vector2i)
+	middle /= float(cells.size())
+	var chunks: Array[Dictionary] = AnimationSteps.chunk_particles(cells[0] as Vector2i, "OB06")
+	for p in chunks:
+		p["origin"] = middle
+	DebrisFx.start(_fx_layer, chunks, cell_size)
+
+
+## IR-201: the pillar's blocks (slices of its crumbling picture) break away one after another, top block first (the left block of a
+## sideways pillar): each shakes loose, tips, drops a little and fades, with a puff of rock chunks. The model's cells are already empty.
+func _play_collapse(step: Dictionary) -> void:
+	if _fx_layer == null:
+		return
+	var rect: Rect2i = step.rect
+	var pieces: Array = step.collapse
+	var n: int = pieces.size()
+	var tall: bool = rect.size.y >= rect.size.x
+	var whole: Rect2 = Rect2(Vector2(rect.position) * cell_size, Vector2(rect.size) * cell_size).grow(-3.0)
+	var texture: Texture2D = ObstacleTheme.art_texture("OB06_cap_crumbling")
+	for i in range(n):
+		var piece: Dictionary = pieces[i]
+		var slice: Rect2
+		var region: Rect2 = Rect2()
+		if tall:
+			slice = Rect2(whole.position.x, whole.position.y + whole.size.y / n * i, whole.size.x, whole.size.y / n)
+		else:
+			slice = Rect2(whole.position.x + whole.size.x / n * i, whole.position.y, whole.size.x / n, whole.size.y)
+		if texture != null:
+			var tw_px: float = texture.get_width()
+			var th_px: float = texture.get_height()
+			region = Rect2(0.0, th_px / n * i, tw_px, th_px / n)
+		var node: Node2D = Node2D.new()
+		node.position = slice.get_center()
+		var turned: bool = not tall
+		node.draw.connect(func() -> void:
+			if texture == null:
+				return
+			if turned:
+				node.draw_set_transform(Vector2.ZERO, -PI / 2.0)
+				node.draw_texture_rect_region(texture, Rect2(-slice.size.y / 2.0, -slice.size.x / 2.0, slice.size.y, slice.size.x), region)
+			else:
+				node.draw_texture_rect_region(texture, Rect2(-slice.size.x / 2.0, -slice.size.y / 2.0, slice.size.x, slice.size.y), region))
+		_fx_layer.add_child(node)
+		var start: float = float(piece.start)
+		var length: float = float(piece["end"]) - start
+		var side: float = 1.0 if i % 2 == 0 else -1.0
+		var tween: Tween = node.create_tween()
+		tween.tween_interval(start)
+		tween.tween_callback(_rock_burst.bind([Vector2i(rect.position.x + (0 if tall else i), rect.position.y + (i if tall else 0))]))
+		tween.set_parallel(true)
+		tween.tween_property(node, "position:y", node.position.y + cell_size * 0.8, length).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tween.tween_property(node, "position:x", node.position.x + side * cell_size * 0.2, length)
+		tween.tween_property(node, "rotation", 0.6 * side, length).set_ease(Tween.EASE_IN)
+		tween.tween_property(node, "scale", Vector2(0.75, 0.75), length)
+		tween.tween_property(node, "modulate:a", 0.0, length * 0.5).set_delay(length * 0.5)   # solid while it breaks away, then gone
+		tween.chain().tween_callback(node.queue_free)
+
+
+## IR-203: the water burst of an opening gourd.
+func _water_burst(cell: Vector2i, duration: float) -> void:
+	if _fx_layer != null:
+		WaterBurstFx.start(_fx_layer, _center(cell), cell_size, duration)

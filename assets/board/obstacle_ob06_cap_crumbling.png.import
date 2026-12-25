@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dpkobl0jl0udb"
-path="res://.godot/imported/obstacle_ob08_open.png-b244d12ce81b8f8d00ffcb5f201f4f49.ctex"
+uid="uid://bpjie1skod0xf"
+path="res://.godot/imported/obstacle_ob06_cap_crumbling.png-2aaf5df103089761a12542dbe42a730e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/board/obstacle_ob08_open.png"
-dest_files=["res://.godot/imported/obstacle_ob08_open.png-b244d12ce81b8f8d00ffcb5f201f4f49.ctex"]
+source_file="res://assets/board/obstacle_ob06_cap_crumbling.png"
+dest_files=["res://.godot/imported/obstacle_ob06_cap_crumbling.png-2aaf5df103089761a12542dbe42a730e.ctex"]
 
 [params]
 

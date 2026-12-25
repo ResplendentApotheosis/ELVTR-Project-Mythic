@@ -36,6 +36,10 @@ const CRANE_BUMP: float = 0.15    # provisional: pause for each Crane bump
 const CRANE_FLIGHT: float = 0.5    # IR-151: the Crane flies its arc in 0.5 s when there is time (IR-171 never squeezes it under 0.40 s)
 const DEW: float = 0.2            # provisional: a dew splash
 const GOURD_OPEN: float = 0.2     # provisional: a water gourd opening
+const GOURD_BURST: float = 0.4    # IR-203 (PROVISIONAL, OQ-299): the water burst when a gourd opens (at most 0.5 s)
+const COLLAPSE_GAP: float = 0.12  # IR-201 (PROVISIONAL, OQ-283): the next block of a collapsing pillar starts this long after the one above
+const COLLAPSE_PIECE: float = 0.35   # ... and each block takes this long to break away
+const COLLAPSE_MAX: float = 1.5
 const ROCKET_FIRE: float = 0.25   # provisional: the mark crosses the Rocket's line (IR-108: 0.15 to 0.40 s)
 const CONVERT: float = 0.25       # provisional: a Jade Orb turns its pieces into specials, all at once (IR-108: at most 0.30 s)
 const ORB_PACE: float = 0.15      # IR-108: inside a Jade Orb combo the next special starts at most this long after the one before
@@ -138,6 +142,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 	var landing_chain: int = -1              # IR-137: the crane_landing step whose hit / obstacle_cleared steps play inside it
 	var combo_swap: bool = false             # IR-170: the move starts with two specials swapped (a combo)
 	var chain_offset: float = 0.0
+	var pillar_rects: Dictionary = {}        # IR-201: top-left cell -> footprint of a pillar that was hit (the collapse needs its size)
 	for i in range(events.size()):
 		var e: BoardEvent = events[i]
 		if not squash_cells.is_empty() and e.type != "refill":
@@ -277,6 +282,12 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 			"hit":
 				var hit_step: Dictionary = {"type": "hit", "cell": e.cell, "layer": String(e.data.get("layer", "")),
 					"id": String(e.data.get("id", "")), "hp": int(e.data.get("hp", 0)), "duration": HIT}
+				if hit_step.id == "OB06" and String(hit_step.layer) == "content":
+					var footprint: Rect2i = e.data.get("rect", Rect2i(e.cell, Vector2i(1, 1)))
+					pillar_rects[e.cell] = footprint
+					if int(hit_step.hp) > 0:   # IR-201: still standing: its next crack picture and ONE burst of rock chunks over its footprint
+						hit_step["stage"] = ObstacleTheme.pillar_stage(int(hit_step.hp), int(e.data.get("hp_start", int(hit_step.hp))))
+						hit_step["burst"] = {"art": "fx_break_rock", "cell": footprint.position, "cells": rect_cells(footprint)}
 				_play_inside_landing(hit_step, landing_chain, chain_offset)
 				if landing_chain >= 0:
 					chain_offset += HIT * 0.5   # the break follows the flash closely, so both end inside the 0.15 s landing
@@ -284,6 +295,13 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 			"obstacle_cleared":
 				var cleared_id: String = String(e.data.get("id", ""))
 				var gone_step: Dictionary = {"type": "obstacle_cleared", "cell": e.cell, "id": cleared_id, "duration": OBSTACLE_GONE}
+				if cleared_id == "OB06":   # IR-201: the column breaks apart top block first; it never holds up the fall after it
+					var cleared_rect: Rect2i = pillar_rects.get(e.cell, Rect2i(e.cell, Vector2i(1, 2)))
+					gone_step["rect"] = cleared_rect
+					gone_step["collapse"] = collapse_pieces(cleared_rect)
+					gone_step["duration"] = float(gone_step.collapse[-1].end)
+					gone_step["blocks"] = false
+					gone_step["lead"] = OBSTACLE_GONE
 				_play_inside_landing(gone_step, landing_chain, chain_offset)
 				steps.append(gone_step)
 				if cleared_id != "OB07":   # IR-133: chunks of the broken obstacle (a freed pangolin throws none)
@@ -323,7 +341,8 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 					dew["with"] = dew_with
 				steps.append(dew)
 			"gourd_opened":
-				var gourd: Dictionary = {"type": "gourd_opened", "cell": e.cell, "duration": GOURD_OPEN}
+				var gourd: Dictionary = {"type": "gourd_opened", "cell": e.cell, "duration": GOURD_OPEN,
+					"burst": {"cell": e.cell, "duration": GOURD_BURST}}   # IR-203: a water burst, once per gourd, before its dew
 				var gourd_with: int = _special_partner(last_fire_step, last_clear_step)
 				if gourd_with >= 0:
 					gourd["with"] = gourd_with
@@ -491,6 +510,26 @@ static func _finish_timing(steps: Array[Dictionary]) -> void:
 ## by `cap` becomes an instant snap at `cap`, in plan order. Nothing is dropped or merged. Returns a new list.
 static func compress_plan(steps: Array[Dictionary], cap: float = 3.0, floors: Dictionary = STEP_FLOORS) -> Array[Dictionary]:
 	return PlanTiming.compress(steps, cap, floors)
+
+
+## Every cell of a footprint, reading order.
+static func rect_cells(r: Rect2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			out.append(Vector2i(x, y))
+	return out
+
+
+## IR-201: the blocks of a collapsing pillar, top block first (left block of a sideways one): one per cell along its long side,
+## at least 2. Each is {"index", "start", "end"} in seconds from the step's start; none ends after COLLAPSE_MAX.
+static func collapse_pieces(r: Rect2i) -> Array[Dictionary]:
+	var n: int = maxi(maxi(r.size.x, r.size.y), 2)
+	var gap: float = minf(COLLAPSE_GAP, (COLLAPSE_MAX - COLLAPSE_PIECE) / float(n))
+	var out: Array[Dictionary] = []
+	for i in range(n):
+		out.append({"index": i, "start": gap * i, "end": gap * i + COLLAPSE_PIECE})
+	return out
 
 
 ## IR-121: one light-up effect over the lit lantern's whole footprint: glow, then sparkles, then a fade (about 0.6 s in all).
