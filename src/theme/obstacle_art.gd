@@ -191,6 +191,8 @@ static func _shrine(canvas: CanvasItem, rect: Rect2, content: Dictionary, hp: in
 ## The shrine's "colours still needed" row along the bottom third of `rect`: one colour shape and a count per
 ## colour, or one flame per hp when no colours are needed. Drawn on placeholder and final shrine art alike.
 static func draw_shrine_needs(canvas: CanvasItem, rect: Rect2, content: Dictionary, hp: int, font: Font) -> void:
+	if not (content.get("needs_total", {}) as Dictionary).is_empty():
+		return   # IR-112: the board view draws the real piece pictures and counts on its top layer (ObstacleTheme.draw_shrine_row)
 	var a: Rect2 = rect.grow(-4.0)
 	var needs: Dictionary = content.get("needs", {}) as Dictionary
 	var kinds: Array[String] = []

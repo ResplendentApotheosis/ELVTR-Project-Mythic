@@ -11,13 +11,14 @@ const START_COINS: int = 500
 const MAX_LIVES: int = 5
 const BUY_LIVES_PRICE: int = 150
 const FRAGMENT_LEVELS: Array = [26, 30, 33, 35, 38, 40, 45, 50]
-const BEAT_LEVELS: Array = [1, 15, 17, 20, 25, 30, 35, 40, 45, 50]
-# Hero boosters (IR-82, OQ-146): unlock level (= the tutorial level, which holds the one free use) and price.
+const BEAT_LEVELS: Array = [1, 4, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50]
+# Hero boosters (IR-82): price per paid use. The unlock level is data (IR-116): read it with lvl(id), never write it here.
+const BA = preload("res://tests/helpers/booster_api.gd")
 const HERO: Dictionary = {
-	"hoof_tap": {"level": 11, "price": 100},
-	"tail_slam": {"level": 23, "price": 200},
-	"peach_toss": {"level": 29, "price": 150},
-	"feather_fan": {"level": 36, "price": 100},
+	"hoof_tap": {"price": 100},
+	"tail_slam": {"price": 200},
+	"peach_toss": {"price": 150},
+	"feather_fan": {"price": 100},
 }
 # Pre-level items (IR-83, owner decision OQ-135): three separate items, 150 coins each unless owned, none free.
 const PRE_PRICE: int = 150
@@ -50,6 +51,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	BA.reset_levels()
 	for f in [_file, _file + ".tmp", _file + ".bak"]:
 		if FileAccess.file_exists(f):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
@@ -114,13 +116,14 @@ func owned(s: Variant, item: String) -> int:
 	return int(s.call("pre_owned", item))
 
 
-## True while the booster's one free use is available in the attempt in progress (IR-82, OQ-146).
-## SaveService.hero_free_available(booster) is NEW API (API_CONTRACT.md 12.6); a missing method fails the test.
-func free_avail(s: Variant, booster: String) -> bool:
-	if not s.has_method("hero_free_available"):
-		fail_test("SaveService.hero_free_available(booster) is missing (API_CONTRACT.md 12.6)")
-		return false
-	return bool(s.call("hero_free_available", booster))
+## MetaRules.booster_unlock_level(id) (IR-116).
+func lvl(id: String) -> int:
+	return BA.lv(self, id)
+
+
+## The stored uses of a hero booster (IR-118, IR-120): SaveService.booster_uses(id).
+func stored(s: Variant, booster: String) -> int:
+	return BA.stored(self, s, booster)
 
 
 func refusal_reason(d: Dictionary) -> String:
@@ -183,3 +186,44 @@ func read_file_json() -> Variant:
 ## buy_all_lives() returns a Dictionary with "ok" (API_CONTRACT.md 12.3).
 func _bought(r: Variant) -> bool:
 	return r is Dictionary and bool((r as Dictionary).get("ok", false))
+
+
+## Writes a save file as the OLD version wrote it (IR-120): no booster_uses, no booster_tutorial_done, the schema_version one lower,
+## `boosters` as given (an Array of ids, or the very old Dictionary of counts). Returns the NEW schema_version the code writes.
+func write_old_save(next_level: int, boosters: Variant, coins: int = 500) -> int:
+	var s: Variant = save_with({"next_level": next_level, "coins": coins})
+	if s == null:
+		return -1
+	var data: Variant = read_file_json()
+	if not (data is Dictionary):
+		return -1
+	var d: Dictionary = data
+	var new_version: int = int(d.get("schema_version", 0))
+	d.erase("booster_uses")
+	d.erase("booster_tutorial_done")
+	d.erase("tutorial_seen")   # IR-125: the oldest format has none of the newer fields
+	d["schema_version"] = 1        # one migration run covers IR-120 and IR-125
+	d["boosters"] = boosters
+	var f: FileAccess = FileAccess.open(_file, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+	return new_version
+
+
+## Writes a save as the version just BEFORE IR-125 wrote it (IR-120 fields present, no `tutorial_seen`, schema_version one lower).
+## Returns the NEW schema_version the code writes.
+func write_pre_ir125_save(next_level: int) -> int:
+	var s: Variant = save_with({"next_level": next_level, "coins": 500})
+	if s == null:
+		return -1
+	var data: Variant = read_file_json()
+	if not (data is Dictionary):
+		return -1
+	var d: Dictionary = data
+	var new_version: int = int(d.get("schema_version", 0))
+	d.erase("tutorial_seen")
+	d["schema_version"] = new_version - 1
+	var f: FileAccess = FileAccess.open(_file, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+	return new_version

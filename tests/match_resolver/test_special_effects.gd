@@ -900,6 +900,7 @@ func _crane_target(board: BoardModel) -> Vector2i:
 	return targets[0].cell
 
 
+# RESTORED 24 Dec 2026 (IR-196 narrowed to carried specials): a plain Crane still goes to the goal with the fewest hits left.
 func test_ir49_fewest_hits_left_goal_wins() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "GC", [[4, 4]])
@@ -1006,25 +1007,29 @@ func test_ir49_no_goal_left_uncovered_dew_target_counts_as_an_obstacle() -> void
 	assert_true(EV.cleared(events).has(Vector2i(4, 6)), "OQ-49 B: the piece on the target cell is cleared")
 
 
+# RESTORED 24 Dec 2026 (IR-196 narrowed): a plain Crane counts hits left again; 1 hatchling to collect < 2 bramble hits.
 func test_ir49_hatchling_goal_counts_items_still_to_collect() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "GC", [[4, 4]])
 	BB.put(board, "H", [[2, 2]])
 	board.add_content("OB02", 6, 6, 2)
 	board.goals = ["OB11", "OB02"]
-	assert_eq(_crane_target(board), Vector2i(2, 2), "1 hatchling to collect < 2 bramble hits")
+	assert_eq(_crane_target(board), Vector2i(2, 2), "1 hatchling to collect < 2 bramble hits: the hatchling")
 	assert_eq(board.collected_count("OB11"), 1, "hatchling collected")
+	assert_eq(board.content_hp(6, 6), 2, "bramble untouched")
 
 
+# RESTORED 24 Dec 2026 (IR-196 narrowed): a plain Crane counts hits left again; 4 pieces needed < 5 bramble hits.
 func test_ir49_shrine_goal_counts_pieces_still_needed_and_takes_the_most_needed_colour() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "GC", [[4, 4]])
 	BB.add_shrine(board, 1, 1, {"R": 3, "B": 1}, 1, 1, 3)
 	board.add_content("OB02", 6, 6, 5)
 	board.goals = ["OB05", "OB02"]
-	assert_eq(_crane_target(board), Vector2i(1, 1), "4 pieces needed < 5 bramble hits")
-	assert_eq(BB.shrine_need(board, 1, 1, "R"), 2, "the landing counts as one red piece")
+	assert_eq(_crane_target(board), Vector2i(1, 1), "4 pieces needed < 5 bramble hits: the shrine")
+	assert_eq(BB.shrine_need(board, 1, 1, "R"), 2, "the most needed colour (red) is counted")
 	assert_eq(BB.shrine_need(board, 1, 1, "B"), 1)
+	assert_eq(board.content_hp(6, 6), 5, "bramble untouched")
 	assert_eq(board.content_hp(1, 1), 3, "hp still 3 (IR-55)")
 
 

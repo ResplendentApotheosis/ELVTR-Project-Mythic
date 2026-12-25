@@ -299,3 +299,79 @@ func test_IR27_T12_a_crane_crane_swap_is_never_refused() -> void:
 	assert_eq(EV.count(events, "invalid_swap"), 0, "never refused or snapped back")
 	assert_eq(board.moves, 9)
 	assert_eq(EV.count(events, "crane_takeoff"), 3, "3 Cranes fly")
+
+
+# ---------------------------------------------------------------- IR-159 (22 Dec 2026, OQ-244, OQ-246 default): a PULLED Crane + Crane also bumps
+# The bump flag is the 4th argument of MatchResolver.swap (tests/API_CONTRACT.md section 43). Without the flag everything above is unchanged.
+
+const BumpApi := preload("res://tests/helpers/bump_api.gd")
+const FOUR: Array = [Vector2i(0, 0), Vector2i(8, 0), Vector2i(0, 8), Vector2i(8, 8)]
+
+
+## Cranes at (4,4) and (4,5), a third Crane E at (4,3); four 1-layer brambles in the corners are the goal.
+func _four_goals(moves: int = 10) -> BoardModel:
+	var board: BoardModel = _board(moves)
+	BB.put(board, "BC", [[4, 3]])
+	for c in FOUR:
+		board.add_content("OB02", c.x, c.y, 1)
+	board.goals = ["OB02"]
+	track(board, [obstacle_goal("OB02", 4)])
+	return board
+
+
+func test_IR159_T1_pulled_crane_crane_next_to_a_third_crane_gives_4_flights_and_the_win() -> void:
+	var board: BoardModel = _four_goals()
+	board.set_underlay(4, 5, "OB10", 1)
+	var events: Array[BoardEvent] = BumpApi.swap(board, SWAP_FROM, SWAP_TO, true)   # d 1.2: the flag is on
+	assert_eq(EV.count(events, "invalid_swap"), 0)
+	assert_eq(board.moves, 9, "one move")
+	assert_eq(BumpApi.pairs(events), [[Vector2i(4, 4), Vector2i(4, 3), "crane"]], "one bump event (4,4) -> (4,3)")
+	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(4, 4), Vector2i(4, 4), Vector2i(4, 4), Vector2i(4, 3)], "3 at (4,4), 1 at (4,3)")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(0, 0), Vector2i(8, 0), Vector2i(0, 8), Vector2i(8, 8)],
+		"all four goals are 5.66 from L: top-most then left-most; E takes the only goal left")
+	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(0, 0), Vector2i(8, 0), Vector2i(0, 8), Vector2i(8, 8)])
+	assert_lt(EV.index_of(events, "bump"), EV.index_of(events, "crane_target", 0), "bump before the flights")
+	assert_gt(EV.index_of(events, "crane_target", 3), EV.index_of(events, "crane_landing", 2), "E flies after the combo's 3rd landing")
+	assert_eq(EV.count(events, "win"), 1)
+	assert_eq(EV.count(events, "fail"), 0)
+	assert_eq(board.underlay_hp(4, 5), 1, "the swapped cell (4,5) was emptied with no hit")
+
+
+func test_IR159_T2_soft_swap_of_the_same_board_is_the_plain_combo() -> void:
+	var board: BoardModel = _four_goals()
+	var events: Array[BoardEvent] = _swap(board)   # no flag: d 0.8
+	assert_eq(EV.count(events, "bump"), 0)
+	assert_eq(EV.count(events, "crane_takeoff"), 3, "3 flights")
+	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(4, 4), Vector2i(4, 4), Vector2i(4, 4)], "all 3 from (4,4)")
+	assert_ne(board.get_kind(4, 3), "crane", "(4,3) holds no Crane: E fell")
+	assert_eq(board.get_kind(4, 5), "crane", "E fell 2 cells and ends as a Crane at (4,5)")
+	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(0, 0), Vector2i(8, 0), Vector2i(0, 8)], "landings in the corners")
+	assert_eq(units(board.get("goal_tracker"), 0), 3, "goal 3/4")
+	assert_eq(board.moves, 9)
+	assert_eq(EV.count(events, "win"), 0)
+	var explicit: BoardModel = _four_goals()
+	var again: Array[BoardEvent] = BumpApi.swap(explicit, SWAP_FROM, SWAP_TO, false)
+	assert_eq(again.map(func(e): return e.type), events.map(func(e): return e.type), "flag false = no flag")
+
+
+func test_IR159_T3_the_drag_direction_decides_which_cranes_touch() -> void:
+	var board: BoardModel = _four_goals()
+	var events: Array[BoardEvent] = BumpApi.swap(board, SWAP_TO, SWAP_FROM, true)   # the upper Crane dragged down: L = (4,5)
+	assert_eq(EV.count(events, "bump"), 0, "E at (4,3) does not touch (4,5)")
+	assert_eq(EV.cells_of(events, "crane_takeoff"), [Vector2i(4, 5), Vector2i(4, 5), Vector2i(4, 5), Vector2i(4, 5)],
+		"E falls into L (4,5), is set off by IR-41: 4 take-offs, all at (4,5)")
+	assert_eq(EV.count(events, "crane_landing"), 4, "4 landings")
+	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(0, 8), Vector2i(8, 8), Vector2i(0, 0), Vector2i(8, 0)], "corners in IR-49 order from L (4,5): 5.00 ties, then 6.40 ties; E takes the last goal")
+	assert_eq(EV.count(events, "goal_done"), 1)
+	assert_eq(EV.count(events, "win"), 1, "a win after the settle")
+	assert_eq(board.moves, 9)
+
+
+func test_IR159_T4_several_cranes_touching_L_still_one_extra() -> void:
+	var board: BoardModel = _four_goals()
+	BB.put(board, "GC", [[3, 4], [5, 4]])
+	var events: Array[BoardEvent] = BumpApi.swap(board, SWAP_FROM, SWAP_TO, true)
+	assert_eq(BumpApi.cells(events), [Vector2i(4, 3)], "only the Crane straight ahead")
+	assert_eq(EV.count(events, "crane_takeoff"), 4, "4 flights, not 6")
+	assert_eq(board.get_kind(3, 4), "crane")
+	assert_eq(board.get_kind(5, 4), "crane")

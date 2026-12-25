@@ -6,7 +6,10 @@
 class_name LevelTutorialChecks
 extends RefCounted
 
-const TEACH: Array[String] = ["rocket", "firecracker", "crane", "orb", "rocket_rocket", "rocket_firecracker"]
+# "match" is PROVISIONAL (OQ-213 b, owner yes pending): level 1 teaches a plain match that hits a bramble.
+const TEACH: Array[String] = ["match", "rocket", "firecracker", "crane", "orb", "rocket_rocket", "rocket_firecracker", "tap_special"]
+const TAP_TEACH: String = "tap_special"   # IR-111: the hand taps ONE pinned special
+const TAP_TILES: Array[String] = ["line_h", "line_v", "firecracker", "crane"]
 ## The combo tutorials (IR-89, GDD row 119): their two hint cells must hold pinned specials.
 const COMBO_TEACH: Array[String] = ["rocket_rocket", "rocket_firecracker"]
 const ROCKET_TILES: Array[String] = ["line_h", "line_v"]
@@ -22,9 +25,12 @@ static func check(level: Dictionary, shape_ok: bool, errors: Array) -> void:
 	var tut: Dictionary = field
 	if not TEACH.has(str(tut.get("teach", ""))) or not tut.get("teach") is String:
 		errors.append("IR-89: tutorial.teach must be one of %s, found %s" % [TEACH, tut.get("teach")])
+	# IR-111 (OQ-222): "tap_special" shows the hand on ONE cell; every other name needs two neighbouring cells
+	var tap: bool = tut.get("teach") is String and tut.get("teach") == TAP_TEACH
+	var want_cells: int = 1 if tap else 2
 	var cells: Variant = tut.get("hint_cells")
-	if not cells is Array or (cells as Array).size() != 2:
-		errors.append("IR-89: tutorial.hint_cells must be exactly 2 cells")
+	if not cells is Array or (cells as Array).size() != want_cells:
+		errors.append("IR-89: tutorial.hint_cells must be exactly %d cell%s" % [want_cells, "" if want_cells == 1 else "s"])
 		return
 	var points: Array[Vector2i] = []
 	for c in cells:
@@ -32,9 +38,10 @@ static func check(level: Dictionary, shape_ok: bool, errors: Array) -> void:
 			errors.append("IR-89: each hint cell must be a pair of numbers [x, y]")
 			return
 		points.append(Vector2i(LevelLoader.as_int(c[0]), LevelLoader.as_int(c[1])))
-	var gap: Vector2i = (points[0] - points[1]).abs()
-	if gap.x + gap.y != 1:
-		errors.append("IR-89: the two hint cells must be different, orthogonal neighbours")
+	if not tap:
+		var gap: Vector2i = (points[0] - points[1]).abs()
+		if gap.x + gap.y != 1:
+			errors.append("IR-89: the two hint cells must be different, orthogonal neighbours")
 	if not shape_ok:
 		return
 	var board: BoardModel = LevelLoader.build_layers(level, 1)
@@ -50,6 +57,8 @@ static func check(level: Dictionary, shape_ok: bool, errors: Array) -> void:
 			# so the shown swap could never be made, whatever the tutorial teaches.
 			errors.append("IR-89: hint cell (%d,%d) is under moss, so it can't be swapped" % [p.x, p.y])
 	var teach: Variant = tut.get("teach")
+	if tap and not points.is_empty() and not TAP_TILES.has(_pinned_tile(level, points[0])):
+		errors.append("IR-89: tutorial 'tap_special' needs a special pinned in fixed_tiles (%s) on its hint cell" % [TAP_TILES])
 	if teach is String and COMBO_TEACH.has(teach):
 		_check_combo(level, String(teach), points, errors)
 

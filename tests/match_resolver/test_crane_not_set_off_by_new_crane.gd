@@ -1,9 +1,11 @@
-# GUT tests for IR-96 / GDD rows 137-144, owner playtest report: a Crane that is only made next to an existing Crane
-# (or only has a match beside it) must NOT set that Crane off. Only a swap with a Crane among the two swapped pieces bumps.
+# GUT tests for IR-157 (was IR-96; retired 22 Dec 2026) / GDD rows 137-144, owner playtest report: a Crane that is only made next to an existing Crane
+# (or only has a match beside it) must NOT set that Crane off. Only a PULLED swap (bump flag true) of a special bumps; here no flag is passed, so none does.
 # Coordinates are (x, y). Check: run the GUT suite; every test here must pass.
 extends "res://tests/helpers/goal_test_base.gd"
 
-const CRANE_EVENTS: Array = ["crane_bump", "crane_target", "crane_takeoff", "crane_landing"]
+const BumpApi := preload("res://tests/helpers/bump_api.gd")
+
+const CRANE_EVENTS: Array = ["crane_bump", "bump", "crane_target", "crane_takeoff", "crane_landing"]
 
 
 func _board() -> BoardModel:
@@ -143,10 +145,14 @@ func test_IR96_new_crane_next_to_a_covered_crane_leaves_it_alone() -> void:
 			assert_true(board.get_kind(2, 4) == "crane", "covered Crane still on (2,4) (variant %d, hp %d)" % [variant, hp])
 
 
-## The control: a real Crane swap DOES bump, so the checks above can fail.
-func test_IR96_control_swapping_a_crane_next_to_a_crane_does_bump() -> void:
+## The control: a PULLED Crane swap (bump flag true) DOES bump, so the checks above can fail; the same swap without the flag does not.
+func test_IR157_control_pulled_crane_next_to_a_crane_bumps_soft_does_not() -> void:
 	var board: BoardModel = _board()
 	BB.put(board, "RC", [[2, 4], [4, 4]])
 	BB.put(board, "Y", [[3, 4]])
-	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(4, 4), Vector2i(3, 4))
-	assert_gt(EV.count(events, "crane_bump"), 0, "a swapped Crane that lands touching a Crane bumps it")
+	var events: Array[BoardEvent] = BumpApi.swap(board, Vector2i(4, 4), Vector2i(3, 4), true)
+	assert_eq(EV.count(events, "bump"), 1, "a pulled Crane that lands touching a Crane bumps it")
+	var soft_board: BoardModel = _board()
+	BB.put(soft_board, "RC", [[2, 4], [4, 4]])
+	BB.put(soft_board, "Y", [[3, 4]])
+	assert_eq(EV.count(MatchResolver.swap(soft_board, Vector2i(4, 4), Vector2i(3, 4)), "bump"), 0, "no flag: soft")

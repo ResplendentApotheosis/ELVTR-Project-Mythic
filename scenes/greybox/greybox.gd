@@ -6,8 +6,10 @@
 # sound and music. From level 16 the booster choice is the one pop-up before Play (IR-95). Story beats (IR-87)
 # show in GreyboxStoryView. Debug builds only (DebugGate): F2 shows the debug panel; keys 1-9 set the moves of
 # the next attempt; L picks a level (type 1-50, Enter); "Play again" on the win screen.
-# Check: press F5 (this is the main scene) and make a match; press L, type 2, Enter: the tutorial hand shows;
-# press L, type 30, Enter: four goal slots; tap pause, then Quit: the retry screen shows one life fewer.
+# The scene opens on the home screen (GreyboxHomeView, IR-107): Play starts the next level, and a win, quit or
+# failed attempt returns to it. No attempt is open on the home screen.
+# Check: press F5 (this is the main scene): the home screen shows; press Play and make a match; press L, type 2,
+# Enter: the tutorial hand shows; tap pause, then Quit: you land on the home screen with one life fewer.
 extends Control
 
 ## The level this scene starts with. The debug "Level" box (key L) switches to res://levels/level_NNN.json.
@@ -17,7 +19,8 @@ const SAVE_PATH: String = "user://greybox_save.json"
 ## Upgrade milestones (owner decision, 26 Nov 2026): the win screen adds one line.
 const MILESTONE_LEVELS: Array[int] = [20, 50]
 
-@onready var board_view: GreyboxBoardView = $BoardView
+@onready var board_view: Control = $BoardHost            # holds the board grid; shown and hidden as one (home screen vs level)
+@onready var board_grid: GreyboxBoardView = $BoardHost/BoardView
 @onready var background_art: TextureRect = $BackgroundArt
 @onready var board_frame: NinePatchRect = $BoardFrame
 @onready var queue: AnimationQueue = $AnimationQueue
@@ -29,8 +32,10 @@ const MILESTONE_LEVELS: Array[int] = [20, 50]
 @onready var debug_level_box: SpinBox = $DebugPanel/Box/LevelRow/LevelBox
 @onready var debug_load_button: Button = $DebugPanel/Box/LevelRow/LoadButton
 @onready var forget_story_button: Button = $DebugPanel/Box/ForgetStoryButton
+@onready var reset_progress_button: Button = $DebugPanel/Box/ResetProgressButton
 
 
+var save_path: String = SAVE_PATH     # a screenshot or test script may point this at a throwaway file before the scene starts
 var save: SaveService
 var session: LevelSession
 var input: BoardInput = null
@@ -46,12 +51,36 @@ var story_view: GreyboxStoryView = null   # the dialogue box and comic picture o
 var _story: StoryPlayer = null         # the story beat on screen (null = none)
 var _after_story: Callable = Callable()   # what to do when the story closes (e.g. build the board for level 1 / 15)
 var _paused: bool = false              # the pause pop-up is open
-var _hand_wanted: bool = false         # this attempt shows the tutorial hand until the first move
+var _celebrating: bool = false         # the level 50 celebration is playing (the result screen waits)
+var _tally_t: float = -1.0              # IR-134: seconds the win screen coin count has run (-1 = not counting)
+var skip_button: Button = null         # the win finale's Skip button (IR-109), built in _ready
+var refill_lives_button: Button = null # debug panel: Refill lives (IR-113)
+var crane_trace_label: Label = null    # debug panel: how the last carrying Crane picked its landing cell (IR-115)
+var _trace_seen: int = 0               # how many Crane trace records were already shown
+var idle: IdleHint = IdleHint.new()      # the 5 s idle clock for the hint hand (IR-110)
+var _hint_cells: Array[Vector2i] = []  # the swap the hand points at (HintFinder, IR-111)
+var _hint_dirty: bool = true           # the board changed: work the hint out again
+const HINT_AFTER: float = 2.0   # the hint is worked out after this many calm seconds (the hand shows at 5)
 var combo_callout: ComboCallout = null   # the "Great!" / "Amazing!" / "Legendary!" word over the board (built in _ready)
+var home_view: GreyboxHomeView = null   # the home screen (built in _ready); shown at launch and after a win, quit or fail
+var _refill_open: bool = false         # the life refill offer is open (Play or Next at 0 lives)
 var _combo_key: String = ""            # the word the playing move earned ("" = none), shown when it finishes
+var prompt_bubble: PromptBubble = null   # the hero's speech bubble: a tutorial prompt (IR-124) or the idle hint line (IR-126)
+var prompt_hand: TutorialHand = null    # the hand a tutorial prompt points with (swap, tap or button)
+var _demo_owner: TutorialHand = null   # IR-167: the hand whose swap loop the board view's demo goes with
+var skip_link: Button = null            # IR-119: "Skip" while the booster tutorial step cannot be done
+var _bubble_key: String = ""            # what the bubble shows now: a prompt id, "idle:N" or ""
+var _band_plan: Dictionary = {}         # IR-161: PromptBubble.plan() of this level screen ({} = the level has no prompts, no band reserved)
+var _band_state: bool = false   # booster_needed() as the last layout saw it; a change runs the layout again
+var _last_target: Dictionary = {}       # what the showing prompt points at, so a resize can place the bubble and hand again
+var _allies_played: int = 0             # pangolins whose bubble and roll were already played this attempt (IR-122)
 ## PROVISIONAL (AI, 19 Dec): sound and music switches. There are no sounds yet: they only mute the "SFX" and
 ## "Music" audio buses if those exist, and are not saved. Wire them to the save when the sound library lands.
 var _layout_queued: bool = false       # a _layout call is waiting for the end of the frame (_queue_layout)
+var watchdog: MoveWatchdog = null     # IR-176: the outer safety net for the board (deadline, stall, off-cell audit)
+var booster_nudge: Label = null           # IR-178: "Tap the Tail Slam first!" - ONE node, reused (built in _ready)
+var _nudge_left: float = 0.0            # seconds the nudge still shows
+var _nudge_booster: String = ""         # the booster the nudge hand points at ("" = no hand)
 var _sound_on: bool = true
 var _music_on: bool = true
 
@@ -59,11 +88,26 @@ var _music_on: bool = true
 func _ready() -> void:
 	theme = UiKit.theme()
 	_style_debug_panel()
-	save = SaveService.new(SAVE_PATH, Callable(self, "_now"))
+	save = SaveService.new(save_path, Callable(self, "_now"))
 	session = LevelSession.new(LEVEL_PATH, save)
-	queue.stage = board_view
+	queue.stage = board_grid
 	queue.finished.connect(_on_queue_finished)
 	queue.goal_reached.connect(_on_goal_reached)
+	queue.plan_ready.connect(_update_skip_button)
+	_build_booster_nudge()
+	board_grid.moves_shown.connect(func(moves: int) -> void: hud.set_moves(moves))   # IR-183
+	watchdog = MoveWatchdog.new()
+	watchdog.name = "MoveWatchdog"
+	watchdog.view = board_grid
+	watchdog.is_locked = Callable(self, "_input_locked")
+	watchdog.note = func() -> String:
+		var kinds: Array[String] = []
+		for s in queue.current_plan:
+			kinds.append(String(s.type) + (":" + String(s.name) if s.has("name") else ""))
+		return " ".join(kinds)
+	watchdog.repaired.connect(_on_view_repaired)
+	add_child(watchdog)
+	queue.plan_ready.connect(_arm_plan_deadline)
 	$Background.color = ObstacleTheme.LEVEL_BACKGROUND   # owner decision, 20 Dec 2026: beige; the faint picture goes over it
 	board_frame.texture = UiKit.scaled("UI_FRAME", UiKit.scale_of("UI_FRAME"))
 	var m: Array = UiArt.NINE_SLICE["UI_FRAME"]
@@ -74,9 +118,14 @@ func _ready() -> void:
 	board_frame.patch_margin_bottom = roundi(float(m[3]) * k)
 	hand = TutorialHand.new()
 	hand.name = "TutorialHand"
-	board_view.add_child(hand)
+	board_grid.add_child(hand)
+	hand.swap_stopped.connect(func() -> void: _end_demo_of(hand))
 	hud.pause_pressed.connect(_on_pause)
 	hud.booster_pressed.connect(_on_hero_button)
+	_build_skip_button()
+	_build_prompt_views()
+	_build_debug_extras()
+	_build_home_view()
 	_build_story_view()
 	_build_combo_callout()
 	_connect_popups()
@@ -85,15 +134,23 @@ func _ready() -> void:
 	debug_load_button.pressed.connect(_on_debug_load)
 	debug_level_box.get_line_edit().text_submitted.connect(_on_debug_level_submitted)
 	forget_story_button.pressed.connect(_on_forget_story)
+	reset_progress_button.pressed.connect(_on_reset_progress)
 	resized.connect(_layout)
 	hud.strips_moved.connect(_queue_layout)   # the HUD's containers settle a frame later; the board follows them
 	_show_debug_moves()
-	_start_fresh()
+	show_home()   # IR-107: the game opens on the home screen; no attempt starts until Play
+	var plan: Dictionary = HomeScreen.launch_plan(save)   # IR-127: the level 1 comic plays at launch, before the home page
+	if plan.comic:
+		_show_story(int(plan.beat), Callable())
 	_layout()
 
 
 func _connect_popups() -> void:
 	popups.next_button.pressed.connect(_on_next_level)
+	popups.win_home_button.pressed.connect(show_home)
+	popups.retry_home_button.pressed.connect(show_home)
+	popups.refill_buy_button.pressed.connect(_on_refill_buy)
+	popups.refill_wait_button.pressed.connect(show_home)
 	popups.play_again_button.pressed.connect(_on_play_again)
 	popups.accept_button.pressed.connect(_on_accept)
 	popups.decline_button.pressed.connect(_on_decline)
@@ -126,7 +183,8 @@ func _now() -> int:
 ## Places the background, board and frame for the current view size, and keeps the HUD clear of a notch.
 ## Runs at start, on every resize and whenever a new board is shown.
 func _layout() -> void:
-	if board_view == null:
+	GreyboxPopups.layout_owner = self   # IR-194 (8): the pop-up rect reads this screen's layout
+	if board_grid == null:
 		return
 	var view: Vector2 = size
 	if view.x <= 0.0 or view.y <= 0.0:
@@ -141,19 +199,104 @@ func _layout() -> void:
 	var h: int = board.height if board != null else UiLayout.BOARD_CELLS
 	# owner decision 20 Dec 2026 (second round): the board is centred up-down between the goal row and the boosters
 	var rect: Rect2 = UiLayout.board_rect_between(view, hud.goal_row_bottom(), hud.booster_bar_top(), w, h)
-	board_view.position = rect.position
-	board_view.set_cell_size(rect.size.x / float(w))
+	_band_plan = {}
+	_band_state = booster_needed()
+	if board != null and _level_has_prompts():
+		# IR-161: the board leaves a band under it for the prompt (to the booster row, or to the bottom edge on levels 1 to 10)
+		var bottom_y: float = hud.booster_bar_top() if booster_needed() else view.y - _safe_margins().y - 16.0
+		_band_plan = PromptBubble.plan(view, hud.goal_row_bottom(), bottom_y, w, h, _band_state)
+		var side: float = float(w) * float(_band_plan.cell)
+		rect = Rect2(Vector2((view.x - side) / 2.0, float(_band_plan.board_top)), Vector2(side, float(h) * float(_band_plan.cell)))
+	board_grid.position = rect.position
+	board_grid.set_cell_size(rect.size.x / float(w))
 	var frame: Rect2 = rect.grow(UiLayout.FRAME_THICKNESS)
 	board_frame.position = frame.position
 	board_frame.size = frame.size
-	board_frame.visible = board != null
-	if board != null and (input == null or not is_equal_approx(input.cell_size, board_view.cell_size)):
-		input = BoardInput.new(board.width, board.height, board_view.cell_size)   # touches map to the new cells
+	board_frame.visible = board != null and (home_view == null or not home_view.visible) and BoardFrame.is_full(BoardFrame.rows_of(board))   # IR-184: a shaped board draws its own outline
+	_place_skip_button(frame)
+	if board != null and (input == null or not is_equal_approx(input.cell_size, board_grid.cell_size)):
+		input = BoardInput.new(board.width, board.height, board_grid.cell_size)   # touches map to the new cells
+		input.pull_mode = true   # IR-155: a drag is decided when the finger lifts
 	var safe: Vector2 = _safe_margins()
 	hud.set_safe_margins(safe.x, safe.y)
 	if story_view != null:
 		story_view.set_safe_top(safe.x)
+	if home_view != null:
+		home_view.set_safe_margins(safe.x, safe.y)
 	_show_line_popup()
+	if prompt_bubble != null and prompt_bubble.visible and not _last_target.is_empty():
+		_place_prompt_bubble(_last_target)   # the board moved or resized: the bubble and hand follow
+		_point_prompt_hand(_last_target)
+
+
+## IR-161: sizes the scene to `vp`, runs the layout and re-places a showing prompt (a test's way to resize the window).
+func set_view_size(vp: Vector2) -> void:
+	set_anchors_preset(Control.PRESET_TOP_LEFT, true)   # fixed anchors, so setting the size does not print a warning
+	size = vp
+	_layout()
+
+
+## IR-161: the board's cell size as a share of the normal one (1.0 = full size; smaller on a narrow or short screen).
+func board_scale() -> float:
+	return board_grid.cell_size / UiLayout.CELL_SIZE
+
+
+## IR-161 (relaxed 22 Dec 2026): must a booster be tapped right now? Then the booster row stays clear of the banner.
+## True while: the IR-119 forced booster step is pending (levels 11, 23, 29, 36), the showing prompt points at a booster
+## button, a hero booster is armed, or the Peach Toss line pop-up is open. Otherwise the banner may cover the row.
+func booster_needed() -> bool:
+	if session == null or session.board() == null or (home_view != null and home_view.visible):
+		return false
+	if session.booster_tutorial_pending() != "" or session.armed_hero_booster() != "":
+		return true
+	if session.line_choice_cell() != LevelSession.NO_CELL:
+		return true
+	var target: Variant = session.tutorial_prompt_showing().get("target", {})
+	return target is Dictionary and String((target as Dictionary).get("kind", "")) == "button"
+
+
+## Runs the layout again when booster_needed() has changed since the last one (the board and banner move only then).
+func _sync_band_state() -> void:
+	if booster_needed() != _band_state:
+		_layout()
+
+
+## IR-161: a touch at view point `p`, handled the way a real touch is. A touch on a booster button (even one under the banner)
+## hides the banner and presses the button; a touch on the banner itself dismisses it. No move is spent by the touch.
+func tap_view_point(p: Vector2) -> void:
+	for booster in GreyboxHud.BOOSTERS:
+		var r: Rect2 = hud.booster_rect(booster)
+		if r.size.x > 0.0 and r.has_point(p):
+			_hide_prompt_now()
+			_on_hero_button(booster)
+			return
+	if prompt_bubble != null and prompt_bubble.visible and prompt_bubble.prompt_rect().has_point(p):
+		_hide_prompt_now()
+
+
+## Dismisses the showing prompt and hides the banner and hand at once (not a frame later).
+func _hide_prompt_now() -> void:
+	session.dismiss_tutorial_prompt()
+	prompt_bubble.hide_line()
+	prompt_hand.stop()
+	_bubble_key = ""
+	_last_target = {}
+
+
+
+## A touch on the banner: over a booster button it presses the button (IR-161), anywhere else it dismisses the prompt (IR-124).
+func _on_prompt_touched() -> void:
+	var p: Vector2 = prompt_bubble.last_touch
+	prompt_bubble.last_touch = Vector2(-1.0, -1.0)
+	tap_view_point(p)
+	if not session.tutorial_prompt_showing().is_empty():
+		_hide_prompt_now()
+
+## IR-161: does this level have tutorial prompts? Then the board leaves a band for the bubble under it, so the board never moves when one shows.
+func _level_has_prompts() -> bool:
+	if session == null:
+		return false
+	return not TutorialPrompts.moments(session.level_id()).is_empty() or (prompt_bubble != null and prompt_bubble.visible)
 
 
 ## Runs _layout once at the end of this frame, however many times it is asked (the HUD strips can move
@@ -182,36 +325,94 @@ func _safe_margins() -> Vector2:
 
 # ---------------------------------------------------------------- starting a level
 
-func _start_fresh() -> void:
-	_dev_make_level_playable()
-	_begin_attempt(false)
+## The home screen (IR-107): shows the save's coins, lives, progress and areas, and hides the board, HUD,
+## pop-ups and story. It opens no attempt and writes nothing to the save. Also the way back after a win, a
+## quit or a failed attempt, and what "Wait" and "Home" do.
+func show_home(mark_welcome: bool = true) -> void:
+	_story = null
+	_after_story = Callable()
+	story_view.hide_story()
+	_paused = false
+	_choosing = false
+	_refill_open = false
+	_note = ""
+	hand.stop()
+	idle.touch()
+	_combo_key = ""
+	_clear_prompt_views()
+	hand.stop()
+	combo_callout.clear()
+	board_view.visible = false
+	board_frame.visible = false
+	hud.visible = false
+	background_art.visible = false
+	popups.show_page("")
+	home_view.set_debug(session.debug_enabled)   # IR-138: the New game button exists in debug builds only
+	home_view.show_home(save, mark_welcome)
+	_layout()
 
 
-## DEBUG BUILDS ONLY: SaveService only starts the next level in order (IR-79), and a won level can't be
-## played again. So that this test level can always be played, the grey-box save is moved to it through
-## LevelSession's debug shortcut. With the debug gate off (a release build) this does nothing.
-func _dev_make_level_playable() -> void:
-	var data: Variant = LevelLoader.read_level_file(_level_path)
-	if not data is Dictionary:
+## What Play (and the win screen's Next) does: the next level through the usual path (the level 1 / 15 scene,
+## the booster choice from level 16, or the board), the refill offer at 0 lives, nothing once level 50 is won.
+## `path` "" = the next level's file; a path = that file is used for the level (tests, tools).
+func play_next(path: String = "") -> void:
+	var target: Dictionary = HomeScreen.play_target(save)
+	if not bool(target.allowed):
+		if String(target.reason) == "no_lives":
+			_show_refill()
 		return
-	var id: int = LevelLoader.as_int((data as Dictionary).get("id"), 0)
-	if save.next_level() != id:
-		session.debug_jump_to_level(id)
+	if path == "":
+		path = LevelLoader.level_path(int(target.level))
+	_open_level(path, false)
 
 
-## Owner decision, 20 Dec 2026 (second round): the beige Background colour (ObstacleTheme.LEVEL_BACKGROUND)
-## with the world's restored picture over it, covering the view, at LEVEL_BG_PICTURE_STRENGTH, on every level.
+## Level screens on, home screen off (the board shows once a board is built).
+func _enter_level() -> void:
+	home_view.visible = false
+	home_view.stop_welcome_hand()
+	board_view.visible = true
+	hud.visible = true
+	background_art.visible = true
+
+
+# ---------------------------------------------------------------- life refill offer (IR-81, IR-107)
+
+func _show_refill() -> void:
+	_refill_open = true
+	popups.refill_message.text = ""
+	popups.refill_lives.text = "%d / %d" % [save.lives(), MetaRules.MAX_LIVES]
+	GreyboxPopups.set_row_value(popups.refill_held, str(save.coins()))
+	_refresh()
+
+
+func _on_refill_buy() -> void:
+	var result: Dictionary = HomeScreen.buy_refill(save)
+	if bool(result.get("ok", false)):
+		show_home()   # five lives again: the player presses Play
+	else:
+		popups.refill_message.text = String(result.get("message", "Not enough coins"))
+
+
+## IR-114: the beige Background colour (ObstacleTheme.LEVEL_BACKGROUND) with the world's picture over it, covering the
+## view, at BackgroundChoice.STRENGTH (30%). The picture is the DECAYED one until the world is restored (all its
+## levels won), so a level being played shows the decayed picture; a replay of a restored world shows the restored one.
 ## Holes in the board shape show this background too (the board view draws no floor there).
 func _show_background() -> void:
-	background_art.texture = CharacterArt.texture(CharacterArt.level_background_key(_level_number()))
-	background_art.modulate = Color(1, 1, 1, ObstacleTheme.LEVEL_BG_PICTURE_STRENGTH)
+	var choice: Dictionary = BackgroundChoice.for_level(_level_number(), save.next_level())
+	background_art.texture = CharacterArt.texture(String(choice.key))
+	background_art.modulate = Color(1, 1, 1, float(choice.strength))
 
 
 func _show_board() -> void:
 	var board: BoardModel = session.board()
 	if board == null:
 		return
-	board_view.setup(board)
+	FxCatalog.preload_for_level(_level_number())   # IR-197: this level's effect pictures are loaded before the first tap
+	FxPool.prepare()   # IR-165: every effect and effect picture is made before the first move, so nothing loads while a move plays
+	board_grid.setup(board)
+	board_grid.warm_draw.call_deferred()   # first-use hitches are paid here, not in the first move
+	board.debug_trace = session.debug_enabled   # IR-115: debug builds record how a Crane picks its landing cell
+	_trace_seen = board.crane_trace.size()
 	_show_background()
 	input = null   # _layout makes a new one for this board's size
 	_layout()
@@ -220,6 +421,7 @@ func _show_board() -> void:
 ## Starts (or retries) the attempt. Levels 1 and 15 first show their story card (IR-87); from level 16 it
 ## first opens the booster pop-up and waits for a pick.
 func _begin_attempt(is_retry: bool) -> void:
+	_enter_level()
 	_show_background()   # the picture shows even before the board exists (story card, booster choice)
 	_layout()
 	var beat: int = session.play_story_beat("before_board")
@@ -253,30 +455,23 @@ func _level_number() -> int:
 func _start_with(pre_boosters: Array, is_retry: bool) -> void:
 	var options: Dictionary = {"pre_boosters": pre_boosters}
 	var started: bool = session.retry(options) if is_retry else session.start(options)
+	if not started and session.notice != "":
+		# IR-88 / IR-107: the board could not be built: back to the home screen with the player's message
+		show_home()
+		home_view.set_message(session.notice)
+		return
 	_note = "" if started else _session_message()
+	_allies_played = 0
+	_clear_prompt_views()
 	_was_done.clear()
 	_done_now.clear()
-	_hand_wanted = started and _tutorial_cells().size() == 2
+	_hint_dirty = true
 	_show_board()
 	_refresh()
 	# Levels 17, 20 (and the later mid-chapter beats): the card plays right after Play, on the board (IR-87).
 	var beat: int = session.play_story_beat("after_play")
 	if beat > 0:
 		_show_story(beat, Callable())
-
-
-## The level's tutorial hint cells ([[x, y], [x, y]] in the file, IR-89) as cells; [] when there is no hint.
-func _tutorial_cells() -> Array[Vector2i]:
-	var cells: Array[Vector2i] = []
-	if session.attempt == null:
-		return cells
-	var hint: Variant = session.attempt.tutorial.get("hint_cells", [])
-	if not hint is Array:
-		return cells
-	for c in hint:
-		if c is Array and (c as Array).size() == 2:
-			cells.append(Vector2i(int(c[0]), int(c[1])))
-	return cells
 
 
 ## Opens another level file as a new LevelSession. `debug_jump` moves the save to it first (debug only);
@@ -293,9 +488,9 @@ func _open_level(path: String, debug_jump: bool) -> void:
 			session.debug_jump_to_level(LevelLoader.as_int((data as Dictionary).get("id"), 0))
 	_note = ""
 	_paused = false
-	_hand_wanted = false
+	_hint_dirty = true
 	_was_done.clear()
-	board_view.clear()   # the old level's board goes away at once
+	board_grid.clear()   # the old level's board goes away at once
 	input = null
 	_begin_attempt(false)
 
@@ -303,6 +498,10 @@ func _open_level(path: String, debug_jump: bool) -> void:
 # ---------------------------------------------------------------- input
 
 func _unhandled_input(event: InputEvent) -> void:
+	if (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) or event is InputEventScreenTouch \
+			or (event is InputEventMouseMotion and ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0):
+		idle.touch()   # IR-110: any touch hides the hand and starts the 5 s again
+		session.dismiss_tutorial_prompt()   # IR-124: any touch dismisses a tutorial prompt (the touch still plays as usual)
 	if _debug_key(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -315,13 +514,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var button: InputEventMouseButton = event
-		var local: Vector2 = board_view.to_local(button.position)
+		var local: Vector2 = board_grid.to_local(button.position)
 		if button.pressed:
 			input.press(local)
 		else:
-			_do(input.release(local, session.board()))
+			var intent: Dictionary = input.release(local, session.board())
+			board_grid.pull_end(String(intent.get("action", "none")) != "swap")   # a swap plays on from the stretched piece; else it snaps back (0.2 s)
+			_do(intent)
 	elif event is InputEventMouseMotion and ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-		_do(input.move(board_view.to_local((event as InputEventMouseMotion).position)))
+		_do(input.move(board_grid.to_local((event as InputEventMouseMotion).position)))
+		if input.is_pulling():
+			board_grid.pull_update(input.press_cell(), input.pull_delta())   # IR-156: the rubber-band look
 
 
 ## While a hero booster is armed, the next left click is the cell to hit: a cell uses it, anything else cancels it.
@@ -335,7 +538,7 @@ func _hero_click(event: InputEvent) -> bool:
 		var board: BoardModel = session.board()
 		var cell: Vector2i = BoardInput.NO_CELL
 		if board != null:
-			cell = BoardInput.pixel_to_cell(board_view.to_local(click.position), board_view.cell_size, board.width, board.height)
+			cell = BoardInput.pixel_to_cell(board_grid.to_local(click.position), board_grid.cell_size, board.width, board.height)
 		if cell == BoardInput.NO_CELL:
 			if session.line_choice_cell() != LevelSession.NO_CELL:
 				_note = "%s cancelled" % UiKit.booster_label("peach_toss")
@@ -353,6 +556,7 @@ func _use_hero_booster(cell: Vector2i) -> void:
 	var before: Dictionary = BoardSnapshot.piece_grid(session.board())
 	var result: Dictionary = session.use_hero_booster(cell)
 	if bool(result.get("ok", false)):
+		_clear_booster_nudge()
 		_play(result.events, before, false)   # hero booster: no combo word
 	elif String(result.get("reason", "")) == "line_choice":
 		_note = "Pick a line for %s (tap anywhere else to cancel)" % UiKit.booster_label("peach_toss")
@@ -361,21 +565,32 @@ func _use_hero_booster(cell: Vector2i) -> void:
 
 
 func _can_play() -> bool:
-	return input != null and session.state == LevelSession.PLAYING and not queue.is_playing() and _story == null and not _paused
+	return not home_view.visible and input != null and session.state == LevelSession.PLAYING and not queue.is_playing() and _story == null and not _paused
 
 
 func _do(intent: Dictionary) -> void:
+	if session.booster_tutorial_pending() != "":
+		# IR-119: only the booster button works until the tutorial use is taken. IR-178: a refused swap or tap says so.
+		match String(intent.get("action", "none")):
+			"swap":
+				session.swap(intent.from, intent.to)
+			"tap":
+				session.tap(intent.cell)
+		var refusal: Dictionary = session.last_refusal()
+		if not refusal.is_empty():
+			_show_booster_nudge(String(refusal.booster))
+		return
 	match String(intent.get("action", "none")):
 		"select":
-			board_view.set_selected(intent.cell)
+			board_grid.set_selected(intent.cell)
 		"deselect":
-			board_view.set_selected(GreyboxBoardView.NO_CELL)
+			board_grid.set_selected(GreyboxBoardView.NO_CELL)
 		"swap":
-			board_view.set_selected(GreyboxBoardView.NO_CELL)
+			board_grid.set_selected(GreyboxBoardView.NO_CELL)
 			var before: Dictionary = BoardSnapshot.piece_grid(session.board())
-			_play(session.swap(intent.from, intent.to), before)
+			_play(session.swap(intent.from, intent.to, bool(intent.get("bump", false))), before)
 		"tap":
-			board_view.set_selected(GreyboxBoardView.NO_CELL)
+			board_grid.set_selected(GreyboxBoardView.NO_CELL)
 			var before_tap: Dictionary = BoardSnapshot.piece_grid(session.board())
 			_play(session.tap(intent.cell), before_tap)
 
@@ -395,9 +610,18 @@ func _play(events: Array[BoardEvent], before: Dictionary, combo_word: bool = tru
 	_combo_key = ComboCallout.word_key(ComboCallout.cascade_count(events)) if combo_word else ""
 	_note = ""
 	_done_now.clear()
-	_hand_wanted = false   # the tutorial hand goes away after the first move
+	idle.move_made()   # the hand goes away after a move and comes back after 5 s idle again
+	_hint_dirty = true
 	session.set_busy(true)   # no button or cell taps until the animation is done
-	queue.play(events, before, session.board())
+	watchdog.move_no += 1
+	watchdog.level_id = _level_number()
+	board_grid.level_id = watchdog.level_id
+	watchdog.begin_lock(6.0)   # IR-176: the plan is not known yet; the longest plan is 6 s (re-armed with the real plan in _arm_plan_deadline)
+
+	queue.play(events, before, session.board(), _allies_played, bool(save.setting("pangolin_bubble")))
+	_allies_played = session.allies_freed
+	_update_skip_button()
+	_show_crane_trace()
 	_refresh()   # coins, goal marks and free uses show at once
 
 
@@ -415,36 +639,36 @@ func _show_line_popup() -> void:
 	var open: bool = cell != LevelSession.NO_CELL and _story == null and session.board() != null and not _paused
 	if not open:
 		if line_popup.visible:
-			board_view.set_highlight([] as Array[Vector2i])
-			board_view.set_selected(GreyboxBoardView.NO_CELL)
+			board_grid.set_highlight([] as Array[Vector2i])
+			board_grid.set_selected(GreyboxBoardView.NO_CELL)
 		line_popup.visible = false
+		board_grid.hide_line_preview()   # IR-194: the preview goes in the frame the pop-up closes
 		return
-	var size_px: Vector2 = line_popup.get_combined_minimum_size()
-	var cell_px: float = board_view.cell_size
-	var pos: Vector2 = board_view.position + Vector2(cell.x + 1, cell.y) * cell_px
-	if pos.x + size_px.x > board_view.position.x + board_view.board_pixel_size().x:
-		pos.x = board_view.position.x + cell.x * cell_px - size_px.x
-	pos.y = clampf(pos.y - (size_px.y - cell_px) / 2.0, board_view.position.y, board_view.position.y + board_view.board_pixel_size().y - size_px.y)
-	line_popup.position = pos
-	line_popup.size = size_px
+	if board_grid.line_preview().get("tapped", GreyboxBoardView.NO_CELL) != cell:
+		board_grid.show_line_preview(cell)   # IR-194: the 4 lines appear in the frame the pop-up opens
+	var rect: Rect2 = GreyboxPopups.peach_toss_popup_rect(cell, size)   # IR-194 (8): never covers an arrow
+	line_popup.size = rect.size
+	line_popup.global_position = rect.position
 	line_popup.visible = true
-	board_view.set_selected(cell)
+	board_grid.set_selected(cell)
 
 
 func _on_line_hover(line: String) -> void:
 	var cell: Vector2i = session.line_choice_cell()
+	board_grid.set_line_pressed(line)   # IR-194: the line under the pointer is drawn brighter
 	if line == "" or cell == LevelSession.NO_CELL:
-		board_view.set_highlight([] as Array[Vector2i])
+		board_grid.set_highlight([] as Array[Vector2i])
 		return
-	board_view.set_highlight(BoosterService.peach_line_cells(session.board(), cell, line))
+	board_grid.set_highlight(BoosterService.peach_line_cells(session.board(), cell, line))
 
 
 func _on_pick_line(line: String) -> void:
 	var before: Dictionary = BoardSnapshot.piece_grid(session.board())
 	var result: Dictionary = session.pick_line(line)
-	board_view.set_highlight([] as Array[Vector2i])
-	board_view.set_selected(GreyboxBoardView.NO_CELL)
+	board_grid.set_highlight([] as Array[Vector2i])
+	board_grid.set_selected(GreyboxBoardView.NO_CELL)
 	if bool(result.get("ok", false)):
+		board_grid.hide_line_preview()   # IR-194: gone in the frame of the pick
 		_play(result.events, before, false)   # hero booster: no combo word
 	else:
 		_note = _refusal_text("peach_toss", String(result.get("reason", "")))
@@ -489,6 +713,8 @@ func _use_feather_fan() -> void:
 ## A hero booster button: tap to arm (this disarms the other one), tap again to cancel.
 func _on_hero_button(booster: String) -> void:
 	_note = ""
+	if booster == _nudge_booster:
+		_clear_booster_nudge()   # IR-178: the button was tapped: no more text or hand
 	if booster == "feather_fan":
 		_use_feather_fan()
 		return
@@ -500,6 +726,9 @@ func _on_hero_button(booster: String) -> void:
 
 
 func _show_hero_buttons() -> void:
+	var pending: String = session.booster_tutorial_pending()
+	# PROVISIONAL prompt words (the final ones come from handoffs/tutorial-and-welcome-scripts.md)
+	hud.set_prompt("Use your %s!" % UiKit.booster_label(pending) if pending != "" else "")
 	for booster in GreyboxHud.BOOSTERS:
 		var st: Dictionary = session.hero_booster_state(booster)
 		var armed: bool = bool(st.armed)
@@ -511,7 +740,7 @@ func _show_hero_buttons() -> void:
 			"coin": true,
 		}
 		if not bool(st.unlocked):
-			view.badge = "Lv %d" % int(MetaRules.HERO_BOOSTERS[booster].level)
+			view.badge = "Lv %d" % MetaRules.booster_unlock_level(booster)
 			view.coin = false
 		elif armed and session.line_choice_cell() != LevelSession.NO_CELL:
 			view.badge = "Pick a line"
@@ -519,9 +748,10 @@ func _show_hero_buttons() -> void:
 		elif armed:
 			view.badge = "Tap a cell"
 			view.coin = false
-		elif bool(st.free):   # owner decision, 5 Dec 2026: one free use in the booster's own level, never a count
-			view.badge = "Free"
+		elif int(st.stored) > 0:   # IR-118: the stored count while above 0, the price at 0
+			view.badge = "x%d" % int(st.stored)
 			view.coin = false
+		view.pulse = pending == booster   # IR-119: the pending booster pulses
 		hud.set_booster(booster, view)
 
 
@@ -569,6 +799,17 @@ func _build_story_view() -> void:
 	move_child(story_view, debug_panel.get_index())
 
 
+## Makes the home screen and puts it over the board and HUD, under the pop-ups (the refill offer shows over it).
+func _build_home_view() -> void:
+	home_view = GreyboxHomeView.new()
+	home_view.name = "HomeView"
+	add_child(home_view)
+	move_child(home_view, popups.get_index())
+	home_view.play_pressed.connect(play_next)
+	home_view.second_passed.connect(func() -> void: home_view.refresh(save))
+	home_view.new_game_confirmed.connect(_on_reset_progress)
+
+
 ## Makes the combo word layer: above the board and HUD, below the pop-ups, story and debug panel.
 func _build_combo_callout() -> void:
 	combo_callout = ComboCallout.new()
@@ -576,7 +817,6 @@ func _build_combo_callout() -> void:
 	combo_callout.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(combo_callout)
 	move_child(combo_callout, popups.get_index())
-	combo_callout.word_hidden.connect(_update_hand)
 
 
 ## PROVISIONAL (AI, 20 Dec): the move's word shows once its animation ends (the steps don't say which event
@@ -587,8 +827,8 @@ func _show_combo_word() -> void:
 	_combo_key = ""
 	if key == "" or session.state != LevelSession.PLAYING or _story != null or _paused:
 		return
-	combo_callout.show_word(key, board_view.position + board_view.board_pixel_size() / 2.0)
-	_update_hand()   # the hand hides while the word shows
+	combo_callout.show_word(key, board_grid.position + board_grid.board_pixel_size() / 2.0)
+	idle.touch()   # the word covers the board: the hand waits
 
 
 ## Shows beat `level`; `then` runs when it closes (an empty Callable = just go back to the board).
@@ -642,6 +882,36 @@ func _on_forget_story() -> void:
 	_refresh()
 
 
+## DEBUG BUILDS ONLY (IR-138): New game (reset). The save becomes a new player's (tutorial marks and beats too), the home page
+## shows, and the level 1 comic plays over it. After the comic the home page shows with the hand on Play; no attempt is open.
+## Refused unless session.debug_enabled. Only this scene's own save object is written.
+func _on_reset_progress() -> void:
+	var result: Dictionary = HomeScreen.request_reset(save, true, session.debug_enabled)
+	if not bool(result.ok):
+		return
+	_paused = false
+	_note = ""
+	_choosing = false
+	_hint_dirty = true
+	_combo_key = ""
+	_was_done.clear()
+	_done_now.clear()
+	combo_callout.clear()
+	board_grid.clear()
+	input = null
+	var next: LevelSession = LevelSession.new("res://levels/level_001.json", save)
+	next.set_debug_moves(session.debug_moves)
+	next.debug_enabled = session.debug_enabled
+	session = next
+	_level_path = "res://levels/level_001.json"
+	show_home(false)   # the first-visit line is marked seen only when it shows after the comic
+	var plan: Dictionary = HomeScreen.launch_plan(save)   # IR-127: the level 1 comic plays first, once
+	if plan.comic:
+		_show_story(int(plan.beat), show_home)
+	else:
+		show_home()
+
+
 # ---------------------------------------------------------------- pause (owner decision, 19 Dec)
 
 func _on_pause() -> void:
@@ -657,13 +927,13 @@ func _on_resume() -> void:
 	_refresh()
 
 
-## IR-38: quitting is a fail with no continue offer; the retry screen follows.
+## IR-38 / IR-107: quitting is a fail with no continue offer and no retry screen; the fail is applied at once
+## and the player lands on the home screen.
 func _on_quit() -> void:
 	if session.quit():
-		_note = ""
-		_hand_wanted = false
-	else:
-		_note = "Wait for the move to finish"
+		show_home()
+		return
+	_note = "Wait for the move to finish"
 	_paused = false
 	_refresh()
 
@@ -711,11 +981,9 @@ func _on_buy_lives() -> void:
 	_refresh()
 
 
-## Win screen: plays the next level file, as a normal start (the save already points at it after the win).
+## Win screen: starts the next level by the same path as Play (the refill offer shows at 0 lives).
 func _on_next_level() -> void:
-	var path: String = LevelLoader.level_path(session.level_id() + 1)
-	if FileAccess.file_exists(path):
-		_open_level(path, false)
+	play_next()
 
 
 ## DEBUG BUILDS ONLY (the button is hidden otherwise): moves the save back to this level and starts it again.
@@ -724,7 +992,8 @@ func _on_play_again() -> void:
 	if not session.debug_play_again():
 		_note = _session_message()
 	_was_done.clear()
-	_hand_wanted = session.state == LevelSession.PLAYING and _tutorial_cells().size() == 2
+	_hint_dirty = true
+	_allies_played = 0
 	_show_board()
 	_refresh()
 
@@ -834,6 +1103,7 @@ func _on_goal_reached(step: Dictionary) -> void:
 func _show_goals() -> void:
 	var shown: Array[Dictionary] = []
 	var rows: Array[Dictionary] = session.goal_rows()
+	var lantern_color: String = GoalIcon.first_lantern_color(session.attempt.level) if session.attempt != null else ""   # IR-204: a lantern goal icon has its colour
 	for i in range(rows.size()):
 		var g: Dictionary = rows[i]
 		var total: int = int(g.total)
@@ -848,22 +1118,37 @@ func _show_goals() -> void:
 			_was_done[i] = true
 		else:
 			_was_done.erase(i)
-		shown.append({"id": g.id, "fragment": g.fragment, "shown": done, "total": total, "done": is_done})
+		shown.append({"id": g.id, "fragment": g.fragment, "shown": done, "total": total, "done": is_done, "lantern_color": lantern_color})
 	hud.set_goals(shown)
 
 
+## IR-109 / IR-128 / IR-154: Skip shows from the start of a finale, a combo or any plan over 1.5 s (called when the plan is ready).
+func _update_skip_button() -> void:
+	if queue.is_playing():
+		skip_button.visible = queue.finale_playing or AnimationSteps.needs_skip(queue.current_plan)
+
+
 func _on_queue_finished() -> void:
+	skip_button.visible = false
 	session.set_busy(false)
+	watchdog.end_lock()
 	_refresh()
 	_show_combo_word()
-	# Levels 25 and 50: the poster plays after the win finale, before the win result screen (IR-87).
+	# Levels 25 and 50: the scene plays after the win finale, before the win result screen (IR-87); after 50 the
+	# celebration plays first (PROVISIONAL placeholder).
 	var beat: int = session.play_story_beat("after_win")
 	if beat > 0:
-		_show_story(beat, Callable())
+		_show_story(beat, _celebrate if StoryScene.celebration_after(beat) else Callable())
 
 
 ## Which pop-up is up now ("" = none): the story and pause cards first, nothing while a move plays.
 func _current_page() -> String:
+	if _refill_open:
+		return "refill"
+	if home_view.visible:
+		return "story" if _story != null else ""   # no level pop-up on home; the level 1 comic does play there (else it hid itself yet still blocked input)
+	if _celebrating:
+		return "celebrate"   # no pop-up while the confetti plays
 	if _story != null:
 		return "story"
 	if _paused:
@@ -882,6 +1167,9 @@ func _current_page() -> String:
 
 
 func _refresh() -> void:
+	if not home_view.visible and session.state == LevelSession.RETRY and _last_attempt_was_a_quit():
+		show_home()   # a quit (even one made straight through the session) lands home, with no retry screen
+		return
 	_show_hero_buttons()
 	_show_line_popup()
 	hud.set_level(_level_number())
@@ -907,32 +1195,92 @@ func _refresh() -> void:
 	_update_hand()
 	if input != null and session.state != LevelSession.PLAYING:
 		input.cancel()
-		board_view.set_selected(GreyboxBoardView.NO_CELL)
+		board_grid.set_selected(GreyboxBoardView.NO_CELL)
 
 
-## The tutorial hand shows when it is due and nothing covers the board: no pop-up and (owner decision, 20 Dec
-## 2026) no combo word. Runs again when the word fades, so a hand still due comes back.
+## True when the newest entry of the attempt log is a quit (IR-38).
+func _last_attempt_was_a_quit() -> bool:
+	var log: Array = save.attempt_log()
+	return not log.is_empty() and bool((log[log.size() - 1] as Dictionary).get("quit", false))
+
+## IR-110 / IR-111: the hand shows from the first hint cell to the second while the idle clock says so (5 s with no
+## touch or move, nothing covering the board) and hides at once otherwise. Called every frame and after each refresh.
 func _update_hand() -> void:
-	var due: bool = _current_page() == "" and _hand_wanted and session.state == LevelSession.PLAYING
-	_show_hand(due and not combo_callout.is_showing())
+	if idle.is_showing():
+		session.notify_hint_shown()   # IR-124: level 5's prompt waits for the first showing of the hint hand
+	if prompt_hand != null and prompt_hand.visible:
+		hand.stop()   # a tutorial prompt is pointing already: one hand at a time
+	elif idle.is_showing() and not hand.visible:
+		if _hint_cells.size() == 2:
+			if _hint_cells[0] == _hint_cells[1]:
+				hand.tap(BoardInput.cell_center(_hint_cells[0], board_grid.cell_size))   # a tap hint rests on its one cell
+			else:
+				var swap: Dictionary = _swap_hint_args(_hint_cells[0], _hint_cells[1])   # IR-149: the hand drags the mover while two copies trade places, in a loop
+				if not swap.is_empty():
+					hand.show_swap(swap.mover, swap.other, board_grid.cell_size, swap.looks)
+					_demo_owner = hand
+					board_grid.start_swap_demo(swap.mover, swap.other)   # IR-167: the real pieces slide
+	elif not idle.is_showing() and hand.visible:
+		hand.stop()
 
 
-## Starts or stops the tutorial hand (first hint cell sliding toward the second).
-func _show_hand(wanted: bool) -> void:
-	if not wanted:
-		if hand.visible:
-			hand.stop()
+## IR-167: the board view's swap demo goes with the hand that started it; when that hand stops, the pieces snap home.
+func _end_demo_of(owner: TutorialHand) -> void:
+	if _demo_owner == owner:
+		_demo_owner = null
+		board_grid.stop_swap_demo()
+
+
+## IR-149: the pieces a swap hint shows: the MOVER (the piece that forms the taught match, which the hand drags), the other piece
+## and a picture copy of each. {} when there is no board.
+func _swap_hint_args(a: Vector2i, b: Vector2i) -> Dictionary:
+	var board: BoardModel = session.board()
+	if board == null:
+		return {}
+	var tutorial: Dictionary = session.attempt.tutorial if session.attempt != null else {}
+	var mover: Vector2i = HintFinder.mover(board, a, b, {"tutorial": tutorial})
+	var other: Vector2i = b if mover == a else a
+	return {"mover": mover, "other": other, "looks": {"mover": BoardSnapshot.look_at(board, mover), "other": BoardSnapshot.look_at(board, other)}}
+
+
+## Every frame: tells the idle clock what the screen is doing (IR-110) and moves it on. The hint cells (IR-111) are
+## worked out when the board has changed and the player can move again.
+func _process(delta: float) -> void:
+	if session == null or home_view == null:
 		return
-	if hand.visible:
+	_update_prompt()
+	_run_tally(delta)
+	_run_booster_nudge(delta)
+	if input == null:
 		return
-	var cells: Array[Vector2i] = _tutorial_cells()
-	if cells.size() == 2:
-		hand.point(BoardInput.cell_center(cells[0], board_view.cell_size), BoardInput.cell_center(cells[1], board_view.cell_size))
+	var in_level: bool = not home_view.visible and session.board() != null and session.state == LevelSession.PLAYING
+	var calm: bool = in_level and not queue.is_playing() and not _celebrating
+	idle.set_playing(calm)
+	var covered: bool = _current_page() != "" or _story != null or _paused or _choosing or combo_callout.is_showing() \
+		or session.armed_hero_booster() != "" or session.booster_tutorial_pending() != ""
+	idle.set_blocked(covered)
+	if calm and _hint_dirty and not covered and idle.idle_seconds() >= HINT_AFTER:   # not in the frame a move ends: it costs 25 to 40 ms (IR-165)
+		_find_hint()
+	idle.tick(delta)
+	_update_hand()
+
+
+## Asks HintFinder for the swap to point at: the level's teaching swap while it is still legal, else the best one.
+func _find_hint() -> void:
+	_hint_dirty = false
+	var tutorial: Dictionary = session.attempt.tutorial if session.attempt != null else {}
+	var found: Dictionary = HintFinder.find(session.board(), {"tutorial": tutorial})
+	_hint_cells.assign(found.cells)
+	if found.kind == "tap":
+		_hint_cells = [found.cells[0], found.cells[0]] as Array[Vector2i]   # the hand rests on the one cell (the second pass draws a tap hint)
+	idle.set_hint_available(_hint_cells.size() == 2)
 
 
 func _fill_win() -> void:
 	var level: int = session.level_id()
-	GreyboxPopups.set_row_value(popups.win_coins, "+%d" % session.win_coins)
+	if _tally_t < 0.0 and CoinTally.visible_for("win"):
+		_tally_t = 0.0   # IR-134: the count starts when the win screen opens (the coins are already saved)
+	GreyboxPopups.set_row_value(popups.win_coins, "+%d" % CoinTally.value_at(session.win_coins, maxf(_tally_t, 0.0)))
 	popups.win_rockets.text = "%d finale Rockets" % session.finale_rockets
 	popups.win_milestone.visible = MILESTONE_LEVELS.has(level)
 	popups.next_button.visible = FileAccess.file_exists(LevelLoader.level_path(level + 1))
@@ -965,3 +1313,357 @@ func _fill_retry() -> void:
 		lines.append(_note)
 	popups.retry_text.text = "\n".join(lines)
 	popups.retry_text.visible = not lines.is_empty()
+
+
+## PROVISIONAL (AI, 20 Dec 2026): after the level 50 scene, confetti and sparkles for about 2.5 s, then the
+## result screen. Drawn in code (Celebration); the real effect pictures come in a later PR. No sound.
+func _celebrate() -> void:
+	var fx: Celebration = Celebration.new()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 50
+	add_child(fx)
+	move_child(fx, popups.get_index() + 1)   # above the board and HUD; the story view and debug panel stay above
+	fx.start(rng)
+	_celebrating = true
+	fx.finished.connect(_on_celebration_done)
+	_refresh()
+
+
+func _on_celebration_done() -> void:
+	_celebrating = false
+	_refresh()
+
+
+# ---------------------------------------------------------------- win finale Skip (IR-109) and debug extras (IR-113, IR-115)
+
+## The Skip button: UiKit cream button under the board, shown from the start of a win finale; it jumps to the result.
+func _build_skip_button() -> void:
+	skip_button = UiKit.button("Skip", true, Vector2(240, 96))
+	skip_button.name = "SkipButton"
+	skip_button.visible = false
+	add_child(skip_button)
+	move_child(skip_button, popups.get_index())   # over the board and HUD, under the pop-ups
+	skip_button.pressed.connect(_on_skip_finale)
+
+
+func _on_skip_finale() -> void:
+	queue.skip()
+
+
+## Puts Skip centred right under the board frame (called from _layout).
+func _place_skip_button(frame: Rect2) -> void:
+	if skip_button == null:
+		return
+	var s: Vector2 = skip_button.get_combined_minimum_size()
+	skip_button.size = s
+	skip_button.position = Vector2(frame.get_center().x - s.x / 2.0, minf(frame.end.y + 6.0, size.y - s.y - 6.0))
+
+
+## Debug-only extras in the debug panel: "Refill lives" and the last Crane trace line.
+func _build_debug_extras() -> void:
+	var box: VBoxContainer = $DebugPanel/Box
+	refill_lives_button = Button.new()
+	refill_lives_button.text = "Refill lives (debug)"
+	refill_lives_button.pressed.connect(_on_debug_refill_lives)
+	box.add_child(refill_lives_button)
+	box.move_child(refill_lives_button, reset_progress_button.get_index() + 1)
+	crane_trace_label = Label.new()
+	crane_trace_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	crane_trace_label.custom_minimum_size = Vector2(700, 0)
+	crane_trace_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.5))
+	crane_trace_label.text = "Crane trace: none yet"
+	box.add_child(crane_trace_label)
+	box.move_child(crane_trace_label, refill_lives_button.get_index() + 1)
+
+
+func _on_debug_refill_lives() -> void:
+	if session.debug_refill_lives():
+		_note = "Lives refilled (debug)"
+		if home_view.visible:
+			home_view.refresh(save)
+		else:
+			_refresh()
+
+
+## IR-115 (debug only): prints each new Crane trace record and shows the latest in the debug panel.
+func _show_crane_trace() -> void:
+	var board: BoardModel = session.board()
+	if board == null or not session.debug_enabled:
+		return
+	while _trace_seen < board.crane_trace.size():
+		var line: String = CraneTraceText.line(board.crane_trace[_trace_seen])
+		print(line)
+		crane_trace_label.text = line
+		_trace_seen += 1
+
+
+# ---------------------------------------------------------------- tutorial prompts and idle line (IR-119, IR-123, IR-124, IR-126)
+# LevelSession decides what shows and when (tutorial_prompt_due, tutorial_prompt_showing, dismiss_tutorial_prompt); this only draws it:
+# PromptBubble (hero portrait, name ribbon, words) near the board, a TutorialHand on the target, and the booster tutorial's Skip link.
+
+## Makes the bubble, the prompt hand and the Skip link; they sit over the board and HUD, under the pop-ups and story.
+func _build_prompt_views() -> void:
+	prompt_bubble = PromptBubble.new()
+	prompt_bubble.name = "PromptBubble"
+	prompt_bubble.touched.connect(_on_prompt_touched)
+	add_child(prompt_bubble)
+	move_child(prompt_bubble, popups.get_index())
+	prompt_hand = TutorialHand.new()
+	prompt_hand.name = "PromptHand"
+	add_child(prompt_hand)
+	prompt_hand.swap_stopped.connect(func() -> void: _end_demo_of(prompt_hand))
+	prompt_hand.z_index = 4   # over the HUD (the hand may point at a booster button), under nothing that can be open at the same time
+	move_child(prompt_hand, popups.get_index())
+	skip_link = UiKit.button("Skip", true, Vector2(200, 92))
+	skip_link.name = "SkipTutorialLink"
+	skip_link.visible = false
+	skip_link.pressed.connect(_on_skip_booster_tutorial)
+	add_child(skip_link)
+	move_child(skip_link, popups.get_index())
+
+
+func _on_skip_booster_tutorial() -> void:
+	if session.skip_booster_tutorial():
+		_note = ""
+	_refresh()
+
+
+## Hides the bubble, the hand and the Skip link (a new attempt, the home screen).
+func _clear_prompt_views() -> void:
+	if prompt_bubble == null:
+		return
+	_bubble_key = ""
+	_last_target = {}
+	prompt_bubble.hide_line()
+	prompt_hand.stop()
+	skip_link.visible = false
+
+
+## Every frame: shows the due tutorial prompt (or the idle hint's line), places the bubble and the hand, hides them when a pop-up or
+## story covers the board. IR-124: a prompt waits while a story, pop-up or move is up, and shows when the board next takes input.
+func _update_prompt() -> void:
+	if session == null or home_view == null or prompt_bubble == null:
+		return
+	if home_view.visible or session.board() == null:
+		_clear_prompt_views()
+		return
+	var page: String = _current_page()
+	session.set_story_scene_open(_story != null or _celebrating)
+	session.set_popup_open(page != "" or _paused or _choosing)
+	var covered: bool = page != "" or _story != null or _paused or _choosing or _celebrating
+	var prompt: Dictionary = session.tutorial_prompt_showing()
+	if prompt.is_empty() and input != null and not queue.is_playing() and not combo_callout.is_showing():
+		prompt = session.show_tutorial_prompt()
+	idle.set_prompt_showing(not prompt.is_empty())
+	_sync_band_state()   # IR-161: a booster-needed change moves the board and banner before the bubble is placed
+	var line: Dictionary = {}
+	var key: String = ""
+	if not prompt.is_empty():
+		line = prompt
+		key = String(prompt.id)
+	skip_link.visible = session.booster_tutorial_skippable() and not covered
+	if skip_link.visible:
+		var s: Vector2 = skip_link.get_combined_minimum_size()
+		skip_link.size = s
+		skip_link.position = Vector2(size.x - s.x - 24.0, hud.booster_bar_top() - s.y - 14.0)
+	if line.is_empty() or covered:
+		prompt_bubble.hide_line()
+		if _nudge_booster == "" or covered:
+			prompt_hand.stop()   # IR-178: the nudge hand on a booster button stays
+		_bubble_key = ""
+		_last_target = {}
+		return
+	if key != _bubble_key:
+		_bubble_key = key
+		prompt_bubble.show_line(String(line.speaker), String(line.text))
+		var target: Dictionary = {"kind": "idle", "cells": _hint_cells, "button": ""}   # the idle hint's own hand points; only the bubble is placed
+		if not prompt.is_empty():
+			target = prompt.target
+			_point_prompt_hand(target)
+		else:
+			prompt_hand.stop()
+		_place_prompt_bubble(target)
+
+
+## The hand of a prompt (IR-111, IR-124): a swap slides between its two cells, a tap or a single cell is tapped, a button is tapped.
+## The idle hint's own hand is not used while a prompt hand shows (_update_hand), so two hands never point at the same swap.
+func _point_prompt_hand(target: Dictionary) -> void:
+	var cells: Array = target.get("cells", [])
+	match String(target.get("kind", "none")):
+		"swap":
+			if cells.size() == 2:
+				var swap: Dictionary = _swap_hint_args(cells[0], cells[1])   # IR-149: the same loop for a prompt's hand
+				if not swap.is_empty():
+					prompt_hand.show_swap(swap.mover, swap.other, board_grid.cell_size, swap.looks, board_grid.to_global(Vector2.ZERO))
+					_demo_owner = prompt_hand
+					board_grid.start_swap_demo(swap.mover, swap.other)
+				return
+		"tap", "cell", "needs_row":
+			if not cells.is_empty():
+				prompt_hand.tap(_cell_point(cells[0]) if String(target.kind) != "needs_row" else _cell_point(cells[cells.size() - 1]))
+				return
+		"button":
+			var r: Rect2 = hud.booster_rect(String(target.get("button", "")))
+			if r.size.x > 0.0:
+				prompt_hand.tap(r.get_center())
+				return
+	prompt_hand.stop()
+
+
+## A board cell's centre in view pixels.
+func _cell_point(cell: Vector2i) -> Vector2:
+	return board_grid.to_global(BoardInput.cell_center(cell, board_grid.cell_size))
+
+
+## IR-161: the bubble always sits in the band under the board (never on a cell). The box stays at one fixed spot whoever speaks;
+## only the hero's head may differ by a few pixels. The board layout (_layout) made the room and chose the bubble's scale.
+func _place_prompt_bubble(target: Dictionary) -> void:
+	_last_target = target
+	if _band_plan.is_empty():
+		_layout()   # a prompt on a level that had no band: make one (this places the bubble too)
+		if _band_plan.is_empty():
+			return
+	var k: float = float(_band_plan.k)
+	prompt_bubble.set_viewport_size(size)   # IR-150: the hero stands 4% of the screen height above the box
+	prompt_bubble.set_view_scale(k)
+	var tallest_box_top: float = PromptBubble.max_feet() + PromptBubble.FEET_SHARE * size.y / k + 0.1
+	var top: float = float(_band_plan.bubble_top) + k * (tallest_box_top - prompt_bubble.box_top())
+	prompt_bubble.place(size.x, size.x / 2.0, top)
+
+
+# ---------------------------------------------------------------- win screen coin count (IR-134)
+
+## Moves the coin count on while the win screen is open; leaving the screen resets it.
+func _run_tally(delta: float) -> void:
+	if _current_page() != "win":
+		_tally_t = -1.0
+		return
+	if _tally_t >= 0.0 and _tally_t < CoinTally.duration(session.win_coins):
+		_tally_t += delta
+		GreyboxPopups.set_row_value(popups.win_coins, "+%d" % CoinTally.value_at(session.win_coins, _tally_t))
+
+
+## A tap while the coins count shows the final number at once and presses nothing.
+func _input(event: InputEvent) -> void:
+	if _tally_t < 0.0 or _tally_t >= CoinTally.duration(session.win_coins) or _current_page() != "win":
+		return
+	if (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed):
+		_tally_t = CoinTally.duration(session.win_coins)
+		GreyboxPopups.set_row_value(popups.win_coins, "+%d" % session.win_coins)
+		get_viewport().set_input_as_handled()
+
+
+# ---------------------------------------------------------------- the board's shape (IR-184)
+
+## The frame sides the screen draws now (the same set BoardFrame gives for the loaded level).
+func drawn_frame_segments() -> Array:
+	return board_grid.drawn_frame_segments()
+
+
+## How many cell backgrounds the screen draws (one per playable cell).
+func drawn_background_count() -> int:
+	return board_grid.drawn_background_cells().size()
+
+
+# ---------------------------------------------------------------- the safety net (IR-176)
+
+## True while input is locked and the queue is not playing anything: nothing can end this lock any more, so the watchdog may repair it.
+func _input_locked() -> bool:
+	return session != null and session.is_busy() and not queue.is_playing()
+
+
+## The plan is known: the deadline of this move is its own length + 1.5 s.
+func _arm_plan_deadline() -> void:
+	if watchdog != null and queue.is_playing():
+		watchdog.begin_lock(AnimationSteps.total_duration(queue.current_plan) * queue.slow_motion)
+
+
+## The watchdog snapped the picture to the real board: input is free again and the screen shows the real state.
+func _on_view_repaired(kind: String) -> void:
+	if kind == "offcell":
+		return
+	queue.abort_playback()
+	session.set_busy(false)
+	watchdog.end_lock()
+	_refresh()
+
+
+# ---------------------------------------------------------------- the booster nudge (IR-178)
+# While a booster's forced tutorial step is pending (levels 11, 23, 29, 36) a refused swap or tap shows "Tap the <booster> first!" for 2 s
+# and a pointing hand on that booster's button, until the booster is armed or the step is cleared (use or Skip).
+
+func _build_booster_nudge() -> void:
+	booster_nudge = Label.new()
+	booster_nudge.name = "BoosterNudge"
+	booster_nudge.visible = false
+	booster_nudge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	booster_nudge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	booster_nudge.add_theme_font_override("font", UiKit.font())
+	booster_nudge.add_theme_font_size_override("font_size", 40)
+	booster_nudge.add_theme_color_override("font_color", UiKit.BROWN)
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = Color(1.0, 0.96, 0.86, 0.96)
+	style.border_color = UiKit.BROWN
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(10)
+	booster_nudge.add_theme_stylebox_override("normal", style)
+	add_child(booster_nudge)
+	move_child(booster_nudge, popups.get_index())
+
+
+## The text the nudge shows now ("" when hidden).
+func booster_nudge_text() -> String:
+	return booster_nudge.text if booster_nudge != null and booster_nudge.visible else ""
+
+
+## Seconds the nudge has left (2.0 right after a refusal).
+func booster_nudge_left() -> float:
+	return maxf(_nudge_left, 0.0)
+
+
+func _show_booster_nudge(booster: String) -> void:
+	booster_nudge.text = "Tap the %s first!" % UiKit.booster_label(booster)
+	booster_nudge.visible = true
+	_nudge_left = 2.0
+	_nudge_booster = booster
+	_place_booster_nudge()
+	var r: Rect2 = hud.booster_rect(booster)
+	if r.size.x > 0.0:
+		prompt_hand.tap(r.get_center())
+
+
+## Under the board frame, or above it when the booster row leaves no room; never over the board.
+func _place_booster_nudge() -> void:
+	var box: Vector2 = booster_nudge.get_combined_minimum_size()
+	booster_nudge.size = box
+	var frame_bottom: float = board_frame.position.y + board_frame.size.y
+	var y: float = frame_bottom + 6.0
+	if y + box.y > hud.booster_bar_top() - 4.0:
+		y = board_frame.position.y - box.y - 6.0
+	booster_nudge.position = Vector2((size.x - box.x) / 2.0, maxf(y, 0.0))
+
+
+func _clear_booster_nudge() -> void:
+	if booster_nudge != null:
+		booster_nudge.visible = false
+	_nudge_left = 0.0
+	if _nudge_booster != "":
+		_nudge_booster = ""
+		prompt_hand.stop()
+
+
+## Every frame: counts the 2 s down, and takes the nudge and its hand away when the step is over (the booster is armed, used or skipped).
+func _run_booster_nudge(delta: float) -> void:
+	if booster_nudge == null:
+		return
+	if _nudge_booster != "" and (session == null or session.booster_tutorial_pending() != _nudge_booster or session.armed_hero_booster() == _nudge_booster \
+			or home_view.visible or session.board() == null):
+		_clear_booster_nudge()
+		return
+	if _nudge_left > 0.0:
+		_nudge_left -= delta
+		if _nudge_left <= 0.0:
+			booster_nudge.visible = false
+		else:
+			_place_booster_nudge()

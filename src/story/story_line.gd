@@ -29,6 +29,10 @@ const RIBBON_TINTS: Dictionary = {
 	"Binturong": Color("3A78C8"),   # blue
 	"Kancil": Color("D8962A"),      # gold
 	"Red Panda": Color("C8402E"),   # red
+	"Pangolin": Color("D98A1F"),       # warm amber (20 Dec 2026)
+	"Creep Wraith": Color("5A2A78"),   # dark purple
+	"Stone Golem": Color("6E6258"),    # grey brown
+	"Rat": Color("D9B27A"),            # warm sand
 }
 
 static var _quote: RegEx = null

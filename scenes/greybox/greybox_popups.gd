@@ -23,6 +23,7 @@ var win_milestone: Label
 var win_hero: TextureRect
 var next_button: Button
 var play_again_button: Button
+var win_home_button: Button
 # continue offer
 var offer_price: HBoxContainer
 var offer_held: HBoxContainer
@@ -37,6 +38,13 @@ var retry_held: HBoxContainer
 var retry_button: Button
 var buy_lives_button: Button
 var check_again_button: Button
+var retry_home_button: Button
+# life refill offer (IR-107): shown when Play or Next is pressed at 0 lives
+var refill_lives: Label
+var refill_held: HBoxContainer
+var refill_message: Label
+var refill_buy_button: Button
+var refill_wait_button: Button
 # booster choice
 var pre_held: HBoxContainer
 var pre_tiles: Dictionary = {}    # item -> {"button", "tick", "price"}
@@ -75,11 +83,12 @@ func _ready() -> void:
 	_build_win()
 	_build_offer()
 	_build_retry()
+	_build_refill()
 	_build_pre()
 	_build_pause()
 
 
-## Shows the pop-up `name` ("win", "offer", "retry", "pre", "pause"), or hides them all with "" (or an unknown name).
+## Shows the pop-up `name` ("win", "offer", "retry", "refill", "pre", "pause"), or hides them all with "" (or an unknown name).
 func show_page(page: String) -> void:
 	for key in _pages:
 		(_pages[key] as Control).visible = key == page
@@ -151,7 +160,8 @@ func _build_win() -> void:
 	box.add_child(win_milestone)
 	next_button = UiKit.button("Next level")
 	box.add_child(_centred(next_button))
-	# Back to map: not built yet (there is no map). When the map exists, add a cream "Back to map" button here.
+	win_home_button = UiKit.button("Home", true)   # IR-107: back to the home screen
+	box.add_child(_centred(win_home_button))
 	play_again_button = UiKit.button("Play again (debug)", true)
 	box.add_child(_centred(play_again_button))
 
@@ -196,6 +206,31 @@ func _build_retry() -> void:
 	box.add_child(_centred(buy_lives_button))
 	check_again_button = UiKit.button("Check lives again", true, Vector2(560, 120))
 	box.add_child(_centred(check_again_button))
+	retry_home_button = UiKit.button("Home", true)   # IR-107: waiting at 0 lives means going home
+	box.add_child(_centred(retry_home_button))
+
+
+## The refill offer (IR-81, IR-107): buy all 5 lives for 150 coins, or wait.
+func _build_refill() -> void:
+	var box: VBoxContainer = _page("refill")
+	box.add_child(UiKit.label("No lives left", 0, "TitleLabel"))
+	var lives_row: HBoxContainer = HBoxContainer.new()
+	lives_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	lives_row.add_theme_constant_override("separation", 14)
+	lives_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lives_row.add_child(UiKit.picture("UI_HEART", 84))
+	refill_lives = UiKit.label("0 / 5", UiKit.FONT_TITLE)
+	lives_row.add_child(refill_lives)
+	box.add_child(lives_row)
+	box.add_child(_wrap(UiKit.label("Wait for a life to come back, or buy all 5.", UiKit.FONT_BODY)))
+	refill_held = _held_row()
+	box.add_child(refill_held)
+	refill_message = _wrap(UiKit.label("", UiKit.FONT_SMALL, "NumberLabel"))
+	box.add_child(refill_message)
+	refill_buy_button = UiKit.button("Buy 5 lives (%d coins)" % MetaRules.BUY_LIVES_PRICE, false, Vector2(620, 120))
+	box.add_child(_centred(refill_buy_button))
+	refill_wait_button = UiKit.button("Wait", true)
+	box.add_child(_centred(refill_wait_button))
 
 
 func _build_pre() -> void:
@@ -280,3 +315,54 @@ func _build_line_popup() -> void:
 		grid.add_child(b)
 		line_buttons[line] = b
 	add_child(line_popup)
+
+
+# ---------------------------------------------------------------- where the Peach Toss pop-up sits (IR-194 rule 8)
+
+## The level screen whose layout the pop-up rect reads (set by greybox.gd every layout). Without a matching screen the rect
+## falls back to a plain centred 9 x 9 board.
+static var layout_owner: Object = null
+
+
+## The pop-up's outer box for a tap on `cell` on a view of `screen_size`: right of the cell (left near the board's right edge), moved to
+## the nearest spot that is on screen, off the booster buttons and the prompt band and clear of all four arrows. Same arguments, same Rect2.
+static func peach_toss_popup_rect(cell: Vector2i, screen_size: Vector2) -> Rect2:
+	var screen: Rect2 = Rect2(Vector2.ZERO, screen_size)
+	var owner_ok: bool = layout_owner != null and is_instance_valid(layout_owner) and (layout_owner as Control).size.is_equal_approx(screen_size) \
+			and (layout_owner.get("session") as LevelSession) != null and (layout_owner.get("session") as LevelSession).board() != null
+	var popup_size: Vector2 = Vector2(LINE_BUTTON * 2.0 + 10.0 + 72.0, LINE_BUTTON * 2.0 + 10.0 + 72.0)
+	var origin: Vector2
+	var cs: float
+	var board: BoardModel
+	var blockers: Array[Rect2] = []
+	var soft: Array[Rect2] = []
+	if owner_ok:
+		var grid: Node2D = layout_owner.get("board_grid") as Node2D
+		cs = float(grid.get("cell_size"))
+		origin = grid.global_position
+		board = (layout_owner.get("session") as LevelSession).board()
+		var line_popup: Control = (layout_owner.get("popups") as GreyboxPopups).line_popup
+		popup_size = line_popup.get_combined_minimum_size()
+		var hud: GreyboxHud = layout_owner.get("hud") as GreyboxHud
+		var frame: Rect2 = (layout_owner.get("board_frame") as Control).get_global_rect()
+		var top: float = hud.booster_bar_top()
+		soft.append(Rect2(0.0, 0.0, screen_size.x, hud.goal_row_bottom()))   # keep the top bar and goal row visible if there is room
+		if top > frame.end.y:
+			blockers.append(Rect2(0.0, frame.end.y, screen_size.x, top - frame.end.y))   # the prompt band
+		for b in ["hoof_tap", "tail_slam", "peach_toss", "feather_fan"]:
+			var r: Rect2 = hud.booster_rect(b)
+			if r.size.x > 0.0 and r.size.y > 0.0:
+				blockers.append(r)
+	else:
+		var rect: Rect2 = UiLayout.board_rect(screen_size, UiLayout.BOARD_CELLS, UiLayout.BOARD_CELLS)
+		origin = rect.position
+		cs = rect.size.x / float(UiLayout.BOARD_CELLS)
+		board = BoardModel.new(UiLayout.BOARD_CELLS, UiLayout.BOARD_CELLS)
+	var board_px: Vector2 = Vector2(board.width, board.height) * cs
+	# The default spot (the old one): right of the cell, or left of it near the right edge, centred on the cell's row.
+	var pos: Vector2 = origin + Vector2(cell.x + 1, cell.y) * cs
+	if pos.x + popup_size.x > origin.x + board_px.x:
+		pos.x = origin.x + cell.x * cs - popup_size.x
+	pos.y = clampf(pos.y - (popup_size.y - cs) / 2.0, origin.y, origin.y + board_px.y - popup_size.y)
+	var shapes: Array[PackedVector2Array] = PeachPopupSpot.arrows(board, cell, origin, cs)
+	return PeachPopupSpot.choose(Rect2(pos, popup_size), screen, blockers, shapes, soft)

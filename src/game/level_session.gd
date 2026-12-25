@@ -28,6 +28,7 @@ var debug_moves: int = 0         # debug only: moves for the NEXT start or retry
 ## Prices: MetaRules.HERO_BOOSTERS.
 const HERO_BOOSTERS_IN_LEVEL: Array[String] = ["hoof_tap", "tail_slam", "peach_toss"]
 const NO_CELL: Vector2i = Vector2i(-1, -1)
+const SWAP_HINT_LEVELS: Array[int] = [2, 3, 4, 6, 8, 12]   # levels whose `start` prompt points at the teaching swap or tap (IR-124)
 
 var _armed: String = ""          # the hero booster waiting for a cell tap ("" = none)
 var _line_cell: Vector2i = NO_CELL   # Peach Toss: the cell its line pop-up is open over (NO_CELL = closed)
@@ -35,6 +36,18 @@ var _busy: bool = false          # true while the scene plays a move's events
 var _save: SaveService
 var _level_path: String
 var _level_id: int = 0           # read from the file, so the retry screen knows the level even with no board
+
+# IR-124 tutorial prompts: what is on screen and what has happened in this attempt (all reset when an attempt starts)
+var _prompt: Dictionary = {}              # the prompt bubble now showing ({} = none)
+var _story_open: bool = false             # a story scene is on screen
+var _popup_open: bool = false             # the continue offer, booster choice or pause is open
+var _moves_made: int = 0                  # moves that did something in this attempt
+var _matched: bool = false                # a move has cleared a match
+var _gourd_opened: bool = false           # a gourd has opened
+var _hint_shown: bool = false             # the idle hint hand has shown (level 5)
+var _tutorial_just_done: bool = false     # the booster tutorial use was taken in this attempt (IR-124 after_first_tap)
+var _tutorial_refused: bool = false       # the pending booster use was refused for a reason other than a cancel (IR-119 Skip)
+var allies_freed: int = 0                 # pangolins freed in this attempt (IR-122: which line the next one says)
 
 
 func _init(level_path: String, save: SaveService) -> void:
@@ -69,6 +82,14 @@ func _begin(options: Dictionary, is_retry: bool) -> bool:
 	notice = ""
 	_disarm()
 	_busy = false
+	_prompt = {}
+	_moves_made = 0
+	_matched = false
+	_gourd_opened = false
+	_hint_shown = false
+	_tutorial_just_done = false
+	_tutorial_refused = false
+	allies_freed = 0
 	_level_id = _read_level_id()
 	if _level_id <= 0:
 		last_error = "could not load %s" % _level_path
@@ -141,6 +162,14 @@ func debug_play_again(options: Dictionary = {}) -> bool:
 	return start(options)
 
 
+## Debug only (IR-113): lives back to 5, free. False, and nothing touched, with the gate off.
+func debug_refill_lives() -> bool:
+	if not debug_enabled:
+		return false
+	_save.debug_refill_lives()
+	return true
+
+
 ## Debug only: the moves the next start or retry gets (0 or less = off, the file's moves).
 func set_debug_moves(n: int) -> void:
 	debug_moves = maxi(n, 0)
@@ -148,19 +177,23 @@ func set_debug_moves(n: int) -> void:
 
 # ---------------------------------------------------------------- moves
 
-## The player drags `from` into `to`. Returns every event to play (an empty list when not playing).
+## The player drags `from` into `to` (`bump` = pulled a full cell or more, IR-155). Returns every event to play (an empty list when not playing).
 ## A winning move also returns the finale's events (fire_finale), after the `win` event.
-func swap(from: Vector2i, to: Vector2i) -> Array[BoardEvent]:
-	if state != PLAYING or _armed != "":
+func swap(from: Vector2i, to: Vector2i, bump: bool = false) -> Array[BoardEvent]:
+	dismiss_tutorial_prompt()   # IR-124: any touch dismisses the bubble, even a refused swap
+	if state != PLAYING or _armed != "" or booster_tutorial_pending() != "":
+		_note_booster_step_refusal()
 		return [] as Array[BoardEvent]
-	var events: Array[BoardEvent] = MatchResolver.swap(attempt.board, from, to)
+	var events: Array[BoardEvent] = MatchResolver.swap(attempt.board, from, to, bump)
 	_after_move(events)
 	return events
 
 
 ## The player taps a cell (IR-02). Tapping a non-special returns no events and uses no move.
 func tap(cell: Vector2i) -> Array[BoardEvent]:
-	if state != PLAYING or _armed != "":
+	dismiss_tutorial_prompt()
+	if state != PLAYING or _armed != "" or booster_tutorial_pending() != "":
+		_note_booster_step_refusal()
 		return [] as Array[BoardEvent]
 	var events: Array[BoardEvent] = MatchResolver.tap(attempt.board, cell)
 	_after_move(events)
@@ -176,16 +209,37 @@ static func hero_price(booster: String) -> int:
 	return int(MetaRules.HERO_BOOSTERS[booster].price)
 
 
-## What the button shows: {"unlocked", "price", "armed", "usable", "free"} (owner decision, 5 Dec 2026, OQ-146: no count). Works with no attempt.
+## IR-119: the booster whose forced tutorial step is pending, or "". Pending only in a running attempt on that
+## booster's unlock level (IR-116) while its tutorial use has not been taken. Only that booster's button works then.
+func booster_tutorial_pending() -> String:
+	if state != PLAYING and state != OFFER:
+		return ""
+	for b in MetaRules.HERO_BOOSTERS:
+		if MetaRules.booster_unlock_level(b) == _level_id and _save.hero_unlocked(b) and not _save.is_booster_tutorial_done(b):
+			return b
+	return ""
+
+
+## What the button shows: {"unlocked", "price", "armed", "usable", "stored"} (IR-118: the stored count while above 0, else the price).
+## Works with no attempt.
 func hero_booster_state(booster: String) -> Dictionary:
 	var unlocked: bool = _save.hero_unlocked(booster)
+	var pending: String = booster_tutorial_pending()
 	return {
 		"unlocked": unlocked,
 		"price": hero_price(booster),
 		"armed": _armed == booster and booster != "",
-		"usable": unlocked and state == PLAYING and not _busy,
-		"free": _save.hero_free_available(booster),
+		"usable": unlocked and state == PLAYING and not _busy and (pending == "" or pending == booster),
+		"stored": _save.booster_uses(booster),
 	}
+
+
+## IR-119: marks the tutorial done when the use that went through was the pending booster's.
+func _finish_tutorial_if_pending(booster: String) -> void:
+	_last_refusal = {}
+	if booster_tutorial_pending() == booster:
+		_save.mark_booster_tutorial_done(booster)
+		_tutorial_just_done = true
 
 
 ## The button tap. Free. True = now armed. False when locked, not playing, or a move is still playing.
@@ -228,6 +282,7 @@ func _disarm() -> void:
 ## that pop-up is open closes it and disarms ("line_choice_cancelled", default (b)).
 ## Returns {"ok", "reason", "events"}; events is empty whenever ok is false.
 func use_hero_booster(cell: Vector2i) -> Dictionary:
+	dismiss_tutorial_prompt()
 	var none: Array[BoardEvent] = []
 	if state != PLAYING:
 		_disarm()
@@ -241,14 +296,17 @@ func use_hero_booster(cell: Vector2i) -> Dictionary:
 		_disarm()   # IR-99 default (b): the touch only closes the pop-up
 		return {"ok": false, "reason": "line_choice_cancelled", "events": none}
 	if not attempt.board.is_playable(cell.x, cell.y):
+		_note_tutorial_refusal()
 		_disarm()   # OQ-104 A: a hole counts as a non-cell area
 		return {"ok": false, "reason": "non_playable_cell", "events": none}
 	if _armed == "peach_toss":
 		_line_cell = cell   # IR-99: a cell tap is not a use; it opens the 4-line pop-up
 		return {"ok": false, "reason": "line_choice", "events": none}
-	if not _save.use_hero_booster(_armed):
-		return {"ok": false, "reason": "not_enough_coins", "events": none}   # stays armed (OQ-103 A)
 	var booster: String = _armed
+	var paid_with: String = "stored" if _save.booster_uses(booster) > 0 else "coins"
+	if not _save.use_hero_booster(booster):
+		return {"ok": false, "reason": "not_enough_coins", "events": none}   # stays armed (OQ-103 A)
+	_finish_tutorial_if_pending(booster)
 	_armed = ""
 	var events: Array[BoardEvent] = []
 	if booster == "tail_slam":
@@ -256,7 +314,7 @@ func use_hero_booster(cell: Vector2i) -> Dictionary:
 	else:
 		events = BoosterService.hoof_tap(attempt.board, cell)
 	_after_move(events)
-	return {"ok": true, "reason": "", "events": events}
+	return {"ok": true, "reason": "", "events": events, "paid_with": paid_with}
 
 
 ## The cell Peach Toss's line pop-up is open over; Vector2i(-1, -1) when it is closed.
@@ -275,6 +333,7 @@ func line_choices() -> Array:
 ## and fires the line through the pop-up's cell. A pick refused for coins leaves the pop-up open and the
 ## booster armed (default (c)). Returns {"ok", "reason", "events"} like use_hero_booster.
 func pick_line(line: String) -> Dictionary:
+	dismiss_tutorial_prompt()
 	var none: Array[BoardEvent] = []
 	if _line_cell == NO_CELL:
 		return {"ok": false, "reason": "no_line_choice", "events": none}
@@ -286,19 +345,22 @@ func pick_line(line: String) -> Dictionary:
 		return {"ok": false, "reason": "busy", "events": none}
 	if not BoosterService.PEACH_LINES.has(line):
 		return {"ok": false, "reason": "bad_line", "events": none}
+	var paid_with: String = "stored" if _save.booster_uses("peach_toss") > 0 else "coins"
 	if not _save.use_hero_booster("peach_toss"):
 		return {"ok": false, "reason": "not_enough_coins", "events": none}
+	_finish_tutorial_if_pending("peach_toss")
 	var cell: Vector2i = _line_cell
 	_disarm()
 	var events: Array[BoardEvent] = BoosterService.peach_toss(attempt.board, cell, line)
 	_after_move(events)
-	return {"ok": true, "reason": "", "events": events}
+	return {"ok": true, "reason": "", "events": events, "paid_with": paid_with}
 
 
 ## The Feather Fan button: ONE tap is the use (IR-101, no arming). Disarms any armed booster and closes the
 ## Peach Toss pop-up. Refusals (nothing spent, no events): not_playing, busy, locked, not_enough_coins,
 ## no_arrangement. Pays (free use on level 36 first, else 100 coins), shuffles, uses no move.
 func use_feather_fan() -> Dictionary:
+	dismiss_tutorial_prompt()
 	var none: Array[BoardEvent] = []
 	if state != PLAYING:
 		return {"ok": false, "reason": "not_playing", "events": none}
@@ -306,21 +368,31 @@ func use_feather_fan() -> Dictionary:
 		return {"ok": false, "reason": "busy", "events": none}
 	if not _save.hero_unlocked("feather_fan"):
 		return {"ok": false, "reason": "locked", "events": none}
-	if not _save.hero_free_available("feather_fan") and coins() < hero_price("feather_fan"):
+	var pending: String = booster_tutorial_pending()
+	if pending != "" and pending != "feather_fan":
+		return {"ok": false, "reason": "tutorial_pending", "events": none}   # IR-119: only the pending booster works
+	var paid_with: String = "stored" if _save.booster_uses("feather_fan") > 0 else "coins"
+	if paid_with == "coins" and coins() < hero_price("feather_fan"):
 		return {"ok": false, "reason": "not_enough_coins", "events": none}
 	_disarm()
 	var events: Array[BoardEvent] = BoosterService.feather_fan(attempt.board)
 	if events.is_empty():
+		_note_tutorial_refusal()
 		return {"ok": false, "reason": "no_arrangement", "events": none}
 	_save.use_hero_booster("feather_fan")   # affordable: checked above
+	_finish_tutorial_if_pending("feather_fan")
 	_after_move(events)
-	return {"ok": true, "reason": "", "events": events}
+	return {"ok": true, "reason": "", "events": events, "paid_with": paid_with}
 
 
 ## Reads the last event: `win` -> finale, coins, save (IR-16, IR-56); `fail` -> offer or retry (IR-37, IR-57).
 func _after_move(events: Array[BoardEvent]) -> void:
 	if events.is_empty():
 		return
+	_last_refusal = {}
+	_note_events(events)
+	if debug_enabled and attempt != null and attempt.board != null:   # IR-192: one log line per special fired (a log only)
+		TargetLog.write(attempt.board, events, _level_id, _moves_made)
 	var last: BoardEvent = events.back()
 	if last.type == "win":
 		finale_rockets = int(last.data.get("moves_left", 0))
@@ -364,6 +436,204 @@ func play_story_beat(moment: String) -> int:
 	if level > 0:
 		_save.mark_story_beat_seen(level)
 	return level
+
+
+# ---------------------------------------------------------------- what happened in the attempt (for tutorial prompts)
+
+## Reads a move's events once: whether a match cleared, a gourd opened, and how many pangolins were freed.
+func _note_events(events: Array[BoardEvent]) -> void:
+	_moves_made += 1
+	for e in events:
+		match e.type:
+			"match":
+				_matched = true
+			"gourd_opened":
+				_gourd_opened = true
+			"obstacle_cleared":
+				if String(e.data.get("id", "")) == "OB07":
+					allies_freed += 1
+
+
+## A refused use while a tutorial step is pending (a hole, a Fan that can change nothing): Skip is then offered (IR-119).
+func _note_tutorial_refusal() -> void:
+	if booster_tutorial_pending() != "":
+		_tutorial_refused = true
+
+
+# ---------------------------------------------------------------- Skip for a booster step that cannot be done (IR-119)
+
+## True while a pending tutorial step cannot be done (the Fan could change nothing) or its use was refused for a
+## reason other than the player cancelling.
+func booster_tutorial_skippable() -> bool:
+	var pending: String = booster_tutorial_pending()
+	if pending == "":
+		return false
+	if _tutorial_refused:
+		return true
+	if pending == "feather_fan" and state == PLAYING and attempt != null:
+		var none: Array[BoardEvent] = []
+		return not BoardShuffle.shuffle(attempt.board.copy(), none, true)   # a copy: the real board is never touched
+	return false
+
+
+## Marks the pending step done without spending a use. False, nothing changed, when it is not skippable.
+func skip_booster_tutorial() -> bool:
+	if not booster_tutorial_skippable():
+		return false
+	_save.mark_booster_tutorial_done(booster_tutorial_pending())
+	_tutorial_refused = false
+	return true
+
+
+# ---------------------------------------------------------------- tutorial prompts (IR-124)
+
+## The scene says a story scene is open (a prompt waits for it to close).
+func set_story_scene_open(value: bool) -> void:
+	_story_open = value
+
+
+## The scene says a pop-up (continue offer, booster choice, pause) is open.
+func set_popup_open(value: bool) -> void:
+	_popup_open = value
+
+
+## The idle hint hand has just shown (level 5's `hint` prompt waits for this).
+func notify_hint_shown() -> void:
+	_hint_shown = true
+
+
+## The prompt that would show now, or {}: {"id", "level", "moment", "speaker", "text", "target"}. Nothing while a scene or
+## pop-up is open, a move plays, another prompt shows, the id is already seen, or the state is not PLAYING.
+func tutorial_prompt_due() -> Dictionary:
+	if state != PLAYING or attempt == null or _busy or _story_open or _popup_open or not _prompt.is_empty():
+		return {}
+	for moment in TutorialPrompts.moments(_level_id):
+		var id: String = "%d.%s" % [_level_id, moment]
+		if _save.is_tutorial_seen(id) or not _moment_ready(moment, id):
+			continue
+		var line: Dictionary = TutorialPrompts.prompt(_level_id, moment)
+		return {"id": id, "level": _level_id, "moment": moment, "speaker": String(line.get("speaker", "")),
+			"text": TutorialPrompts.shown_text(id, line, not DebugGate.enabled()), "target": _prompt_target(moment)}
+	return {}
+
+
+## Like tutorial_prompt_due(), and also marks it seen in the save at once and makes it the showing prompt.
+func show_tutorial_prompt() -> Dictionary:
+	var due: Dictionary = tutorial_prompt_due()
+	if due.is_empty():
+		return {}
+	_save.mark_tutorial_seen(String(due.id))
+	_prompt = due
+	return due
+
+
+func tutorial_prompt_showing() -> Dictionary:
+	return _prompt
+
+
+## Any touch: a swap, a tap, a hero booster use, or the bubble itself.
+func dismiss_tutorial_prompt() -> void:
+	_prompt = {}
+
+
+## True when this moment's trigger has happened (IR-124 table).
+func _moment_ready(moment: String, id: String) -> bool:
+	match moment:
+		"start":
+			return _moves_made == 0
+		"first_move":
+			return _moves_made == 0 and _save.is_tutorial_seen("%d.start" % _level_id)
+		"after_first_match":
+			return _matched
+		"after_gourd_open":
+			return _gourd_opened
+		"hint":
+			return _hint_shown
+		"unlock":
+			return booster_tutorial_pending() != ""
+		"tap_piece":   # IR-195 step 2: the Peach Toss button is armed and no cell has been tapped yet
+			return _armed == "peach_toss" and _line_cell == NO_CELL
+		"pick_line":   # IR-195 step 3: in the frame the line pop-up opens (the one prompt allowed while it is open)
+			return _line_cell != NO_CELL
+		"after_first_tap", "after_first_use":   # IR-195: Tail Slam, Peach Toss and Feather Fan follow Hoof Tap exactly
+			return _tutorial_just_done
+	return false
+
+
+## Where the prompt points: {"kind": "cell"|"swap"|"tap"|"button"|"needs_row"|"none", "cells": Array[Vector2i], "button": String}.
+func _prompt_target(moment: String) -> Dictionary:
+	var none: Array[Vector2i] = []
+	var target: Dictionary = {"kind": "none", "cells": none, "button": ""}
+	if moment == "unlock":
+		target.kind = "button"
+		target.button = booster_tutorial_pending()
+		return target
+	if moment == "tap_piece":   # a piece near the middle of the board (all four lines pass through it)
+		return _cell_target(target, _middle_piece())
+	if moment == "pick_line":
+		target.kind = "lines"
+		return target
+	if _level_id == 1 and (moment == "start" or moment == "first_move"):   # owner round 5: level 1 starts with the peach swap hint only
+		var hint: Array[Vector2i] = []
+		for c in attempt.tutorial.get("hint_cells", []):
+			hint.append(Vector2i(int(c[0]), int(c[1])) if not (c is Vector2i) else c)
+		if hint.size() == 2:
+			return {"kind": "swap", "cells": hint, "button": ""}
+	if _level_id == 1 and moment == "after_first_match":   # ... and the bramble pointer comes after the first match
+		return _cell_target(target, _first_cell(func(x: int, y: int) -> bool: return attempt.board.content_id(x, y) == "OB02"))
+	if moment == "first_move" or moment == "hint" or (moment == "start" and SWAP_HINT_LEVELS.has(_level_id)):
+		var found: Dictionary = HintFinder.find(attempt.board, attempt.level)
+		if found.kind != "none":
+			return {"kind": found.kind, "cells": found.cells, "button": ""}
+		return target
+	if moment == "start" and _level_id == 26:   # IR-195: the soul fragment's own cocoon
+		var cocoon: Vector2i = _first_cell(func(x: int, y: int) -> bool: return attempt.board.get_content(x, y) != null and attempt.board.get_content(x, y).fragment)
+		if cocoon != NO_CELL:
+			return _cell_target(target, cocoon)
+	var obstacle: Dictionary = {1: "OB02", 13: "OB06", 17: "OB07", 22: "OB08", 26: "OB07"}
+	if moment == "start" and obstacle.has(_level_id):
+		return _cell_target(target, _first_cell(func(x: int, y: int) -> bool: return attempt.board.content_id(x, y) == obstacle[_level_id]))
+	if moment == "start" and _level_id == 7:
+		return _cell_target(target, _first_cell(func(x: int, y: int) -> bool: return attempt.board.overlay_id(x, y) == "OB03"))
+	if moment == "start" and _level_id == 10:
+		var shrine: Vector2i = _first_cell(func(x: int, y: int) -> bool: return attempt.board.content_id(x, y) == "OB05")
+		if shrine != NO_CELL:
+			target.kind = "needs_row"
+			target.cells = attempt.board.get_content(shrine.x, shrine.y).cells()
+		return target
+	if moment == "start" and (_level_id == 34 or _level_id == 38):
+		return _cell_target(target, _first_cell(func(x: int, y: int) -> bool: return attempt.board.get_drop_item(x, y) != ""))
+	return target
+
+
+
+## The plain piece nearest the board's middle (then top-most, then left-most); NO_CELL when none.
+func _middle_piece() -> Vector2i:
+	var mid: Vector2 = Vector2(attempt.board.width - 1, attempt.board.height - 1) / 2.0
+	var best: Vector2i = NO_CELL
+	var best_d: float = INF
+	for y in range(attempt.board.height):
+		for x in range(attempt.board.width):
+			var d: float = Vector2(x, y).distance_squared_to(mid)
+			if attempt.board.get_kind(x, y) == "plain" and d < best_d:
+				best = Vector2i(x, y)
+				best_d = d
+	return best
+
+func _cell_target(target: Dictionary, cell: Vector2i) -> Dictionary:
+	if cell != NO_CELL:
+		target.kind = "cell"
+		target.cells = [cell] as Array[Vector2i]
+	return target
+
+
+## The first cell, top row first then left, where `test` is true; NO_CELL when none.
+func _first_cell(test: Callable) -> Vector2i:
+	for y in range(attempt.board.height):
+		for x in range(attempt.board.width):
+			if test.call(x, y):
+				return Vector2i(x, y)
+	return NO_CELL
 
 
 # ---------------------------------------------------------------- continue offer (IR-37)
@@ -475,3 +745,26 @@ func goal_rows() -> Array[Dictionary]:
 
 func _attempt_open() -> bool:
 	return state == PLAYING or state == OFFER
+
+
+## True while the scene plays a move's events (IR-176: the watchdog reads it).
+func is_busy() -> bool:
+	return _busy
+
+
+# ---------------------------------------------------------------- the refusal the screen explains (IR-178)
+
+var _last_refusal: Dictionary = {}
+
+
+## IR-178: what the last refused swap or tap was refused for, as data the screen reads: {"reason": "booster_tutorial_pending", "booster": id}.
+## {} after an accepted move or a booster use.
+func last_refusal() -> Dictionary:
+	return _last_refusal
+
+
+## Called when a swap or tap is refused. Only the forced booster step (levels 11, 23, 29, 36) is remembered; the model is not touched.
+func _note_booster_step_refusal() -> void:
+	var pending: String = booster_tutorial_pending()
+	if pending != "" and state == PLAYING and _armed == "":
+		_last_refusal = {"reason": "booster_tutorial_pending", "booster": pending}

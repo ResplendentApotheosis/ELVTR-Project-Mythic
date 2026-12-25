@@ -298,6 +298,7 @@ func test_IR61_a_lit_lantern_is_counted_once_not_twice() -> void:
 
 # ---------------------------------------------------------------- IR-49: Crane aim with lantern goals
 
+# RESTORED 24 Dec 2026 (IR-196 narrowed to carried specials): a plain Crane counts hits left again: screen hp + 1 per unlit lantern.
 func test_IR49_lantern_hits_left_are_screen_hp_plus_one_per_unlit_lantern() -> void:
 	var board: BoardModel = _board()
 	BB.add_lantern(board, 4, 1, 2, "R")
@@ -306,20 +307,23 @@ func test_IR49_lantern_hits_left_are_screen_hp_plus_one_per_unlit_lantern() -> v
 	board.add_content("OB02", 8, 0, 2)
 	board.goals = ["OB08", "OB02"]
 	var events: Array[BoardEvent] = _crane_tap(board, Vector2i(4, 4))
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(4, 1)], "lanterns 2+1+0+1 = 4 < brambles 5; (4,1) closer than (8,8)")
-	assert_eq(board.content_hp(4, 1), 1, "screen hp 1")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(4, 1)], "lanterns 2+1+0+1 = 4 < brambles 5; (4,1) is closer than (8,8)")
+	assert_eq(board.content_hp(4, 1), 1, "screen hp 2 -> 1")
+	assert_eq(board.content_hp(0, 0), 3, "the brambles are untouched")
 	assert_eq(EV.count(events, LIT), 0, "not lit")
 	assert_eq(board.content_id(8, 8), "OB08", "the other lantern is untouched")
 
 
+# RESTORED 24 Dec 2026 (IR-196 narrowed): a plain Crane counts hits left: lantern 2 + 1 = 3 > bramble 2, so the bramble.
 func test_IR49_bramble_goal_with_fewer_hits_beats_a_lantern_goal() -> void:
 	var board: BoardModel = _board()
 	BB.add_lantern(board, 2, 2, 2, "R")
 	board.add_content("OB02", 8, 8, 2)
 	board.goals = ["OB08", "OB02"]
 	var events: Array[BoardEvent] = _crane_tap(board, Vector2i(4, 4))
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(8, 8)], "lantern 2 + 1 = 3 hits left > bramble 2")
-	assert_eq(board.content_hp(2, 2), 2, "lantern untouched")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(8, 8)], "lantern 2 + 1 = 3 hits left > bramble 2: the bramble")
+	assert_eq(board.content_hp(2, 2), 2, "the lantern is untouched")
+	assert_eq(board.content_hp(8, 8), 1, "bramble 2 -> 1")
 
 
 func test_IR49_a_lit_lantern_is_never_a_crane_target() -> void:

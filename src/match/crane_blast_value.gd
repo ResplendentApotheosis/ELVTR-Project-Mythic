@@ -1,11 +1,11 @@
-# Blast value (IR-49, 14 Dec 2026, OQ-179 to OQ-182): how many unfinished-goal targets a Rocket or Firecracker
-# carried by a Paper Crane would hit if the Crane landed on a cell. Each obstacle counts once.
-# Check: tests/match_resolver/test_crane_blast_value_ir49.gd.
+# Blast value (IR-196, narrowed 24 Dec 2026): V = the number of unfinished-goal targets a Paper Crane CARRYING a Rocket or
+# Firecracker would hit if it landed on a cell. Each obstacle counts once; plain pieces and drop items add nothing. Reads only.
+# Check: tests/match_resolver/test_crane_aim_ir196.gd and test_crane_blast_value_ir49.gd.
 class_name CraneBlastValue
 extends RefCounted
 
 
-## Targets hit by `carried` ("rocket_row", "rocket_col" or "firecracker") if the Crane lands on `landing`.
+## V = targets. carried: "rocket_row", "rocket_col" or "firecracker". "" = the landing cell alone (a helper; a plain Crane is aimed by IR-49).
 static func value(board: BoardModel, landing: Vector2i, carried: String) -> int:
 	var seen: Dictionary = {}
 	for c in _area(board, landing, carried):
@@ -19,7 +19,9 @@ static func _area(board: BoardModel, landing: Vector2i, carried: String) -> Arra
 		return SpecialFiring.row_cells(board, landing.y)
 	if carried == "rocket_col":
 		return SpecialFiring.col_cells(board, landing.x)
-	return SpecialFiring.rect_cells(board, landing, 1)
+	if carried == "firecracker":
+		return SpecialFiring.rect_cells(board, landing, 1)
+	return [landing] as Array[Vector2i]
 
 
 ## Adds one key to `seen` for each target on this cell. Only the top layer counts (overlay, then content, then

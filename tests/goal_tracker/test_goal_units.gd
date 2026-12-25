@@ -681,6 +681,7 @@ func test_ir48_crane_landing_that_lights_a_shrine_counts() -> void:
 
 # ---------------------------------------------------------------- IR-49 (hits left vs units)
 
+# RESTORED 24 Dec 2026 (IR-196 narrowed to carried specials): a plain Crane still aims by fewest hits left.
 func test_ir49_crane_aims_by_hits_left_but_the_goal_counts_units() -> void:
 	# OB06: 1 unit left, 3 hits left. OB02: 2 units left, 2 hits left -> the Crane picks the bramble goal.
 	var board: BoardModel = BB.blank()
@@ -696,7 +697,7 @@ func test_ir49_crane_aims_by_hits_left_but_the_goal_counts_units() -> void:
 	MatchResolver.tap(board, Vector2i(4, 4))
 	assert_eq(board.content_hp(8, 7), 0, "the closer bramble is removed")
 	assert_eq(board.content_hp(8, 8), 1, "the other stays")
-	assert_eq(board.content_hp(0, 0), 3, "pillar untouched")
+	assert_eq(board.content_hp(0, 0), 3, "the pillar is untouched")
 	assert_eq(units(t, 1), 1, "OB02 goal 1/2")
 	assert_eq(units(t, 0), 0, "OB06 goal 0/1")
 
@@ -728,6 +729,7 @@ func test_ir49_crane_after_the_goals_flies_by_the_no_goal_case_and_the_win_waits
 	assert_eq(board.moves, 4)
 
 
+# RESTORED 24 Dec 2026 (IR-196 narrowed): a plain Crane counts hits left again; 11 dew cells left < 12 bramble hits.
 func test_ir49_dew_hits_left_are_cells_without_dew_not_the_goal_count_minus_progress() -> void:
 	# 9x9, dew goal count 81 (every playable cell, IR-61; was 72 before 17 Dec 2026), 70 cells have dew (goal 70/81),
 	# 11 cells without = 81 - 70. Bramble goal with 12 hits left.
@@ -740,8 +742,8 @@ func test_ir49_dew_hits_left_are_cells_without_dew_not_the_goal_count_minus_prog
 	var targets: Array = EV.of_type(events, "crane_target")
 	assert_eq(targets.size(), 1)
 	if targets.size() == 1:
-		assert_eq(targets[0].cell, Vector2i(1, 1), "11 dew hits left < 12 bramble hits; (1,1) and (7,7) tie: top-most")
-	assert_true(BB.has_dew(board, 1, 1), "(1,1) gets dew")
+		assert_eq(targets[0].cell, Vector2i(1, 1), "11 dew hits left < 12 bramble hits: dew; (1,1) and (7,7) tie: top-most")
+	assert_true(BB.has_dew(board, 1, 1), "the landing gives (1,1) dew")
 	assert_eq(units(t, 0), 71, "dew goal 71/81")
 
 
@@ -764,6 +766,7 @@ func _crane_dew_board(far_bare: Array, bramble_hits: int) -> BoardModel:
 	return board
 
 
+# RESTORED 24 Dec 2026 (IR-196 narrowed): a plain Crane counts hits left again; 10 bramble hits < 11 dew cells left.
 func test_ir49_bramble_goal_with_fewer_hits_than_the_dew_cells_left_is_chosen() -> void:
 	var board: BoardModel = _crane_dew_board([Vector2i(1, 1), Vector2i(7, 7)], 10)
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 4))

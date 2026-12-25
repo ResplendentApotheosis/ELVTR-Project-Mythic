@@ -24,7 +24,8 @@ func _key_is_known(key: String) -> bool:
 	if key in FIXED_KEYS or key.begins_with("drop_"):
 		return true
 	var re: RegEx = RegEx.new()
-	re.compile("^OB\\d{2}(_\\d+|_closed|_torn|_open|_sealed)?$")
+	# CHANGED 25 Dec 2026 (IR-200, IR-204, IR-205): pillar stage keys OB06_<part>_<stage> and lantern keys OB08_<r|b|g|y>_<state>; the bare OB08 closed/torn forms are gone.
+	re.compile("^(OB\\d{2}(_\\d+|_open|_sealed)?|OB06_(cap|mid|base)_(cracked|crumbling)|OB08_[rbgy]_(closed|torn|open))$")
 	return re.search(key) != null
 
 

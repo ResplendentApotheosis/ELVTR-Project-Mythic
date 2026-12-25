@@ -36,6 +36,7 @@ var _sprites: Control                # a scene panel's character sprites
 var _scene: bool = false             # the beat is a full-screen story scene (StoryScene)
 var _scene_sprites: Array = []       # the current panel's "sprites" entries
 var _sprite_keys: Array[String] = [] # their picture keys, in the same order as the _sprites children
+var _sprite_entries: Array = []      # the sprite dictionaries that have a picture (key, scale...), same order
 var _shadow: Panel
 var _box: Panel
 var _words: Control                  # draws the words itself (_draw_words), so they wrap exactly like StoryLine measures
@@ -164,15 +165,17 @@ func _make_sprites() -> void:
 		c.queue_free()
 		_sprites.remove_child(c)
 	_sprite_keys.clear()
+	_sprite_entries.clear()
 	for s in _scene_sprites:
 		if not s is Dictionary:
 			continue
 		var key: String = String((s as Dictionary).get("key", ""))
-		if CharacterArt.texture(key) == null:
+		if StoryScene.sprite_texture(key) == null:
 			continue   # a missing picture is left out, so the others keep their places
 		_sprite_keys.append(key)
+		_sprite_entries.append(s)
 		var r: TextureRect = TextureRect.new()
-		r.texture = CharacterArt.texture(key)
+		r.texture = StoryScene.sprite_texture(key)
 		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		r.stretch_mode = TextureRect.STRETCH_SCALE
 		r.flip_h = bool((s as Dictionary).get("mirror", false))
@@ -213,7 +216,7 @@ func _layout() -> void:
 	_words.queue_redraw()
 	# scene sprites stand on a line above the box (StoryScene); a mirrored one is shifted so its visible part
 	# still lands where page_sprite_rects means it to
-	var rects: Array[Rect2] = StoryScene.page_sprite_rects(_sprite_keys, view, box)
+	var rects: Array[Rect2] = StoryScene.page_sprites_rects(_sprite_entries, view, box)
 	var kids: Array[Node] = _sprites.get_children()
 	for i in mini(kids.size(), rects.size()):
 		var r: TextureRect = kids[i] as TextureRect

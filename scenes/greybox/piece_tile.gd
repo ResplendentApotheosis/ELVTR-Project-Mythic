@@ -35,4 +35,17 @@ func set_facing(new_facing: String) -> void:
 
 
 func _draw() -> void:
+	if override_texture != null:
+		draw_texture_rect(override_texture, Rect2(Vector2(-size / 2.0, -size / 2.0), PieceArt.fit_rect(override_texture, size).size), false)
+		return
 	ObstacleTheme.draw_piece(self, look, size, facing, pulse)
+
+
+## A picture drawn instead of the piece (a flying Crane's wing picture). Null = draw the piece as usual.
+var override_texture: Texture2D = null
+
+
+func set_override(tex: Texture2D) -> void:
+	if tex != override_texture:
+		override_texture = tex
+		queue_redraw()

@@ -12,6 +12,9 @@ const DARK_RED: Color = Color("6E1020")     # outline of cream text on red
 const NUMBER_RED: Color = Color("BE1E3C")   # numbers that matter: moves, prices
 const DISABLED_TEXT: Color = Color("E8DCD0")
 
+## What the player calls the water inside the water gourds (owner decision 20 Dec 2026). Use it in any text that names it.
+const WATER_NAME: String = "Purifying Water"
+
 ## Font sizes in design pixels (1080 wide). PLACEHOLDER font: Godot's built-in one, made bolder. The real font
 ## is not chosen yet; change font() only.
 const FONT_SMALL: int = 30

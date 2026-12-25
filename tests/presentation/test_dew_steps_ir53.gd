@@ -106,7 +106,7 @@ func test_IR105_steps_keep_event_order_gourd_then_dews_then_fall() -> void:
 		_dew(Vector2i(2, 3), "gourd"),
 		_ev("fall"),
 	]
-	assert_eq(_types(_build(evs)), ["fire", "gourd_opened", "dew_given", "dew_given", "fall", "sync"])
+	assert_eq(_types(_build(evs)), ["fire", "debris", "gourd_opened", "dew_given", "dew_given", "fall", "sync"])
 
 
 # --- "together": a dew splash plays WITH the effect step that caused it ---
@@ -124,8 +124,11 @@ func test_IR53_special_dew_starts_with_the_fire_step_not_after() -> void:
 		return
 	var d0: int = _first(steps, "dew_given", 0)
 	assert_almost_eq(float(st[d0]), float(st[fire]), 0.0001, "the splash starts the moment the Rocket fires")
-	assert_true(float(st[_first(steps, "clear")]) >= float(st[fire]) + float(steps[fire].duration) - 0.0001,
-		"the clear still plays after the fire step (steps without with stay in sequence)")
+	# CHANGED 23 Dec 2026 (IR-180): the clear no longer waits for the whole fire step to end; each cell clears as the
+	# effect passes it, so the clear plays WITH the fire (never before it starts). The dew still starts with the fire.
+	var clear: int = _first(steps, "clear")
+	assert_true(float(st[clear]) >= float(st[fire]) - 0.0001, "the clear never starts before the fire step")
+	assert_true(float(st[clear]) <= float(st[fire]) + float(steps[fire].duration) + 0.0001, "the clear starts inside the fire step, not after it (IR-180)")
 
 
 func test_IR53_match_dew_starts_with_its_clear_step() -> void:
@@ -221,8 +224,12 @@ func test_IR53_play_order_puts_the_splash_right_after_its_fire() -> void:
 		return
 	var order: Array = API.call_fn(API.STEPS, "play_order", [steps]) as Array
 	assert_eq(order.size(), steps.size(), "every step is played once")
-	# fire(0) and both dews (2, 3) start together; the clear (1) starts after the fire ends.
-	assert_eq(order, [0, 2, 3, 1, 4, 5, 6])
+	# CHANGED 23 Dec 2026 (IR-180): the clear (1) now starts with the fire (0) and both dews (2, 3), so all start
+	# together. Still true: the fire plays first, both dews come before the fall (4), and the sync (6) is last.
+	assert_eq(order[0], 0, "the fire plays first")
+	assert_lt(order.find(2), order.find(4), "dew 0 plays before the fall")
+	assert_lt(order.find(3), order.find(4), "dew 1 plays before the fall")
+	assert_eq(order[order.size() - 1], 6, "the sync is last")
 
 
 # --- goal_done waits for the dew (requirement c) ---

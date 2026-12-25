@@ -46,6 +46,9 @@ var _coin_icon: TextureRect
 var _coin_value: Label
 var _slots: Array[Dictionary] = []      # one per goal slot: {"root", "icon", "count", "tick"}
 var _boosters: Dictionary = {}          # booster -> {"button", "glow", "icon", "lock", "badge_text", "coin"}
+var _prompt: Label                      # IR-119: "Use your Hoof Tap!" while the forced tutorial step is pending
+var _pulse_time: float = 0.0
+var _pulsing: Array[String] = []        # boosters whose glow pulses
 var _toast: PanelContainer
 var _toast_label: Label
 var _armed_box: StyleBoxTexture = null   # the cream button's pressed look, made once
@@ -233,8 +236,16 @@ func set_goals(rows: Array[Dictionary]) -> void:
 			continue
 		var g: Dictionary = rows[i]
 		root.visible = true
-		(slot.icon as GoalIcon).show_goal(String(g.id), bool(g.fragment))
-		(slot.count as Label).text = "%d / %d" % [int(g.shown), int(g.total)]
+		(slot.icon as GoalIcon).show_goal(String(g.id), bool(g.fragment), String(g.get("lantern_color", "")))
+		var text: String = GoalHud.progress_text(String(g.id), int(g.shown), int(g.total))   # IR-122: "3 / 24 freed" for pangolins
+		var label: Label = slot.count
+		label.text = text
+		var long_text: bool = text.length() > 8
+		label.add_theme_font_size_override("font_size", UiKit.FONT_SMALL - 4 if long_text else UiKit.FONT_SMALL)
+		var plate: PanelContainer = slot.plate
+		var text_w: float = UiKit.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.FONT_SMALL - 4 if long_text else UiKit.FONT_SMALL).x
+		plate.size.x = maxf(COUNT_PLATE.x, text_w + 2.0 * PLATE_PAD)   # the plate grows for words, centred on the slot
+		plate.position.x = (SLOT_SIZE - plate.size.x) / 2.0
 		(slot.tick as TextureRect).visible = bool(g.done)
 
 
@@ -253,6 +264,11 @@ func _build_bottom() -> void:
 	_bottom.add_theme_constant_override("separation", 14)
 	_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bottom)
+	_prompt = UiKit.label("", UiKit.FONT_SMALL)
+	_prompt.name = "TutorialPrompt"
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt.visible = false
+	_bottom.add_child(_prompt)
 	_toast = _plate(Vector2(0, 76))
 	_toast.name = "Toast"
 	_toast.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -284,8 +300,8 @@ func _booster_cell(booster: String) -> Control:
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var glow: Panel = Panel.new()
 	glow.add_theme_stylebox_override("panel", _glow_box())
-	glow.position = Vector2(10, 10)
-	glow.size = BOOSTER_SIZE - Vector2(20, 30)
+	glow.position = Vector2(-10, -10)   # wider than the button, so the gold shows around its edge (it was hidden behind it)
+	glow.size = BOOSTER_SIZE + Vector2(20, 20)
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	glow.visible = false
 	cell.add_child(glow)
@@ -334,7 +350,7 @@ func _booster_cell(booster: String) -> Control:
 ## The soft gold glow behind an armed booster: a see-through gold body with a wide gold blur around it.
 func _glow_box() -> StyleBoxFlat:
 	var gold: StyleBoxFlat = StyleBoxFlat.new()
-	gold.bg_color = Color(GLOW_COLOR, 0.5)
+	gold.bg_color = GLOW_COLOR
 	gold.set_corner_radius_all(40)
 	gold.shadow_color = GLOW_COLOR
 	gold.shadow_size = 34
@@ -351,7 +367,13 @@ func set_booster(booster: String, view: Dictionary) -> void:
 	button.disabled = not bool(view.get("enabled", false))
 	_show_pressed(button, armed)
 	button.modulate = Color.WHITE if unlocked else LOCKED_TINT
-	(b.glow as Panel).visible = armed
+	var pulse: bool = bool(view.get("pulse", false))
+	(b.glow as Panel).visible = armed or pulse
+	if pulse and not _pulsing.has(booster):
+		_pulsing.append(booster)
+	elif not pulse:
+		_pulsing.erase(booster)
+		(b.glow as Panel).modulate.a = 1.0
 	(b.lock as TextureRect).visible = not unlocked
 	(b.badge_text as Label).text = String(view.get("badge", ""))
 	(b.coin as Control).visible = bool(view.get("coin", false))
@@ -392,3 +414,32 @@ func goal_row_bottom() -> float:
 ## move when a message shows).
 func booster_bar_top() -> float:
 	return _booster_row.get_global_rect().position.y
+
+
+## IR-119: a short plain line near the booster buttons while a tutorial step is pending ("" hides it).
+## PROVISIONAL words; the final ones come from handoffs/tutorial-and-welcome-scripts.md.
+func set_prompt(text: String) -> void:
+	_prompt.text = text
+	_prompt.visible = text != ""
+
+
+## Pulses the glow of the booster the tutorial wants used.
+func _process(delta: float) -> void:
+	if _pulsing.is_empty():
+		return
+	_pulse_time += delta
+	var alpha: float = 0.55 + 0.45 * sin(_pulse_time * 5.0)
+	for booster in _pulsing:
+		((_boosters[booster] as Dictionary).glow as Panel).modulate.a = alpha
+
+
+## The moves plate's rectangle in view pixels: the win finale's Rockets fly in from here (IR-109).
+func moves_counter_rect() -> Rect2:
+	return _moves_plate.get_global_rect()
+
+
+## A hero booster button's rectangle in view pixels (the tutorial hand points at it, IR-124).
+func booster_rect(booster: String) -> Rect2:
+	if not _boosters.has(booster):
+		return Rect2()
+	return ((_boosters[booster] as Dictionary).button as Control).get_global_rect()

@@ -15,7 +15,7 @@ func takes_adjacent_match_hits() -> bool:
 func on_special_hit(board: BoardModel, content: BoardContent, events: Array[BoardEvent]) -> void:
 	if content.hp > 0:
 		content.hp -= 1
-		events.append(BoardDamage.make_hit_event(content.rect.position, "content", content.id, content.hp))
+		events.append(BoardDamage.make_content_hit_event(content))
 		return   # screen at 0 = open; the lantern stays until lit
 	light(board, content, events)
 
@@ -29,7 +29,7 @@ static func hit_by_match(board: BoardModel, cells: Array[Vector2i], color: Strin
 			continue
 		if content.hp > 0:
 			content.hp -= 1
-			events.append(BoardDamage.make_hit_event(content.rect.position, "content", content.id, content.hp))
+			events.append(BoardDamage.make_content_hit_event(content))
 			if content.hp == 0 and color == content.color:
 				light(board, content, events)
 		elif color == content.color:
@@ -42,6 +42,7 @@ static func light(board: BoardModel, content: BoardContent, events: Array[BoardE
 	board.add_collected(content.id)
 	var e: BoardEvent = BoardEvent.new("lantern_lit")
 	e.cell = content.rect.position
+	e.cells = content.cells()   # IR-121: the whole footprint, for the light-up effect
 	e.color = content.color
 	events.append(e)
 	GoalHook.announce(board, events)

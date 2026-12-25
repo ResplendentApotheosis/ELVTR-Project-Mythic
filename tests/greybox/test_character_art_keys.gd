@@ -57,7 +57,8 @@ func test_story_and_villain_keys_load() -> void:
 
 func test_pangolin_board_keys_load() -> void:
 	_check("PANGOLIN_BALL", "res://assets/board/pangolin_ball.png", 0, 0)
-	_check("PANGOLIN_FREED", "res://assets/board/pangolin_freed.png", 0, 0)
+	_check("PANGOLIN_freed", "res://assets/board/pangolin_freed.png", 0, 0)
+	assert_false(CharacterArt.TEXTURES.has("PANGOLIN_FREED"), "the old spelling is gone")
 
 
 func test_texture_is_null_for_a_missing_key() -> void:
@@ -68,8 +69,8 @@ func test_texture_is_null_for_a_missing_key() -> void:
 
 
 func test_table_has_exactly_the_expected_number_of_keys() -> void:
-	# 36 guardians + 28 heroes + 6 monkey + 10 backgrounds + 5 single pictures
-	assert_eq(CharacterArt.TEXTURES.size(), 85)
+	# 36 guardians + 28 heroes + 1 gourd pose + 6 monkey + 10 backgrounds + 5 single pictures
+	assert_eq(CharacterArt.TEXTURES.size(), 86)
 
 
 # ---------------------------------------------------------------- background_key
@@ -105,3 +106,8 @@ func test_every_background_key_returned_has_art() -> void:
 	for level in range(1, 51):
 		for restored in [true, false]:
 			assert_true(CharacterArt.has_art(CharacterArt.background_key(level, restored)), "level %d" % level)
+
+
+func test_binturong_gourd_pose_loads_512() -> void:
+	# Owner decision 20 Dec 2026: the water-gourd pose used by the level 4 scene.
+	_check("HERO_binturong_gourd", "res://assets/heroes/binturong_gourd.png", 512, 512)

@@ -195,6 +195,8 @@ func _dew_line_board(dew_on: Array) -> Array:
 	return [board, t]
 
 
+# CHANGED 24 Dec 2026 (IR-196, narrowed to carried specials): the carried row Rocket now picks by targets. With dew under (4,2) or (2,6) many rows tie at 9 targets, so the test no longer names the landing cell: it checks that the combo gives no dew and that the landing cell (the crane_target) is the one other cell with dew.
+# The dew rules are unchanged: the combo gives no dew, only the landing does.
 func test_IR93_IR53_dew_on_the_line_or_pickup_cell_only_gives_none_but_the_landing_dew() -> void:
 	# IR-93 dew negatives (NEW 18 Dec 2026, OQ-208, owner answer 2): dew under (4,2) only (on the line, not the take-off cell) ->
 	# the combo gives none; only the landing gives (6,2) dew: 2 cells, goal 2/81. Dew under (2,6) only (the pick-up cell) -> same.
@@ -204,13 +206,17 @@ func test_IR93_IR53_dew_on_the_line_or_pickup_cell_only_gives_none_but_the_landi
 		var t: Variant = pair[1]
 		if t == null:
 			return
-		_swap(board)
+		var swap_events: Array[BoardEvent] = _swap(board)
+		var lands: Array = EV.cells_of(swap_events, "crane_target")
+		assert_eq(lands.size(), 1, "one landing")
+		var landing: Vector2i = lands[0] if lands.size() == 1 else Vector2i(-9, -9)
 		var dew: Array[Vector2i] = BB.dew_cells(board)
 		assert_eq(dew.size(), 2, "2 cells have dew with dew under %s, got %s" % [dew_cell, dew])
-		assert_true(dew.has(dew_cell) and dew.has(Vector2i(6, 2)), "the dew cell and the landing cell")
+		assert_true(dew.has(dew_cell) and dew.has(landing), "the dew cell and the landing cell %s only (CHANGED 24 Dec 2026: the landing is no longer named)" % landing)
 		assert_eq(units(t, 0), 2, "dew goal 2/81")
 
 
+# CHANGED 24 Dec 2026 (IR-196): the landing is (2,2), not (6,2); row 2 and the take-off cell still get dew.
 func test_IR93_IR53_dew_the_whole_line_for_the_whole_combo() -> void:
 	# IR-93 dew test (CHANGED 18 Dec 2026, OQ-208): dew under (2,7) only, the Crane's take-off cell. The combo starts on dew, so
 	# the 9 cells of row 2 and the take-off cell (2,7) get dew: exactly 10 cells.
@@ -220,7 +226,7 @@ func test_IR93_IR53_dew_the_whole_line_for_the_whole_combo() -> void:
 	if t == null:
 		return
 	var events: Array[BoardEvent] = _swap(board)
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(6, 2)])
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(2, 2)], "CHANGED 24 Dec 2026 (IR-196): the dew goal (80 hits) beats the bramble (1); row 2 holds 10 targets (9 dew + the bramble), (2,2) is nearest; old rule: (6,2)")
 	var dew: Array[Vector2i] = BB.dew_cells(board)
 	assert_eq(dew.size(), 10, "exactly 10 cells have dew: row 2 and the take-off cell (2,7)")
 	for c in EV.row_cells(2):

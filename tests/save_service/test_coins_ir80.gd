@@ -59,15 +59,15 @@ func test_ir80_buy_all_lives_with_150_coins() -> void:
 
 
 func test_ir80_paid_hero_booster_refused_with_90_coins() -> void:
-	var s: Variant = save_with({"coins": 90, "hero_unlocked": ["hoof_tap"]})
+	var s: Variant = save_with({"coins": 90, "hero_unlocked": ["hoof_tap"], "booster_uses": {"hoof_tap": 0}})
 	if s == null:
 		return
 	assert_false(s.use_hero_booster("hoof_tap"), "100-coin Hoof Tap refused with 90 coins")
 	assert_eq(int(s.coins()), 90)
 
 
-func test_ir80_OQ146_use_outside_the_tutorial_level_takes_coins_from_the_first_use() -> void:
-	var s: Variant = save_with({"next_level": 12, "coins": 500, "hero_unlocked": ["hoof_tap"]})
+func test_ir80_with_no_stored_use_the_first_use_takes_coins() -> void:
+	var s: Variant = save_with({"next_level": 12, "coins": 500, "hero_unlocked": ["hoof_tap"], "booster_uses": {"hoof_tap": 0}})
 	if s == null:
 		return
 	assert_true(started(start(s, 12)))
@@ -77,25 +77,26 @@ func test_ir80_OQ146_use_outside_the_tutorial_level_takes_coins_from_the_first_u
 	assert_eq(int(s.coins()), 300, "every use takes 100")
 
 
-func test_ir80_OQ146_the_free_use_in_the_tutorial_level_takes_no_coins_and_is_not_refused_at_0() -> void:
-	var s: Variant = save_with({"next_level": 11, "coins": 0})
+func test_ir80_a_stored_use_takes_no_coins_and_is_not_refused_at_0() -> void:
+	var s: Variant = save_with({"next_level": lvl("hoof_tap"), "coins": 0})
 	if s == null:
 		return
-	assert_true(started(start(s, 11)))
-	assert_true(s.use_hero_booster("hoof_tap"), "free: goes through with 0 coins")
+	assert_true(started(start(s, lvl("hoof_tap"))))
+	for i in range(3):
+		assert_true(s.use_hero_booster("hoof_tap"), "a stored use goes through with 0 coins")
 	assert_eq(int(s.coins()), 0)
-	assert_false(s.use_hero_booster("hoof_tap"), "the next one is paid and refused")
+	assert_false(s.use_hero_booster("hoof_tap"), "the fourth is paid and refused")
 	assert_eq(int(s.coins()), 0)
 
 
 func test_ir80_OQ146_non_uses_spend_nothing() -> void:
-	var s: Variant = save_with({"next_level": 11, "coins": 500})
+	var s: Variant = save_with({"next_level": lvl("hoof_tap"), "coins": 500})
 	if s == null:
 		return
-	assert_true(started(start(s, 11)))
+	assert_true(started(start(s, lvl("hoof_tap"))))
 	assert_false(s.use_hero_booster("feather_fan"), "locked: refused")
 	assert_eq(int(s.coins()), 500)
-	assert_true(free_avail(s, "hoof_tap"), "the free use is untouched by a refused call")
+	assert_eq(stored(s, "hoof_tap"), 3, "the stored uses are untouched by a refused call")
 
 
 func test_ir80_pre_level_item_refused_with_140_coins_attempt_can_start_without() -> void:

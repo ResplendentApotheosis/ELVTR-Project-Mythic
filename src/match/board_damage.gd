@@ -125,3 +125,11 @@ static func make_hit_event(cell: Vector2i, layer: String, id: String, hp_left: i
 	e.cell = cell
 	e.data = {"layer": layer, "id": id, "hp": maxi(hp_left, 0)}
 	return e
+
+
+## The hit event of a content obstacle: the usual hp left, plus the hp it started with and its footprint (the view picks its crack picture from them).
+static func make_content_hit_event(content: BoardContent) -> BoardEvent:
+	var e: BoardEvent = make_hit_event(content.rect.position, "content", content.id, content.hp)
+	e.data["hp_start"] = content.hp_start
+	e.data["rect"] = content.rect
+	return e

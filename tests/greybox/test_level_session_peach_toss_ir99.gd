@@ -1,5 +1,5 @@
 # GUT tests for IR-99 (using Peach Toss in a level) through LevelSession: IR-90's flow, but the cell tap opens a pop-up
-# of 4 lines through that cell and picking one is the use (150 coins, unlock at level 29, one free use in level 29 only).
+# of 4 lines through that cell and picking one is the use (150 coins, unlock at level 29, 3 stored uses on unlock, IR-116 to IR-120).
 # Written BEFORE the code: LevelSession.line_choice_cell / line_choices / pick_line, and arm / use / state accepting
 # "peach_toss" (API: tests/API_CONTRACT.md section 24). Rules-keeper defaults (a) to (e) of IR-99 are tested as "default".
 extends GutTest
@@ -7,6 +7,7 @@ extends GutTest
 const FIXTURE: String = "res://tests/level_loader/fixtures/level_fixture_012.json"
 const BAD: String = "res://tests/greybox/fixtures/level_fixture_bad_012.json"
 const BB = preload("res://tests/helpers/board_builder.gd")
+const BA = preload("res://tests/helpers/booster_api.gd")
 const LINES: Array = ["row", "col", "diag_down_right", "diag_down_left"]
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 const TAP: Vector2i = Vector2i(2, 3)
@@ -196,21 +197,21 @@ func test_IR99_button_locked_on_level_28_and_arms_nothing() -> void:
 	assert_eq(s.armed_hero_booster(), "")
 
 
-func test_IR99_button_free_on_level_29_then_150_and_never_free_on_30() -> void:
+func test_IR99_button_shows_3_stored_on_level_29_then_150_at_0_and_the_price_on_30() -> void:
 	var s: Variant = _playing_29(500)
 	var st: Dictionary = s.hero_booster_state("peach_toss")
 	assert_true(bool(st.get("unlocked", false)), "starting level 29 unlocks it")
-	assert_true(bool(st.get("free", false)), "free on level 29")
+	assert_eq(int(st.get("stored", -1)), 3, "3 stored on unlock")
 	assert_eq(int(st.get("price", -1)), 150)
 	assert_eq(st.keys().size(), 5, "same 5 keys as Hoof Tap")
+	assert_false(st.has("free"))
 	assert_true(bool(_dash(s, TAP, "col").get("ok", false)))
 	st = s.hero_booster_state("peach_toss")
-	assert_false(bool(st.get("free", true)), "spent: shows 150 coins")
-	assert_eq(int(st.get("price", -1)), 150)
+	assert_eq(int(st.get("stored", -1)), 2, "one spent: x2")
 	_save.end_attempt("fail")
 	var s30: Variant = _playing(30, 500)
 	st = s30.hero_booster_state("peach_toss")
-	assert_false(bool(st.get("free", true)), "level 30: never free")
+	assert_eq(int(st.get("stored", -1)), 0, "debug-unlocked with none stored: shows the price")
 	assert_eq(int(st.get("price", -1)), 150)
 
 
@@ -226,20 +227,21 @@ func test_IR99_cancelled_level_29_start_locks_peach_toss_again() -> void:
 	assert_false(s.start({"seed": 7}), "board fails to build (IR-88)")
 	var st: Dictionary = s.hero_booster_state("peach_toss")
 	assert_false(bool(st.get("unlocked", true)), "locked again")
-	assert_false(bool(st.get("free", true)))
+	assert_eq(int(st.get("stored", -1)), 0, "the grant is undone")
 	assert_false(s.arm_hero_booster("peach_toss"))
 
 
-func test_IR99_IR88_free_use_spent_in_a_cancelled_attempt_is_given_back() -> void:
+func test_IR99_IR88_a_stored_use_spent_in_a_cancelled_attempt_is_undone_with_the_grant() -> void:
 	_save.debug_set({"next_level": 29, "coins": 500, "lives": 5, "hero_unlocked": ["hoof_tap", "tail_slam"]})
 	assert_true(bool(_save.start_attempt(29).get("ok", false)), "level 29 attempt starts")
-	assert_true(_save.use_hero_booster("peach_toss"), "the free use")
-	assert_false(_save.hero_free_available("peach_toss"))
+	assert_true(_save.use_hero_booster("peach_toss"), "a stored use")
+	assert_eq(BA.stored(self, _save, "peach_toss"), 2)
 	_save.cancel_attempt()
+	assert_eq(BA.stored(self, _save, "peach_toss"), 0, "the grant is undone")
 	assert_true(bool(_save.start_attempt(29).get("ok", false)))
-	assert_true(_save.hero_free_available("peach_toss"), "given back by the cancel")
+	assert_eq(BA.stored(self, _save, "peach_toss"), 3, "3 again")
 	assert_true(_save.use_hero_booster("peach_toss"))
-	assert_eq(_save.coins(), 500, "free again")
+	assert_eq(_save.coins(), 500, "a stored use")
 
 
 # ---------------------------------------------------------------- pop-up: nothing spent at the cell tap
@@ -457,24 +459,28 @@ func test_IR99_default_c_refused_pick_leaves_popup_open_and_armed_then_cancel() 
 	assert_eq(s.coins(), 100)
 
 
-func test_IR99_level_29_free_use_spent_at_the_pick_not_at_the_cell_tap() -> void:
+func test_IR99_level_29_stored_use_spent_at_the_pick_not_at_the_cell_tap() -> void:
 	var s: Variant = _playing_29(500)
 	if not _open(s, TAP):
 		return
-	assert_true(bool(s.hero_booster_state("peach_toss").get("free", false)), "a cell tap is not a use: still free")
-	assert_true(_save.hero_free_available("peach_toss"))
+	assert_eq(int(s.hero_booster_state("peach_toss").get("stored", -1)), 3, "a cell tap is not a use: still 3")
+	assert_eq(BA.stored(self, _save, "peach_toss"), 3)
 	var r: Dictionary = s.pick_line("col")
 	assert_true(bool(r.get("ok", false)), str(r))
-	assert_eq(s.coins(), 500, "free")
-	assert_false(bool(s.hero_booster_state("peach_toss").get("free", true)))
-	assert_eq(int(s.hero_booster_state("peach_toss").get("price", -1)), 150)
+	assert_eq(String(r.get("paid_with", "")), "stored")
+	assert_eq(s.coins(), 500, "a stored use")
+	assert_eq(int(s.hero_booster_state("peach_toss").get("stored", -1)), 2)
 	assert_true(bool(_dash(s, Vector2i(6, 6), "row").get("ok", false)))
-	assert_eq(s.coins(), 350)
+	assert_true(bool(_dash(s, Vector2i(7, 7), "row").get("ok", false)))
+	assert_eq(s.coins(), 500, "three stored uses in all")
+	assert_true(bool(_dash(s, Vector2i(5, 6), "row").get("ok", false)))
+	assert_eq(s.coins(), 350, "the fourth costs 150")
 
 
-func test_IR99_level_29_with_0_coins_free_goes_through_second_refused() -> void:
+func test_IR99_level_29_with_0_coins_three_stored_go_through_then_a_paid_one_is_refused() -> void:
 	var s: Variant = _playing_29(0)
-	assert_true(bool(_dash(s, TAP, "row").get("ok", false)), "free: not refused for lack of coins")
+	for i in range(3):
+		assert_true(bool(_dash(s, TAP, "row").get("ok", false)), "stored: not refused for lack of coins")
 	assert_eq(s.coins(), 0)
 	var r: Dictionary = _dash(s, TAP, "row")
 	if r.is_empty():
@@ -484,16 +490,16 @@ func test_IR99_level_29_with_0_coins_free_goes_through_second_refused() -> void:
 	assert_eq(s.coins(), 0)
 
 
-func test_IR99_level_29_free_use_spent_then_fail_retry_costs_150() -> void:
+func test_IR99_level_29_a_spent_use_does_not_come_back_after_a_fail() -> void:
 	var s: Variant = _playing_29(500)
 	assert_true(bool(_dash(s, TAP, "row").get("ok", false)))
 	_fail_offer(s)
 	assert_eq(s.state, LevelSession.RETRY)
 	assert_true(s.retry({"seed": 8}), s.last_error)
 	_freeze(s)
-	assert_false(bool(s.hero_booster_state("peach_toss").get("free", true)))
+	assert_eq(int(s.hero_booster_state("peach_toss").get("stored", -1)), 2, "2 at the retry, not 3")
 	assert_true(bool(_dash(s, TAP, "row").get("ok", false)))
-	assert_eq(s.coins(), 350, "500 - 150")
+	assert_eq(s.coins(), 500)
 
 
 func test_IR99_level_30_with_150_coins_one_use_then_refused() -> void:
@@ -501,7 +507,7 @@ func test_IR99_level_30_with_150_coins_one_use_then_refused() -> void:
 	assert_true(bool(_dash(s, TAP, "row").get("ok", false)))
 	assert_eq(s.coins(), 0)
 	assert_eq(int(s.hero_booster_state("peach_toss").get("price", -1)), 150)
-	assert_false(bool(s.hero_booster_state("peach_toss").get("free", true)))
+	assert_eq(int(s.hero_booster_state("peach_toss").get("stored", -1)), 0)
 	assert_eq(String(_dash(s, TAP, "row").get("reason", "")), "not_enough_coins")
 
 
@@ -519,7 +525,7 @@ func test_IR99_default_b_button_again_closes_popup_nothing_spent_still_free() ->
 	assert_eq(s.coins(), 500)
 	assert_eq(_snap(s), before)
 	assert_eq(s.moves_left(), moves)
-	assert_true(bool(s.hero_booster_state("peach_toss").get("free", false)), "still free")
+	assert_eq(int(s.hero_booster_state("peach_toss").get("stored", -1)), 3, "still 3 stored")
 
 
 func test_IR99_default_b_tap_on_another_cell_closes_popup_and_does_nothing_else() -> void:
@@ -539,7 +545,7 @@ func test_IR99_default_b_tap_on_another_cell_closes_popup_and_does_nothing_else(
 	assert_eq(s.coins(), 500)
 	assert_eq(_snap(s), before)
 	assert_eq(s.moves_left(), moves)
-	assert_true(bool(s.hero_booster_state("peach_toss").get("free", false)), "still free")
+	assert_eq(int(s.hero_booster_state("peach_toss").get("stored", -1)), 3, "still 3 stored")
 	# a following cell tap is not a booster tap until armed again
 	assert_eq(String(s.use_hero_booster(Vector2i(6, 6)).get("reason", "")), "not_armed")
 
@@ -557,7 +563,7 @@ func test_IR99_default_b_tap_off_the_board_or_on_a_hole_closes_popup() -> void:
 		assert_eq(s.armed_hero_booster(), "")
 	assert_eq(s.coins(), 500)
 	assert_eq(_snap(s), before)
-	assert_true(bool(s.hero_booster_state("peach_toss").get("free", false)), "still free")
+	assert_eq(int(s.hero_booster_state("peach_toss").get("stored", -1)), 3, "still 3 stored")
 
 
 # ---------------------------------------------------------------- no move, can win

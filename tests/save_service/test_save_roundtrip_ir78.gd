@@ -62,18 +62,11 @@ func test_ir78_OQ136_an_old_save_with_free_uses_drops_them_and_owned_starts_at_0
 	assert_eq(int(s2.coins()), 350, "the old free use does not make a Rocket free")
 
 
-func test_ir78_OQ146_an_old_save_with_hero_free_uses_drops_them_and_keeps_unlocks() -> void:
-	# Owner decision, 5 Dec 2026 (OQ-146). An old file holds the GDD example's "boosters": {"hoof_tap": 3, "tail_slam": 2, ...}.
-	var s: Variant = save_with({"next_level": 24, "coins": 640, "hero_unlocked": ["hoof_tap", "tail_slam"]})
-	if s == null:
+func test_ir78_an_old_save_with_old_hero_counts_drops_them_and_migrates_to_stored_uses() -> void:
+	# An old file holds the GDD example's "boosters": {"hoof_tap": 3, "tail_slam": 2, ...}; the counts are dropped, IR-120 migrates.
+	var v: int = write_old_save(25, {"hoof_tap": 3, "tail_slam": 2, "peach_toss": 0, "feather_fan": 0}, 640)
+	if v < 0:
 		return
-	var data: Variant = read_file_json()
-	if data == null:
-		return
-	data["boosters"] = {"hoof_tap": 3, "tail_slam": 2, "peach_toss": 0, "feather_fan": 0}
-	var f: FileAccess = FileAccess.open(_file, FileAccess.WRITE)
-	f.store_string(JSON.stringify(data))
-	f.close()
 	var s2: Variant = reopen()
 	if s2 == null:
 		return
@@ -81,42 +74,34 @@ func test_ir78_OQ146_an_old_save_with_hero_free_uses_drops_them_and_keeps_unlock
 	assert_true(s2.hero_unlocked("tail_slam"), "the unlock is kept")
 	assert_false(s2.hero_unlocked("peach_toss"))
 	assert_eq(int(s2.coins()), 640, "coins and the rest unchanged")
-	assert_eq(int(s2.next_level()), 24)
-	assert_true(started(start(s2, 24)))
-	assert_false(free_avail(s2, "hoof_tap"), "the old 3 free uses are gone")
-	assert_true(s2.use_hero_booster("hoof_tap"), "a use is paid")
-	assert_eq(int(s2.coins()), 540, "the old 3 free uses are gone: Hoof Tap costs 100")
-	assert_true(s2.use_hero_booster("tail_slam"))
-	assert_eq(int(s2.coins()), 340, "the old 2 free Tail Slams are gone: it costs 200")
-	var s3: Variant = reopen()
-	if s3 == null:
-		return
-	var saved: Variant = read_file_json()
-	if saved is Dictionary and (saved as Dictionary).get("boosters") is Dictionary:
-		for k in (saved["boosters"] as Dictionary):
-			assert_eq(int(saved["boosters"][k]), 0, "no hero count is kept in the file (%s)" % k)
-	assert_eq(int(s3.coins()), 340)
+	assert_eq(int(s2.next_level()), 25)
+	assert_eq(stored(s2, "hoof_tap"), 2, "old count dropped; level passed -> 2 (IR-120)")
+	assert_eq(stored(s2, "tail_slam"), 2)
+	assert_eq(stored(s2, "peach_toss"), 0)
 
 
-func test_ir78_OQ146_level_11_free_use_spent_nothing_about_it_is_saved() -> void:
-	var s: Variant = save_with({"next_level": 11, "coins": 500})
+func test_ir78_stored_uses_and_tutorial_mark_are_in_the_file_and_read_back() -> void:
+	var s: Variant = save_with({"next_level": lvl("hoof_tap"), "coins": 500})
 	if s == null:
 		return
-	assert_true(started(start(s, 11)))
+	assert_true(started(start(s, lvl("hoof_tap"))))
 	assert_true(s.use_hero_booster("hoof_tap"))
+	BA.mark_done(self, s, "hoof_tap")
 	var raw: Variant = read_file_json()
-	if raw == null:
+	if not (raw is Dictionary):
 		return
+	assert_eq(int(((raw as Dictionary).get("booster_uses", {}) as Dictionary).get("hoof_tap", -1)), 2, "booster_uses in the file")
+	assert_true(((raw as Dictionary).get("booster_tutorial_done", []) as Array).has("hoof_tap"), "booster_tutorial_done in the file")
 	assert_false(JSON.stringify(raw).contains("free"), "no free-use mark in the file")
-	if (raw as Dictionary).get("boosters") is Dictionary:
-		for k in (raw["boosters"] as Dictionary):
-			assert_false(raw["boosters"][k] is float or raw["boosters"][k] is int, "no hero count (%s)" % k)
 	var s2: Variant = reopen()
 	if s2 == null:
 		return
 	assert_true(s2.hero_unlocked("hoof_tap"), "the unlock is saved")
+	assert_eq(stored(s2, "hoof_tap"), 2)
+	assert_true(BA.done(self, s2, "hoof_tap"))
 	for b in ["tail_slam", "peach_toss", "feather_fan"]:
 		assert_false(s2.hero_unlocked(b))
+		assert_eq(stored(s2, b), 0)
 	assert_eq(int(s2.coins()), 500)
 
 

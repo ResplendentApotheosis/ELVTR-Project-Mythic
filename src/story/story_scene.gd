@@ -15,8 +15,28 @@ const WIDTH_SHARE: float = 0.36       # widest visible sprite = 36% of the view 
 const MIN_GAP_SHARE: float = 0.10     # two sprites: at least 10% of the view width between their visible parts
 const FEET_SHARE: float = 0.05        # feet (bottom of the visible part) sit 5% of the view height above the box
 const MONKEY_PREFIX: String = "MENTOR_MONKEY_"   # the Monkey is scaled by height only
+const HEIGHT_ONLY: Array[String] = ["PANGOLIN_freed"]   # also scaled by height only (a wide picture, drawn at the normal height)
 
 static var _visible: Dictionary = {}  # key -> Rect2i, each picture measured once
+
+
+## The picture for a story sprite key: CharacterArt first (heroes, villains, guardians, PANGOLIN_freed...), then the
+## board pictures of ObstacleTheme (e.g. FRAGMENT). null when the key is unknown.
+static func sprite_texture(key: String) -> Texture2D:
+	var tex: Texture2D = CharacterArt.texture(key)
+	if tex == null:
+		tex = ObstacleTheme.art_texture(key)
+	return tex
+
+
+## A sprite entry's own size factor: its "scale" field, 1.0 when it has none.
+static func sprite_scale_factor(sprite: Dictionary) -> float:
+	return float(sprite.get("scale", 1.0))
+
+
+## Only the level 50 scene is followed by the celebration (owner decision 20 Dec 2026).
+static func celebration_after(level: int) -> bool:
+	return level == 50
 
 
 ## True on an iPad-shaped view (wider than 2:3); 9:16 and taller phones are false.
@@ -49,7 +69,7 @@ static func visible_rect(key: String) -> Rect2i:
 	if _visible.has(key):
 		return _visible[key] as Rect2i
 	var r: Rect2i = Rect2i()
-	var tex: Texture2D = CharacterArt.texture(key)
+	var tex: Texture2D = sprite_texture(key)
 	if tex != null:
 		var img: Image = tex.get_image()
 		if img != null:
@@ -70,7 +90,7 @@ static func sprite_scale(keys: Array[String], view: Vector2) -> float:
 		if r.size.x <= 0 or r.size.y <= 0:
 			continue
 		var own: float = max_sprite_height(view) / float(r.size.y)
-		if not key.begins_with(MONKEY_PREFIX):
+		if not key.begins_with(MONKEY_PREFIX) and not HEIGHT_ONLY.has(key):
 			own = minf(own, max_sprite_width(view) / float(r.size.x))
 		s = minf(s, own)
 	if s == INF:
@@ -94,7 +114,7 @@ static func page_sprite_rects(keys: Array[String], view: Vector2, box: Rect2) ->
 	var feet_y: float = box.position.y - FEET_SHARE * view.y
 	for i in keys.size():
 		var cx: float = centres[i] if keys.size() == 2 else single_centre(view)
-		var tex: Texture2D = CharacterArt.texture(keys[i])
+		var tex: Texture2D = sprite_texture(keys[i])
 		var canvas: Vector2 = Vector2(tex.get_size()) if tex != null else Vector2(CANVAS, CANVAS)
 		var vis: Rect2i = visible_rect(keys[i])
 		var vis_centre_x: float = (vis.position.x + vis.size.x / 2.0) * s
@@ -103,10 +123,31 @@ static func page_sprite_rects(keys: Array[String], view: Vector2, box: Rect2) ->
 	return out
 
 
+## Like page_sprite_rects, for sprite entries ({"key", "scale"?, ...}): the same shared scale and centres, but an
+## entry with "scale" 0.5 is drawn half as tall, its feet on the same line and its visible part on the same centre.
+static func page_sprites_rects(sprites: Array, view: Vector2, box: Rect2) -> Array[Rect2]:
+	var keys: Array[String] = []
+	for sp in sprites:
+		keys.append(String((sp as Dictionary).get("key", "")))
+	var rects: Array[Rect2] = page_sprite_rects(keys, view, box)
+	var feet_y: float = box.position.y - FEET_SHARE * view.y
+	for i in rects.size():
+		var f: float = sprite_scale_factor(sprites[i] as Dictionary)
+		if f == 1.0:
+			continue
+		var r: Rect2 = rects[i]
+		var vis: Rect2i = visible_rect(keys[i])
+		var full: float = r.size.x / float(maxi(sprite_texture(keys[i]).get_width(), 1))   # screen px per picture px
+		var cx: float = r.position.x + (vis.position.x + vis.size.x / 2.0) * full           # the visible centre stays
+		var k: float = full * f
+		rects[i] = Rect2(Vector2(cx - (vis.position.x + vis.size.x / 2.0) * k, feet_y - float(vis.end.y) * k), r.size * f)
+	return rects
+
+
 ## The canvas rect for drawing sprite `key` flipped sideways so its visible part lands where `rect` (from
 ## page_sprite_rects) puts it unflipped: flipping moves the visible part from x to (canvas width - x - w).
 static func mirrored_rect(key: String, rect: Rect2) -> Rect2:
-	var tex: Texture2D = CharacterArt.texture(key)
+	var tex: Texture2D = sprite_texture(key)
 	var vis: Rect2i = visible_rect(key)
 	if tex == null or tex.get_width() <= 0:
 		return rect

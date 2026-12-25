@@ -13,22 +13,27 @@ const PaperLantern: GDScript = preload("res://src/obstacles/ob08_paper_screen_la
 ## The player drags the piece at `from` into `to` (IR-01, IR-18, IR-22..27, IR-39, IR-52).
 ## With a GoalTracker on the board, the whole move plays out, then ends with `win` if every goal is done;
 ## a used-up last move that wins nothing ends with `fail` (IR-56, IR-57; see GoalHook).
-static func swap(board: BoardModel, from: Vector2i, to: Vector2i) -> Array[BoardEvent]:
+## `bump` = the player pulled the piece a full cell or more (IR-155, IR-157): a dragged special then sets off its neighbours.
+## Left out (false) it is a soft swap, the same as before.
+static func swap(board: BoardModel, from: Vector2i, to: Vector2i, bump: bool = false) -> Array[BoardEvent]:
 	var events: Array[BoardEvent] = []
 	GoalHook.begin(board)
-	var accepted: bool = _swap_and_resolve(board, from, to, events)
+	var accepted: bool = _swap_and_resolve(board, from, to, events, bump)
 	GoalHook.finish(board, events, accepted)
 	return events
 
 
 ## Does the swap. Returns false if it was refused or snapped back (no move used).
-static func _swap_and_resolve(board: BoardModel, from: Vector2i, to: Vector2i, events: Array[BoardEvent]) -> bool:
-	if not _can_swap(board, from, to):
+static func _swap_and_resolve(board: BoardModel, from: Vector2i, to: Vector2i, events: Array[BoardEvent], bump: bool = false) -> bool:
+	if not can_swap(board, from, to):
 		events.append(_invalid(from, to, "refused"))
 		return false
 	var from_special: bool = board.is_special(from.x, from.y)
 	var to_special: bool = board.is_special(to.x, to.y)
 	board.swap_pieces(from, to)
+	var to_bump: Array[Vector2i] = []   # read now, on the board as the swap leaves it (IR-157 (6))
+	if bump and from_special and not (board.get_kind(to.x, to.y) == "orb" and board.get_kind(from.x, from.y) == "orb"):
+		to_bump = SpecialBump.pick(board, to, from)   # only the dragged special bumps, from L = to (Orb + Orb never)
 	if not from_special and not to_special:
 		var groups: Array[MatchGroup] = MatchFinder.find_groups(board)
 		if groups.is_empty():
@@ -40,13 +45,13 @@ static func _swap_and_resolve(board: BoardModel, from: Vector2i, to: Vector2i, e
 	elif from_special and to_special:
 		_accept(board, from, to, events)
 		# IR-92 (GDD row 124): every special pair is a combo (Crane + Crane too, IR-27); a combo makes no match.
-		# IR-96: a swapped Crane bumps first; the bumped Cranes fly after the combo has finished.
-		var bumped: Array[FireOrder] = CraneBump.run(board, _crane_cells(board, from, to), events)
+		# IR-159: a pulled combo also bumps; the bumped specials fire after the combo has finished.
+		var bumped: Array[FireOrder] = SpecialBump.lift(board, to, to_bump, events)
 		ComboFiring.fire(board, from, to, events)
 		_fire_waiting(board, bumped, events)
 	else:
 		_accept(board, from, to, events)
-		_special_with_piece(board, from, to, to if from_special else from, events)
+		_special_with_piece(board, from, to, to if from_special else from, events, to_bump)
 	stabilise(board, events)
 	return true
 
@@ -78,16 +83,19 @@ static func settle(board: BoardModel) -> Array[BoardEvent]:
 	return events
 
 
-## Win finale (IR-16, IR-05): each leftover move becomes one Bamboo Rocket, fired one after another;
-## board.moves ends at 0. Owner decisions OQ-40 and OQ-53 (chat 27 Nov 2026): each Rocket's
-## direction is an independent 50/50 pick, the FIRST board.rng draw of that Rocket, unless
-## `directions[i]` ("rocket_row" / "rocket_col") overrides it (a test seam). Owner decision OQ-58
-## (chat 27 Nov 2026): it then replaces a random uncovered plain piece (the second draw);
-## `cells[i]` (a Vector2i) overrides that cell (a test seam). Owner decision, chat 27 Nov 2026 ›
-## OQ-60 (b): one Rocket at a time; each fully resolves (fall, refill, cascades) before the next draws.
-static func fire_finale(board: BoardModel, directions: Array = [], cells: Array = []) -> Array[BoardEvent]:
+## Win finale (IR-16, IR-05, IR-183): each leftover move becomes one Bamboo Rocket; board.moves ends at 0.
+## Owner decision, 23 Dec 2026 (OQ-262 Option A): ALL N Rockets are drawn first, in order 1 to N, on the board the winning move
+## left settled. Each Rocket's direction is an independent 50/50 pick, the FIRST board.rng draw of that Rocket, unless
+## `directions[i]` ("rocket_row" / "rocket_col") overrides it (a test seam). It then replaces a random uncovered plain piece (the
+## second draw; `cells[i]` overrides that cell); a Rocket already placed is no longer plain, so later draws never pick its cell.
+## With NO such piece it replaces nothing and launches from outside the board edge along a random row or column
+## (the second draw; `lines[i]` overrides it). Then all N fire in draw order inside ONE resolve (a Rocket an earlier line set off
+## fires once, from the shared waiting list of IR-41, no fall between), and ONE settle (fall, refill, cascades) follows.
+## Event order: every `special_created`, then the fires and blasts, then the first fall.
+static func fire_finale(board: BoardModel, directions: Array = [], cells: Array = [], lines: Array = []) -> Array[BoardEvent]:
 	var events: Array[BoardEvent] = []
 	GoalHook.begin(board)   # the level is already won, so the tracker only watches here
+	var orders: Array[FireOrder] = []
 	var index: int = 0
 	while board.moves > 0:
 		var kind: String = ""
@@ -98,37 +106,42 @@ static func fire_finale(board: BoardModel, directions: Array = [], cells: Array 
 		var stub: Vector2i = NO_CELL
 		if index < cells.size():
 			stub = cells[index]
+		var line_stub: int = -1
+		if index < lines.size():
+			line_stub = int(lines[index])
 		board.moves -= 1
 		index += 1
-		var order: FireOrder = _place_finale_rocket(board, kind, stub, events)
-		# IR-16 / IR-56 (OQ-72): the winning move already settled the board, so Rocket 1 needs no
-		# fall first; each later Rocket finds the board settled by the cascade below.
-		SpecialFiring.run(board, [order] as Array[FireOrder], events)
-		cascade(board, events)
+		orders.append(_place_finale_rocket(board, kind, stub, line_stub, events, index))
+	var waiting: Array[FireOrder] = []
+	for order in orders:   # one resolve: every line in draw order, no fall between them
+		SpecialFiring.fire(board, order, waiting, events)
+	var guard: int = 0
+	while not waiting.is_empty() and guard < SpecialFiring.MAX_FIRES:   # the specials the lines set off, lowest then left-most (IR-41)
+		SpecialFiring.fire(board, SpecialFiring.pop_lowest(waiting), waiting, events)
+		guard += 1
+	cascade(board, events)   # one settle
 	GoalHook.finish(board, events, false)
 	return events
 
 
-## Owner decision OQ-58 (chat 27 Nov 2026): the Rocket replaces a seeded random uncovered plain piece.
-## With no such piece it appears on a seeded random playable cell (OQ-58). Owner decision, chat
-## 27 Nov 2026 › OQ-60 (a): there it replaces nothing; whatever is in that cell is hit as IR-09 says
-## (piece cleared, special set off, fragment or drop item stays, top layer hit).
-## `stub` (not NO_CELL) replaces the drawn cell in either case (test seam).
-static func _place_finale_rocket(board: BoardModel, kind: String, stub: Vector2i, events: Array[BoardEvent]) -> FireOrder:
+## IR-16: the Rocket replaces a seeded random uncovered plain piece (never a special, fragment, drop
+## item, hatchling, obstacle or covered cell). With none it launches from the board edge (OQ-249).
+static func _place_finale_rocket(board: BoardModel, kind: String, stub: Vector2i, line_stub: int, events: Array[BoardEvent], finale_index: int = 0) -> FireOrder:
 	var options: Array[Vector2i] = []
-	var playable: Array[Vector2i] = []
 	for y in range(board.height):
 		for x in range(board.width):
-			if board.is_playable(x, y):
-				playable.append(Vector2i(x, y))
 			if board.get_kind(x, y) == "plain" and not board.is_locked(x, y):
 				options.append(Vector2i(x, y))
 	if options.is_empty():
-		if stub != NO_CELL:
-			return FireOrder.new(kind, "", stub, false)
-		if playable.is_empty():
-			return FireOrder.new(kind, "", Vector2i(board.width / 2, board.height / 2), false)
-		return FireOrder.new(kind, "", playable[board.rng.randi_range(0, playable.size() - 1)], false)
+		var size: int = board.height if kind == "rocket_row" else board.width
+		var line: int = line_stub
+		if line < 0:
+			line = board.rng.randi_range(0, size - 1)   # second draw
+		var edge: FireOrder = FireOrder.new(kind, "", Vector2i(-1, -1), false)
+		edge.launch = "edge"
+		edge.line = line
+		edge.finale_index = finale_index
+		return edge
 	var cell: Vector2i = stub
 	if cell == NO_CELL:
 		cell = options[board.rng.randi_range(0, options.size() - 1)]
@@ -136,9 +149,12 @@ static func _place_finale_rocket(board: BoardModel, kind: String, stub: Vector2i
 	var made: BoardEvent = BoardEvent.new("special_created")
 	made.cell = cell
 	made.kind = kind
-	made.data = {"finale": true}
+	made.data = {"finale": true, "finale_index": finale_index}
 	events.append(made)
-	return FireOrder.new(kind, "", cell, true)
+	var order: FireOrder = FireOrder.new(kind, "", cell, true)
+	order.launch = "cell"
+	order.finale_index = finale_index
+	return order
 
 
 ## True if some swap would be accepted (makes a match or involves a special) or a special can be tapped.
@@ -152,7 +168,7 @@ static func has_possible_move(board: BoardModel) -> bool:
 		for x in range(board.width):
 			var a: Vector2i = Vector2i(x, y)
 			for b in [a + Vector2i.RIGHT, a + Vector2i.DOWN]:
-				if not _can_swap(board, a, b):
+				if not can_swap(board, a, b):
 					continue
 				board.swap_pieces(a, b)
 				var ok: bool = MatchFinder.has_match_at(board, a) or MatchFinder.has_match_at(board, b)
@@ -166,7 +182,7 @@ static func has_possible_move(board: BoardModel) -> bool:
 
 ## IR-52: two orthogonally adjacent cells, each holding a piece, a special or a drop item. Owner
 ## decision OQ-29: a piece under an overlay is locked and can't be swapped (IR-54).
-static func _can_swap(board: BoardModel, from: Vector2i, to: Vector2i) -> bool:
+static func can_swap(board: BoardModel, from: Vector2i, to: Vector2i) -> bool:
 	if absi(from.x - to.x) + absi(from.y - to.y) != 1:
 		return false
 	if board.is_locked(from.x, from.y) or board.is_locked(to.x, to.y):
@@ -174,13 +190,6 @@ static func _can_swap(board: BoardModel, from: Vector2i, to: Vector2i) -> bool:
 	return board.has_item(from.x, from.y) and board.has_item(to.x, to.y)
 
 
-## The swapped cells that hold a Paper Crane after the swap (IR-96).
-static func _crane_cells(board: BoardModel, from: Vector2i, to: Vector2i) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	for c in [from, to]:
-		if board.get_kind(c.x, c.y) == "crane":
-			out.append(c)
-	return out
 
 
 static func _accept(board: BoardModel, from: Vector2i, to: Vector2i, events: Array[BoardEvent]) -> void:
@@ -204,7 +213,8 @@ static func _invalid(from: Vector2i, to: Vector2i, reason: String) -> BoardEvent
 ## the special firing; new matches from that fall wait until it has fired. Owner decision OQ-54
 ## (chat 27 Nov 2026): if the swap made a match, the special is lifted off the board as the match
 ## clears (its cell refills in the fall) and fires from the cell it sat in right after the swap.
-static func _special_with_piece(board: BoardModel, from: Vector2i, to: Vector2i, special_cell: Vector2i, events: Array[BoardEvent]) -> void:
+static func _special_with_piece(board: BoardModel, from: Vector2i, to: Vector2i, special_cell: Vector2i, events: Array[BoardEvent],
+		to_bump: Array[Vector2i] = []) -> void:
 	var other: Vector2i = from if special_cell == to else to
 	var kind: String = board.get_kind(special_cell.x, special_cell.y)
 	var order: FireOrder = FireOrder.new(kind, board.get_color(special_cell.x, special_cell.y), special_cell, true)
@@ -213,15 +223,16 @@ static func _special_with_piece(board: BoardModel, from: Vector2i, to: Vector2i,
 		if board.get_kind(other.x, other.y) != "plain":
 			color = SpecialFiring.most_common_color(board)
 		var waiting: Array[FireOrder] = []
+		var orb_bumped: Array[FireOrder] = SpecialBump.lift(board, to, to_bump, events)
 		SpecialFiring.fire_orb(board, order, color, waiting, events)
 		SpecialFiring.fire_set_offs(board, waiting, events)
+		_fire_waiting(board, orb_bumped, events)
 		return
-	var bump_cells: Array[Vector2i] = [special_cell] as Array[Vector2i] if kind == "crane" else ([] as Array[Vector2i])   # read before a match lifts it (IR-96)
 	var groups: Array[MatchGroup] = MatchFinder.find_groups(board)
 	if not groups.is_empty():   # a special is never in a match (IR-50), so any match here is the plain piece's
 		board.clear_piece(special_cell.x, special_cell.y)   # lifted (OQ-54): no fall, no hits
 		order.on_board = false
-	_resolve_matches(board, groups, from, to, [order] as Array[FireOrder], events, null, bump_cells)
+	_resolve_matches(board, groups, from, to, [order] as Array[FireOrder], events, null, to_bump)
 
 
 ## Clears each match, gives its hits, fills lantern shrines next to it, places its special, then
@@ -229,7 +240,7 @@ static func _special_with_piece(board: BoardModel, from: Vector2i, to: Vector2i,
 ## `from`/`to` are the swap cells, or NO_CELL in cascades.
 ## IR-50 (owner decision OQ-131, 5 Dec 2026): specials have no colour, so a match holds only plain pieces.
 static func _resolve_matches(board: BoardModel, groups: Array[MatchGroup], from: Vector2i, to: Vector2i,
-		extra: Array[FireOrder], events: Array[BoardEvent], defer_to: Variant = null, bump_from: Array[Vector2i] = []) -> void:
+		extra: Array[FireOrder], events: Array[BoardEvent], defer_to: Variant = null, to_bump: Array[Vector2i] = []) -> void:
 	var queue: Array[FireOrder] = extra.duplicate()
 	for g in groups:
 		var m: BoardEvent = BoardEvent.new("match")
@@ -258,11 +269,11 @@ static func _resolve_matches(board: BoardModel, groups: Array[MatchGroup], from:
 			made.kind = kind
 			made.color = ""
 			events.append(made)
-	if not bump_from.is_empty():
-		# IR-96: after the swap's match, a swapped Crane bumps its neighbours; they fly after the swapped ones.
-		queue.append_array(CraneBump.run(board, bump_from, events))
+	if not to_bump.is_empty():
+		# IR-157: after the swap's match, the pulled special's neighbours are bumped; they fire after it, in list order.
+		queue.append_array(SpecialBump.lift(board, to, to_bump, events))
 	if defer_to == null:
-		_fire_waiting(board, queue, events)
+		_fire_waiting(board, queue, events, not to_bump.is_empty())
 	else:
 		# IR-17, IR-41 (OQ-115, 3 Dec 2026): inside a Firecracker's blasts, matched specials wait in
 		# the shared list; the top-level loop fires them after its second blast, so fires never nest.
@@ -277,10 +288,14 @@ static func _resolve_matches(board: BoardModel, groups: Array[MatchGroup], from:
 ## Owner decision OQ-54 (chat 27 Nov 2026): swapped and matched specials were lifted, so they fire
 ## from where they were lifted; only a special still on the board (a tap, or a swap with no match)
 ## is moved along by falls.
-static func _fire_waiting(board: BoardModel, queue: Array[FireOrder], events: Array[BoardEvent]) -> void:
+## `first_stays` = the first special is still on the board with its bumped neighbours just lifted: no fall before it fires.
+static func _fire_waiting(board: BoardModel, queue: Array[FireOrder], events: Array[BoardEvent], first_stays: bool = false) -> void:
 	var scanned: int = events.size()
+	var first: bool = true
 	for order in queue:
-		BoardGravity.apply(board, events)
+		if not (first and first_stays and order.on_board):
+			BoardGravity.apply(board, events)
+		first = false
 		scanned = _follow_falls(events, scanned, queue)
 		var waiting: Array[FireOrder] = []
 		SpecialFiring.fire(board, order, waiting, events)

@@ -29,7 +29,7 @@ static func fire_set_offs(board: BoardModel, waiting: Array[FireOrder], events: 
 	var fired: int = 0
 	while not waiting.is_empty() and fired < MAX_FIRES:
 		BoardGravity.apply(board, events)
-		var next: FireOrder = _pop_lowest(waiting)
+		var next: FireOrder = pop_lowest(waiting)
 		fire(board, next, waiting, events)
 		fired += 1
 
@@ -58,6 +58,10 @@ static func fire(board: BoardModel, order: FireOrder, waiting: Array[FireOrder],
 
 static func _fire_rocket(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent]) -> void:
 	var own: Array[Vector2i] = take_off_board(board, order)
+	if order.launch == "edge":   # IR-16: flies in from outside the board along `line`, replaces nothing
+		var edge_cells: Array[Vector2i] = row_cells(board, order.line) if order.kind == "rocket_row" else col_cells(board, order.line)
+		fire_rocket_line(board, order, edge_cells, {}, "special", waiting, events, own)
+		return
 	var cells: Array[Vector2i] = row_cells(board, order.cell.y) if order.kind == "rocket_row" else col_cells(board, order.cell.x)
 	fire_rocket_line(board, order, cells, BoardDamage.new_hitset(board, order.cell), "special", waiting, events, own)
 
@@ -70,6 +74,10 @@ static func fire_rocket_line(board: BoardModel, order: FireOrder, cells: Array[V
 	e.kind = order.kind
 	e.color = order.color
 	e.cells = cells
+	if order.launch != "":
+		e.data = {"launch": order.launch, "line": order.line}
+		if order.finale_index > 0:
+			e.data["finale_index"] = order.finale_index
 	events.append(e)
 	cover(board, cells, hitset, source, waiting, events, own)
 
@@ -120,13 +128,19 @@ static func fire_orb(board: BoardModel, order: FireOrder, color: String, waiting
 static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireOrder], events: Array[BoardEvent],
 		hitset: Dictionary = {}, pick_up: Vector2i = Vector2i(-1, -1), avoid: Array[Vector2i] = [], carried: String = "") -> Vector2i:
 	BoardDamage.set_dew_start(board, hitset, [order.cell] as Array[Vector2i])   # the take-off cell is where a Crane starts (IR-53)
-	var target: Vector2i = CraneTargeting.choose(board, order.cell, [order.cell] as Array[Vector2i], avoid, carried)
+	var own_cell: Array[Vector2i] = [order.cell] as Array[Vector2i]
+	var aim: Dictionary = CraneTargeting.plan(board, order.cell, own_cell, avoid, carried)
+	var target: Vector2i = CraneTargeting.choose_from(board, order.cell, own_cell, avoid, carried, aim)
 	var e_target: BoardEvent = BoardEvent.new("crane_target")
 	e_target.cell = target
 	e_target.color = order.color
+	# IR-192 / IR-196 log fields (read by TargetLog only; the view ignores them)
+	e_target.data = {"goal": aim.goal, "hits_left": aim.hits_left, "value": aim.value, "goal_scores": aim.goal_scores,
+		"tie": aim.tie, "old_rule_pick": aim.old_rule_pick, "carried": carried}
 	events.append(e_target)
 	var e_off: BoardEvent = BoardEvent.new("crane_takeoff")
 	e_off.cell = order.cell
+	e_off.data = {"carried": carried}   # IR-108: "rocket_row", "rocket_col", "firecracker" or "" (the view shows what it carries)
 	events.append(e_off)
 	if pick_up.x >= 0:
 		board.clear_piece(pick_up.x, pick_up.y)   # carried away: no hit, no dew, the cell just refills
@@ -198,7 +212,7 @@ static func sort_lowest_first(cells: Array[Vector2i]) -> void:
 		return a.y > b.y or (a.y == b.y and a.x < b.x))
 
 
-static func _pop_lowest(waiting: Array[FireOrder]) -> FireOrder:
+static func pop_lowest(waiting: Array[FireOrder]) -> FireOrder:
 	var best: int = 0
 	for i in range(waiting.size()):
 		var c: Vector2i = waiting[i].cell

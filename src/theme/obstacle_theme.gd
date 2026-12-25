@@ -8,10 +8,10 @@ extends RefCounted
 const WaterGourd: GDScript = preload("res://src/obstacles/ob17_water_gourd.gd")
 
 const BACKGROUND: Color = Color(0.06, 0.16, 0.20)   # deep indigo-teal dusk forest, darker than the floor squares
-## Owner decision, 20 Dec 2026: every level screen is light beige behind the board, with the world's restored
-## picture (CharacterArt.level_background_key) drawn over it at LEVEL_BG_PICTURE_STRENGTH (second round).
+## Owner decision, 20 Dec 2026 and IR-114 (21 Dec): every level screen is light beige behind the board, with the world's
+## DECAYED picture over it at 30% (BackgroundChoice picks the picture; the restored one only once the world is won).
 const LEVEL_BACKGROUND: Color = Color8(236, 224, 200)
-const LEVEL_BG_PICTURE_STRENGTH: float = 0.30
+const LEVEL_BG_PICTURE_STRENGTH: float = BackgroundChoice.STRENGTH   # 0.30
 ## Water gourd (OB17): when a special opens it, the open picture shows at the cell and fades out over this
 ## many seconds (owner decision 20 Dec 2026; looks only, the board view plays it).
 const GOURD_OPEN_FADE: float = 0.3
@@ -33,7 +33,7 @@ const ART_SCALE: float = 0.86
 ##   Obstacles: the OB id ("OB02"). Add "_<hp>" for one hit-point level ("OB02_3" = bramble with 3 layers left);
 ##   the plain id is used when that level has no image. Pillar (OB06) is built from blocks: "OB06_cap" (top),
 ##   "OB06_mid" (middle), "OB06_base" (bottom); a sideways pillar shows them turned on their side.
-##   Paper-screen lantern (OB08) is named by its look, not its hp: "OB08_closed", "OB08_torn", "OB08_open" (lantern_key).
+##   Paper-screen lantern (OB08) is named by colour and look: "OB08_<r|b|g|y>_<closed|torn|open>" (lantern_key). Pillar blocks add a stage: "OB06_cap_cracked", "OB06_mid_crumbling" ...
 ##   Drop items: "OB11" = the hatchling; "FRAGMENT" = the soul fragment, as a drop item and inside a cocoon alike.
 ##   Floor: "floor_light" and "floor_dark" make a checkerboard; "floor" is used for any square without its own.
 const TEXTURES: Dictionary = {
@@ -58,6 +58,12 @@ const TEXTURES: Dictionary = {
 	"OB06_cap": "res://assets/board/obstacle_ob06_cap.png",
 	"OB06_mid": "res://assets/board/obstacle_ob06_mid.png",
 	"OB06_base": "res://assets/board/obstacle_ob06_base.png",
+	"OB06_cap_cracked": "res://assets/board/obstacle_ob06_cap_cracked.png",
+	"OB06_mid_cracked": "res://assets/board/obstacle_ob06_mid_cracked.png",
+	"OB06_base_cracked": "res://assets/board/obstacle_ob06_base_cracked.png",
+	"OB06_cap_crumbling": "res://assets/board/obstacle_ob06_cap_crumbling.png",
+	"OB06_mid_crumbling": "res://assets/board/obstacle_ob06_mid_crumbling.png",
+	"OB06_base_crumbling": "res://assets/board/obstacle_ob06_base_crumbling.png",
 	"OB05": "res://assets/board/obstacle_ob05.png",
 	# mummified creature / cocoon, by layers left
 	"OB07_3": "res://assets/board/obstacle_ob07_3.png",
@@ -66,10 +72,19 @@ const TEXTURES: Dictionary = {
 	# underlays: dew and goo
 	"OB04": "res://assets/board/underlay_ob04.png",
 	"OB10": "res://assets/board/underlay_ob10.png",
-	# paper-screen lantern, by look (see lantern_key)
-	"OB08_closed": "res://assets/board/obstacle_ob08_closed.png",
-	"OB08_torn": "res://assets/board/obstacle_ob08_torn.png",
-	"OB08_open": "res://assets/board/obstacle_ob08_open.png",
+	# paper-screen lantern: colour and look (see lantern_key)
+	"OB08_r_closed": "res://assets/board/obstacle_ob08_r_closed.png",
+	"OB08_r_torn": "res://assets/board/obstacle_ob08_r_torn.png",
+	"OB08_r_open": "res://assets/board/obstacle_ob08_r_open.png",
+	"OB08_b_closed": "res://assets/board/obstacle_ob08_b_closed.png",
+	"OB08_b_torn": "res://assets/board/obstacle_ob08_b_torn.png",
+	"OB08_b_open": "res://assets/board/obstacle_ob08_b_open.png",
+	"OB08_g_closed": "res://assets/board/obstacle_ob08_g_closed.png",
+	"OB08_g_torn": "res://assets/board/obstacle_ob08_g_torn.png",
+	"OB08_g_open": "res://assets/board/obstacle_ob08_g_open.png",
+	"OB08_y_closed": "res://assets/board/obstacle_ob08_y_closed.png",
+	"OB08_y_torn": "res://assets/board/obstacle_ob08_y_torn.png",
+	"OB08_y_open": "res://assets/board/obstacle_ob08_y_open.png",
 	# hatchling (drop item), frozen idol by hits left, soul fragment
 	"OB11": "res://assets/board/obstacle_ob11.png",
 	"OB12_2": "res://assets/board/obstacle_ob12_2.png",
@@ -136,13 +151,46 @@ static func moss_wash_alpha(hp: int) -> float:
 	return 0.0
 
 
-## The paper-screen lantern's image key by screen hits left: 2 or 3 = closed, 1 = torn, 0 = open (screen gone).
-static func lantern_key(screen_hp: int) -> String:
+## The paper-screen lantern's image key by screen hits left and colour (IR-204): "OB08_<r|b|g|y>_<state>", state = closed
+## (2 or 3 hits left), torn (1) or open (0, screen gone). A colour that is not R, B, G or Y gives "" (the placeholder).
+static func lantern_key(screen_hp: int, color: String) -> String:
+	if not ["R", "B", "G", "Y"].has(color):
+		return ""
+	var state: String = "open"
 	if screen_hp >= 2:
-		return "OB08_closed"
-	if screen_hp == 1:
-		return "OB08_torn"
-	return "OB08_open"
+		state = "closed"
+	elif screen_hp == 1:
+		state = "torn"
+	return "OB08_%s_%s" % [color.to_lower(), state]
+
+
+## The pillar's damage stage (IR-200): "fresh" while hp is what it started with, "crumbling" when 1 hp is left, else "cracked".
+static func pillar_stage(hp: int, hp_start: int) -> String:
+	if hp >= hp_start:
+		return "fresh"
+	if hp <= 1:
+		return "crumbling"
+	return "cracked"
+
+
+## The picture keys draw_content draws for one content entry (a BoardSnapshot content entry: id, hp, hp_start, color), so tests
+## see what the view draws. Pillar: the blocks' keys; lantern: exactly one key; anything else: its art key, or [] when it has none.
+static func content_keys(content: Dictionary, rect: Rect2) -> Array[String]:
+	var out: Array[String] = []
+	var id: String = String(content.get("id", ""))
+	var hp: int = int(content.get("hp", 1))
+	if id == "OB06":
+		for block in pillar_plan(rect, hp, int(content.get("hp_start", hp))):
+			out.append(String(block["key"]))
+	elif id == "OB08":
+		var key: String = lantern_key(hp, String(content.get("color", "")))
+		if has_art(key):
+			out.append(key)
+	else:
+		var key: String = art_key(id, hp)
+		if key != "":
+			out.append(key)
+	return out
 
 
 ## The soul fragment's image key, used for a fragment drop item and a fragment inside a cocoon.
@@ -193,16 +241,20 @@ static func piece_plan(look: Dictionary) -> Array[Dictionary]:
 ## A pillar cut into max(hp, 1) equal blocks along its long side: [{"key", "rect", "rotate"}], first block first
 ## (top for a tall pillar, left for a wide one, whose blocks are turned). Keys: cap, mids, base (one block = cap).
 ## Empty when any needed image is missing, so the whole pillar stays a placeholder.
-static func pillar_plan(rect: Rect2, hp: int) -> Array[Dictionary]:
+## `hp_start` (-1 = same as hp) picks the damage stage (IR-200); every block uses the same stage.
+static func pillar_plan(rect: Rect2, hp: int, hp_start: int = -1) -> Array[Dictionary]:
 	var plan: Array[Dictionary] = []
 	var n: int = maxi(hp, 1)
 	var tall: bool = rect.size.y >= rect.size.x
+	var stage: String = pillar_stage(hp, hp if hp_start < 0 else hp_start)
+	var suffix: String = "" if stage == "fresh" else "_" + stage
 	for i in range(n):
 		var key: String = "OB06_mid"
 		if i == 0:
 			key = "OB06_cap"
 		elif i == n - 1:
 			key = "OB06_base"
+		key += suffix
 		if not has_art(key):
 			plan.clear()
 			return plan
@@ -279,21 +331,20 @@ static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, f
 	var hp: int = int(content.get("hp", 1))
 	var fragment_art: bool = bool(content.get("fragment", false)) and has_art(fragment_key())
 	if id == "OB06":
-		var plan: Array[Dictionary] = pillar_plan(rect, hp)
+		var plan: Array[Dictionary] = pillar_plan(rect, hp, int(content.get("hp_start", hp)))
 		if plan.is_empty():
 			_draw_content_placeholder(canvas, rect, content, font, fragment_art)
 		else:
 			for block in plan:
 				_draw_art(canvas, String(block["key"]), block["rect"] as Rect2, bool(block["rotate"]))
 	elif id == "OB08":
-		var lantern: String = lantern_key(hp)
-		if has_art(lantern):
-			_draw_art(canvas, lantern, rect, false)
-			draw_lantern_marker(canvas, rect, String(content.get("color", "")))
+		var lantern: Array[String] = content_keys(content, rect)
+		if not lantern.is_empty():
+			_draw_art(canvas, lantern[0], rect, false)
 		else:
 			_draw_content_placeholder(canvas, rect, content, font, fragment_art)
 	elif id == WaterGourd.WATER_GOURD_ID and has_art(GOURD_SEALED_KEY):
-		_draw_art(canvas, GOURD_SEALED_KEY, rect, false)
+		_draw_art(canvas, GOURD_SEALED_KEY, gourd_rect(rect.grow(3.0), GOURD_SEALED_KEY), false)   # IR-185: centred in its cell
 	else:
 		var key: String = art_key(id, hp)
 		if key == "":
@@ -301,27 +352,13 @@ static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, f
 		else:
 			_draw_art(canvas, key, rect, false)
 			if id == "OB05":
-				_draw_needs_backing(canvas, rect)
-				ObstacleArt.draw_shrine_needs(canvas, rect, content, hp, font)
+				if (content.get("needs_total", {}) as Dictionary).is_empty():   # no colours: the old flames row (IR-112 draws colours elsewhere)
+					_draw_needs_backing(canvas, rect)
+					ObstacleArt.draw_shrine_needs(canvas, rect, content, hp, font)
 			elif bool(content.get("fragment", false)) and not fragment_art:
 				ObstacleArt.draw_fragment_marker(canvas, rect)
 	if fragment_art:
 		draw_fragment_badge(canvas, rect, pulse)
-
-
-## The lantern's colour marker: one colour shape (the same shapes as the pieces, so it reads in greyscale) on a
-## dark disc with a white ring, in the middle of the lantern body, clear of its top and bottom bands. Shown on
-## all three looks, because the art itself has no colour.
-static func draw_lantern_marker(canvas: CanvasItem, rect: Rect2, color: String) -> void:
-	var side: float = minf(rect.size.x, rect.size.y)
-	var center: Vector2 = rect.get_center()
-	var r: float = side * 0.17
-	canvas.draw_circle(center, r, Color(0.10, 0.10, 0.12, 0.85))
-	canvas.draw_arc(center, r, 0.0, TAU, 32, Color(1, 1, 1, 0.95), maxf(1.5, side * 0.03), true)
-	if PieceArt.COLORS.has(color):
-		PieceArt.draw_shape(canvas, color, center, r * 0.62, 1.5, false)
-	else:
-		canvas.draw_circle(center, r * 0.45, ObstacleArt.WINDOW_GLOW)
 
 
 ## The soft pink-white glow behind a fragment: a few see-through circles around `center`; `pulse` 0..1 makes it
@@ -356,11 +393,55 @@ static func draw_overlay(canvas: CanvasItem, rect: Rect2, id: String, hp: int, f
 	_draw_art(canvas, key, rect, false)
 
 
+## IR-112: the shrine's needs row, drawn above the pieces: for each needed colour its real piece picture (assets/board/piece_*.png)
+## with the count still needed beside it. A fed colour is dimmed and ticked. `shrine` is the shrine's rect in the canvas's pixels,
+## `cell` one cell's side, `board_height` the board's height in pixels (a strip that would hang below the board goes above the shrine).
+static func draw_shrine_row(canvas: CanvasItem, content: Dictionary, shrine: Rect2, cell: float, board_height: float, font: Font) -> void:
+	var data: BoardContent = BoardContent.new()
+	data.needs = content.get("needs", {}) as Dictionary
+	data.needs_total = content.get("needs_total", {}) as Dictionary
+	data.lit = bool(content.get("lit", false))
+	var list: Array[Dictionary] = ShrinePips.entries(data)
+	if list.is_empty():
+		return
+	var layout: Dictionary = ShrinePips.layout_entries(list.size(), shrine, cell)
+	var shift: Vector2 = Vector2.ZERO
+	var area: Rect2 = layout.area
+	if bool(layout.strip) and area.end.y > board_height:
+		shift.y = shrine.position.y - area.size.y - area.position.y   # no room below: the strip sits right above the shrine
+	var box: StyleBoxFlat = StyleBoxFlat.new()   # a dark backing, so the row reads as a legend and not as loose pieces
+	box.bg_color = Color(0.10, 0.10, 0.12, 0.72)
+	box.set_corner_radius_all(int(minf(area.size.x, area.size.y) * 0.2))
+	canvas.draw_style_box(box, Rect2(area.position + shift, area.size).grow(-1.0 if bool(layout.strip) else -3.0))
+	for i in range(list.size()):
+		var entry: Dictionary = (layout.entries as Array)[i]
+		var picture: Rect2 = Rect2((entry.picture as Rect2).position + shift, (entry.picture as Rect2).size)
+		var count: Rect2 = Rect2((entry.count as Rect2).position + shift, (entry.count as Rect2).size)
+		var done: bool = bool(list[i].done)
+		var tex: Texture2D = _texture(String(list[i].color))
+		if tex != null:
+			canvas.draw_texture_rect(tex, picture, false, Color(1, 1, 1, 0.35) if done else Color.WHITE)
+		else:
+			PieceArt.draw_shape(canvas, String(list[i].color), picture.get_center(), picture.size.x * 0.5, 1.5, false)
+			if done:
+				canvas.draw_rect(picture, Color(0.1, 0.1, 0.12, 0.6))
+		if done:
+			var c: Vector2 = picture.get_center()
+			var s: float = picture.size.x
+			canvas.draw_polyline(PackedVector2Array([c + Vector2(-0.25, 0.02) * s, c + Vector2(-0.05, 0.22) * s, c + Vector2(0.28, -0.22) * s]), Color(0.45, 1.0, 0.5), maxf(3.0, s * 0.12), true)
+		else:
+			var font_size: int = int(maxf(count.size.y * 0.85, 12.0))
+			var pos: Vector2 = Vector2(count.position.x, count.get_center().y + font_size * 0.36)
+			var text: String = str(int(list[i].count))
+			canvas.draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 6, Color(0.10, 0.06, 0.02))
+			canvas.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
+
+
 ## A see-through dark strip under the shrine's needs row (the bottom third, as in ObstacleArt.draw_shrine_needs),
 ## so the colour shapes and counts stay readable over the stone lantern's base.
 static func _draw_needs_backing(canvas: CanvasItem, rect: Rect2) -> void:
 	var a: Rect2 = rect.grow(-4.0)
-	var row: Rect2 = Rect2(a.position.x, a.position.y + a.size.y * 0.68, a.size.x, a.size.y * 0.30)
+	var row: Rect2 = Rect2(a.position.x, a.position.y + a.size.y * 0.56, a.size.x, a.size.y * 0.42)
 	var box: StyleBoxFlat = StyleBoxFlat.new()
 	box.bg_color = Color(0.10, 0.10, 0.12, 0.55)
 	box.set_corner_radius_all(int(row.size.y * 0.3))
@@ -433,3 +514,49 @@ static func _draw_art(canvas: CanvasItem, key: String, rect: Rect2, turned: bool
 	canvas.draw_set_transform(rect.get_center(), -PI / 2.0 + extra_angle)
 	canvas.draw_texture_rect(texture, Rect2(-rect.size.y / 2.0, -rect.size.x / 2.0, rect.size.y, rect.size.x), false)
 	canvas.draw_set_transform(Vector2.ZERO)
+
+
+# ---------------------------------------------------------------- the gourd, centred (IR-185)
+
+static var _gourd_shift: Dictionary = {}   # key -> the picture's opaque-pixel centre as a share of its size (0..1), measured once
+
+
+## The rectangle the gourd picture (GOURD_SEALED_KEY or GOURD_OPEN_KEY) is drawn into: a square of the usual one-cell obstacle size
+## (the cell minus 6 px), moved so the centre of the picture's visible (opaque) pixels is on the cell's centre. The same for both
+## pictures, so closed to open never jumps. A picture that is already centred is not moved.
+static func gourd_rect(cell_rect: Rect2, key: String) -> Rect2:
+	var side: float = minf(cell_rect.size.x, cell_rect.size.y) - 6.0
+	var centre: Vector2 = cell_rect.get_center()
+	var share: Vector2 = _opaque_centre_share(key)
+	var rect: Rect2 = Rect2(centre - Vector2(side, side) / 2.0, Vector2(side, side))
+	rect.position -= (share - Vector2(0.5, 0.5)) * side
+	return rect
+
+
+## Centre of the bounding box of the pixels with alpha above 0.1, as a share of the picture (0.5, 0.5 when it cannot be read).
+static func _opaque_centre_share(key: String) -> Vector2:
+	if _gourd_shift.has(key):
+		return _gourd_shift[key]
+	var share: Vector2 = Vector2(0.5, 0.5)
+	var value: Variant = textures.get(key, "")
+	var img: Image = null
+	if value is String and String(value) != "":
+		img = Image.load_from_file(ProjectSettings.globalize_path(String(value)))
+	if (img == null or img.is_empty()) and _texture(key) != null:
+		img = _texture(key).get_image()
+	if img != null and not img.is_empty():
+		var x0: int = img.get_width()
+		var y0: int = img.get_height()
+		var x1: int = -1
+		var y1: int = -1
+		for y in range(img.get_height()):
+			for x in range(img.get_width()):
+				if img.get_pixel(x, y).a > 0.1:
+					x0 = mini(x0, x)
+					x1 = maxi(x1, x)
+					y0 = mini(y0, y)
+					y1 = maxi(y1, y)
+		if x1 >= 0:
+			share = Vector2(float(x0 + x1 + 1) / 2.0 / float(img.get_width()), float(y0 + y1 + 1) / 2.0 / float(img.get_height()))
+	_gourd_shift[key] = share
+	return share

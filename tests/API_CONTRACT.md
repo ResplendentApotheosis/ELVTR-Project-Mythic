@@ -1072,3 +1072,840 @@ static func next_was_done(was_done: bool, goal_done_in_model: bool, playing: boo
 ```
 
 Integration test: levels 30 and 38, seeds 11, 12, 13, `LevelBot.choose_move`, `AnimationSteps.build`, steps walked in `play_order`; for the OB04 goal the HUD is not DONE before its `goal_done` step (unless it was DONE before the move), is DONE from that step on, and DONE after the queue finishes.
+
+
+## 37. IR-108 to IR-115 (owner playtest, 21 Dec 2026): presentation, hints, background, debug aids - NEW API (all assumed; tests written first)
+
+Tests: tests/presentation/test_special_fire_steps_ir108.gd, test_finale_plan_ir109.gd, test_shrine_pips_ir112.gd;
+tests/game/test_idle_hint_ir110.gd, test_hint_finder_ir111.gd; tests/save_service/test_debug_refill_lives_ir113.gd;
+tests/theme/test_background_choice_ir114.gd; tests/match_resolver/test_crane_trace_ir115.gd; helper tests/helpers/new_api.gd.
+Changed test: tests/game/test_home_progress_ir107.gd (thumbnail is decayed until the area is complete, IR-114).
+
+### 37.1 AnimationSteps.build, extra data on existing "fire" steps and one new step type (IR-108)
+```
+# fire step, name "rocket_fire":    + "direction": "row" | "column"        (cell, cells = the whole line already there); duration 0.15..0.40
+# fire step, name "blast":          + "size": 3 | 5                        (cell = centre, cells = footprint cut at the edge); duration >= 0.20
+# fire step, name "crane_takeoff":  + "from": Vector2i, "to": Vector2i (landing cell, never == from), "carried": "none"|"rocket"|"firecracker",
+#                                   "path": Array[Vector2i] with >= 3 positions, path[0] == from, path[-1] == to; duration >= 0.40
+#   (the carried kind has to come from the events: e.g. data.carried on crane_takeoff)
+# NEW step type "convert" (Jade Orb + special, IR-25/IR-94): {"type": "convert", "cells": Array[Vector2i], "kinds": Array[String] (parallel:
+#   "rocket_row"|"rocket_col"|"firecracker"|"crane"), "duration": <= 0.30}. ONE step per Orb combo; the old one-by-one "special" steps are
+#   not made for the converted pieces. No {"type": "wait"} of LIFT_HOLD (0.25) inside an Orb combo. Start of fire k+1 <= start of fire k + 0.15
+#   (rocket_fire / blast steps). Orb + Crane: each crane_takeoff starts <= 0.15 s after the end of the previous crane_takeoff/crane_landing step, never before it.
+```
+### 37.2 FinalePlan (IR-109) - src/presentation/finale_plan.gd, class_name FinalePlan, all static, pure
+```
+const INTRO: float = 2.0; GAP: float = 0.08; EFFECT_MAX: float = 0.25; CAP: float = 6.0
+static func build(rockets: int) -> Dictionary
+#   {"has_finale": bool (rockets > 0), "has_skip": bool (same), "skip_visible_from": 0.0, "flight_starts": Array[float] (n entries, each <= 0.5),
+#    "intro_end": 2.0, "fire_starts": Array[float] (n entries: intro_end + k * gap), "gap": float (0.08, or (4.0 - 0.25) / (n - 1) when n > 47),
+#    "fire_duration": <= 0.25, "end": float (last fire start + fire_duration; 0.0 when n == 0; <= 6.0), "coins": 20 + 5 * n (== GoalTracker.win_coins(n))}
+static func skip_at(plan: Dictionary, t: float) -> Dictionary    # {"result_at": t, "coins": plan.coins, "fires_applied": n}
+```
+### 37.3 IdleHint (IR-110) - src/game/idle_hint.gd, class_name IdleHint extends RefCounted, driven by a fake clock
+```
+const IDLE_SECONDS: float = 5.0
+func set_playing(v: bool) -> void       # false = move resolving / finale / result; going false -> true restarts the clock at 0 and hides the hand. A NEW instance is not playing.
+func set_blocked(v: bool) -> void       # pop-up, story scene, armed booster; true hides the hand; true -> false restarts the clock at 0
+func set_hint_available(v: bool) -> void  # false when the finder has no legal swap (default true); the hand shows only when available
+func tick(delta: float) -> void         # advances the clock only while playing and not blocked; the hand shows when idle >= 5.0 and available
+func touch() -> void                    # hides the hand, clock back to 0
+func move_made() -> void                # same as touch()
+func is_showing() -> bool
+func shown_count() -> int               # how many times the hand appeared (idle -> showing transitions)
+```
+### 37.4 HintFinder (IR-111) - src/game/hint_finder.gd, class_name HintFinder, static, pure (works on board.copy(); never touches the board or board.rng)
+```
+static func find(board: BoardModel, level: Dictionary = {}) -> Array[Vector2i]
+#   [] when no legal swap. Else the two cells. level.tutorial {teach, hint_cells} is used when the cells are a legal swap NOW (both playable,
+#   unlocked (moss), adjacent, accepted by the resolver); otherwise the finder: candidates = every swap MatchResolver would accept;
+#   score = (taught-kind flag if the level has a tutorial block, goal obstacles hit by the swap's first resolve (each obstacle once, from the
+#   tracker's unfinished goals), then top-most, left-most, first cell left/top). Taught kinds: rocket (level with a gourd goal: its line must pass a
+#   gourd), crane, firecracker, orb, rocket_rocket, rocket_firecracker, and NEW "match" (a match that hits a bramble).
+```
+`LevelTutorialChecks.TEACH` also needs "match" if level 1's file keeps `"teach": "match"` (the file already has it; owner yes pending, OQ-213 b).
+### 37.5 ShrinePips (IR-112) - src/presentation/shrine_pips.gd, class_name ShrinePips, static
+```
+static func pips(content: BoardContent) -> Array[Dictionary]   # {"color": "R", "filled": bool}; grouped by colour in needs_total order; filled first in a group; lit -> all filled
+static func layout(pip_count: int, area: Rect2) -> Array[Rect2] # each width >= 12, inside `area`, no overlap
+# BoardContent.needs_total: Dictionary - copy of the needs at the start; BoardModel.set_shrine_needs sets it (needs stays "still needed").
+```
+### 37.6 Debug Refill lives (IR-113)
+```
+SaveService.debug_refill_lives() -> void     # lives = 5, refill clock cleared, coins / streak / next level / unlimited_until unchanged, saved, no purchase logged, no guard
+LevelSession.debug_refill_lives() -> bool    # false and nothing changed when debug_enabled is false; else calls the save and returns true
+```
+### 37.7 BackgroundChoice (IR-114) - src/theme/background_choice.gd, class_name BackgroundChoice, static
+```
+const STRENGTH: float = 0.3
+static func world_of(level: int) -> int                              # ceil(level / 10), 1..5
+static func world_restored(world: int, next_level: int) -> bool      # next_level > 10 * world
+static func for_level(level: int, next_level: int) -> Dictionary     # {"key": "BG_11_20_decayed", "strength": 0.3}  (restored key only when the world is restored)
+static func thumbnail_key(area: int, next_level: int) -> String      # "" not visited; decayed while the area is not complete; restored when next_level > 10 * area
+# HomeScreen.areas()[k-1].thumbnail_key must equal thumbnail_key(k, save.next_level()). Existing key style kept (BG_01_10_decayed).
+```
+### 37.8 Crane trace (IR-115)
+```
+BoardModel.debug_trace: bool = false (copied by copy());  BoardModel.crane_trace: Array[Dictionary] = []
+# one record per Crane flight carrying a Rocket or Firecracker, only while debug_trace; written before the landing, no rng draw:
+# {"from": Vector2i, "carried": "rocket_row"|"rocket_col"|"firecracker", "goal": "OB02", "reason": "unfreed fragment first"|"fewest hits left",
+#  "candidates": [{"cell": Vector2i, "value": int, "distance": int}], "winner": Vector2i, "tie_break": "most targets"|"closest"|"top-most"|"left-most"}
+```
+
+## 38. Hero booster stored uses (IR-116 to IR-120, IR-78, IR-82, IR-90; 21 Dec 2026) - assumed API
+Replaces the one free use (12.6 "free", `hero_free_available`, `hero_booster_state.free`). Tests: tests/save_service/test_booster_uses_ir116_120.gd, test_hero_boosters_ir82.gd, tests/greybox/test_level_session_booster_tutorial_ir119.gd and the rewritten hoof_tap_ir90 / tail_slam_ir97 / peach_toss_ir99 / feather_fan_ir101 / cancel_restore_ir88 / debug_reset tests. Helpers: tests/helpers/booster_api.gd (calls everything through call(), so a missing method fails one test).
+### 38.1 MetaRules (src/game/meta_rules.gd), static
+```
+static func booster_unlock_level(id: String) -> int   # IR-116: hoof_tap 11, tail_slam 23, peach_toss 29, feather_fan 36 (today); ONE table; unknown id -> error / refusal (push_error and a return <= 0), no default
+static func debug_set_booster_unlock_level(id: String, level: int) -> void   # TEST SEAM: overrides one value (every reader must use booster_unlock_level, no copy of the numbers)
+static func debug_reset_booster_unlock_levels() -> void                      # TEST SEAM: back to the table (tests call it in after_each)
+# HERO_BOOSTERS[id].price stays (100 / 200 / 150 / 100). SaveService, LevelSession, the migration and the buttons all read the level through booster_unlock_level.
+```
+### 38.2 SaveService
+```
+func booster_uses(id: String) -> int                  # stored count 0..3; locked or never granted -> 0 (no file entry for a locked booster)
+func grant_booster(id: String) -> void                # sets 3 if not yet granted (no entry yet); a second call changes nothing; written at once
+func spend_booster_use(id: String) -> bool            # count > 0 -> count - 1, saved, true; 0 or unknown/locked -> false, nothing changes; never touches coins
+func is_booster_tutorial_done(id: String) -> bool
+func mark_booster_tutorial_done(id: String) -> void   # saved at once
+func use_hero_booster(booster: String) -> bool        # CHANGED: a stored use first (no coins, not refused at 0 coins), else the price from tracker.coins as 12.6; false and nothing changed when locked or coins short
+# REMOVED: hero_free_available. The in-memory free-use memory is gone.
+```
+- `start_attempt(level)`: when `level == MetaRules.booster_unlock_level(b)` and `b` is not unlocked: unlock AND grant 3 in the same step, written at once. A retry / later start / restart never grants again. `cancel_attempt()` (IR-88) undoes the unlock and removes the count (and nothing else of the earlier real attempts).
+- `end_attempt("fail"|"quit"|"win")` never changes a count (no give-back, OQ-220 provisional).
+- File: `"boosters": [ids]` (kept), `"booster_uses": {id: int}` (no key for a locked booster), `"booster_tutorial_done": [ids]`, `schema_version` = old + 1. Loading an older file migrates once (IR-120 steps 1 to 5, reading the unlock levels at load time); a file already at the new version is not changed; corrupt -> new player.
+- `debug_set` new keys: `"booster_uses": {id: n}`, `"booster_tutorial_done": [ids]`. The existing `"hero_unlocked": [ids]` key unlocks those boosters, sets their stored count to 0 and marks their tutorial done (a "debug-unlocked" booster is past its tutorial), unless `booster_uses` / `booster_tutorial_done` are also given in the same call. `debug_reset()` clears counts and marks.
+### 38.3 LevelSession
+```
+func booster_tutorial_pending() -> String   # booster id while the step is pending in the running attempt on its unlock level and the tutorial is not done; "" otherwise (no attempt, other level, done, just taken)
+func hero_booster_state(id) -> Dictionary   # CHANGED: exactly 5 keys: unlocked, price, armed, usable, stored (int). "free" is gone.
+# use_hero_booster(cell), pick_line(line), use_feather_fan(): the result Dictionary gets "paid_with": "stored" | "coins" when ok (absent when refused).
+```
+- While `booster_tutorial_pending() != ""`: `swap` and `tap` return `[]` with board, moves and coins untouched; `arm_hero_booster(other)` returns false; the pending booster can be armed, cancelled and re-armed. A refused use (hole, busy, no coins can't happen, Fan with no arrangement) leaves it pending (OQ-221 A).
+- The use that goes through (Hoof Tap / Tail Slam: the cell tap; Peach Toss: the pick, not the cell tap; Fan: the one button tap) spends a stored use via the save, calls `mark_booster_tutorial_done`, costs no move, and the session returns to normal at once.
+- `tutorial` data (IR-89 / IR-111) for a level with a pending booster step is not shown until the step is done (OQ-221 A, not tested here).
+
+## 39. IR-109 to IR-127 second round (owner decisions 21 Dec 2026): light-up, ally bubble, prompts file, triggers, tutorial_seen, idle lines, welcome page, tap hint, Skip - assumed API
+Tests: tests/presentation/test_light_up_ir121.gd, test_ally_free_ir122.gd, test_shrine_pips_ir112.gd (rewritten), test_finale_plan_ir109.gd (+2);
+tests/tutorial/test_prompts_file_ir123.gd, test_prompt_triggers_ir124.gd; tests/save_service/test_tutorial_seen_ir125.gd;
+tests/game/test_idle_hint_lines_ir126.gd, test_welcome_ir127.gd, test_hint_finder_ir111.gd (changed); tests/greybox/test_level_session_booster_tutorial_ir119.gd (+5, Skip);
+tests/level_loader/test_tutorial_tap_special_ir111.gd. Helpers: tests/helpers/tutorial_api.gd (moment table, valid data builder, temp prompt files).
+Changed existing tests: test_animation_steps (shrine_lit -> light_up), test_level_session_story_beats_ir87 (level 1 is now "launch"), test_home_screen_ir107,
+test_debug_reset_progress (level 1 comic at launch), save_test_base.write_old_save (writes schema_version 1 and no tutorial_seen).
+
+### 39.1 AnimationSteps light-up (IR-121)
+```
+shrine_lit / lantern_lit events now carry `cells` = the whole footprint (cell stays the top-left cell).
+AnimationSteps.build turns each into ONE step (it REPLACES the old "obstacle_cleared" step for these two events):
+ {"type": "light_up", "id": "OB05"|"OB08", "cell": Vector2i, "cells": Array[Vector2i], "duration": 0.55..0.65,
+  "glow": f, "sparkles": f, "fade": f (sum == duration, each > 0), "sparkle_count": 3..8, "blocks": false}
+"blocks": false = the next step (the fall) starts at the same time as it would have after the old obstacle_cleared step (start_times must ignore this step for the next start).
+```
+### 39.2 Ally freed (IR-122)
+```
+AnimationSteps.build(events, before, after, allies_freed_before: int = 0)   # 4th parameter is new
+ per OB07 creature freed (event obstacle_cleared, data.id "OB07"; a fragment cocoon = `collected` with carrier "OB07" gets NO step):
+ {"type": "ally_free", "cell": Vector2i, "line": String (TutorialPrompts.ally_lines()[(allies_freed_before + k) % 2]), "bubble": 0.7..0.9,
+  "roll_to": "left"|"right" (column 0..3 and the middle column of an odd width -> left, nearer-right columns -> right), "roll_seconds": <= 1.0, "blocks": false}
+GoalHud.progress_text(obstacle: String, done: int, total: int) -> String   # static; "OB07" -> "3 / 24 freed", "OB11" -> "2 / 5 saved"
+```
+### 39.3 TutorialPrompts (IR-123) - src/game/tutorial_prompts.gd, class_name TutorialPrompts, all static; data/tutorial/prompts.json already exists
+```
+const PATH = "res://data/tutorial/prompts.json"     ("" as a path argument = PATH)
+check(data: Dictionary, hoof_tap_level: int) -> Array[String]      problems ([] = fine): version 1; exactly the 18 level keys with exactly the IR-124 moments
+   (the Hoof Tap block key == str(hoof_tap_level)); speaker in Kancil/Binturong/Red Panda/Peafowl/Monkey, Monkey only on "26" and "38"; every text 1..140 chars;
+   ally_lines exactly ["Thank you!", "Yay!"] order; idle_hints exactly 3 {"text"}; home exactly first_visit / welcome_back / no_lives
+check_file(path: String, hoof_tap_level: int = -1) -> Array[String]   missing file or bad JSON = a problem; -1 = MetaRules.booster_unlock_level("hoof_tap")
+prompt(level: int, moment: String, path: String = "") -> Dictionary    {"speaker", "text"} or {}
+moments(level: int, path = "") -> Array[String]  (file order);  ally_lines(path = "") -> Array[String];  idle_hints(path = "") -> Array[String]
+home_line(kind: String, path = "") -> Dictionary
+```
+The release build should run check_file(PATH) (the same kind of check as the story beats, IR-98); no shipped line may be written in src/.
+### 39.4 ShrinePips (IR-112, CHANGED) - src/presentation/shrine_pips.gd
+```
+entries(content: BoardContent) -> Array[Dictionary]   one per needed colour, in needs_total order:
+   {"color": "R", "count": still needed, "total": needed at the start, "done": count == 0 or content.lit, "look": {"kind": "plain", "color": "R", "item": ""}}   (lit -> every entry done)
+layout_entries(entry_count: int, shrine: Rect2, cell: float) -> Dictionary
+   {"strip": bool (true for a 1-cell shrine), "area": Rect2 (the strip starts at shrine.end.y, inside the board width), "entries": [{"picture": Rect2 (>= 24x24 when cell = 40), "count": Rect2 (to the right of the picture, same height)}]}
+   entries never overlap; for a larger shrine everything lies inside `shrine`.
+The old pips() and layout() (12 px dots) are removed.
+```
+### 39.5 SaveService tutorial_seen (IR-125)
+```
+is_tutorial_seen(id: String) -> bool;  mark_tutorial_seen(id: String) -> void (saved at once, never twice);  tutorial_seen_ids() -> Array (copy)
+file key "tutorial_seen": Array of String; schema_version = IR-120's + 1 (3 today); migration of a save below it: IR-120 as before, then tutorial_seen = every IR-124 id of a level below next_level,
+plus "home.first_visit" when next_level > 1; a save already at the new version is not changed; ids outside the IR-124 table + "home.first_visit" are ignored on load.
+debug_set key "tutorial_seen": Array;  debug_reset() empties it;  cancel_attempt() restores it (the whole save snapshot is restored, like the beats).
+```
+### 39.6 IdleHint lines (IR-126) - RETIRED 21 Dec 2026 by IR-135 (see section 41.1); tests/game/test_idle_hint_lines_ir126.gd was deleted
+```
+set_level(level: int), set_prompts_path(path: String), set_prompt_showing(v: bool), current_line() -> Dictionary {"speaker", "text"} | {}
+showing n (from 0, per instance) -> idle_hints[n mod 3]; speaker = distinct speakers of that level's prompts in file order, [n mod count]; none -> "Kancil"; no line while set_prompt_showing(true).
+```
+### 39.7 HomeScreen (IR-127) - src/game/home_screen.gd (additions, static)
+```
+launch_plan(save) -> {"comic": bool, "beat": 1}      comic = beat 1 not seen; marks beat 1 seen when it returns true
+welcome(save, prompts_path: String = "", mark: bool = true) -> {"kind": "first_visit"|"welcome_back"|"no_lives", "speaker", "text", "hand_on_play": bool, "next_level": int, "next_level_text": String}
+   priority no_lives (lives 0, no unlimited running) > first_visit ("home.first_visit" unseen) > welcome_back; only first_visit marks (when mark)
+MetaRules.story_moment(1) == "launch" (was "before_board"); HomeScreen.play_target(save).flow for level 1 is "board"; LevelSession.story_beat_due(any moment) == 0 on level 1.
+```
+### 39.8 LevelSession prompts (IR-124) - see the header of tests/tutorial/test_prompt_triggers_ir124.gd
+```
+set_story_scene_open(v), set_popup_open(v), tutorial_prompt_due() -> Dictionary, show_tutorial_prompt() -> Dictionary, tutorial_prompt_showing() -> Dictionary,
+dismiss_tutorial_prompt(), notify_hint_shown()
+due = {"id": "<level>.<moment>", "level", "moment", "speaker", "text", "target": {"kind": "cell"|"swap"|"tap"|"button"|"needs_row"|"none", "cells": Array[Vector2i], "button": String}}
+```
+### 39.9 Skip, tap hint, finale origin
+```
+LevelSession.booster_tutorial_skippable() -> bool   true when the pending step cannot be done (the Fan could change nothing) or its use was refused for a reason other than a cancel
+LevelSession.skip_booster_tutorial() -> bool        when skippable: marks the tutorial done, spends no use, true; else false and nothing changes
+HintFinder.find(board, level) -> Dictionary         CHANGED: {"kind": "swap"|"tap"|"none", "cells": Array[Vector2i]}; "tap" only for a tutorial {"teach": "tap_special", "hint_cells": [one cell]} while that cell holds a special
+LevelTutorialChecks / validator: "teach": "tap_special" needs ONE hint cell, playable, a pinned special in fixed_tiles (line_h, line_v, firecracker, crane), not under OB03 moss; swap names still need two cells
+FinalePlan.build(n) gains "from": "moves_counter" (n > 0) and "counter_after_each": Array[int] ([3, 2, 1, 0] for n = 4; [] for 0)
+```
+
+## 40. Juice pass (IR-128 to IR-134; 21 Dec 2026) - presentation only, assumed API
+Tests: tests/presentation/test_combo_cap_ir128.gd, test_orb_orb_wave_ir129.gd, test_move_feel_ir130.gd, test_fall_overlap_ir131.gd,
+test_crane_flights_ir132.gd, test_beams_debris_ir133.gd, test_coin_tally_ir134.gd. Helper: tests/helpers/juice_moves.gd (the timing tool's boards, event fingerprint, idle finder).
+RULE FOR ALL: MatchResolver events and the final board must not change. Every test compares the event list with a logic-only run of the same seeded board, and checks that AnimationSteps.build does not change the events. Only AnimationSteps (and new presentation classes) may change.
+Time model: steps keep using start_times (an "at" or "with" start, "blocks": false, "lead"). Overlap = steps that start before the one before ends (use "with" / "at"). Tests read start_times, durations and total_duration only.
+
+### 40.1 Combos (IR-128)
+```
+AnimationSteps.is_combo(steps: Array[Dictionary]) -> bool    true when the plan holds a combo (a "combo" fire or an Orb convert): the Skip button shows
+AnimationSteps.skip_at(steps: Array[Dictionary], t: float) -> Dictionary    {"result_at": t, "applied": steps.size(), ...}  jump to the finished board
+```
+- Orb combos: "convert" step <= 0.30 s; each rocket_fire / blast / crane_takeoff starts <= 0.10 s after the previous one (start gap); all of them kept; total_duration <= 3.0 s even for 12+ Cranes (gaps shrink).
+- Cranes of one combo (Orb + Crane, Crane + Crane) overlap: flight k+1 starts before flight k lands. Falls between flights in the events do not block the next take-off.
+- Crane + Crane worst of seeds 1..15 <= 3.0 s. Rocket + Rocket, Firecracker + Firecracker, Crane + Rocket/Firecracker also <= 3.0 s.
+### 40.2 Orb + Orb wave (IR-129)
+```
+{"type": "wave", "origin": Vector2i (the Orb cell), "cells": Array[Vector2i] (exactly the cells the clear events list),
+ "delays": Array[float] (parallel; seconds after the step starts; non-decreasing with ring), "ring_of": Array[int] (parallel;
+ Chebyshev distance from origin), "pop": float <= 0.12, "duration": float}
+```
+Total plan 0.8 to 3.0 s; last pop start (step start + max delay) <= 2.8 s; Orbs in the corner (0,0),(0,1): (8,8) pops last. Falls follow the wave, never before their column is clear on screen.
+### 40.3 Move feel (IR-130)
+```
+swap step <= 0.15; clear (pop) step <= 0.12; first fall start - end of the clear <= 0.05 and >= the clear's start
+fall step: "duration" 0.25..0.35 (moves of 1 to 3 cells), "ease": "in", optional "column_delays": {x: seconds <= 0.05}
+AnimationSteps.fall_ease(t: float) -> float   0 at 0, 1 at 1, never decreasing, fall_ease(0.5) < 0.5
+{"type": "squash", "cells": Array[Vector2i] (landed cells), "scale": 0.8..0.95, "duration": 0.04..0.12}   starts within 0.05 s of the fall's end
+```
+Plain 3-match <= 1.0 s; one cascade step adds 0.30..0.45 s (total <= 1.5 s); the next clear starts 0.25..0.40 s after the previous one; invalid_swap stays 0.2 s; no idle stretch > 0.05 s (nothing moving; "wait" steps do not count as moving); tools/timing/measure_moves.gd const IDLE_LIMIT <= 0.05.
+### 40.4 Crane flights (IR-132)
+```
+"crane_takeoff" fire step gains: "curve": Array[Vector2] (>= 3 positions in cell units, first = from, last = to; some position >= 0.25 cell off the straight line when the flight is longer than 1 cell),
+  "trail": float seconds >= 0.15; "duration" 0.40..0.80.   (the old "path": Array[Vector2i] stays)
+AnimationSteps.flight_curve(from: Vector2i, to: Vector2i) -> Array[Vector2]   same rules, also for a 1-cell flight (>= 3 positions)
+```
+Flight starts <= 0.10 s apart; flight k+1 starts before flight k ends; 4 Cranes are in the air together at some moment; landing times (start + duration) in logic order; two flights to the same cell are both planned; "crane_target" previews of a combo start together and last <= 0.3 s each.
+### 40.5 Beams and debris (IR-133)
+```
+rocket_fire step gains "beam": {"from": Vector2, "to": Vector2}   cell centres at integers: column x=4 -> (4,-0.5) to (4,8.5); row y=5 -> (-0.5,5) to (8.5,5); "cells" stays the whole line (9), empty cells included
+{"type": "debris", "particles": Array[Dictionary], "duration": <= 0.8 + largest particle delay, "blocks": false, "lead": 0.0}
+  particle: {"origin": Vector2, "velocity": Vector2, "gravity": float, "life": 0.4..0.8, "delay": float, "source": String (obstacle id for obstacle chunks, e.g. "OB02", else "")}
+AnimationSteps.debris_position(p: Dictionary, t: float) -> Vector2    origin + velocity * t + 0.5 * (0, gravity) * t^2 (y grows down)
+AnimationSteps.still_time(steps: Array[Dictionary]) -> float          end of the last NON-debris step; the queue accepts the next swap then; total_duration <= still_time + 0.8
+```
+A Firecracker blast at (7,4) throws some particle past x = 8.5; a bramble (OB02) cleared by a Rocket throws chunks tagged "OB02". Debris steps are never in the events and start times of all other steps do not change when they are removed.
+### 40.6 Coin tally (IR-134) - src/presentation/coin_tally.gd, class_name CoinTally, all static
+```
+duration(coins: int) -> float          <= 1.2 (a small amount may be quicker; > 0 for coins > 0)
+value_at(coins: int, t: float) -> int  0 at t = 0, never decreasing, never above coins, == coins from duration(coins) on
+tap(coins: int, t: float) -> Dictionary   {"value": coins, "screen_open": true, "button_pressed": false, "coins_change": 0}
+visible_for(outcome: String) -> bool   "win" true, "fail" false
+```
+Saving is untouched: SaveService.end_attempt("win", n) already adds GoalTracker.win_coins(n) at once; the tally never writes to the save.
+
+## 41. Playtest fixes, round 2 (IR-135 to IR-138; 21 Dec 2026)
+Tests: tests/game/test_idle_hint_ir135.gd, tests/presentation/test_crane_wings_ir136.gd, tests/presentation/test_crane_carried_ir137.gd,
+tests/game/test_new_game_reset_ir138.gd, tests/greybox/test_new_game_reset_scene_ir138.gd (the SaveService reset tests stay in tests/greybox/test_debug_reset_progress.gd; its F2-panel button tests were removed).
+IR-135 to IR-137 are presentation only: events, board and seeded draws unchanged.
+
+### 41.1 Hints show only the pointer (IR-135; retires IR-126 and section 39.6)
+```
+IdleHint (src/game/idle_hint.gd): no longer picks a line. current_line() is REMOVED, or kept and always returns {}. set_level / set_prompts_path may be removed.
+   set_prompt_showing(v) may stay (the hand follows IR-110 either way). The file must not contain "idle_hints" or "TutorialPrompts".
+greybox.gd (_update_prompt): the idle hint never calls prompt_bubble.show_line. The source must not contain "idle.current_line" or the key "idle:%d".
+   While only the hint hand shows: prompt_bubble.visible == false and prompt_bubble.speaker() == "". Tutorial prompts (3.start etc.) still show their bubble.
+data/tutorial/prompts.json: idle_hints stays unchanged (TutorialPrompts.idle_hints() unchanged, check_file still passes).
+HintFinder.find result: only the keys "kind" and "cells" (as now).
+```
+### 41.2 Crane wings (IR-136) - src/presentation/animation_steps.gd
+```
+every fire step named "crane_takeoff" gains "flap_hz": float >= 6.0     (full open-closed-open cycles per second)
+AnimationSteps.wing_open(step: Dictionary, t: float) -> bool            t = seconds after THIS step's take-off, clamped 0..duration
+     open for t in [0, 0.5/hz), closed [0.5/hz, 1/hz), open again, ...   (open at t = 0; still changing in the last 1/hz of the flight)
+AnimationSteps.without_flaps(steps: Array[Dictionary]) -> Array[Dictionary]   same plan, "flap_hz" removed, nothing else differs
+No other step type has "flap_hz". Start times, total_duration (<= 3.0 s), from, to, carried and the events do not change.
+```
+### 41.3 Carried special (IR-137) - src/presentation/animation_steps.gd
+```
+AnimationSteps.carried_at(step: Dictionary, t: float) -> Dictionary    for a "crane_takeoff" step, t = seconds after its take-off (0..duration)
+     {"kind": "none"|"rocket"|"firecracker" (= step.carried), "visible": bool (true for the whole flight when carried is not none, false when none),
+      "pos": Vector2 (cell units, on the step's "curve"; == from at t = 0, == to at t = duration)}
+Plan order for Crane + Firecracker / Crane + Rocket: take-off, then the landing steps (crane_landing, hit, obstacle_cleared), then the "blast" / "rocket_fire" fire step
+     with fire.start >= landing_end and fire.start - landing_end <= 0.10 s (landing_end = end of the last landing/hit/obstacle_cleared step before it);
+     the fire step's cell is the landing cell; total_duration <= 3.0 s. Crane + Jade Orb and Crane + Crane: carried "none", nothing drawn, no blast/rocket_fire step.
+The scene draws carried_at's picture for the whole flight (view work, not tested).
+```
+### 41.4 New game (reset) (IR-138, debug builds only)
+```
+HomeScreen (src/game/home_screen.gd), static:
+   reset_button_visible(is_debug: bool) -> bool                                  is_debug
+   request_reset(save: SaveService, confirmed: bool, is_debug: bool = DebugGate.enabled()) -> Dictionary
+        {"ok": bool, "reason": "" | "not_confirmed" | "refused"}   not confirmed -> nothing changes; release -> refused, nothing changes (file identical);
+        confirmed + debug -> save.debug_reset() (already clears tutorial_seen and beats). Then launch_plan(save).comic is true and welcome() is "first_visit".
+GreyboxHomeView (scenes/greybox/greybox_home_view.gd), descendants found by find_child:
+   NewGameResetButton (Button, text contains "New game (reset)", visible with the F2 panel closed, rect does not overlap PlayButton),
+   NewGameConfirmButton, NewGameCancelButton (hidden until NewGameResetButton is pressed; cancel hides them; neither changes the save)
+   welcome_kind() -> String ("first_visit"|"welcome_back"|"no_lives");  welcome_hand_visible() -> bool
+greybox.gd show_home(): when session.debug_enabled the button exists; otherwise the NewGame* nodes do not exist (freed, not hidden).
+   Confirm -> HomeScreen.request_reset, show the home page, play the level 1 comic over it (scene._story, StoryPlayer.level() == 1);
+   after the comic (_on_story_skip) the home page shows with the hand on Play and NO attempt open; Play opens level 1 and "1.start" shows.
+   (The old _on_reset_progress that jumped straight into a level 1 attempt is replaced; an F2 copy of the button is allowed and must do the same.)
+```
+
+## 42. Playtest rounds 3 and 4 (IR-139 to IR-154; 22 Dec 2026) - presentation only, assumed API (names are the tests' reading of the rules; numbers are the owner's round 4 numbers or the rules' PROVISIONAL defaults)
+Tests (tests/presentation unless noted): test_orb_projectiles_ir139, test_converted_visible_ir140, test_rocket_firecracker_spin_ir141, test_special_hop_ir142,
+test_crane_wing_textures_ir143, test_crane_knock_ir144, test_swap_ease_ir145, test_pop_scale_ir146, test_land_bounce_ir147, test_bounce_layer_ir148,
+test_crane_react_ir151, test_crane_thud_ir152, test_spawn_scale_ir153, test_skip_any_long_plan_ir154; tests/game/test_swap_hint_loop_ir149; tests/greybox/test_portrait_clearance_ir150.
+Helper: tests/helpers/round3.gd. Also touched: test_move_feel_ir130 (a fall's "ease" may be "in" or "quad_in").
+Every file also checks that MatchResolver events, the finished board and the plan's sync grid equal a logic-only run (`R3.check_events`). Each file header lists its fields in full; summary:
+```
+42.1  IR-139  step "projectiles": [{from, to, start (s after that step starts), duration 0.25, ease "in", path: Array[Vector2] (3+, middle position off the straight line by >0 and <=0.5 cell)}]
+              held by "orb_fire" (Orb+plain, set-off Orb, Hoof Tap), "convert" (Orb+Rocket/Firecracker/Crane) and "wave" (Orb+Orb; start == wave delay of the cell)
+              "clear" and "convert" steps gain "delays": Array[float] parallel to "cells"; a piece pops at its ball's landing (never before, within 0.02 s)
+              limits: plain Orb/tap/Hoof Tap launches 0.03 s apart or closer, spread <= 0.20 s, last landing <= 0.45 s after the first launch; Orb+Rocket/Firecracker/Crane spread <= 0.05 s (last landing <= 0.30 s; OWNER ROUND 5: the conversion window = swap to the last converted special fully drawn = last landing + 0.3 s pop-in <= 0.60 s, so the "convert" step duration cap is 0.60 s, was 0.30 s: IR-108, IR-128, IR-139);
+              Orb+Orb last landing <= 2.8 s. (The rule names the arc field "arc"; the tests read "path", the list of positions.)
+42.2  IR-140  (owner round 5: the pop_in below is the same for converted Rockets, Firecrackers AND Cranes; the conversion, swap to the last pop-in's end, is <= 0.60 s)
+              fire steps of converted specials: from_slot, pop_in {duration 0.3, keys [0.0, 1.2, 1.0]}, fire_gap (<= 0.08, smaller when the 3.0 s cap needs it), visible_from (= landing), visible_until (= the fire step's own start);
+              NO wind_up any more; fires start fire_gap apart (0.08 s) in logic order, the first at or after the last pop-in's end; Rocket: travel 0.15..0.40; blast: swell 0.10, swell_scale 1.25, blast_at
+              AnimationSteps.special_visible_at(steps, cell, t) -> bool (true until the special leaves: Rocket/Crane its start, Firecracker blast_at); pop_in_scale(t) -> float (0 at 0, peak 1.2, 1.0 from 0.3 s)
+              mark_positions(step, t) -> Array[Vector2] (t after the step starts); cell_free_at(steps, cell) -> float; "spawn" step gains cell_delays {Vector2i: float}
+42.3  IR-141  step {"type":"spin", cell, duration 0.4, turns 1, beams:[{direction "row"|"column", index, start (== spin duration for ALL), duration 0.35, origin, ends:[Vector2,Vector2]}]}
+              the combo's "clear" step has "delays" (0.35 s x distance / distance to the edge after the beams start; centre at once)
+              AnimationSteps.beam_count(spin_step) -> int; spin_angle(share) -> degrees (0 -> 360, ease-in); without_spin(steps)
+42.4  IR-142  step {"type":"special_hop", cell, kind ("rocket_row"|"rocket_col"|"firecracker"|"orb"; NEVER "crane"), start (absolute), duration <= 0.12, rise ~0.3, scale ~1.15, ease "back"}
+42.5  IR-143  (unchanged) crane_takeoff gains wing_textures ["crane_closed","crane_open"]; AnimationSteps.wing_texture(step, t) -> String; without_flaps also strips it; PieceArt.wing_texture(name) -> Texture2D
+42.6  IR-144  (unchanged numbers) step {"type":"crane_knock", cell, from_cell, step, start, duration, rise, shift} replaces the 0.15 s "wait" per bump. This is the BUMP; the thud of IR-152 is another effect
+42.7  IR-145  swap and invalid_swap steps: ease "back", overshoot 0.08..0.12; swap "duration" 0.12 (invalid_swap stays 0.2); AnimationSteps.swap_ease(t, overshoot = 0.10) -> float
+42.8  IR-146  (unchanged) clear steps: scale_keys [[0,1],[0.25,0.92],[0.6,1.2],[1,0]]; AnimationSteps.pop_scale(share), pop_scale_from(start_scale, share)
+42.9  IR-147  fall and spawn steps: ease "quad_in", stagger 0.02, land {squash [1.12, 0.88], squash_time 0.06, return_time 0.10, return_ease "back", overshoot 0.06, settle_time 0.12} (no "bounces");
+              column_delays = 0.02 x place, at most 0.05 (OQ-243 (c) option A); AnimationSteps.land_offset(t) -> {scale: Vector2, drop: float}  (scale (1.12,0.88) at 0.06 s, (1,1) from 0.16 s, back-ease return;
+              drop = share of a cell below the cell: one peak of 0.06, 0 at 0 and from 0.12 s)
+42.10 IR-148  AnimationSteps.without_bounce(steps) also removes "crane_react" and "crane_thud" STEPS and the spawn growth fields; a fall's/spawn's ease goes back to "in"; every other step keeps its type and start time
+              AnimationSteps.tween_curve(name) -> {trans, ease}: "back", "in", "quad_in" (QUAD+IN), "bounce", "elastic" (ELASTIC+OUT); board view _slide/_drop call tween_curve, the thud uses "elastic"
+42.11 IR-149  HintFinder.mover(board, a, b, level = {}) -> Vector2i
+              TutorialHand statics (the rule's swap_preview(t) / fingertip_cell(board), written pure so no scene is needed): loop_length() 1.15, slide_time() 0.35, pause_time() 0.8,
+              swap_preview(mover, other, cell_size, t) -> {hand, mover_piece, other_piece}: slide [0, 0.35) swap-eased, result held to 1.15, reset at 1.15 (OQ-243 (j) option A); fingertip_cell(hand, cell_size)
+              TutorialHand instance: show_swap(mover, other, cell_size), copies_visible(), stop(); greybox.gd uses show_swap for the idle hint and the first_move prompt
+              OWNER ROUND 5 (IR-149): level 1 at the first input has exactly one visible pointer (a TutorialHand), the peach swap; its fingertip cell is (3,5) or (2,5), never a bramble.
+              IR-124 targets (owner round 5): "1.start" and "1.first_move" are {"kind": "swap", "cells": hint_cells}; "1.after_first_match" is {"kind": "cell", "cells": [top-most, left-most bramble on the board then]}.
+42.12 IR-150  PromptBubble: set_viewport_size(Vector2), portrait_rect() -> Rect2, box_top() -> float (bubble-local px, border included). Required gap = 0.04 x viewport height at 390x844, 360x800, 820x1180, 768x1024.
+              Story scenes: no new API (the real StoryScene.page_sprites_rects / mirrored_rect / visible_rect and UiLayout.scene_box_rect are measured; they pass already, FEET_SHARE is 5%)
+42.13 IR-151  step {"type":"crane_react", cell, start (absolute), hop_px 12, hop_time 0.2, hop_ease "back", flap_scale [1.0,1.25,1.0], flap_time 0.15, take_off (absolute)}; one per set-off Crane;
+              OWNER ROUND 5 (OQ-243 (b) ANSWERED): never played faster. hop_time is always 0.2 and flap_time always 0.15; take_off >= start + 0.35 s (the later of the list turn and hit + 0.35 s).
+              No 0.10 s upper bound on take-off gaps of set-off Cranes (a target only). Plan <= 3.0 s (other gaps shrink first, e.g. 8 Cranes under one blast), never above 5.0 s; no flight dropped.
+              AnimationSteps.react_timing(available) is no longer tested (it may stay or go).
+              flight 0.5 s (0.40 minimum), curve of 3+ positions; a hit Crane gets no special_hop
+42.14 IR-152  step {"type":"crane_thud", cell, neighbours [playable up/down/left/right cells], push_px 6, duration 0.18, ease "elastic", start (= its crane_landing step's start), dust {cell, source "code"|"file", life 0.4..0.8}, shake_px 3, shake_time 0.1}
+              AnimationSteps.thud_offset(t, direction: Vector2) -> Vector2 (6 px outward at most, passes rest elastically, zero from 0.18 s); AnimationSteps.shake_at(steps, t) -> float (never above 3, overlaps do not add)
+42.15 IR-153  spawn step: scale_from 0.6, scale_to 1.0, scale_ease "back" (the rule says "ease", but IR-147 uses "ease" for the fall: so "scale_ease"), grow_time 0.15; cell_delays follow the 0.02 s stagger
+              AnimationSteps.spawn_scale(t) -> float (0.6 at 0, 1.0 from 0.15 s, at most 1.10, never under 0.6, ease-OUT-back kind)
+42.16 IR-154  AnimationSteps.needs_skip(steps) -> bool (is_combo(steps) or the plan, debris excluded, is longer than 1.5 s; exactly 1.5 s is NOT); skip_visible_from(steps) -> float (0.0 when needs_skip, else -1.0); a greybox script calls needs_skip
+```
+Readings of the 4 earlier questions (answered from the rules as they stand 22 Dec): cells are written (x, y) everywhere (IR-147's "(0,4) top-row centre" is (x=4, y=0) in the tests); IR-147 stagger 0.02 s with the IR-130 cap of 0.05 s, so 4 or more falling columns
+sit at the cap (OQ-243 (c) option A); IR-139 case (2) keeps the 0.30 s conversion window (spread <= 0.05 s); IR-149 pause comes after the slide (OQ-243 (j) A).
+Provisional defaults used where the rule gives no number: Crane flap 0.15 s; pop-in peak at 0.6 of the time; Rocket + Firecracker lines reach the edge in 0.35 s on both sides; dust life 0.4..0.8 s; "ease back" on a spawn is ease-out-back;
+a hit Crane waits on its cell, not lifted (OQ-243 (e) A); the thud does not move the landing cell itself (OQ-243 (f) A); Skip shows from the start of a plan longer than 1.5 s (OQ-243 (g) A).
+
+42.17 Crane flight pictures (owner round 5, 22 Dec 2026; EXTENDS IR-143): when the files assets/board/crane_fly_a.png, crane_fly_b.png and crane_fly_c.png exist, a flying Crane shows them in the
+              order a, b, c, b (looping with the wing flap); when they are missing, the code-drawn wing pictures of IR-143 are used. PieceArt.wing_texture(name) returns the Texture2D for a picture
+              name ("crane_closed", "crane_open", and "crane_fly_a" / "crane_fly_b" / "crane_fly_c" when the files exist). The tests pass in BOTH cases (files present or absent):
+              a name that has a file returns that file's texture; one that does not returns a code-drawn texture or null for the fly_* names only, never an error; "crane_closed" and "crane_open" always return a Texture2D.
+
+42.18 Real Crane pictures (owner round 5, files now exist: assets/board/crane_fly_a/b/c/hit.png, all 256x256; tests/presentation/test_crane_pictures_round5.gd)
+              PieceArt.fly_texture(frame) -> the files a, b, c, b (repeating), never the code-drawn fallback; PieceArt.hit_texture() -> crane_fly_hit.png
+              crane_react step gains "hit_texture": "crane_fly_hit" (shown during the hop and flap); crane_takeoff fire step gains "fly_textures": ["crane_fly_a","crane_fly_b","crane_fly_c","crane_fly_b"], flap_hz 8.0
+              AnimationSteps.fly_frame(step, t) -> int (0..3 = a,b,c,b; floor(t * flap_hz * 4) mod 4; 16 frame changes over the 0.5 s arc)
+              PieceArt.fit_rect(tex, cell_size: float) -> Rect2 in cell-local px: size cell_size x cell_size, centred (so the 256 picture fits the cell, never larger); all four pictures have equal size (beak does not jump)
+
+## 43. Pull to bump (IR-155 to IR-160, IR-96 RETIRED; 22 Dec 2026; OQ-244 answered, OQ-245 to OQ-247 provisional) - NEW / CHANGED API
+
+Tests: `tests/match_resolver/test_bump_ir157.gd`, `test_bump_one_crane_ir158.gd`, `test_bump_combo_ir159.gd`, the IR-159 cases (T1 to T4) at the end of `test_crane_crane_ir27.gd`,
+`tests/input/test_drag_rules_ir155.gd`, `tests/input/test_tension_ir156.gd`, `tests/level_bot/test_bot_soft_ir160.gd`, `tests/presentation/test_crane_knock_ir144.gd` (rewritten: one knock).
+`test_crane_bump_ir96.gd` is deleted (its tests are retired or replaced). Helpers: `tests/helpers/bump_api.gd` (plays a swap with the flag through load(), reads `bump` events), `bump_test_base.gd`; `round3.gd` `swap_move(a, b, bump = null)`.
+
+```gdscript
+# src/match/match_resolver.gd  (CHANGED: one new parameter)
+static func swap(board: BoardModel, from: Vector2i, to: Vector2i, bump: bool = false) -> Array[BoardEvent]
+# src/game/level_session.gd (and any caller that plays a player swap): swap(from, to, bump: bool = false) passes the flag on.   (not tested here)
+
+# src/presentation/drag_rules.gd   class_name DragRules   (all static, pure)
+static func classify(d: float) -> StringName                  # &"snap_back" (d < 0.5), &"soft" (0.5 <= d < 1.0), &"bump" (d >= 1.0)
+static func distance(delta: Vector2, cell_size: float) -> float   # |larger-axis component| / cell_size (never negative; never clamped by the board)
+static func resolve(from: Vector2i, delta: Vector2, cell_size: float) -> Dictionary
+#   {"action": "none"|"swap", "from": Vector2i, "to": Vector2i (the neighbour on the winning axis, may be off the board), "d": float, "class": StringName, "bump": bool}
+#   delta = the finger position at lift-off minus the touch-down position (pixels). Decided from that last position only. snap_back -> action "none", bump false.
+
+# src/presentation/tension_view.gd   class_name TensionView   (all static, pure)
+static func stretch_offset(d: float) -> float                 # d for d <= 0.5, else 0.5 + 0.5 * (d - 0.5); capped at 1.1
+static func armed_cells(board: BoardModel, from: Vector2i, to: Vector2i, d: float) -> Array[Vector2i]
+#   the specials a lift now would bump (IR-157, IR-158 incl. the one-Crane choice); [] for d < 1.0, a plain dragged piece, a Jade Orb neighbour, a refused swap; never changes the board
+```
+
+- **Flag default false.** `MatchResolver.swap(board, from, to)` and `swap(board, from, to, false)` give the SAME event list (checked in `test_crane_knock_ir144.gd` and `test_bot_soft_ir160.gd`). A true flag on a plain dragged piece, on a refused swap (IR-52) or on a plain swap that makes no match changes nothing (snap-back as before, moves unchanged).
+- **New event `bump`** (replaces `crane_bump`, which no longer exists): one per bumped special, `cells = [L, own_cell]` (L = the dragged special's cell after the swap), `cell = own_cell`, `data.kind` = `"rocket_row"`, `"rocket_col"`, `"firecracker"` or `"crane"`. Order of events: `swap`, the swap's match events, all `bump` events (lowest, then left-most), then the dragged special's own events, fall/refill, then each waiting special in list order. A bumped special is lifted at the bump (cell emptied, no hit, no clear event of its own) and fires from its own cell as a normal set-off special (`rocket_fire`, `blast`, `crane_target/takeoff/landing`).
+- **Who bumps and who is bumped:** only the dragged special, from L. Bumped: uncovered Rockets, Firecrackers touching L on the other three sides, plus at most ONE Crane (straight ahead in the drag direction, else the lowest then left-most). Never: a Jade Orb, a covered special, a diagonal or two-away special, the other swapped cell A, anything across a hole or the board edge. A bumped special bumps nobody (no carry). No bump for a tap, booster, fall, refill, cascade, Crane made by a match, soft swap, or a refused swap.
+- **Combos (IR-159):** a flagged special + special swap bumps on top of the combo; the combo goes first. Crane + Crane + a touching Crane = 4 flights (3 from L, 1 from the extra Crane's own cell, each with its own IR-49 target). Jade Orb + Jade Orb never bumps.
+- **Plan (IR-144, one knock):** `crane_knock` steps: step 0 = the dragged special at L (lunges toward a bumped cell), step 1 = every bumped special together (start 0.10 s, duration 0.10 s, rise about 0.3, shift about 0.15). No step 2 ever. A soft swap draws none. The 3.0 s cap and Skip (`needs_skip`) hold with the 4th flight.
+- **Bot (IR-160):** `LevelBot.choose_move` returns moves with no `"bump"` key (or false); no script under `tools/level_bot` or `tools/validate_level` passes a true flag. `LevelBot.run()` keeps its dictionary unchanged (the golden test compares it whole). The CLI `level_bot.gd` prints the line `bump setting: soft` and writes the key `"bump_setting": "soft"` into the JSON file given by `--out` (not into `run()`'s dictionary).
+- **Not tested, left as written in the spec:** the live drag drawing (IR-156), the tap tolerance (OQ-247 (a)), the idle hint showing a pull (IR-157 T11 checks only that no level file or hint field names a bump).
+- **Spec deviations in the tests (reported to rules-keeper):** IR-157 T10 puts the bramble at (6,6) (inside the Firecracker's 3x3, outside row 4) because the spec's (0,8) is not covered by that blast; IR-157 T2 puts a second Rocket at (1,4) as a "two cells away" check but asserts only the first waiting special, not the full firing order.
+
+## 44. Tutorial prompt band (IR-161; IR-123, IR-124, IR-150 CHANGED; owner playtest round 6, 22 Dec 2026; OQ-248 defaults) - NEW API, presentation only
+Tests: tests/greybox/test_prompt_band_ir161.gd (real greybox scene, throwaway save) and the round 6 additions at the end of tests/greybox/test_portrait_clearance_ir150.gd (five sizes; gap 4% to 5%; portrait 1.5 x 210 = 315 px within 10%).
+Sizes: 390x844, 360x800, 540x960, 820x1180, 768x1024. All new rects are in VIEW pixels (what the player sees, any scale of the bubble included). The IR-150 `portrait_rect()` / `box_top()` stay bubble-local.
+```
+44.1  GreyboxScene.set_view_size(vp: Vector2) -> void   sets the scene's size to vp, runs the layout and re-places a showing prompt (test replacement for resizing the window)
+      GreyboxScene.board_scale() -> float               board_grid cell size / UiLayout.CELL_SIZE (at most 1.0); the layout shrinks this first on a short phone, then the text
+44.2  PromptBubble (instance, view px): box_rect(), ribbon_rect(), portrait_view_rect() (the portrait TextureRect's rect), tail_rect() (Rect2() / zero size when no tail),
+      prompt_rect() = union of box, ribbon and portrait rects (tail NOT included), text_size() -> int (<= PromptBubble.TEXT_SIZE), text_fits() -> bool (every character inside the box)
+44.3  PromptBubble.band_rect(viewport: Vector2, board_rect: Rect2, booster_top: float) -> Rect2   static. OQ-248 A: top = board_rect.end.y, bottom = booster_top, inside the viewport.
+      Levels 1 to 10 (empty booster row): the test passes booster_top = viewport.y. The scene's real prompt_rect() must lie inside it.
+Board rect read by the tests = GreyboxScene.board_frame (cells plus frame). Goal counter and top bar = hud.top_strip_rect(); booster row (level 11 and later) = hud.bottom_strip_rect(); both exist already.
+Tail (OQ-248 c A): thinner side <= 0.25 cell; it is the only part of the prompt that may touch the board. Hand drag path = the two hint cells' union grown by 60 px (half the 120 px hand).
+Cases: 1 no overlap with the board (box, ribbon, portrait, prompt rect) for 1.start, 1.first_move, 3, 12, 26 at all five sizes; 2 prompt + tail inside the viewport; 3 goal counter / top bar / boosters / hand path clear;
+4 a 140-character line at 360x800 fits (text_fits), text_size <= normal, board_scale <= 1.0, every cell on screen and tappable; 5 gap 4% to 5% in the scene, a first-move touch on cells (4,0), (4,1), (1,0), (7,1)
+is accepted (BoardInput.selected == cell) and is not under the bubble; 6 events, board and moves are identical with and without the prompt; the bubble's own touch still dismisses it (IR-124).
+```
+
+## 45. Effect pictures (assets/fx/; IR-133, IR-139, IR-140, IR-152; owner handoff 22 Dec 2026, board-art keys section 27) - NEW API, presentation only
+Tests: tests/fx/test_fx_art_ir133_139_140_152.gd. Pictures: assets/fx/<name>.png (256 px) and <name>_128.png.
+```
+src/presentation/fx_art.gd   class_name FxArt   (all static)
+FxArt.kind_name(kind: StringName) -> String      &"orb_ball"->"fx_orb_ball", &"spark"->"fx_spark", &"dust_puff"->"fx_dust_puff" (Crane landing thud, landing pieces),
+                                                 &"rocket_flame"->"fx_rocket_flame", &"firecracker_burst"->"fx_firecracker_burst" (blast and Rocket + Firecracker), &"wing_swish"->"fx_wing_swish"
+FxArt.texture(name: String) -> Texture2D         the 256 picture from assets/fx/<name>.png; if the file is missing a plain code-drawn shape (never null)
+FxArt.is_fallback(name: String) -> bool          true only when the file is missing
+FxArt.file_for_size(name: String, draw_px: float) -> String   "res://assets/fx/<name>_128.png" when draw_px < 128, else "res://assets/fx/<name>.png"
+FxArt.texture_for_size(name: String, draw_px: float) -> Texture2D   the picture of that file (128x128 or 256x256), same fallback
+FxArt.break_name(obstacle: String) -> String     accepts "OB-nn" ids and words. DEFAULT MAPPING (the spec only says wood shards for a bramble):
+     rock/stone: OB-06 pillar, OB-12 frozen idol -> fx_break_rock;  goo/dew/moss: OB-03, OB-04, OB-10 -> fx_break_goo;
+     gourd, mummy, shrine: OB-17, OB-07, OB-05 -> fx_break_dust;  wood: OB-02 bramble, OB-08 paper screen, "crate" -> fx_break_splinter;  unknown -> fx_break_dust
+FxArt.flame_rotation(direction: Vector2) -> float   radians to rotate fx_rocket_flame (it points DOWN): (0,1) -> 0, (0,-1) -> +-PI, (1,0) -> -PI/2, (-1,0) -> PI/2
+FxArt.burst_draw_size(cell_px: float, footprint: int) -> float   max(48.0, cell_px * footprint): the Firecracker burst is never drawn under 48 px
+FxArt.swish_tint() -> Color                      no channel below 0.95 and at least one at 1.0 or more (brightened); tint * raw mean colour (clamped) is at least as bright as the raw picture
+FxArt.swish_backdrop() -> Color                  darker strip colour with alpha in (0, 0.6] laid under the swish on the board
+```
+- **Swish contrast (documented threshold):** relative luminance (sRGB to linear, Rec.709), ratio (hi+0.05)/(lo+0.05) between the tinted swish's mean opaque colour and the beige board (236,224,200) blended with `swish_backdrop()` must be >= 1.6. The raw cream swish on plain beige is about 1.0, which is why brightening alone cannot work and a darker backdrop is part of the API.
+- **Orb ball:** `kind_name(&"orb_ball")` is `fx_orb_ball`; no kind or break name is ever `fx_orb_glitter`, and no .gd under src/ or scenes/ (except fx_art.gd) may contain the text `fx_orb_glitter`.
+
+### 44.4 RELAXED IR-161 (22 Dec 2026, "relax banner rule") - details (2), (4), (6), tests 3 and 7 to 11
+From level 11 the band runs to the bottom safe edge and the banner may cover the booster row; board scale is 1.0 on level 12. Only the booster-needed state keeps the row clear
+(band bottom = hud.booster_bar_top(), board may shrink): IR-119 forced step pending on 11/23/29/36, a prompt whose target kind is "button" (the "unlock" prompts), a booster armed, or the Peach Toss pop-up open.
+```
+GreyboxScene.booster_needed() -> bool          true exactly in the booster-needed state above (the layout reads the same value)
+GreyboxScene.tap_view_point(p: Vector2) -> void a touch at view point p routed as a real touch is: a touch on the bubble dismisses it; a touch that lands on a booster button
+                                                (also one under the banner) dismisses/hides the banner at once and presses that button; no move is spent by the touch itself
+```
+Tests (tests/greybox/test_prompt_band_ir161.gd): T3 (levels 3, 12, 26) no longer checks the booster row; T7 level 12 at five sizes: board_scale 1.0, booster_needed false, prompt end <= safe edge; T8 levels 11/23/29/36 forced step: booster_needed true,
+row clear, button rect on screen and not under the prompt, pressing arms it; T9a/b/c unlock prompt / armed Hoof Tap (level 12) / open Peach Toss pop-up (level 26, all four boosters unlocked): booster_needed true, row clear;
+T10 level 12: tap_view_point on the Hoof Tap button -> banner gone, armed_hero_booster()=="hoof_tap", moves and coins unchanged; T11 board_scale 1.0 before (prompts seen), during, after the prompts, and 1.0 again after cancelling an armed booster.
+Save fields used to set up: hero_unlocked, booster_uses, booster_tutorial_done (as the IR-119 tests). Removed: the old "booster row clear on every level 11+" check; no test expected scale 0.75.
+
+### 44.5 Scene sizes used by the IR-161 tests (fix, 22 Dec 2026)
+Derived from project.godot (viewport 1080x1920, stretch mode canvas_items, aspect expand): a window taller than 9:16 keeps width 1080 and grows in height (390x844 -> 1080x2337, 360x800 -> 1080x2400, 540x960 -> 1080x1920); a window wider than 9:16 keeps height 1920 and width = 1920 * w / h (820x1180 -> 1334x1920, 768x1024 -> 1440x1920). The earlier "width 1080" for the tablets was wrong. All checks unchanged.
+
+## 46. Playtest round 7 and round 5b (IR-16 CHANGED, IR-162 to IR-166; IR-147, IR-152, IR-153, IR-140 CHANGED; owner playtest 22 Dec 2026; OQ-249 to OQ-252 defaults)
+Tests: tests/match_resolver/test_finale_rockets.gd (rewritten fallback block, seed sweep, kinds, draw order), tests/presentation/test_finale_pictures_ir162.gd, test_crane_carry_ir163.gd,
+test_no_stale_pictures_ir164.gd, test_smooth_ir165.gd, test_calm_board_ir166.gd; changed: test_land_bounce_ir147.gd (overshoot 0.04), test_spawn_scale_ir153.gd (max 1.00),
+test_crane_thud_ir152.gd (3 px, back, no shake). Helpers: tests/helpers/picture_api.gd. The 25 ms frame check of IR-165 is NOT a GUT test (engineer's measurement tool, tools/timing/).
+
+### 46.1 IR-16: edge launch (game rule, MatchResolver)
+```
+static func fire_finale(board, directions: Array = [], cells: Array = [], lines: Array = []) -> Array[BoardEvent]   # NEW 4th argument: test stub for the line draw (row or column number)
+```
+- A finale Rocket is placed ONLY on an uncovered plain piece (never on a special, fragment, drop item, hatchling, obstacle or covered cell). The old stubbed "fallback cell" (`cells[i]` with no plain piece) is gone.
+- `rocket_fire` events of the finale carry `data.launch` = `"cell"` (event.cell = the replaced cell, `data.line` = -1) or `"edge"` (event.cell = `Vector2i(-1, -1)`, `data.line` = the row number for a row Rocket / column number for a column Rocket, `cells` = the whole line).
+  An edge launch makes NO `special_created` event and never writes a Rocket onto the board. Every cell of the line is hit as IR-09/IR-41/IR-28 say (piece cleared, special set off, fragment/drop item stays, top layer one hit).
+- Draws, exactly, from `board.rng` per Rocket (a stub replaces its draw): (1) direction `randi_range(0, 1) == 0` -> row; (2a) with an uncovered plain piece: `options[randi_range(0, options.size() - 1)]`, options in reading order (y outer, x inner);
+  (2b) with none: `line = randi_range(0, n - 1)` with n = board height for a row Rocket, board width for a column Rocket. Never both (2a) and (2b). The tests replicate this with a `RandomNumberGenerator` seeded like the board.
+- Every finale special is a Bamboo Rocket (`rocket_row` / `rocket_col`): 10 leftover moves = 10 Rockets and no `blast`, `crane_takeoff` or `orb_fire` event of its own.
+
+### 46.2 PictureTimeline (IR-162, IR-163, IR-164) - src/presentation/picture_timeline.gd, class_name PictureTimeline, all static, pure (the engineer may choose the algorithm; the tests only call these)
+```
+static func pictures_at(steps: Array, cell: Vector2i, t: float, before: Dictionary = {}) -> Array[Dictionary]   # standing board pictures on `cell` at absolute plan time t
+static func board_at(steps: Array, t: float, before: Dictionary = {}) -> Dictionary                              # {Vector2i: Array[Dictionary]}, cells with no picture absent
+static func moving_at(steps: Array, t: float, before: Dictionary = {}) -> Array[Dictionary]                      # moving copies: falling piece, swapped piece, flying Crane, carried special, travelling Rocket mark (NOT effects)
+static func expected_board_at(events: Array, t: float, steps: Array = [], before: Dictionary = {}) -> Dictionary # what the LOGIC says is on each cell at t (same shape as board_at); built from events + the plan's step times
+static func board_after_skip(steps: Array, before: Dictionary = {}) -> Dictionary                                # the pictures after Skip (IR-154); equals the logic board
+```
+- `before` = `BoardSnapshot.piece_grid(board)` taken before the move (the plan starts from it). The engineer may also store it in the plan and ignore the argument.
+- A picture is `{"kind", "color", "item", "scale": float (1.0 at rest, 0 at a pop-in's first frame), "z": int (layer order)}` with kind/color/item exactly as the piece's look (`BoardSnapshot.look_at`); moving pictures also hold `"id"`.
+  A standing picture is the picture a cell shows by itself (including a pop-in, a pop-out and a waiting special); a moving copy is never listed by `board_at`. `t` before the first step = the `before` grid.
+- Rules the tests check frame by frame (1/60 s): a picture is gone in the same frame its piece leaves (`pictures_at` at the step's start already lacks it); a cell never lists two pictures (a fall's or swap's moving copies are `moving_at`, not standing);
+  `board_at(t)` equals `expected_board_at(events, t, steps, before)` for every cell and frame; the last frame equals the logic board; `board_after_skip` equals the logic board.
+- Finale step (IR-162): the "special" step with `finale: true` holds `landing_at` (= its start time T), `pop_in` `{duration <= 0.3, keys [0.0, 1.2, 1.0]}`; for an edge launch also `launch: "edge"`, `cell: Vector2i(-1, -1)`, `line`, `direction` ("row"|"column"),
+  `pop_pos` (Vector2, cell units: x <= -0.5 and y = line for a row Rocket; y <= -0.5 and x = line for a column Rocket). The k-th finale Rocket's first picture frame is T, its plain piece's picture is gone at T (and still there a hair before).
+  T + pop_in.duration <= 2.25 and T < its fire step. The finale_intro ends by 2.25 s, the whole finale by 6.0 s.
+
+### 46.3 Crane carry (IR-163) - AnimationSteps
+```
+the "crane_takeoff" fire step: "carry_view": {"scale": 0.45, "anchor": "under", "follows_crane": true} when "carried" is "rocket" or "firecracker"; no "carry_view" key otherwise
+static func crane_state_at(flight: Dictionary, t: float) -> Dictionary    # {"pos": Vector2, "rotation": float, "size": Vector2, "bottom_center": Vector2} cell units, t seconds after take-off
+static func carried_state_at(steps: Array, flight: Dictionary, t: float) -> Dictionary
+#   {"visible": bool, "kind": String ("none", "firecracker", "rocket_row", "rocket_col"), "pos": Vector2, "scale": float (item size / Crane base size, 0.40..0.50, 0.45 designed), "size": Vector2 (constant over the flight),
+#    "rotation": float (== crane_state_at(...).rotation), "top_center": Vector2 (within 15% of size.y of the Crane's bottom_center), "crane_in_front": true}
+static func without_carry_view(steps: Array[Dictionary]) -> Array[Dictionary]   # same plan, every "carry_view" removed; all start times and the total unchanged
+the fire step after the landing (blast / rocket_fire of the carried special): "carry_grow": {"from": 0.45, "to": 1.0, "time": <= 0.10}
+```
+The flap (`flap_hz`, `wing_open`) changes the Crane's wing picture only, never `carried_state_at(...).size` or `.scale`. Crane + Orb, Crane + Crane, a tapped Crane and a blast-set-off Crane: `carried` "none", no `carry_view`, `visible` false.
+Before take-off the item is a standing picture on its cell; at the take-off frame it leaves that cell and exists once as the carried copy; after landing it is the only standing picture on the landing cell (scale 0.45) until its fire step grows it to 1.0.
+
+### 46.4 Smooth playback (IR-165)
+```
+plan: a deliberate hold = a step with "hold": true and "hold_rule" in ["IR-41", "IR-142", "IR-151", "IR-140", "IR-109", "IR-01"] (the LIFT_HOLD wait, the Crane's wait after its reaction, a converted special's primed wait, the finale intro, the refused swap's swap-back)
+MotionRegistry (src/presentation/motion_registry.gd, class_name MotionRegistry, all static): claim(node, property: StringName, tween: Tween) -> void   # kills the tween registered for (node, property) before, registers this one
+    active_count(node, property: StringName) -> int; max_active_now() -> int; peak_active() -> int; reset() -> void      # the board view claims EVERY tween it makes
+FxPool (src/presentation/fx_pool.gd, class_name FxPool, all static): prepare() -> void (idempotent; every effect picture/node is made here, before the first move of a level),
+    reset_counters(), begin_playback(), end_playback(); vars runtime_loads: int, created_during_playback: int, pool_misses: int
+```
+The tests: (1) no stretch over 0.05 s (sampled every 1 ms) where nothing moves and no hold step runs, for plain, invalid, cascade, Rocket tap, Firecracker tap, Orb + Rocket, Orb + Crane, Orb + Orb, Crane + Firecracker and a 10-move finale; plain and cascade have no hold at all, the invalid swap only an IR-01 hold;
+(2) static scan of scenes/greybox/{greybox_board_view,piece_tile,fire_fx,debris_fx,light_up_fx,ally_fx}.gd: no round/roundf/roundi/snapped*/floor*/ceil*/int( on a line that assigns or tweens a `position`/`offset` (a read such as `floori(tile.position.x / cell_size)` is allowed); the two project settings
+`rendering/2d/snap/snap_2d_transforms_to_pixel` and `snap_2d_vertices_to_pixel` read false; (3) jitter: `swap_ease`, `fall_ease` + `land_offset` and a Crane's `carried_at` positions sampled every 1/60 s: at most one reversal (the designed overshoot) for a swap/landing, none for a fall or flight (steps of 0.5 px = 0.5/112 cell units or more);
+(4) one tween: the real `GreyboxBoardView` (a node, `setup(board)` before the move, `play_step` driven by a test clock) plays Orb + Rocket, a Crane hit by a blast, a Crane landing: `MotionRegistry.max_active_now() <= 1` at every frame and `peak_active() >= 1`;
+(5) pooling: after `FxPool.prepare()` and `begin_playback()`, 20 moves (every effect type, a finale) on the real view give `runtime_loads == 0` and `created_during_playback == 0`; `pool_misses` is printed.
+
+### 46.5 Calm board (IR-166; IR-147, IR-152, IR-153, IR-140 CHANGED)
+```
+JuiceCurves / AnimationSteps.land_offset(t): "drop" peaks at 0.04 (was 0.06); the fall/spawn "land" dict has "overshoot": 0.04
+AnimationSteps.spawn_scale(t): 0.6 at 0, 1.0 from 0.15 s, never above 1.00 (was up to 1.10)  (the spawn step keeps its field "scale_ease": "back" as the plan's name for the curve)
+AnimationSteps.thud_offset(t, direction): 3 px at its largest, crosses rest at most once, 0 from 0.18 s; the "crane_thud" step: "push_px": 3, "ease": "back", "duration": 0.18 and NO key starting with "shake" (shake_at is removed)
+AnimationSteps.has_landing(plan: Array, step_index: int, cell: Vector2i) -> bool   # the piece the fall/spawn step at step_index puts on `cell` comes to rest there (no later clear, set-off or fall of that cell); a pass-through piece has "land" none
+plan: "shake" steps {"type": "shake", "source": "finale" | "orb_orb", "duration", "px"}; none for Rocket, Firecracker, Crane, Rocket + Firecracker, Firecracker + Firecracker, Orb + Rocket or cascade plans; at most one running at any moment
+ShakeGate (src/presentation/shake_gate.gd, class_name ShakeGate extends RefCounted): request(source: String, now: float, duration: float) -> bool; is_running(now: float) -> bool
+    # true (and the shake starts) only for "finale" / "orb_orb" and only if none runs at `now`; the board view's _shake is only called from play_step ("shake" step) or _play_shake, never from the blast or the thud
+GreyboxBoardView.still_sample() -> Array[Dictionary]   # {"cell", "kind", "offset": Vector2, "scale": Vector2, "rotation": float, "color": Color}; idle motion advances in _process(delta)
+the converted special's fire step (from_slot): "idle_pulse": {"max_scale": 1.03, "period": >= 1.2} and no "wobble"/"wobble_cells"; lifted "clear" steps and "crane_react" steps carry no "idle_pulse"
+```
+Still board (level 20 and a board with every kind of picture, 180 frames of `view._process(1.0 / 60.0)`): offset 0, rotation 0, constant colour for every picture; plain, obstacle-free pieces, fragments, drop items scale exactly (1, 1); Rocket/Firecracker/Crane/Orb scale between 1.00 and 1.03, square, frame-to-frame change <= 0.01.
+The old 0.03-cell wobble test: none existed in tests/ (nothing to delete); the wobble is only asserted absent.
+
+## 47. Playtest round 8 (IR-167 to IR-171, IR-174, IR-175; IR-122, IR-128, IR-132, IR-149, IR-151, IR-162, IR-163 CHANGED; 23 Dec 2026; OQ-253 to OQ-260 defaults) - NEW / CHANGED API, presentation only
+Tests: tests/presentation/test_swap_demo_ir167.gd, test_finale_landing_ir168.gd, test_instant_chains_ir169.gd, test_no_flash_ir170.gd, test_speed_caps_ir171.gd, test_pangolin_bubble_ir174.gd, test_lantern_circle_ir175.gd,
+tests/save_service/test_settings_ir174.gd. Helper: tests/helpers/round8.gd. NOT written yet (the engineer is building them): IR-172 (watchdog), IR-173 (no pile-up).
+Changed old tests: test_finale_pictures_ir162.gd (the same-frame / pop-in test removed, replaced by IR-168), test_crane_react_ir151.gd (the 5.0 s asserts removed, 3.0 s stays), test_ally_free_ir122.gd (only the first pangolin has a line),
+test_swap_hint_loop_ir149.gd (the hand draws no copies). Every file also compares events, the finished board and coins with a logic-only run. All numbers below are the rules' PROVISIONAL defaults.
+
+### 47.1 IR-167 swap demo (real pieces) - GreyboxBoardView (scenes/greybox/greybox_board_view.gd), TutorialHand
+```
+start_swap_demo(a: Vector2i, b: Vector2i) -> void   takes the two picture nodes already on the cells and slides them; loop 1.15 s = slide 0.35 s (swap ease) + hold 0.8 s; at the loop's reset both are home in the SAME frame (OQ-253 default A)
+swap_demo_running() -> bool;  swap_demo_time() -> float (0..1.15 inside the loop);  swap_demo_tick(delta: float) -> void (the view's _process calls it; tests call it with 1/60)
+stop_swap_demo() -> void                            both nodes at their own cell centres, scale (1,1), rotation 0, no tween, in that frame; running false; later ticks move nothing
+piece_picture_count() -> int                        piece picture nodes (never changes: no copy, no extra node, before / during / after)
+cell_picture(cell) -> Node2D                        the node standing on the cell (null if none)
+board_pictures_at(cell) -> Array                    visible piece nodes whose centre is inside the cell's square (a sliding piece counts where it is). During the slide only the two real nodes may appear on the two cells (no ghost); in the hold each cell holds exactly the other piece.
+play_step({"type": "swap", ...}) while a demo runs ends it first (same frame, both home). A touch (the screen calls stop_swap_demo) does the same.
+TutorialHand.show_swap(mover, other, cell_size, looks = {}, origin = Vector2.ZERO): adds NO node to its parent; copies_visible() is always false; the hand fingertip loop (swap_preview) stays.
+greybox.gd starts the demo with board_view.start_swap_demo for the idle hint AND the first_move prompt (the source holds "start_swap_demo(" at least twice).
+```
+Levels 1, 5, 9: the swap comes from HintFinder.find(board, level). BoardModel hash = cells, obstacles, goals, moves, coins, rng state (tests/helpers/round8.gd model_hash): equal at every frame.
+
+### 47.2 IR-168 finale Rocket landing (CHANGES IR-162 (1) and (6))
+```
+finale "special" step (finale true): "flight_start" (absolute), "landing_at" (T = the step's start), "remove_at" (R = max(T - 0.1, flight_start); ABSENT or negative for an edge launch); NO "pop_in" key
+AnimationSteps.finale_remove_at(flight_start: float, landing_at: float) -> float
+AnimationSteps.finale_flight_at(step: Dictionary, t: float) -> Dictionary   {"visible": bool, "pos": Vector2 (cell units, centre), "scale": float}  scale always 1.0 (OQ-254 A); pos reaches the target (the cell, or "pop_pos" for an edge launch) exactly at T and never moves away from it
+PictureTimeline.pictures_at reads the step's own remove_at / landing_at: plain piece for t < R, nothing for R <= t < T, the Rocket alone at scale exactly 1.0 for t >= T
+```
+Empty window T - R <= 0.1 s; sampled every 1/60 s the longest empty run on the cell is <= 7 frames (6 + 1 slack, OQ-254 (b)). A single Rocket lands by 2.25 s; with 10 Rockets the landing instants are not capped at 2.25 s (they follow the pieces coming to rest); the finale_intro step ends by 2.25 s and the whole by 6.0 s.
+
+### 47.3 IR-169 instant chains - no new function
+Contact c = beam: step start + d x travel / board width (d = cells from the beam's origin to the hit cell; the spec's 0.35 s example gives 0.117 s and 0.233 s; this plan's Rocket beam has "travel" 0.25 s so the tests use the plan's own travel and a tolerance of 0.015 s);
+blast drawn in one go: the blast step's start; Crane landing: the landing step's start; arrival by falling: the fall's landing (>= fall step start + 0.25). Rocket / Firecracker / Orb: special_hop.start = c, its fire step starts at c + 0.12; Crane: crane_react.start = c, take_off = start + 0.35. List order of events and plan steps unchanged.
+Old holds that wait for the first effect to end (the IR-41 LIFT_HOLD wait, the Crane's wait for the first step) go away for set-off specials.
+
+### 47.4 IR-170 no flash
+Exactly one step of a swapped combo's plan has "first_motion": true; no step has type "flash", "tint" or "overlay"; first_motion.start - (swap start + duration) is within [0, 0.05]. Rocket + Firecracker: it is the "spin" (0.4 s, 6 beams). Hop, react, pop-in steps stay.
+
+### 47.5 IR-171 speed caps (floors PROVISIONAL, OQ-256)
+```
+step "depends_on": int   plan index of the step this one directly follows (clear -> fall, fall -> next clear, contact -> special_hop / crane_react / fire, take-off -> landing, Orb ball -> target reaction). link = start - start of that step <= 0.4 s (the "wave" step and anything depending on it is exempt)
+AnimationSteps.STEP_FLOORS: Dictionary = {"default": 0.12, "crane_react": 0.35, "crane_takeoff": 0.40, "snap": 0.0}   the only place; a "fire" step uses its name as the key, any other step its type
+AnimationSteps.compress_plan(steps: Array[Dictionary], cap: float = 3.0, floors: Dictionary = STEP_FLOORS) -> Array[Dictionary]
+    over cap: durations and "at" offsets x cap / T, except a step at its floor (crane_react keeps hop_time 0.2 + flap_time 0.15); steps that cannot finish by the cap become {"snap": true, "duration": 0.0, "at": cap}, in plan (= event) order, none dropped or merged
+```
+build() applies it: every plan (JM.total) <= 3.0 s, every link <= 0.4 s; a Crane flight with a dependent landing is 0.40 s; Orb + Orb wave 0.8 to 3.0 s; Skip (skip_at) shows the logic board. The 200-seed fuzz is R8.fuzz_case(seed).
+
+### 47.6 IR-174 pangolin bubble
+```
+AnimationSteps.build(events, before, after, allies_freed_before: int = 0, pangolin_bubble: bool = true)
+    ally_free steps keep roll_to / roll_seconds / cell / blocks false for EVERY creature; new "show_bubble": bool (true only when pangolin_bubble and allies_freed_before == 0 and it is the first ally step of the move); "line": "Thank you!" when shown, "" otherwise; "bubble": 0.8 when shown, 0.0 otherwise
+AnimationQueue.play(events, before, board, allies_freed_before: int = 0, pangolin_bubble: bool = true)     greybox.gd passes save.setting("pangolin_bubble")
+GreyboxBoardView.bubble_label() -> Label   one Label made in setup, reused (text, visible); the view holds exactly one Label; playing ally steps adds no Label (only the rolling pictures)
+SaveService.setting(key: String) -> Variant;  SaveService.set_setting(key: String, value: Variant)   file key "settings": {"pangolin_bubble": bool}; missing key or map reads true; SaveFile.SCHEMA_VERSION 3 -> 4; older saves get the default once; no UI toggle (home view and popups do not mention it)
+```
+### 47.7 IR-175 lantern circle
+```
+ObstacleTheme.lantern_marks(content: Dictionary, rect: Rect2) -> Array[Dictionary]   exactly one {"shape": "circle", "color": PieceArt.COLORS[content.color], "center": Vector2 (inside rect), "radius": float}; pure, no random call, independent of hp
+draw_lantern_marker draws that circle only: its source holds "lantern_marks(" and none of PieceArt.draw_shape, draw_texture, draw_arc, draw_polyline, draw_colored_polygon, randi, randf, and at most one draw_circle
+```
+
+### 47.8 IR-172 watchdog and IR-173 no pile-up (REAL API, built; tests only read it)
+```
+AnimationQueue.watchdog_count: int           times a move was snapped (deadline = max(still_time, total_duration) x slow_motion + 1.5 s real, taken in play_steps; 3.0 s before the plan exists)
+AnimationQueue.THREAD_EVENTS = 120, WATCHDOG_EXTRA = 1.5, THREAD_WAIT = 1.5
+AnimationQueue.plan_ready                    sent once per move, also when the thread plan is empty or late (it is then built directly, printing "WATCHDOG: plan was not ready ...")
+AnimationQueue.skip()                        pressed while the plan is being built it is honoured (play_steps(steps, gen, keep_skip))
+fire: prints "WATCHDOG: move animation exceeded <x>s, snapped to final state", calls stage.cancel_effects() then stage.sync_to_board() (if the stage has them), emits finished once; the old coroutine ends quietly
+GreyboxBoardView._end_move(tile, tween_id: int), face_rocket(tile): no error when board == null (after clear())
+```
+Static scan of awaits (test_watchdog_ir172.gd): allowed = `get_tree().process_frame` inside a loop with a time or generation exit, `create_timer(`, `wait_or_timeout(`, and the queue's own `play_steps(` / `_wait_until(`. Any other await in src/presentation, scenes, src/ui, src/board fails the test and is listed.
+Counters used by test_no_pileup_ir173.gd (existing, nothing new needed): FxPool/"Effects" layer children, SceneTree.get_processed_tweens() (live ones), MotionRegistry.max_active_now(), GreyboxBoardView._timers, signal connections, Performance OBJECT_NODE_COUNT / OBJECT_ORPHAN_NODE_COUNT. Names the spec lists but the code does not have (FxPool.active_count, MotionRegistry.total_active, non_board_node_count, MoveWatchdog.fired_count) are replaced by these.
+
+## 48. Playtest round 9 (IR-176 to IR-186; IR-16, IR-109, IR-162, IR-164, IR-168 CHANGED; 23 Dec 2026; OQ-261 to OQ-270) - NEW / CHANGED API, presentation only except IR-183 (finale order, OQ-262 Option A APPROVED)
+Tests: tests/presentation/test_stuck_board_ir176.gd, test_no_leftover_pictures_ir177.gd, test_no_flicker_ir179.gd, test_empty_cells_ir180.gd, test_hit_specials_ir181.gd, test_merged_specials_ir182.gd,
+test_finale_appear_ir183.gd, test_board_shape_ir184.gd, test_gourd_centred_ir185.gd, test_dew_orb_ir186.gd; tests/greybox/test_booster_nudge_ir178.gd; changed: tests/match_resolver/test_finale_rockets.gd,
+tests/presentation/test_finale_plan_ir109.gd, test_no_stale_pictures_ir164.gd (finale case); REMOVED: tests/presentation/test_finale_landing_ir168.gd (replaced by IR-183). Helper: tests/helpers/round9.gd.
+The tests name the engineer's functions where the spec leaves them open; a missing function fails ONE test with "missing API". Numbers are the rules' defaults (provisional unless said).
+
+### 48.1 IR-176 stuck board
+```
+MotionRegistry.total_active() -> int            every valid registered tween (0 after any repair / watchdog fire / cancel_effects)
+MoveWatchdog (src/presentation/move_watchdog.gd, extends Node)
+   var view: GreyboxBoardView; var is_locked: Callable (() -> bool); var level_id: int; var move_no: int
+   func tick(delta: float) -> void              real seconds; _process calls it, tests call it with 1/60. Stall: is_locked true AND MotionRegistry.total_active() == 0 AND no pending view timer for 0.5 s
+                                                -> snap every picture to its cell, log, emit repaired("stall"), count. Audit (every 0.5 s while NOT locked): a picture > 0.5 px off its cell with no tween on it
+                                                -> snap, ONE log line listing every such cell, repaired("offcell").
+   func begin_lock(plan_seconds: float = -1.0) -> void   arms the deadline (plan + 1.5 s, or 3.0 s when < 0); at the deadline: snap, cancel effects, "WATCHDOG ..." line, repaired("deadline"), fired_count + 1
+   func end_lock() -> void
+   signal repaired(kind: String)                "stall" | "offcell" | "deadline"
+   static var fired_count, stall_count, offcell_count: int;  static func reset_counters() -> void
+log lines (printed): "STALL repaired: level=<id> move=<n> locked_s=<x> pieces_off=<k>"; "OFFCELL repaired: level=<id> cells=<list of (x, y)>"; "WATCHDOG ..." (the existing queue line "WATCHDOG: move animation exceeded ..." counts)
+AnimationQueue: a watchdog fire also adds 1 to MoveWatchdog.fired_count; after `finished` or a fire it calls stage.audit_pictures() when the stage has it (also IR-177)
+greybox.gd owns a MoveWatchdog, and every `set_busy(true)` site is paired with begin_lock( (the test counts both in the source)
+```
+Settled state (round9.gd settled_problems): each cell tile at its cell centre within 0.01 px, scale 1 (a special 1.00 to 1.03), rotation 0, alpha 1, no live tween on position/scale/rotation/modulate. Repairs never touch the model (hash, moves).
+
+### 48.2 IR-177 no leftover pictures
+```
+every piece picture node (view tiles, waiting-special ghosts, edge Rockets) is add_to_group("piece_pictures")
+GreyboxBoardView.view_piece_picture_count() -> int      group scan under the view, not counting nodes queued for deletion
+GreyboxBoardView.audit_pictures() -> Dictionary         ViewAudit.run(self, level id)
+ViewAudit (src/presentation/view_audit.gd): static run(view, level_id := 0) -> {"extra": int, "missing": int} (frees extras, rebuilds missing, logs "PICTURES repaired: level=<id> extra=<k> missing=<m>", repair_count += 1 only when it repaired); static var repair_count; static reset_counters()
+GreyboxBoardView.clear() / setup(): free EVERY child of the piece layer (orphans included)
+```
+Occupied cells = BoardSnapshot.piece_grid(board).size() (the tests read it that way; no BoardModel.occupied_count needed). Level 18 holds 33 piece cells (the 65 playable cells minus its pillars); the spec's "65" is read as playable cells, see 48.10.
+
+### 48.3 IR-178 booster nudge
+```
+LevelSession.last_refusal() -> Dictionary     {"reason": "booster_tutorial_pending", "booster": "<id>"} after a refused swap / tap while the step is pending; {} after an accepted move or a use
+GreyboxScene.booster_nudge: Label (ONE reused node in the prompt band, never over board_frame); booster_nudge_text() -> String ("" when hidden); booster_nudge_left() -> float (2.0 at a refusal, restarts on a new one)
+text "Tap the <Hoof Tap|Tail Slam|Peach Toss|Feather Fan> first!"; the hand is the scene's prompt_hand on that booster's button (within 60 px of booster_rect) from the first refusal until armed or Skip
+GreyboxScene._do({"action": "swap", "from", "to"} | {"action": "tap", "cell"}) is the refusal path; arming = hud.booster_pressed, then GreyboxScene._use_hero_booster(cell)
+```
+### 48.4 IR-179 no flicker
+```
+project: rendering/2d/snap/snap_2d_transforms_to_pixel = false, snap_2d_vertices_to_pixel = false (both exist in 4.7.2, false today), rendering/textures/canvas_textures/default_texture_filter = 2 (is 1 today)
+imports: mipmaps/generate=true on assets/board/{piece_r,y,b,g, special_crane,firecracker,orb,rocket_col,rocket_row, item_soul_fragment, obstacle_ob11, crane_fly_a,b,c,hit}.png.import (all false today)
+effective filter of a piece tile = LINEAR_WITH_MIPMAPS (tile's own texture_filter, a parent's, or the project default 2)
+FlickerProbe (tools/timing/flicker_probe.gd, class_name FlickerProbe, static): return_share(frames: Array of Image) -> float; report(per_move: Dictionary name -> share) -> {"worst", "worst_share", "ok" (all <= 0.01)}
+```
+Spec question for rules-keeper: IR-179 (5) says a slide's progress never decreases, yet IR-145's swap overshoot (0.10) is not in the listed `bounce` windows; the test allows ONE direction change in the swap ease (as IR-165 (3) does).
+### 48.5 IR-180 empty cells
+No new function. The plan removes each cleared piece at contact + 0.12 s (row Rocket: s + j x travel / 9 + 0.12 for column j; a column Rocket one cell after another) and starts the fall / refill per cell; measured by tests/presentation/test_empty_cells_ir180.gd with PictureTimeline.board_at + moving_at (falling copy id "piece:<destination cell>").
+### 48.6 IR-181 hit specials
+```
+"special_hop" and "crane_react" steps of a SET-OFF special: "knock": true, "contact": <absolute c> (= "start" within 1/60 s); a "clear"/"pop"/"hit_flash"/"flash" step never lists that cell unless in its "lifted" list
+```
+### 48.7 IR-182 merged specials
+No new function. Combos fire from ONE cell (OQ-269): both specials stay on their cells from the swap's end until the combo's first fire step / first motion; Rocket + Firecracker through the spin; Orb until its first ball leaves. Mostly regression guards (they pass today).
+### 48.8 IR-183 finale (OQ-262 Option A APPROVED; gap 0.15 s and hold 0.3 s provisional)
+```
+MatchResolver.fire_finale(board, directions, cells, lines): draws ALL N Rockets first in order 1..N (per Rocket: direction, then cell among uncovered plain pieces not yet taken, else the edge line); each finale special_created and each
+   finale-origin rocket_fire carries data.finale_index (1..N); then all N fire in draw order in ONE resolve (set-off Rockets fire once); then ONE settle. board.moves ends 0. Event order: all special_created, the fires and blasts, then the first fall / refill.
+finale "special" step: "appear_at" (= start), "counter_after" (N - k); no flight_start / landing_at / remove_at / pop_in; edge launch keeps launch/pop_pos/line/direction; waits between appearances: hold true, hold_rule "IR-109"
+every finale-origin rocket_fire step starts in one frame T_go (0 to 0.3 s after the last appearance); last appearance <= 2.25 s; total <= 6.0 s
+final "sync" step carries "moves": 0
+FinalePlan.build(n): appear_starts[N], gap = min(0.15, 1.5 / N), go_at, fire_starts (all go_at), fire_duration <= 0.25, counter_after_each [N-1..0], end <= 6.0, coins; no flight_starts, no from
+```
+### 48.9 IR-186 dew + Orb (OQ-270 default: "clears dew" = "puts dew down")
+```
+"dew_given" steps: "appear_at" (absolute contact time: beam s + d x travel / 9, ring time, ball landing) and "duration" <= 0.2 (grow-in); one per dew_given event; none for a cell that already had dew or a surviving goo cell
+PictureTimeline.dew_at(steps, before_dew: Array, t) -> Dictionary {Vector2i: grow share 0..1};  dew_after_skip(steps, before_dew) -> Array;  const DEW_Z: int (below every piece picture's "z")
+```
+### 48.10 IR-184 board shape
+```
+BoardFrame (src/presentation/board_frame.gd, class_name BoardFrame, static): frame_segments(cells: Array[String]) -> Array of {"cell": Vector2i, "side": "top"|"bottom"|"left"|"right"}; background_cells(cells) -> Array[Vector2i]
+GreyboxScene.drawn_frame_segments() -> Array (same shape); drawn_background_count() -> int; the cell size and board position of Level 18 equal a full 9x9 level's
+```
+### 48.11 IR-185 gourd
+```
+ObstacleTheme.gourd_rect(cell_rect: Rect2, key: String) -> Rect2   key GOURD_SEALED_KEY | GOURD_OPEN_KEY; square (cell - 6 px) shifted so the opaque-pixel centre is on the cell centre (within 0.5 px); used by the sealed draw and by _gourd_pulse
+```
+The art today is off-centre by 8.4 px (sealed) and 7.1 px (open) at a 58 px square, so gourd_rect must correct it (or the new art must be centred).
+
+## 49. Playtest round 10 (IR-187 to IR-195, 24 Dec 2026; OQ-271 Option A, OQ-273 only the three words, numbers provisional)
+
+Helper: `tests/helpers/round10.gd` (R10): `scene_on(test, board)` builds a real `GreyboxBoardView` + `AnimationQueue`; `play_recorded(test, s, move)` records EVERY rendered frame (each node of group `piece_pictures`: position, scale, visible, kind, color, z, tween count); `covered`, `longest_empty` read the screen. Needs only existing classes (`view.cell_size`, `BoardInput.cell_center`, group "piece_pictures", `GreyboxPieceTile.look`). Tests: `tests/presentation/test_special_grow_ir187.gd`, `test_fall_start_ir188.gd`, `test_chain_start_ir189.gd`, `test_frame_log_ir190.gd`, `test_no_callouts_ir191.gd`, `test_lantern_outline_ir193.gd`, `tests/game/test_target_log_ir192.gd`, `tests/boosters/test_peach_toss_preview_ir194.gd`, `tests/tutorial/test_prompts_round10_ir195.gd`.
+
+### 49.1 IR-187 new special grows
+```
+AnimationSteps: const GROW_FROM = 0.4, GROW_TIME = 0.35, GROW_PEAK_MAX = 1.04, GLIDE_TIME = 0.15, QUIET_TIME = 0.5
+AnimationSteps.grow_scale(t) -> float                 t s after t0: 0.4 at 0, >= 0.70 at 0.175, 1.0 at 0.35 and after, max <= 1.04, one overshoot, no second rise
+AnimationSteps.grow_scale_cut(t, cut_at) -> float     the same curve, but exactly 1.0 from cut_at on (a hit inside the growth ends it, IR-187 (6))
+AnimationSteps.glide_pos(from: Vector2i, to: Vector2i, t) -> Vector2    cell units: from at 0, to at >= 0.15, never moves away from `to`
+plan, match-made special (not finale): the "special" step starts WITH its clear step (within 1/60 s) and holds "grow": {"from": 0.4, "duration": 0.35, "peak": <= 1.04}, "quiet_until": 0.5
+   the clear step of that match: "glide_to": <special cell>, "glide_cells": the cleared cells except the special's cell, NO "scale_keys", "duration" 0.15 (the removal time r is t0 + 0.15)
+   one "spark" step per special: {"type": "spark", "cell", "duration" <= 0.35, "art": "fx_spark", "blocks": false, "lead": 0.0}, starts with the special step; the plan ends >= t0 + 0.35
+   no "squash" / "thud" / "bounce" / "hint_wiggle" step lists the special's cell before t0 + 0.5
+converted specials (Orb + Rocket / Firecracker / Crane) and Crane + Crane's extra Crane: the fire step (from_slot) / the "special" step holds "grow" (same numbers), NO "pop_in";
+   "idle_pulse" gets "starts_after": 0.5 (seconds after its landing); first fire >= last landing + 0.35; the swap to the last growth end <= 0.65 s (was 0.60, question to rules-keeper); plan <= 3.0 s
+PictureTimeline: a special's picture scale follows grow_scale from its t0; moving_at lists the gliders as {"id": "glide:<cell>", "scale": 1.0, "pos": Vector2 (cell units)} until t0 + 0.15
+view: the tile's scale is written by ONE tween (MotionRegistry.active_count(tile, "scale") <= 1); the idle pulse starts at 1.0 at t0 + 0.5; FxPool plays fx_spark from the pool
+```
+Updated old tests: test_pop_scale_ir146 (clear steps with "glide_to" skipped), test_converted_visible_ir140 (grow, 0.35 s, 0.65 s), test_orb_projectiles_ir139 (0.65 s), test_no_flash_ir170 ("grow"), test_calm_board_ir166 (note).
+
+### 49.2 IR-188 fall and refill
+No new function. A cleared cell is refilled within ONE frame (1/60 s, measured on PictureTimeline at 1/480 s steps, the removal r = when the "dying:<cell>" copy ends); `AnimationSteps.FALL_GAP` (0.02 today) must be <= 1/60 or removed;
+STAGGER between columns must not delay a column's fall past one frame of its clear (the test measures it); on the BUILT scene: every cell of a Rocket row empty <= 0.25 s (+3 frames of jitter), each falling picture's y grows in every frame from its first move to its landing, one position tween (`MotionRegistry.active_count(node, "position") <= 1`).
+Static scan: any line of src/presentation/animation_queue.gd, animation_steps.gd, plan_timing.gd, scenes/greybox/greybox_board_view.gd, greybox.gd with `create_timer`, `await ... timeout`, `OS.delay` or `"type": "wait"` needs the comment marker `WAIT-OK IR-<id>` (same or previous line), id in IR-01, IR-109, IR-140, IR-151, IR-183.
+
+### 49.3 IR-189 chain steps
+```
+every step with "depends_on" >= 0 (the Orb + Orb wave excepted) holds "cause_done" (absolute plan seconds: a fall's last landing, a beam / blast / landing contact, the end of a named hold)
+   start - cause_done in [0, 1/60]; or the step holds "hold_rule" in IR-01 | IR-109 | IR-140 | IR-151 | IR-183
+every "wait" step holds "hold": true and a "hold_rule" of that set (the Crane-hits-Rocket wait of 0.25 s has none today)
+no step depends on a "spark" or on a special's growth (decorations are never a cause)
+```
+
+### 49.4 IR-190 frame-time log
+`FrameLog` (tools/timing/frame_log.gd, class_name FrameLog, static): `MOVES` (plain_3, invalid_swap, cascade_3, rocket_tap, firecracker_tap, crane_firecracker, orb_rocket_7, orb_crane, orb_orb, finale_10), `ORDER` (l1_first, l17_first, l1_repeat, l17_repeat, l17_fresh), `summarise(frame_ms) -> {frames, median, p99, max, over_25}`, `node_counts(root) -> {pictures, effects, tweens, nodes}`, `compare(a, b) -> {median_diff (b - a), p99_diff, flags}` (flags "median_ratio" when over 1.5 x, "slow_frame:<label>:<ms>:<step>" per frame over 25 ms), `leak_flag(first, repeat) -> bool` (pictures_at_start), `report(blocks, machine, build) -> String` (read-only). Window tool `tools/timing/frame_compare.gd` (SceneTree) uses it on level_001 and level_017.
+
+### 49.5 IR-191 no callouts
+`ComboCallout.word_key(n) -> ""` for every n (cascade_count stays); `ComboCallout.show_word(...)` shows nothing, `is_showing()` false; `static var ComboCallout.shown_total: int` stays 0; `GreyboxScene._show_combo_word()` shows nothing and clears `_combo_key`; the "Level won!" panel stays. The three pictures may stay unused. test_combo_callout.gd: word_key tests changed to "".
+
+### 49.6 IR-192 targeting log
+`TargetLog` (src/game/target_log.gd, class_name TargetLog, static): `lines_for(board_after, events, level_id, move_no) -> Array[String]` (read-only), `write(...)` (print one line each, returns them), `top_reach(lines) -> int`, `report(lines) -> String` ("<k> of <n>"). Line: `TARGET level=<id> move=<n> kind=<rocket_row|rocket_col|firecracker|crane|orb_tap|finale_rocket|orb_converted> from=<x,y> area=<cells> goal_hits=<k> goal_hits_top3=<m> rule=<IR-49 goal=OB05 hits_left=2 | player | IR-16 draw | IR-24 draw> goals_left_top3=<n>`. "top" = rows 0 to 2.
+Open question to rules-keeper: the shrine (3,2) is in row 2 yet IR-192 test 1 says `goal_hits_top3` 0 for a Crane on it, and test 2 says 4 for the row-2 Rocket while the shrine is in row 2 too. The tests assert only `>= 4` for test 2 and nothing for test 1's value.
+
+### 49.7 IR-193 lantern outline
+`ObstacleTheme.lantern_marks(content, rect)` returns 3 entries in draw order: `{"part": "fill", "shape": "circle", "color", "center", "radius"}` (as IR-175), `{"part": "outline", "shape": "ring", "color": one dark brown, "center", "inner": Rf, "outer": Rf + w}` (w >= 2 px, 6 to 10% of the outer diameter), `{"part": "ring", "shape": "ring", "color": cream / white with a <= 0.7, lighter than every palette fill, "center", "inner", "outer"}` (3 to 5% of the diameter, inside the fill with exact fill colour inside and outside it). `draw_lantern_marker` draws exactly these, no node, no texture, no random. IR-175 test updated (fill read on the "fill" entry, 3 entries, up to 3 circle calls).
+
+### 49.8 IR-194 Peach Toss preview
+`GreyboxBoardView.show_line_preview(cell)`, `hide_line_preview()`, `line_preview() -> Dictionary` ({} hidden; else {line: {"cells", "arrows": [first, last], "bright"}} for each of `BoosterService.PEACH_LINES` plus "tapped": cell), `set_line_pressed(line)`, `line_preview_node_count()`. Cells come from the EXISTING `BoosterService.peach_line_cells(board, cell, line)` (the spec's `peach_toss_line_cells` is that function). `GreyboxScene._show_line_popup()` shows / hides it with the pop-up; a refusal for coins keeps both.
+
+### 49.9 IR-195 tutorial structure
+`data/tutorial/prompts.json` rows `23.unlock`, `23.after_first_use`, `29.unlock`, `29.after_first_use`, `36.unlock`, `36.after_first_use` and a `target` on `26.start`, `34.start`, `38.start`; every entry `{"speaker", "target": "button" | "button+cell" | "button+cell+lines" | "none", "text" | "pending": true}`; `TutorialPrompts.MOMENTS` / `moments_table` gain "23", "29", "36"; `check()` accepts pending without text; `pending_ids(path)`, `release_check(path)`, `shown_text(id, line, release)`. The LevelSession triggers work like level 11's (IR-124); the release guard test T5b is `pending()` while ids are pending (OQ-277).
+
+## 50. Playtest round 10, owner answers (24 Dec 2026): IR-196 Crane aim by blast value for a carried Rocket or Firecracker (GAME RULE CHANGE), IR-197 effect preload, IR-194 (8) pop-up clear of the arrows, IR-195 exact tutorial text, IR-183 / IR-109 finale step, IR-192 new log fields
+
+Tests: `tests/match_resolver/test_crane_aim_ir196.gd` (NEW), `tests/presentation/test_fx_preload_ir197.gd` (NEW), `tests/boosters/test_peach_popup_rect_ir194.gd` (NEW), `tests/tutorial/test_prompts_round10_ir195.gd` (REWRITTEN),
+`tests/game/test_target_log_ir192.gd` (T1 changed, T6 new). Old tests updated for the new rules are listed in 50.7. Defaults read (narrowed 24 Dec 2026): IR-196 applies to a Crane carrying a Rocket or Firecracker only, V = number of targets, OQ-279 (fragment first stays), OQ-280 (a) (now moot: a plain Crane stays on IR-49;
+(b) no `after_first_use` prompt after the Skip link; (c) all three of bubble, nudge and standing label stay), OQ-281 (no spot: nearest least-overlap spot, the test reports the size), OQ-282 (the 50 ms limit is hard for loading).
+
+### 50.1 IR-196 Crane aim (src/match/), NARROWED 24 Dec 2026 to a Crane CARRYING a Rocket or Firecracker
+```
+CraneBlastValue.value(board, landing: Vector2i, carried: String) -> int     CHANGED: V = T, the number of targets in the area (no plain pieces, no 10x, no drop-item bonus).
+   carried "rocket_row" (the whole row), "rocket_col" (the whole column), "firecracker" (3x3, off-board cells skipped) are the aiming cases.
+   carried "" (a plain Crane): the area is the landing cell alone, so the value is the number of targets on that one cell (0, 1 or 2). It is a PURE HELPER that nothing uses to aim: a plain Crane, Crane + Crane and Crane + Jade Orb use IR-49.
+   T = IR-196 (3): each obstacle once on its top layer (multi-cell, shrine, lantern once), an uncovered dew cell once per cell, a dew cell that is also another unfinished goal's top layer counts two;
+       fragments, drop items, cells of finished goals and non-goal obstacles are NOT targets.   Reads the board only; no random draw.
+CraneTargeting.plan(board, start: Vector2i, exclude: Array[Vector2i], avoid: Array[Vector2i], carried: String) -> Dictionary     READ ONLY (no draw, board and rng.state unchanged)
+   carried "rocket_row" / "rocket_col" / "firecracker": {"cell", "goal" (obstacle id, "fragment" or ""), "hits_left" (of the chosen goal), "value" (V of the cell), "goal_scores" (goal id -> best V),
+       "tie": "none"|"hits_left"|"distance"|"position", "old_rule_pick": Vector2i (the cell the 14 Dec 2026 rule would choose; log only)}.
+   carried "": the IR-49 choice (fewest hits left, fragment first, closest, top-most, left-most): "cell", "goal", "hits_left" are tested; the other keys are optional.
+CraneTargeting.choose(...) keeps its signature and returns plan(...).cell.
+Carried order: (i) unfreed fragment's goal first; (ii) highest S(goal) = best V over its candidate cells; (iii) tie: the goal with the MOST hits left; (iv) tie: closest best cell, then top-most, then left-most; (v) in the goal: highest V, ties closest, top-most, left-most.
+```
+`BoardModel.crane_trace` (IR-115) records only Cranes that carry a Rocket or Firecracker, so its `reason` for them is "highest blast value (IR-196)" ("unfreed fragment first" for a fragment) and each candidate `value` is the target count T. A plain Crane writes no record.
+
+### 50.2 IR-197 effect preload (src/presentation/)
+```
+FxCatalog (src/presentation/fx_catalog.gd, class_name FxCatalog, all static)
+   required_for_level(level_id: int) -> Array[String]    picture names, no folder or size ("fx_orb_ball"); level 17 holds fx_orb_ball, fx_rocket_flame, fx_firecracker_burst, fx_spark, fx_dust_puff, fx_wing_swish;
+                                                          level 1 holds none of the special-only pictures (fx_orb_ball, fx_orb_glitter, fx_firecracker_burst, fx_rocket_flame, fx_wing_swish); level 1 set is a subset of level 17's
+   preload_for_level(level_id: int) -> void              loads both sizes of every required picture into the FxArt cache; idempotent; called during the level load, before the board accepts input, and again on a retry
+FxArt.is_cached(name: String) -> bool;  FxArt.clear_cache() -> void (test hook);  FxArt.cached_names() -> Array[String]
+GreyboxScene: opening a level (R9.open_scene) leaves every required_for_level(level) name cached
+Counter: the existing FxPool.runtime_loads (loads during FxPool.begin_playback() .. end_playback()) is 0 over the scripted run; FxPool.created_during_playback stays 0
+```
+The wall-clock half of IR-197 test 3 (first spawn within 10 ms of the second) is not asserted (headless timing is too noisy); the deterministic form is "0 loads during the first spawn".
+
+### 50.3 IR-194 (8) Peach Toss pop-up never intersects an arrow
+```
+GreyboxPopups.peach_toss_popup_rect(cell: Vector2i, screen_size: Vector2) -> Rect2     static, pure, deterministic (scenes/greybox/greybox_popups.gd)
+   screen_size = the VIEW size (1080x2337, 1080x2400, 1080x1920, 1334x1920, 1440x1920 for the five windows of IR-161). The rect is the pop-up's outer box. It must lie fully on screen, cover no booster button, no prompt band
+   (board frame bottom to the booster row's top) and no arrow. It uses the same layout as the built level screen; the built pop-up of the scene sits at this rect (test T9b).
+Arrows as the tests rebuild them from BoosterService.peach_line_cells and the real scene's cell rectangles: band = oriented rectangle one cell wide from the first covered cell's outer edge to the last's; arrowhead = triangle at each end
+(base on the band's end edge, a cell wide, tip half a cell beyond); a one-cell line is a marked cell (one cell square). Exact convex-polygon test; edge touching under 0.5 px is no hit.
+```
+OQ-281 default: if no spot on a size avoids every arrow (the test searches the screen on a 12 px grid to prove it), the size is reported, not failed.
+
+### 50.4 IR-195 tutorial text
+`data/tutorial/prompts.json`: the twelve strings of IR-195's table, character for character, speakers as the table; no `pending` key anywhere; level 29 has `unlock`, `tap_piece`, `pick_line`, `after_first_use` (targets: `button`, `cell`, `lines`, `none`);
+`23.unlock` target `button+cell`; `36.unlock` `button`; 26/34/38 `start` with a target that is not `none`; `11.after_first_tap` = "Use this whenever you are stuck!".
+`TutorialPrompts.check()` rejects any entry with a `pending` key and any text over 140; `MOMENTS` and `moments_table` hold the 29 row above; `release_check("")` (if kept) returns [].
+`LevelSession.tutorial_prompt_due()` gives `29.tap_piece` once the Peach Toss is armed and `29.pick_line` in the frame the line pop-up opens (the only prompt that may show while a pop-up is open); each shows once; `after_first_use` is not due after a Skip.
+
+### 50.5 IR-183 / IR-109 finale step
+The gap between finale appearances is exactly 0 (all in one frame) or min(0.05, 1.5 / N): `FinalePlan.build(n).gap`, `AnimationSteps.FINALE_GAP` (0 or 0.05), the plan's `appear_starts`. With gap 0 the counter shows 0 in the one frame (`counter_after` 0). The 0.3 s hold, caps and seeded order are unchanged.
+
+### 50.6 IR-192 new log fields
+Only a Crane CARRYING a Rocket or Firecracker holds `rule=IR-196 goal=<id> hits_left=<n>`, `value=<V>`, `goal_scores=<id:S,...>`, `tie=<none|hits_left|distance|position>` and `old_rule_pick=<x,y>`. A plain Crane (tapped, matched, Crane + Crane, Crane + Jade Orb) logs `rule=IR-49 goal=<id> hits_left=<n>` and needs none of the new fields.
+
+### 50.7 Old tests updated by the new rules (each carries a "CHANGED 24 Dec 2026" or "RESTORED 24 Dec 2026" comment)
+CARRIED-special tests recomputed for V = T: tests/match_resolver/test_crane_blast_value_ir49.gd (CS-4, CS-5, CS-6 landings; header), test_crane_firecracker_ir91.gd (dew tests 7, 7b, 7c and test 19), test_crane_rocket_ir93.gd (the two dew landing tests; the first no longer names the landing cell),
+test_crane_trace_ir115.gd (reason "highest blast value (IR-196)", candidate values are target counts), tests/game/test_target_log_ir192.gd (T6).
+Plain-Crane tests RESTORED to the IR-49 rule: tests/match_resolver/test_special_effects.gd (`test_ir49_fewest_hits_left_goal_wins`, hatchling, shrine), tests/goal_tracker/test_goal_units.gd (three Crane aim tests),
+tests/obstacles/test_ob08_paper_screen_lantern_ir74.gd (two Crane aim tests), tests/game/test_target_log_ir192.gd (T1).
+Other: tests/presentation/test_finale_appear_ir183.gd, test_finale_plan_ir109.gd, tests/greybox/test_animation_steps.gd (finale gap), tests/tutorial/test_prompts_round10_ir195.gd, test_prompts_file_ir123.gd, tests/helpers/tutorial_api.gd (MOMENTS "29").
+
+## 51. Level order v2, step 1: art wiring (IR-200 to IR-205, 25 Dec 2026; presentation only, no game rule changes)
+Tests: `tests/theme/test_pillar_stages_ir200.gd`, `tests/presentation/test_pillar_hits_ir201.gd`, `tests/theme/test_pangolin_keys_ir202.gd`, `tests/presentation/test_gourd_burst_ir203.gd`,
+`tests/theme/test_lantern_keys_ir204.gd`, `tests/theme/test_lantern_no_circle_ir205.gd`; helper `tests/helpers/art_files.gd`. The new picture files need `godot --headless --import` once (the `.import` files).
+
+### 51.1 Model: the starting hp (IR-200)
+`BoardContent` has `hp` only. The engineer adds `var hp_start: int` to `BoardContent`: set in `_init` to the `content_hp` argument, never changed by a hit; `BoardModel.copy()` copies it (the copy of a damaged pillar must keep the original
+starting hp, not reset it to the damaged hp); a retry rebuilds the board so hp == hp_start again. `BoardSnapshot.obstacle_grid` content entries gain `"hp_start"`; `apply_hit` changes `hp` only and keeps `hp_start`.
+The `hit` event of a content obstacle (`BoardDamage.make_hit_event` or the content path of `ObstacleBehaviour.on_special_hit`) gains `data.hp_start` (int) and `data.rect` (Rect2i, the footprint); `data.hp` is unchanged (hp left).
+
+### 51.2 ObstacleTheme (IR-200, IR-204)
+```
+ObstacleTheme.pillar_stage(hp: int, hp_start: int) -> String        "fresh" | "cracked" | "crumbling" (table in IR-200 test 1; hp == hp_start = fresh; else hp 1 = crumbling; else cracked)
+ObstacleTheme.pillar_plan(rect: Rect2, hp: int, hp_start: int = -1) -> Array[Dictionary]     -1 = hp_start equals hp (fresh); keys OB06_{cap,mid,base} + "" | "_cracked" | "_crumbling"; one stage for the whole plan;
+                                                                    any missing stage picture = empty plan (placeholder)
+ObstacleTheme.TEXTURES   adds OB06_{cap,mid,base}_cracked, OB06_{cap,mid,base}_crumbling (assets/board/obstacle_ob06_<part>_<stage>.png), and OB08_{r,b,g,y}_{closed,torn,open} (assets/board/obstacle_ob08_<l>_<state>.png);
+                         removes OB08_closed, OB08_torn, OB08_open
+ObstacleTheme.lantern_key(screen_hp: int, color: String) -> String  color "R","B","G","Y" -> "OB08_<r|b|g|y>_<closed (hp>=2) | torn (hp 1) | open (hp<=0)>"; any other colour (incl. "red", "", "P") -> ""
+ObstacleTheme.content_keys(content: Dictionary, rect: Rect2) -> Array[String]     the picture keys draw_content draws for one content entry (BoardSnapshot content entry shape: id, hp, hp_start (optional = hp), color):
+                                                                    OB06 -> the pillar_plan keys; OB08 -> [lantern_key(hp, color)] (exactly ONE picture); other ids -> [art_key(id, hp)] ([] when none).
+                                                                    draw_content must draw from it (single source), so tests see what the view draws.
+REMOVED: ObstacleTheme.lantern_marks, ObstacleTheme.draw_lantern_marker, LANTERN_OUTLINE, LANTERN_RING (IR-205).
+```
+`draw_content` passes `content.get("hp_start", hp)` to the pillar plan.
+
+### 51.3 GoalIcon (IR-204, OQ-300)
+```
+GoalIcon.key_for(id: String, is_fragment: bool, lantern_color: String = "") -> String      "OB08" + "B" -> "OB08_b_closed" (no old key; the OB08 entry is dropped from KEYS)
+GoalIcon.first_lantern_color(level: Dictionary) -> String      board letter ("R","B","G","Y") of the first object with type OB08 in level["objects"] (words red/blue/green/yellow mapped like the loader), "" when none
+```
+The goal HUD passes `first_lantern_color(level)` when it builds an OB08 goal icon.
+
+### 51.4 AnimationSteps (IR-201, IR-203), presentation only
+```
+"hit" step, id OB06, leaves the pillar standing:   adds "stage": "cracked" | "crumbling" (stage AFTER the hit, from data.hp and data.hp_start),
+                                                   "burst": {"art": "fx_break_rock", "cell": top-left cell, "cells": Array[Vector2i] footprint}   one per hit step (a 2-cell cover is one hit event = one burst)
+"obstacle_cleared" step, id OB06:                  adds "collapse": Array of >= 2 {"index": 0.., "start": f, "end": f}, index 0 = top block (left block of a sideways pillar); start and end never decrease with the index,
+                                                   start(last) > start(first), end > start, all end <= 1.5 s; the step stays "blocks": false and the next fall starts at the same time as for any other obstacle's clear.
+"gourd_opened" step:                               adds "burst": {"cell": the gourd's cell, "duration": 0 < d <= 0.5}; no burst step without a gourd_opened event
+```
+`BoardSnapshot.apply_step` keeps working on these steps (a "hit" step changes hp; the picture follows through `content_keys`; the cleared step removes the entry).
+
+### 51.5 Old tests changed (each carries a "CHANGED 25 Dec 2026" comment)
+- `tests/greybox/test_board_art_keys.gd`: the three old lantern keys in `KEYS` replaced by the twelve colour keys; the two one-argument `lantern_key` tests removed (now `tests/theme/test_lantern_keys_ir204.gd`).
+- `tests/presentation/test_lantern_circle_ir175.gd` and `test_lantern_outline_ir193.gd` DELETED (IR-175 and IR-193 are RETIRED); `tests/theme/test_lantern_no_circle_ir205.gd` asserts there is no circle code, no old file, no old key.
+- IR-205 test 2 scans only `*.gd` under `src/` and `tests/`; this contract file and `spec/` are not scanned (section 47.7 and 49.7 above describe the retired circle and stay as history).
