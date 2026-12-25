@@ -466,3 +466,12 @@ Replaces the picture and marker advice in section 7. All in `assets/board/`, tra
 - The open picture has a cage in the lantern's colour on purpose: the open state is when the colour decides what lights it.
 - The old `obstacle_ob08_closed.png`, `obstacle_ob08_torn.png` and `obstacle_ob08_open.png` are no longer used once this is wired. Please delete them and their `.import` files then, in the same PR.
 - The lantern colours are close to, not identical to, the piece colours (the pieces are a sky-blue fan, a peach-red peach, a green feather and a yellow-gold bell). If a playtester confuses a lantern with the wrong piece colour, tell the owner and the art can be tuned.
+
+## 30. Water burst and lantern goal icon (added 25 Dec)
+
+| Picture | Files | Notes |
+|---|---|---|
+| Water burst | `assets/fx/fx_water_burst.png` (256 x 256), `assets/fx/fx_water_burst_128.png` (128 x 128) | Replaces the tinted spark and code-drawn drops that play when a water gourd opens. Centre it on the gourd cell, scale up while it fades out (like `fx_break_goo`), and keep the cork-and-splash gourd picture. |
+| Lantern goal icon | `assets/board/goal_lanterns_all.png` (256 x 256) | A 2 x 2 of the four lantern colours. Use it as the lantern goal picture instead of the first lantern's colour, at least when a level's lanterns are in more than one colour. A level whose lanterns are all one colour can keep that colour's lantern picture. |
+
+Level 24 (owner playtested): set all 19 lanterns to hp 1 in the cart rework, re-run the bot and report the win rate.
