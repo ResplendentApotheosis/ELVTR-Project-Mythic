@@ -449,3 +449,20 @@ All in `assets/board/`, transparent PNG. Sources and 1024 originals are with the
 | Fallen pillar | `obstacle_ob06_cap.png`, `_mid.png`, `_base.png` (fresh, same names as before) and new `obstacle_ob06_cap_cracked.png`, `_mid_cracked.png`, `_base_cracked.png`, `obstacle_ob06_cap_crumbling.png`, `_mid_crumbling.png`, `_base_crumbling.png` | 256 x 256, edge to edge, same shaft width in all nine, so stacked cells join with no gap. Please add the three damage stages to the theme: the fresh picture while hp is full, cracked after the first hit, crumbling when 1 hp is left (hp 1 to 4). Each hit: a new crack look plus `fx_break_rock` chunks. Last hit: the column breaks apart top down into rubble, so no smooth column is left on screen. |
 | Harvest cart | `obstacle_cart_open.png`, `obstacle_cart_tied.png` (640 x 640) | Art only. Do not wire it until the GDD rules for the cart are merged (it replaces the lantern shrine; the shrine picture and rules stay as they are for now). The middle 512 x 512 is the 2 x 2 board footprint; draw the picture centred on that block and do not clip the margin (wheels and handles). Trapped pieces sit in the four compartments, drawn under the iron bars of the tied picture, about 78% of normal piece size, a few pixels lower than the compartment centre so the bar does not cover them. While trapped, tint them a little darker and shake them when tapped. When freed, the rope pops, the bar drops away, and the open picture takes over. When all are freed the cart rolls off. |
 
+
+## 29. Coloured paper-screen lanterns (added 25 Dec)
+
+Replaces the picture and marker advice in section 7. All in `assets/board/`, transparent PNG, 256 x 256, lantern centred (taller than wide, hanging cord trimmed).
+
+| Colour | Files |
+|---|---|
+| red (`r`) | `obstacle_ob08_r_closed.png`, `obstacle_ob08_r_torn.png`, `obstacle_ob08_r_open.png` |
+| blue (`b`) | `obstacle_ob08_b_closed.png`, `obstacle_ob08_b_torn.png`, `obstacle_ob08_b_open.png` |
+| green (`g`) | `obstacle_ob08_g_closed.png`, `obstacle_ob08_g_torn.png`, `obstacle_ob08_g_open.png` |
+| yellow (`y`) | `obstacle_ob08_y_closed.png`, `obstacle_ob08_y_torn.png`, `obstacle_ob08_y_open.png` |
+
+- Pick the file by the lantern's colour and its state. The letters match the piece files (`piece_r`, `piece_b`, `piece_g`, `piece_y`). Suggested keys: `OB08_r_closed` and so on. The state mapping in section 7 stays: screen hp 2 or 3 = closed, hp 1 = torn, screen gone and not yet lit = open.
+- The lantern itself is the colour. Please stop drawing the colour circle (GDD row 501 is reworded).
+- The open picture has a cage in the lantern's colour on purpose: the open state is when the colour decides what lights it.
+- The old `obstacle_ob08_closed.png`, `obstacle_ob08_torn.png` and `obstacle_ob08_open.png` are no longer used once this is wired. Please delete them and their `.import` files then, in the same PR.
+- The lantern colours are close to, not identical to, the piece colours (the pieces are a sky-blue fan, a peach-red peach, a green feather and a yellow-gold bell). If a playtester confuses a lantern with the wrong piece colour, tell the owner and the art can be tuned.
