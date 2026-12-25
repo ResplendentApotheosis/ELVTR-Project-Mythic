@@ -52,12 +52,6 @@ static func plan(board: BoardModel, start: Vector2i, exclude: Array[Vector2i], a
 				if _goal_cells(board, String(g), [] as Array[Vector2i]).has(pick):
 					result.goal = String(g)
 					result.hits_left = _hits_left(board, String(g))
-					if String(g) == "OB05":   # the shrine is reported by its hp (as the log does)
-						var hp: int = 0
-						for content in board.all_contents():
-							if content.id == "OB05" and not content.lit:
-								hp += content.hp
-						result.hits_left = hp
 					break
 		return result
 	var cands: Dictionary = _candidates(board, both)
@@ -203,7 +197,7 @@ static func _stage_cells(board: BoardModel, stage: int, exclude: Array[Vector2i]
 					continue
 				var hittable_underlay: bool = board.underlay_hp(x, y) > 0 and not board.has_dew(x, y)
 				var content: BoardContent = board.get_content(x, y)
-				var live_content: bool = content != null and not content.lit
+				var live_content: bool = content != null
 				if board.overlay_hp(x, y) > 0 or live_content or hittable_underlay \
 						or board.is_uncovered_dew_target(x, y):
 					out.append(c)
@@ -238,7 +232,7 @@ static func _goal_cells(board: BoardModel, goal: String, exclude: Array[Vector2i
 				hit = (content != null and content.fragment) or board.get_drop_item(x, y) == "fragment"
 			elif board.get_drop_item(x, y) == goal:
 				hit = true
-			elif content != null and content.id == goal and not content.lit:
+			elif content != null and content.id == goal:
 				hit = true
 			elif board.overlay_id(x, y) == goal or board.underlay_id(x, y) == goal:
 				hit = true

@@ -590,17 +590,15 @@ func _prompt_target(moment: String) -> Dictionary:
 		var cocoon: Vector2i = _first_cell(func(x: int, y: int) -> bool: return attempt.board.get_content(x, y) != null and attempt.board.get_content(x, y).fragment)
 		if cocoon != NO_CELL:
 			return _cell_target(target, cocoon)
+	if moment == "start" and _level_id == 13:   # IR-199: the harvest cart debuts at 13; there is no needs row any more (IR-214), so point at its first cell
+		var cart: Vector2i = _first_cell(func(x: int, y: int) -> bool: return attempt.board.content_id(x, y) == "OB05")
+		if cart != NO_CELL:
+			return _cell_target(target, cart)
 	var obstacle: Dictionary = {1: "OB02", 13: "OB06", 17: "OB07", 22: "OB08", 26: "OB07"}
 	if moment == "start" and obstacle.has(_level_id):
 		return _cell_target(target, _first_cell(func(x: int, y: int) -> bool: return attempt.board.content_id(x, y) == obstacle[_level_id]))
 	if moment == "start" and _level_id == 7:
 		return _cell_target(target, _first_cell(func(x: int, y: int) -> bool: return attempt.board.overlay_id(x, y) == "OB03"))
-	if moment == "start" and _level_id == 10:
-		var shrine: Vector2i = _first_cell(func(x: int, y: int) -> bool: return attempt.board.content_id(x, y) == "OB05")
-		if shrine != NO_CELL:
-			target.kind = "needs_row"
-			target.cells = attempt.board.get_content(shrine.x, shrine.y).cells()
-		return target
 	if moment == "start" and (_level_id == 34 or _level_id == 38):
 		return _cell_target(target, _first_cell(func(x: int, y: int) -> bool: return attempt.board.get_drop_item(x, y) != ""))
 	return target

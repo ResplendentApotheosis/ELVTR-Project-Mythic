@@ -29,7 +29,7 @@
     "........."
   ],
   "objects": [
-    {"type": "OB05", "x": 4, "y": 4, "w": 2, "h": 2, "hp": 2, "needs": {"red": 2, "blue": 2}}
+    {"type": "OB05", "x": 4, "y": 4, "w": 2, "h": 2, "needs": {"red": 2, "blue": 2}}
   ],
   "fixed_tiles": [
     {"x": 3, "y": 3, "tile": "green"},
@@ -56,5 +56,5 @@
     {"obstacle": "OB05", "count": 1}
   ],
   "story_beat": null,
-  "designer_notes": "Intro for OB05: one 2x2 lantern shrine (needs 2 red + 2 blue, 2 hp) in the middle of an open board, only 4 of 77 cells blocked. A red pair sits left of it and a blue pair right of it; one swap each ((2,6)<->(3,6) for red, (7,6)<->(6,6) for blue) makes a 3-match in column 3 or 6 that touches the shrine and fills it, so the first two obvious matches both feed it. Fixed pieces around them are pinned so no match exists at the start. Moves 30 = plan."
+  "designer_notes": "Intro for OB05: one 2x2 lantern shrine (needs 2 red + 2 blue, 2 hp) in the middle of an open board, only 4 of 77 cells blocked. A red pair sits left of it and a blue pair right of it; one swap each ((2,6)<->(3,6) for red, (7,6)<->(6,6) for blue) makes a 3-match in column 3 or 6 that touches the shrine and fills it, so the first two obvious matches both feed it. Fixed pieces around them are pinned so no match exists at the start. Moves 30 = plan. Step 2 stopgap: cart without hp, needs capped at 4; reworked in step 3."
 }

@@ -64,7 +64,10 @@ const TEXTURES: Dictionary = {
 	"OB06_cap_crumbling": "res://assets/board/obstacle_ob06_cap_crumbling.png",
 	"OB06_mid_crumbling": "res://assets/board/obstacle_ob06_mid_crumbling.png",
 	"OB06_base_crumbling": "res://assets/board/obstacle_ob06_base_crumbling.png",
-	"OB05": "res://assets/board/obstacle_ob05.png",
+	"OB05": "res://assets/board/obstacle_ob05.png",   # the old shrine picture: a cart no longer draws it (kept for the file list)
+	# harvest cart (IR-214): 640 px pictures whose middle 512 px is the 2 x 2 footprint (see CartView.draw_rect)
+	"CART_tied": "res://assets/board/obstacle_cart_tied.png",
+	"CART_open": "res://assets/board/obstacle_cart_open.png",
 	# mummified creature / cocoon, by layers left
 	"OB07_3": "res://assets/board/obstacle_ob07_3.png",
 	"OB07_2": "res://assets/board/obstacle_ob07_2.png",
@@ -186,11 +189,18 @@ static func content_keys(content: Dictionary, rect: Rect2) -> Array[String]:
 		var key: String = lantern_key(hp, String(content.get("color", "")))
 		if has_art(key):
 			out.append(key)
+	elif id == "OB05":
+		out.append("CART_tied" if CartView.any_tied(content) else "CART_open")   # IR-214: never the old shrine picture
 	else:
 		var key: String = art_key(id, hp)
 		if key != "":
 			out.append(key)
 	return out
+
+
+## IR-214 / OQ-297: a cart has no needs row of piece pictures and counts (and nothing else has one any more).
+static func draws_needs_row(_id: String) -> bool:
+	return false
 
 
 ## The soul fragment's image key, used for a fragment drop item and a fragment inside a cocoon.
@@ -343,6 +353,8 @@ static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, f
 			_draw_art(canvas, lantern[0], rect, false)
 		else:
 			_draw_content_placeholder(canvas, rect, content, font, fragment_art)
+	elif id == "OB05" and has_art("CART_open"):
+		draw_cart(canvas, rect.grow(3.0), content)   # the view passes the footprint shrunk by 3 px; the cart wants the exact footprint
 	elif id == WaterGourd.WATER_GOURD_ID and has_art(GOURD_SEALED_KEY):
 		_draw_art(canvas, GOURD_SEALED_KEY, gourd_rect(rect.grow(3.0), GOURD_SEALED_KEY), false)   # IR-185: centred in its cell
 	else:
@@ -351,11 +363,7 @@ static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, f
 			_draw_content_placeholder(canvas, rect, content, font, fragment_art)
 		else:
 			_draw_art(canvas, key, rect, false)
-			if id == "OB05":
-				if (content.get("needs_total", {}) as Dictionary).is_empty():   # no colours: the old flames row (IR-112 draws colours elsewhere)
-					_draw_needs_backing(canvas, rect)
-					ObstacleArt.draw_shrine_needs(canvas, rect, content, hp, font)
-			elif bool(content.get("fragment", false)) and not fragment_art:
+			if bool(content.get("fragment", false)) and not fragment_art:
 				ObstacleArt.draw_fragment_marker(canvas, rect)
 	if fragment_art:
 		draw_fragment_badge(canvas, rect, pulse)
@@ -393,59 +401,72 @@ static func draw_overlay(canvas: CanvasItem, rect: Rect2, id: String, hp: int, f
 	_draw_art(canvas, key, rect, false)
 
 
-## IR-112: the shrine's needs row, drawn above the pieces: for each needed colour its real piece picture (assets/board/piece_*.png)
-## with the count still needed beside it. A fed colour is dimmed and ticked. `shrine` is the shrine's rect in the canvas's pixels,
-## `cell` one cell's side, `board_height` the board's height in pixels (a strip that would hang below the board goes above the shrine).
-static func draw_shrine_row(canvas: CanvasItem, content: Dictionary, shrine: Rect2, cell: float, board_height: float, font: Font) -> void:
-	var data: BoardContent = BoardContent.new()
-	data.needs = content.get("needs", {}) as Dictionary
-	data.needs_total = content.get("needs_total", {}) as Dictionary
-	data.lit = bool(content.get("lit", false))
-	var list: Array[Dictionary] = ShrinePips.entries(data)
-	if list.is_empty():
-		return
-	var layout: Dictionary = ShrinePips.layout_entries(list.size(), shrine, cell)
-	var shift: Vector2 = Vector2.ZERO
-	var area: Rect2 = layout.area
-	if bool(layout.strip) and area.end.y > board_height:
-		shift.y = shrine.position.y - area.size.y - area.position.y   # no room below: the strip sits right above the shrine
-	var box: StyleBoxFlat = StyleBoxFlat.new()   # a dark backing, so the row reads as a legend and not as loose pieces
-	box.bg_color = Color(0.10, 0.10, 0.12, 0.72)
-	box.set_corner_radius_all(int(minf(area.size.x, area.size.y) * 0.2))
-	canvas.draw_style_box(box, Rect2(area.position + shift, area.size).grow(-1.0 if bool(layout.strip) else -3.0))
-	for i in range(list.size()):
-		var entry: Dictionary = (layout.entries as Array)[i]
-		var picture: Rect2 = Rect2((entry.picture as Rect2).position + shift, (entry.picture as Rect2).size)
-		var count: Rect2 = Rect2((entry.count as Rect2).position + shift, (entry.count as Rect2).size)
-		var done: bool = bool(list[i].done)
-		var tex: Texture2D = _texture(String(list[i].color))
+## IR-214: draws a harvest cart on its exact footprint. Order: the open picture (the base), the tied pieces in their compartments
+## (smaller, a bit darker, a bit low), then the bars, ropes and bolts of every compartment that is still tied over the pieces, then
+## the middle rope cross while any piece is tied. `content.shake` ({slot: pixels sideways}, set by the view while a tap shakes
+## the pieces) moves tied pieces. A cart without "slots" is drawn as an open cart.
+static func draw_cart(canvas: CanvasItem, footprint: Rect2, content: Dictionary) -> void:
+	_draw_art(canvas, "CART_open", CartView.draw_rect(footprint), false)
+	var slots: Array = content.get("slots", []) as Array
+	var shake: Dictionary = content.get("shake", {}) as Dictionary
+	var bars: Texture2D = cart_bars_texture()
+	var piece_size: float = footprint.size.x / 2.0 * ART_SCALE   # a normal piece's drawn size
+	for p in CartView.trapped(content, footprint, piece_size):
+		var at: Vector2 = (p.center as Vector2) + Vector2(float(shake.get(int(p.slot), 0.0)), 0.0)
+		var half: float = float(p.size) / 2.0
+		var square: Rect2 = Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0)
+		var tex: Texture2D = _texture(String(p.color))
 		if tex != null:
-			canvas.draw_texture_rect(tex, picture, false, Color(1, 1, 1, 0.35) if done else Color.WHITE)
+			canvas.draw_texture_rect(tex, square, false, p.tint as Color)
 		else:
-			PieceArt.draw_shape(canvas, String(list[i].color), picture.get_center(), picture.size.x * 0.5, 1.5, false)
-			if done:
-				canvas.draw_rect(picture, Color(0.1, 0.1, 0.12, 0.6))
-		if done:
-			var c: Vector2 = picture.get_center()
-			var s: float = picture.size.x
-			canvas.draw_polyline(PackedVector2Array([c + Vector2(-0.25, 0.02) * s, c + Vector2(-0.05, 0.22) * s, c + Vector2(0.28, -0.22) * s]), Color(0.45, 1.0, 0.5), maxf(3.0, s * 0.12), true)
-		else:
-			var font_size: int = int(maxf(count.size.y * 0.85, 12.0))
-			var pos: Vector2 = Vector2(count.position.x, count.get_center().y + font_size * 0.36)
-			var text: String = str(int(list[i].count))
-			canvas.draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 6, Color(0.10, 0.06, 0.02))
-			canvas.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
+			PieceArt.draw_shape(canvas, String(p.color), at, half, 1.5, false)
+	if bars == null:
+		return
+	var any: bool = false
+	for i in range(mini(slots.size(), 4)):
+		if String(slots[i]) != "":
+			any = true
+			_draw_cart_part(canvas, bars, footprint, CartView.SLOT_BARS[i])
+	if any:
+		_draw_cart_part(canvas, bars, footprint, CartView.KNOT)
 
 
-## A see-through dark strip under the shrine's needs row (the bottom third, as in ObstacleArt.draw_shrine_needs),
-## so the colour shapes and counts stay readable over the stone lantern's base.
-static func _draw_needs_backing(canvas: CanvasItem, rect: Rect2) -> void:
-	var a: Rect2 = rect.grow(-4.0)
-	var row: Rect2 = Rect2(a.position.x, a.position.y + a.size.y * 0.56, a.size.x, a.size.y * 0.42)
-	var box: StyleBoxFlat = StyleBoxFlat.new()
-	box.bg_color = Color(0.10, 0.10, 0.12, 0.55)
-	box.set_corner_radius_all(int(row.size.y * 0.3))
-	canvas.draw_style_box(box, row)
+## The part `part` (pixels of the 640 px picture) of `texture` drawn exactly over the same part of the cart's picture.
+static func _draw_cart_part(canvas: CanvasItem, texture: Texture2D, footprint: Rect2, part: Rect2) -> void:
+	canvas.draw_texture_rect_region(texture, CartView.picture_part_rect(footprint, part), part)
+
+
+static var _cart_bars: Texture2D = null
+static var _cart_bars_source: Texture2D = null   # the tied picture the cached bars came from (rebuilt if the table changes)
+
+
+## The tied cart's bars, ropes and bolts as their own see-through picture: every pixel where the tied picture differs from the open
+## one (everything else is see-through). Made once, only inside the compartment area. Null when either picture is missing.
+static func cart_bars_texture() -> Texture2D:
+	var tied: Texture2D = _texture("CART_tied")
+	var open: Texture2D = _texture("CART_open")
+	if tied == null or open == null:
+		return null
+	if _cart_bars != null and _cart_bars_source == tied:
+		return _cart_bars
+	var a: Image = tied.get_image()
+	var b: Image = open.get_image()
+	if a == null or b == null or a.get_size() != b.get_size():
+		return null
+	a.convert(Image.FORMAT_RGBA8)
+	b.convert(Image.FORMAT_RGBA8)
+	var out: Image = Image.create(a.get_width(), a.get_height(), false, Image.FORMAT_RGBA8)
+	var da: PackedByteArray = a.get_data()
+	var db: PackedByteArray = b.get_data()
+	var w: int = a.get_width()
+	for y in range(90, mini(510, a.get_height())):
+		for x in range(90, mini(555, w)):
+			var i: int = (y * w + x) * 4
+			if absi(da[i] - db[i]) + absi(da[i + 1] - db[i + 1]) + absi(da[i + 2] - db[i + 2]) > 24:
+				out.set_pixel(x, y, a.get_pixel(x, y))
+	_cart_bars = ImageTexture.create_from_image(out)
+	_cart_bars_source = tied
+	return _cart_bars
 
 
 ## The placeholder blocker; when the fragment has art, the placeholder's own small gem is left out (the badge

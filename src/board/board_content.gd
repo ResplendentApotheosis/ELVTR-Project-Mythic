@@ -9,9 +9,10 @@ var hp: int = 0
 var hp_start: int = 0            # the hp it started with; a hit never changes it (IR-200: the pillar's picture stage)
 var rect: Rect2i = Rect2i()      # top-left cell and size in cells
 var fragment: bool = false       # true = a soul fragment is sealed inside (cocoon, IR-29)
-var needs: Dictionary = {}       # lantern shrine (OB05) only: pieces still needed per colour, e.g. {"R": 3}
-var needs_total: Dictionary = {}  # lantern shrine only: the needs at the start (IR-112), so the view can draw filled pips
-var lit: bool = false            # lantern shrine (OB05) only: true once it has been lit (IR-55)
+var needs: Dictionary = {}       # harvest cart (OB05) only: tied pieces still held per colour, e.g. {"R": 3} (IR-206)
+var needs_total: Dictionary = {}  # harvest cart only: the tied pieces at the start
+var slots: Array[String] = []    # harvest cart only: one entry per piece tied at the start, "" once freed (IR-214)
+var lit: bool = false            # old lantern shrine flag; a cart never sets it (kept so the view code still compiles)
 var color: String = ""           # paper-screen lantern (OB08) only: "R", "Y", "B" or "G" (IR-74)
 
 

@@ -27,7 +27,7 @@ static func look_at(board: BoardModel, cell: Vector2i) -> Dictionary:
 
 
 ## The obstacle layers: {"underlay": {cell: {"id", "hp"}}, "overlay": {cell: {"id", "hp"}},
-## "content": {top_left_cell: {"id", "hp", "rect", "fragment", "needs", "needs_total", "lit", "color"}}}.
+## "content": {top_left_cell: {"id", "hp", "rect", "fragment", "needs", "needs_total", "color", "slots" (a cart only: tied piece letters, "" = freed)}}}.
 ## A multi-cell obstacle (pillar, shrine) is one "content" entry keyed by its top-left cell.
 static func obstacle_grid(board: BoardModel) -> Dictionary:
 	var under: Dictionary = {}
@@ -42,8 +42,10 @@ static func obstacle_grid(board: BoardModel) -> Dictionary:
 	for c in board.all_contents():
 		content[c.rect.position] = {
 			"id": c.id, "hp": c.hp, "hp_start": c.hp_start, "rect": c.rect, "fragment": c.fragment,
-			"needs": c.needs.duplicate(), "needs_total": c.needs_total.duplicate(), "lit": c.lit, "color": c.color,
+			"needs": c.needs.duplicate(), "needs_total": c.needs_total.duplicate(), "color": c.color,
 		}
+		if c.id == "OB05":
+			content[c.rect.position]["slots"] = board.cart_compartments(c.rect.position.x, c.rect.position.y)   # IR-214: the cart's compartments
 	return {"underlay": under, "overlay": over, "content": content}
 
 
@@ -59,8 +61,14 @@ static func apply_step(obstacles: Dictionary, step: Dictionary, board: BoardMode
 					obstacles.content[key].hp = 0
 			else:
 				apply_hit(obstacles, String(step.layer), step.cell, String(step.id), int(step.hp))
-		"obstacle_cleared", "light_up":   # a lit lantern leaves the copy like a cleared obstacle (IR-121)
+		"obstacle_cleared", "light_up", "cart_roll_off":   # a lit lantern or a rolled-off cart leaves the copy like a cleared obstacle (IR-121, IR-214)
 			apply_cleared(obstacles, step.cell, String(step.id))
+		"cart_free":   # IR-214: that compartment is empty from now on (the cart stays while a piece is tied)
+			var cart: Variant = content_key_at(obstacles, step.cell)
+			if cart != null and obstacles.content[cart].has("slots"):
+				var slots: Array = obstacles.content[cart].slots
+				if int(step.slot) >= 0 and int(step.slot) < slots.size():
+					slots[int(step.slot)] = ""
 		"dew_given":
 			(obstacles.underlay as Dictionary)[step.cell] = {"id": "OB04", "hp": 1}
 		"sync":
@@ -98,7 +106,7 @@ static func apply_hit(obstacles: Dictionary, layer: String, cell: Vector2i, id: 
 		cells[cell] = {"id": id, "hp": hp}
 
 
-## Applies one "obstacle_cleared" (or "shrine_lit") event: removes the layer with that id at that cell.
+## Applies one "obstacle_cleared" event: removes the layer with that id at that cell.
 static func apply_cleared(obstacles: Dictionary, cell: Vector2i, id: String) -> void:
 	for layer in ["overlay", "underlay"]:
 		var cells: Dictionary = obstacles[layer]

@@ -402,7 +402,8 @@ static func goal_left(board: BoardModel, ids: Array) -> int:
 	var n: int = 0
 	for c in board.all_contents():
 		if ids.has(c.id) or (c.fragment and ids.has("fragment")):
-			n += c.hp
+			if c.id != "OB05":
+				n += c.hp   # a harvest cart has no hp: only its tied pieces (needs) count (IR-206)
 			if c.id == "OB08":
 				n += 1   # a lantern still needs lighting after its screen is open
 			for k in c.needs:

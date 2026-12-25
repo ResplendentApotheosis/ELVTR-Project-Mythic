@@ -520,6 +520,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			var intent: Dictionary = input.release(local, session.board())
 			board_grid.pull_end(String(intent.get("action", "none")) != "swap")   # a swap plays on from the stretched piece; else it snaps back (0.2 s)
+			if String(intent.get("action", "none")) == "deselect":   # IR-214: a click on a cart cell (it holds no piece) only wobbles its tied pieces
+				board_grid.cart_tap(BoardInput.pixel_to_cell(local, board_grid.cell_size, session.board().width, session.board().height))
 			_do(intent)
 	elif event is InputEventMouseMotion and ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 		_do(input.move(board_grid.to_local((event as InputEventMouseMotion).position)))

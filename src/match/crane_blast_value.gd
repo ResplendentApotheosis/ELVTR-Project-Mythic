@@ -34,7 +34,7 @@ static func _add_targets(board: BoardModel, c: Vector2i, seen: Dictionary) -> vo
 		if board.goals.has(board.overlay_id(c.x, c.y)):
 			seen["top_%d_%d" % [c.x, c.y]] = true
 	elif content != null:
-		if board.goals.has(content.id) and not content.lit:
+		if board.goals.has(content.id):
 			seen["content_%d" % content.get_instance_id()] = true
 	elif board.underlay_hp(c.x, c.y) > 0 and board.underlay_id(c.x, c.y) != "OB04" \
 			and board.goals.has(board.underlay_id(c.x, c.y)):   # a cell that already has dew is no target

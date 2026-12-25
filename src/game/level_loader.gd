@@ -95,6 +95,9 @@ static func structure_errors(level: Dictionary) -> Array:
 	var errors: Array = []
 	if as_int(level.get("moves"), 30) < 1:
 		errors.append("IR-68: moves must be at least 1 (got %s)" % str(level.get("moves")))
+	for o in array_of(level.get("objects")):   # IR-207 (owner answer OQ-285): a cart has no hp, so a cart with an hp key is refused
+		if o is Dictionary and String((o as Dictionary).get("type", "")) == "OB05" and (o as Dictionary).has("hp"):
+			errors.append("IR-207: the harvest cart OB05 at (%s,%s) has no hp; remove the \"hp\" field" % [(o as Dictionary).get("x"), (o as Dictionary).get("y")])
 	var w: int = as_int(level.get("width"), 9)
 	var h: int = as_int(level.get("height"), 9)
 	if w < 1 or h < 1:

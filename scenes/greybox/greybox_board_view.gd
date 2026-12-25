@@ -49,6 +49,7 @@ signal moves_shown(moves: int)   # IR-183: the finale tells the screen what the 
 
 var level_id: int = 0                      # set by the screen; only used in log lines (IR-176, IR-177)
 var _dying: Array = []                 # pictures that are popping or collecting: they are freed when their tween ends, or when the effects are cancelled (IR-177)
+var _cart_wobble: Dictionary = {}           # IR-214: cart top-left cell -> {"slots", "time", "duration", "px"}: tied pieces wobble while a tap shakes them
 
 
 func _ready() -> void:
@@ -88,6 +89,7 @@ func _process(delta: float) -> void:
 	for g in _ghosts.values():
 		face_rocket(g as GreyboxPieceTile)
 	_pulse_fragments(delta)
+	_run_cart_wobble(delta)
 	_idle_pulse()
 	_run_bubble(delta)
 	swap_demo_tick(delta)
@@ -512,6 +514,12 @@ func play_step(step: Dictionary) -> void:
 				_play_collapse(step)   # IR-201
 		"light_up":
 			_play_light_up(step)
+		"cart_free":
+			_play_cart_free(step)
+		"cart_roll_off":
+			_play_cart_roll_off(step)
+		"cart_shake":
+			_start_cart_wobble(step)
 		"ally_free":
 			_play_ally_free(step)
 		"dew_given":
@@ -1459,6 +1467,8 @@ func _draw() -> void:
 		if _opened_gourds.has(rect.position):
 			continue   # its open picture is fading out on the effects layer
 		var r: Rect2 = Rect2(Vector2(rect.position) * cell_size, Vector2(rect.size) * cell_size).grow(-3.0)
+		if _cart_wobble.has(key):
+			c = _shaken(c, _cart_wobble[key] as Dictionary)   # IR-214: a copy with each shaking piece's sideways push
 		ObstacleTheme.draw_content(self, r, c, font, ObstacleTheme.fragment_pulse(_glow_time))
 
 
@@ -1470,12 +1480,6 @@ func _draw_overlays() -> void:
 	for cell in _obstacles.overlay:
 		var o: Dictionary = _obstacles.overlay[cell]
 		ObstacleTheme.draw_overlay(_overlay_layer, _cell_rect(cell).grow(-2.0), String(o.id), int(o.hp), font)
-	for key in _obstacles.content:   # IR-112: each lantern shrine's needs row, above the pieces
-		var c: Dictionary = _obstacles.content[key]
-		if String(c.id) == "OB05":
-			var rect: Rect2i = c.rect
-			var shrine: Rect2 = Rect2(Vector2(rect.position) * cell_size, Vector2(rect.size) * cell_size)
-			ObstacleTheme.draw_shrine_row(_overlay_layer, c, shrine, cell_size, board_pixel_size().y, font)
 	for cell in _armed:   # IR-156: a special a lift now would bump glows
 		_overlay_layer.draw_rect(_cell_rect(cell), Color(1.0, 0.85, 0.2, 0.35), true)
 	for cell in highlighted:
@@ -1849,3 +1853,74 @@ func _play_collapse(step: Dictionary) -> void:
 func _water_burst(cell: Vector2i, duration: float) -> void:
 	if _fx_layer != null:
 		WaterBurstFx.start(_fx_layer, _center(cell), cell_size, duration)
+
+
+# ---------------------------------------------------------------- the harvest cart (IR-214)
+
+## A tap on the screen at `cell`: when it lands on a cart that still holds a tied piece, the tied pieces wobble. Looks only (no move is spent).
+func cart_tap(cell: Vector2i) -> void:
+	var step: Dictionary = CartView.tap_step(_obstacles, cell)
+	if not step.is_empty():
+		_start_cart_wobble(step)
+
+
+func _start_cart_wobble(step: Dictionary) -> void:
+	_cart_wobble[step.cell] = {"slots": step.slots, "time": 0.0, "duration": float(step.duration), "px": float(step.px) * cell_size / 64.0}
+	queue_redraw()
+
+
+## Moves every running shake on by `delta` seconds; the blocker layer is redrawn while one runs.
+func _run_cart_wobble(delta: float) -> void:
+	if _cart_wobble.is_empty():
+		return
+	for key in _cart_wobble.keys():
+		var s: Dictionary = _cart_wobble[key]
+		s.time = float(s.time) + delta
+		if float(s.time) >= float(s.duration):
+			_cart_wobble.erase(key)
+	queue_redraw()
+
+
+## A copy of a cart's content with "shake" = {slot: pixels sideways} for the pieces that are wobbling now.
+func _shaken(content: Dictionary, shake: Dictionary) -> Dictionary:
+	var out: Dictionary = content.duplicate()
+	var push: Dictionary = {}
+	for slot in shake.slots as Array:
+		push[int(slot)] = CartView.shake_offset(float(shake.time), float(shake.px), float(shake.duration)) * (1.0 if int(slot) % 2 == 0 else -1.0)
+	out["shake"] = push
+	return out
+
+
+func _cart_footprint(step: Dictionary) -> Rect2:
+	var rect: Rect2 = Rect2(Vector2(step.cell) * cell_size, Vector2(cell_size, cell_size))
+	if step.has("cells"):
+		for c in step.cells as Array:
+			rect = rect.merge(_cell_rect(c))
+	elif BoardSnapshot.content_key_at(_obstacles, step.cell) != null:
+		var r: Rect2i = _obstacles.content[BoardSnapshot.content_key_at(_obstacles, step.cell)].rect
+		rect = Rect2(Vector2(r.position) * cell_size, Vector2(r.size) * cell_size)
+	else:
+		rect = Rect2(Vector2(step.cell) * cell_size, Vector2(2, 2) * cell_size)
+	return rect
+
+
+## A freed piece: its compartment empties on the picture, the bar drops away and the piece flies up and out with a sparkle.
+func _play_cart_free(step: Dictionary) -> void:
+	var footprint: Rect2 = _cart_footprint({"cell": step.cell})
+	BoardSnapshot.apply_step(_obstacles, step)
+	_redraw_all()
+	if _fx_layer == null:
+		return
+	var to: Vector2 = Vector2(footprint.get_center().x, -cell_size * 1.5)
+	CartFx.free_piece(_fx_layer, footprint, int(step.slot), String(step.color), to, cell_size, float(step.get("duration", 0.5)))
+
+
+## The finished cart: it leaves the picture and an effect copy rolls off to the nearer side.
+func _play_cart_roll_off(step: Dictionary) -> void:
+	var footprint: Rect2 = _cart_footprint(step)
+	BoardSnapshot.apply_step(_obstacles, step)
+	_redraw_all()
+	if _fx_layer == null:
+		return
+	var dx: float = -(footprint.end.x + cell_size) if String(step.get("roll_to", "left")) == "left" else board_pixel_size().x - footprint.position.x + cell_size
+	CartFx.roll_off(_fx_layer, footprint, dx, cell_size, float(step.get("duration", 0.9)))

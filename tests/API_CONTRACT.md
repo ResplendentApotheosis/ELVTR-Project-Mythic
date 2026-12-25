@@ -1990,3 +1990,4 @@ AnimationSteps.build (events -> steps):
   `level_fixtures.gd` (goal pool follows the new debuts: moss 4, creature 17, pillar 19), `test_tutorial_ir89.gd` (pillar at 19).
 - Real level files with an OB05 (10, 11, 12, 16, 20, 24, 25, 27, 32, 35): `test_calm_board_ir166.gd` (level 20 -> fixture), `test_speed_caps_ir171.gd` (level 10 -> level 9 seed 21), `test_prompt_band_ir161.gd` (level 12 -> `level_012_no_cart.json`),
   `test_fixed_tile_colours_ir76.gd` level 12 check is `pending` while the file carries an OB05.
+- STEP 3 TODO: `tests/levels/test_fixed_tile_colours_ir76.gd` `test_IR76_level_012_pinned_rocket_and_firecracker_have_no_colour_field_and_load_colourless` is `pending("waits for the step 3 level 12 rework (IR-198 debut)")`; restore `_check(12)` when level 12 no longer uses a cart or gourd before their debuts.
