@@ -28,7 +28,7 @@ var debug_moves: int = 0         # debug only: moves for the NEXT start or retry
 ## Prices: MetaRules.HERO_BOOSTERS.
 const HERO_BOOSTERS_IN_LEVEL: Array[String] = ["hoof_tap", "tail_slam", "peach_toss"]
 const NO_CELL: Vector2i = Vector2i(-1, -1)
-const SWAP_HINT_LEVELS: Array[int] = [2, 3, 4, 6, 8, 12]   # levels whose `start` prompt points at the teaching swap or tap (IR-124)
+const SWAP_HINT_LEVELS: Array[int] = [2, 3, 6, 8, 12, 31]   # levels whose `start` prompt points at the teaching swap or tap (IR-124)
 
 var _armed: String = ""          # the hero booster waiting for a cell tap ("" = none)
 var _line_cell: Vector2i = NO_CELL   # Peach Toss: the cell its line pop-up is open over (NO_CELL = closed)
@@ -594,10 +594,10 @@ func _prompt_target(moment: String) -> Dictionary:
 		var cart: Vector2i = _first_cell(func(x: int, y: int) -> bool: return attempt.board.content_id(x, y) == "OB05")
 		if cart != NO_CELL:
 			return _cell_target(target, cart)
-	var obstacle: Dictionary = {1: "OB02", 13: "OB06", 17: "OB07", 22: "OB08", 26: "OB07"}
+	var obstacle: Dictionary = {1: "OB02", 19: "OB06", 17: "OB07", 10: "OB08", 26: "OB07"}
 	if moment == "start" and obstacle.has(_level_id):
 		return _cell_target(target, _first_cell(func(x: int, y: int) -> bool: return attempt.board.content_id(x, y) == obstacle[_level_id]))
-	if moment == "start" and _level_id == 7:
+	if moment == "start" and _level_id == 4:   # the moss debuts at 4
 		return _cell_target(target, _first_cell(func(x: int, y: int) -> bool: return attempt.board.overlay_id(x, y) == "OB03"))
 	if moment == "start" and (_level_id == 34 or _level_id == 38):
 		return _cell_target(target, _first_cell(func(x: int, y: int) -> bool: return attempt.board.get_drop_item(x, y) != ""))

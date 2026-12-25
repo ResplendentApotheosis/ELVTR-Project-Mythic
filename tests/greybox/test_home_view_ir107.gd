@@ -13,33 +13,13 @@
 #   GreyboxPopups: win_home_button and retry_home_button (Buttons, text "Home"), page "refill" with refill_buy_button,
 #     refill_wait_button, refill_message (Label); show_page("refill") / current_page().
 #   Next button (popups.next_button) uses the same path as Play (refill offer at 0 lives).
-# Throwaway saves are swapped into scene.save; the player's real user://greybox_save.json is backed up and restored.
+# Throwaway saves are swapped into scene.save; scene.save_path is set to a throwaway before _ready, so the real user://greybox_save.json is never touched.
 extends GutTest
 
 const SCENE: String = "res://scenes/greybox/greybox.tscn"
-const REAL_SAVE: String = "user://greybox_save.json"
 const BAD: String = "res://tests/greybox/fixtures/level_fixture_bad_012.json"
 
-var _scratch: Array[String] = []
-var _backup: Dictionary = {}
-
-
-func before_all() -> void:
-	for suffix in ["", ".tmp", ".bak"]:
-		var f: String = REAL_SAVE + suffix
-		if FileAccess.file_exists(f):
-			_backup[f] = FileAccess.get_file_as_bytes(f)
-
-
-func after_all() -> void:
-	for suffix in ["", ".tmp", ".bak"]:
-		var f: String = REAL_SAVE + suffix
-		if _backup.has(f):
-			var h: FileAccess = FileAccess.open(f, FileAccess.WRITE)
-			h.store_buffer(_backup[f])
-			h.close()
-		elif FileAccess.file_exists(f):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
+var _scratch: Array[String] = []   # throwaway saves under user://; the real user://greybox_save.json is never opened
 
 
 func after_each() -> void:
@@ -58,6 +38,9 @@ func _path() -> String:
 
 func _scene() -> Control:
 	var scene: Control = (load(SCENE) as PackedScene).instantiate() as Control
+	var boot: String = _path()
+	SaveService.new(boot, func() -> int: return 1700000000).debug_set({"seen_beats": [1]})   # the level 1 comic would otherwise open at launch
+	scene.set("save_path", boot)   # before _ready, so the real save is never opened
 	add_child_autofree(scene)
 	return scene
 
@@ -122,7 +105,7 @@ func test_IR107_scene_opens_on_the_home_view_with_no_board_and_no_attempt() -> v
 	assert_eq(_page(scene), "", "no pop-up")
 	assert_null(scene.get("_story"), "no story scene")
 	assert_eq((scene.get("session") as LevelSession).attempt, null, "no attempt started")
-	assert_eq(_open_attempt(REAL_SAVE), {}, "the saved file has no attempt open")
+	assert_eq(_open_attempt(String(scene.get("save_path"))), {}, "the saved file has no attempt open")
 
 
 func test_IR107_scene_new_save_shows_title_play_coins_500_lives_5_no_countdown() -> void:
@@ -174,7 +157,7 @@ func test_IR107_scene_play_on_level_1_goes_straight_to_the_board_with_an_attempt
 func test_IR107_scene_play_on_level_15_unseen_shows_the_scene_then_the_board_no_choice() -> void:
 	var scene: Control = _scene()
 	var path: String = _path()
-	_home_with(scene, {"next_level": 15, "seen_beats": [1, 4]}, path)
+	_home_with(scene, {"next_level": 15, "seen_beats": [1, 7]}, path)
 	_press_play(scene)
 	assert_not_null(scene.get("_story"))
 	assert_eq(int((scene.get("_story") as StoryPlayer).level()), 15)
@@ -186,7 +169,7 @@ func test_IR107_scene_play_on_level_15_unseen_shows_the_scene_then_the_board_no_
 func test_IR107_scene_play_on_level_16_shows_only_the_booster_choice() -> void:
 	var scene: Control = _scene()
 	var path: String = _path()
-	_home_with(scene, {"next_level": 16, "seen_beats": [1, 4, 15]}, path)
+	_home_with(scene, {"next_level": 16, "seen_beats": [1, 7, 15]}, path)
 	_press_play(scene)
 	assert_null(scene.get("_story"), "no story scene")
 	assert_eq(_page(scene), "pre", "the booster choice is the only screen")
@@ -197,7 +180,7 @@ func test_IR107_scene_play_on_level_16_shows_only_the_booster_choice() -> void:
 func test_IR107_scene_play_on_level_20_choice_then_board_then_the_scene() -> void:
 	var scene: Control = _scene()
 	var path: String = _path()
-	_home_with(scene, {"next_level": 20, "seen_beats": [1, 4, 15, 17]}, path)
+	_home_with(scene, {"next_level": 20, "seen_beats": [1, 7, 15, 17]}, path)
 	_press_play(scene)
 	assert_eq(_page(scene), "pre")
 	assert_null(scene.get("_story"))
@@ -207,14 +190,14 @@ func test_IR107_scene_play_on_level_20_choice_then_board_then_the_scene() -> voi
 	assert_eq(int((scene.get("_story") as StoryPlayer).level()), 20)
 
 
-func test_IR107_scene_play_on_level_4_goes_to_the_board_then_the_scene() -> void:
+func test_IR107_scene_play_on_level_7_goes_to_the_board_then_the_scene() -> void:
 	var scene: Control = _scene()
 	var path: String = _path()
-	_home_with(scene, {"next_level": 4, "seen_beats": [1]}, path)
+	_home_with(scene, {"next_level": 7, "seen_beats": [1]}, path)
 	_press_play(scene)
-	assert_eq(int(_open_attempt(path).get("level", 0)), 4, "the board at once")
+	assert_eq(int(_open_attempt(path).get("level", 0)), 7, "the board at once")
 	assert_not_null(scene.get("_story"))
-	assert_eq(int((scene.get("_story") as StoryPlayer).level()), 4)
+	assert_eq(int((scene.get("_story") as StoryPlayer).level()), 7)
 
 
 # ---------------------------------------------------------------- 4. 0 lives
@@ -274,7 +257,7 @@ func test_IR107_scene_zero_lives_unlimited_running_play_starts_the_level() -> vo
 	var scene: Control = _scene()
 	var path: String = _path()
 	_home_with(scene, {"next_level": 26, "lives": 0, "unlimited_until": int(Time.get_unix_time_from_system()) + 480,
-		"seen_beats": [1, 4, 15, 17, 20, 25]}, path)
+		"seen_beats": [1, 7, 15, 17, 20, 25]}, path)
 	_press_play(scene)
 	assert_eq(_page(scene), "pre", "Play works: booster choice for level 26")
 
@@ -425,7 +408,7 @@ func test_IR107_scene_next_at_0_lives_starts_nothing_and_shows_the_refill_offer(
 func test_IR107_scene_level_25_win_is_scene_then_result_screen_then_home_with_the_badge() -> void:
 	var scene: Control = _scene()
 	var path: String = _path()
-	var s: SaveService = _home_with(scene, {"next_level": 25, "lives": 3, "seen_beats": [1, 4, 15, 17, 20]}, path)
+	var s: SaveService = _home_with(scene, {"next_level": 25, "lives": 3, "seen_beats": [1, 7, 15, 17, 20]}, path)
 	_press_play(scene)
 	scene.call("_on_pre_start")
 	assert_eq((scene.get("session") as LevelSession).state, LevelSession.PLAYING)

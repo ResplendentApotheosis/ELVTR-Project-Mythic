@@ -164,17 +164,13 @@ func test_IR124_level_1_fail_retry_and_reopen_show_nothing() -> void:
 	assert_eq(_due(s2), {}, "not after the game is closed and opened either")
 
 
-# ---------------------------------------------------------------- level 4
+# ---------------------------------------------------------------- level 31 (was level 4: the gourd tutorial moved, no scene on 31 either)
 
-func test_IR124_level_4_start_waits_for_the_scene_then_points_at_the_rocket_and_the_tap_costs_a_move() -> void:
-	var s: LevelSession = _session(4)
-	if not _need(s, "set_story_scene_open"):
-		return
-	s.call("set_story_scene_open", true)
-	assert_eq(_due(s), {}, "never during the level 4 scene")
-	s.call("set_story_scene_open", false)
+func test_IR124_level_31_start_points_at_the_rocket_and_the_tap_costs_a_move() -> void:
+	var s: LevelSession = _session(31)
+	# CHANGED 26 Dec 2026: the gourd prompts moved from level 4 to 31 (IR-198); 31.start shows as soon as the board first accepts input.
 	var p: Dictionary = _due(s)
-	assert_eq(String(p.get("id", "")), "4.start")
+	assert_eq(String(p.get("id", "")), "31.start")
 	assert_eq(String(p.get("speaker", "")), "Binturong")
 	assert_eq(String(_tg(p).get("kind", "")), "tap")
 	assert_eq(_tg(p).get("cells", []), [Vector2i(4, 4)], "the Rocket cell")
@@ -182,7 +178,7 @@ func test_IR124_level_4_start_waits_for_the_scene_then_points_at_the_rocket_and_
 	var moves: int = s.moves_left()
 	var ev: Array = s.tap(Vector2i(4, 4))
 	assert_gt(ev.size(), 0, "the Rocket fires")
-	assert_eq(s.moves_left(), moves - 1, "32 -> 31")
+	assert_eq(s.moves_left(), moves - 1, "26 -> 25")
 	assert_eq(_showing(s), {}, "the tap dismissed it")
 	var opened: bool = false
 	for e in ev:
@@ -192,7 +188,7 @@ func test_IR124_level_4_start_waits_for_the_scene_then_points_at_the_rocket_and_
 	s.set_busy(true)
 	assert_eq(_due(s), {}, "after_gourd_open waits for the board to settle")
 	s.set_busy(false)
-	assert_eq(String(_due(s).get("id", "")), "4.after_gourd_open")
+	assert_eq(String(_due(s).get("id", "")), "31.after_gourd_open")
 
 
 # ---------------------------------------------------------------- level 11
@@ -236,10 +232,10 @@ func test_IR124_level_11_unlock_does_not_show_again_on_a_later_attempt_while_the
 
 # ---------------------------------------------------------------- the other levels
 
-func test_IR124_level_7_shows_once_points_at_the_first_moss_and_a_touch_only_dismisses() -> void:
-	var s: LevelSession = _session(7)
+func test_IR124_level_4_moss_shows_once_points_at_the_first_moss_and_a_touch_only_dismisses() -> void:
+	var s: LevelSession = _session(4)
 	var p: Dictionary = _due(s)
-	assert_eq(String(p.get("id", "")), "7.start")
+	assert_eq(String(p.get("id", "")), "4.start")
 	assert_eq(String(p.get("speaker", "")), "Peafowl")
 	var moss: Vector2i = _first_cell(s.board(), func(x: int, y: int) -> bool: return s.board().overlay_id(x, y) == "OB03")
 	assert_eq(_tg(p).get("cells", []), [moss], "the top-most, left-most moss cell")
@@ -253,7 +249,7 @@ func test_IR124_level_7_shows_once_points_at_the_first_moss_and_a_touch_only_dis
 
 
 func test_IR124_obstacle_targets_point_at_the_first_one_found_top_row_first() -> void:
-	var cases: Array = [[13, "OB06"], [17, "OB07"], [22, "OB08"]]
+	var cases: Array = [[19, "OB06"], [17, "OB07"], [10, "OB08"]]
 	for c in cases:
 		var s: LevelSession = _session(int(c[0]))
 		var id: String = c[1]
@@ -309,7 +305,7 @@ func test_IR124_levels_26_34_38_start_speakers() -> void:
 
 
 func test_IR124_levels_not_in_the_table_never_show_a_prompt() -> void:
-	for lv in [9, 14, 15, 18, 19, 21]:
+	for lv in [9, 14, 15, 18, 20, 21]:
 		var s: LevelSession = _session(lv)
 		assert_eq(_due(s), {}, "level %d" % lv)
 		_save.end_attempt("quit")
@@ -318,35 +314,35 @@ func test_IR124_levels_not_in_the_table_never_show_a_prompt() -> void:
 # ---------------------------------------------------------------- waiting, and the seen mark
 
 func test_IR124_a_prompt_due_during_a_pop_up_or_scene_waits_and_shows_after_it_closes() -> void:
-	var s: LevelSession = _session(7)
+	var s: LevelSession = _session(4)
 	if not _need(s, "set_popup_open"):
 		return
 	s.call("set_popup_open", true)
 	assert_eq(_due(s), {}, "the continue offer, booster choice or pause is open")
 	s.call("set_popup_open", false)
-	assert_eq(String(_due(s).get("id", "")), "7.start")
+	assert_eq(String(_due(s).get("id", "")), "4.start")
 	s.call("set_story_scene_open", true)
 	assert_eq(_due(s), {}, "a story scene")
 	s.call("set_story_scene_open", false)
-	assert_eq(String(_due(s).get("id", "")), "7.start")
+	assert_eq(String(_due(s).get("id", "")), "4.start")
 
 
 func test_IR124_a_cancelled_attempt_puts_the_mark_back() -> void:
-	var s: LevelSession = _session(7)
+	var s: LevelSession = _session(4)
 	_show(s)
-	assert_true(_seen("7.start"))
+	assert_true(_seen("4.start"))
 	_save.cancel_attempt()
-	assert_false(_seen("7.start"), "IR-88 undoes it like a beat")
-	var s2: LevelSession = LevelSession.new(LevelLoader.level_path(7), _save)
+	assert_false(_seen("4.start"), "IR-88 undoes it like a beat")
+	var s2: LevelSession = LevelSession.new(LevelLoader.level_path(4), _save)
 	assert_true(s2.start({"seed": 7}), s2.last_error)
-	assert_eq(String(_due(s2).get("id", "")), "7.start", "it shows on the next attempt that builds")
+	assert_eq(String(_due(s2).get("id", "")), "4.start", "it shows on the next attempt that builds")
 
 
 func test_IR124_a_prompt_killed_while_showing_is_not_shown_again() -> void:
-	var s: LevelSession = _session(7)
+	var s: LevelSession = _session(4)
 	_show(s)   # then the app is killed: no dismiss
 	var again: SaveService = SaveService.new(_file, Callable(_clock, "read"))
-	var s2: LevelSession = LevelSession.new(LevelLoader.level_path(7), again)
+	var s2: LevelSession = LevelSession.new(LevelLoader.level_path(4), again)
 	assert_true(s2.start({"seed": 7}), s2.last_error)
 	assert_eq(_due(s2), {})
 

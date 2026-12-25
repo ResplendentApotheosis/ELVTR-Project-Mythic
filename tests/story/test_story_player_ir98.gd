@@ -2,7 +2,7 @@
 # Written BEFORE the code (API: tests/API_CONTRACT.md section 21): src/story/story_player.gd, data/story/beat_NNN.json.
 extends GutTest
 
-const REQUIRED: Array[int] = [1, 4, 15, 17, 20, 25, 30, 35, 40, 45, 50]
+const REQUIRED: Array[int] = [1, 7, 15, 17, 20, 25, 30, 35, 40, 45, 50]
 const SCRIPT: String = "res://src/story/story_player.gd"
 
 class FakeClock:
@@ -90,7 +90,7 @@ func test_IR98_no_file_for_non_beat_levels_and_every_file_names_a_beat_level() -
 	if dir == null:
 		return
 	for name in dir.get_files():
-		if not name.begins_with("beat_") or not name.ends_with(".json"):
+		if not name.begins_with("beat_") or not name.ends_with(".json") or name == "beat_004.json":   # kept on disk, never played (OQ-303)
 			continue
 		var lv: int = int(name.substr(5, 3))
 		assert_eq(name, "beat_%03d.json" % lv, "3-digit name")

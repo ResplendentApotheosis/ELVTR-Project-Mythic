@@ -70,8 +70,8 @@ func test_IR123_wrong_level_keys_or_moments_fail() -> void:
 	_bad_set(["levels", "9"], {"start": blk}, "a level 9 block")
 	_bad_set(["levels", "50"], {"start": blk}, "a level 50 block")
 	_bad_erase(["levels", "13"], "level 13 missing")
-	_bad_set(["levels", "4", "after_win"], blk, "an unknown moment under level 4")
-	_bad_erase(["levels", "4", "after_gourd_open"], "a moment missing")
+	_bad_set(["levels", "31", "after_win"], blk, "an unknown moment under level 31")
+	_bad_erase(["levels", "31", "after_gourd_open"], "a moment missing")
 	_bad_erase(["levels", "1", "first_move"], "level 1 first_move missing")
 
 
@@ -129,10 +129,10 @@ func test_IR123_shipped_speakers_and_texts_of_the_fixed_lines() -> void:
 	assert_eq(lv["26"].start.speaker, "Monkey")
 	assert_eq(lv["38"].start.speaker, "Monkey")
 	assert_eq(lv["34"].start.speaker, "Red Panda")
-	assert_eq(lv["4"].start.speaker, "Binturong")
-	assert_eq(lv["4"].start.text, "Look, water gourds! Only a special can break it. Tap the rocket to break it.")
-	assert_eq(lv["7"].start.speaker, "Peafowl")
-	assert_true(String(lv["7"].start.text).begins_with("Creep moss locks the pieces under it."))
+	assert_eq(lv["31"].start.speaker, "Binturong")
+	assert_eq(lv["31"].start.text, "Look, water gourds! Only a special can break it. Tap the rocket to break it.")
+	assert_eq(lv["4"].start.speaker, "Peafowl")
+	assert_true(String(lv["4"].start.text).begins_with("Creep moss locks the pieces under it."))
 	# CHANGED 24 Dec 2026 (IR-195): the owner's text replaced "...sealed in a creep cocoon. ..." and the pending state is gone; the exact strings are checked in test_prompts_round10_ir195.gd.
 	assert_true(String(lv["26"].start.get("text", "")).begins_with("The Rat's soul fragment is sealed in a cocoon."))
 	assert_false(bool(lv["26"].start.has("pending")), "no pending field")
@@ -158,7 +158,7 @@ func test_IR123_player_words_use_the_gdd_names() -> void:
 
 func test_IR123_loader_reads_prompt_ally_idle_and_home_from_the_shipped_file() -> void:
 	var p: Variant = _call("prompt", [4, "start"])
-	assert_true(p is Dictionary and p.get("speaker", "") == "Binturong", "prompt(4, 'start')")
+	assert_true(p is Dictionary and p.get("speaker", "") == "Peafowl", "prompt(4, 'start')")
 	assert_eq(_call("prompt", [9, "start"]), {}, "no block for level 9")
 	assert_eq(_call("ally_lines", []), ["Thank you!", "Yay!"])
 	assert_eq(_call("idle_hints", []), TA.IDLE)

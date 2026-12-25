@@ -1991,3 +1991,14 @@ AnimationSteps.build (events -> steps):
 - Real level files with an OB05 (10, 11, 12, 16, 20, 24, 25, 27, 32, 35): `test_calm_board_ir166.gd` (level 20 -> fixture), `test_speed_caps_ir171.gd` (level 10 -> level 9 seed 21), `test_prompt_band_ir161.gd` (level 12 -> `level_012_no_cart.json`),
   `test_fixed_tile_colours_ir76.gd` level 12 check is `pending` while the file carries an OB05.
 - STEP 3 TODO: `tests/levels/test_fixed_tile_colours_ir76.gd` `test_IR76_level_012_pinned_rocket_and_firecracker_have_no_colour_field_and_load_colourless` is `pending("waits for the step 3 level 12 rework (IR-198 debut)")`; restore `_check(12)` when level 12 no longer uses a cart or gourd before their debuts.
+
+
+## 53. Test hygiene and level order v2 step 3 (26 Dec 2026)
+
+53.1 No test touches the real save. The seam already exists: `GreyboxScene.save_path` (a var, default `user://greybox_save.json`) is read in `_ready`, so a test sets it to a throwaway `user://zf_*.json` BEFORE `add_child`. Tests that used to back up and restore the real file (test_idle_hint_ir135, test_debug_reset_progress, test_home_view_ir107, test_prompt_band_ir161) now use the seam and delete their scratch files. Nothing for godot-engineer to add.
+
+53.2 Per-file debut and cart check: `tests/level_loader/test_validator_debuts_ir198.gd` validates levels 1-40 and fails on any IR-198, IR-207 or IR-216 error. `tests/levels/test_level_order_v2_files.gd` checks levels 4, 7, 19, 24, 30, 31. `tests/levels/test_fixed_tile_colours_ir76.gd` checks level 12 again. These fail until the level designers finish levels/.
+
+53.3 Story: `tests/story/test_story_beats_level_order_v2.gd`. godot-engineer must change `MetaRules`: remove 4 from `STORY_BEAT_LEVELS` and `STORY_AFTER_PLAY`, add 7 to both (kept sorted). `data/story/beat_004.json` may be deleted or left unused. beat_030's speaker for the Monkey panels is "Proboscis Monkey" (as in the existing file).
+
+53.4 Tutorial prompt keys after the 26 Dec 2026 move (IR-123/IR-124 table): 1, 2, 3, 4 (moss, `start`), 5, 6, 8, 10 (lantern), 11, 12, 13 (cart shrine row), 16, 17, 19 (pillar), 23, 26, 29, 31 (gourd: `start`, `after_gourd_open`), 34, 36, 38 = 21 keys. Level 7 (goo) has no block until step 4. godot-engineer: `TutorialPrompts.check` and the hard-coded level numbers in `level_session.gd` (moss hint now level 4, lantern needs-row hint 10, cart 13, pillar 19) must follow; step 4 rewrites the texts.

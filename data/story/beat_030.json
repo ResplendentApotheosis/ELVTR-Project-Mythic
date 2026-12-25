@@ -23,6 +23,36 @@
       "speaker": "Proboscis Monkey",
       "sprites": [
         {"key": "MENTOR_MONKEY_approving", "x": 300},
+        {"key": "HERO_binturong_idle", "x": 780, "mirror": true}
+      ],
+      "text": "Then take these. They are filled with water from the temple's spring."
+    },
+    {
+      "speaker": "Binturong",
+      "sprites": [
+        {"key": "HERO_binturong_gourd", "x": 540}
+      ],
+      "text": "Water gourds! Will it really wash the goo away?"
+    },
+    {
+      "speaker": "Proboscis Monkey",
+      "sprites": [
+        {"key": "MENTOR_MONKEY_reveal", "x": 540}
+      ],
+      "text": "Purifying Water heals what the creep has spoiled. Break one open with a special and see."
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_ready", "x": 300},
+        {"key": "HERO_binturong_gourd", "x": 780}
+      ],
+      "text": "We will use every drop well."
+    },
+    {
+      "speaker": "Proboscis Monkey",
+      "sprites": [
+        {"key": "MENTOR_MONKEY_approving", "x": 300},
         {"key": "FRAGMENT", "x": 780, "scale": 0.5}
       ],
       "text": "Then I shall guide you. Look, here is one of the Rat's soul fragments already. He must have been nearby!"

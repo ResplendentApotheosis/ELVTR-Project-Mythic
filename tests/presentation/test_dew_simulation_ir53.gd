@@ -1,4 +1,4 @@
-# Headless simulation: plays levels 30 and 38 with the real model and the level bot's move chooser, turns every move's
+# Headless simulation: plays levels 31 and 38 (30 until the 26 Dec 2026 level order v2) with the real model and the level bot's move chooser, turns every move's
 # events into steps, applies the steps in play order to a view-state obstacle snapshot (no scene) and checks the
 # picture never lags the DONE message (handoffs/crew-note-animation-playtest-17dec2026.md section A).
 # API: tests/API_CONTRACT.md section 35 (BoardSnapshot.apply_step, AnimationSteps.play_order). Seeds are fixed.
@@ -76,8 +76,8 @@ func _check_level(level: int) -> void:
 	assert_gt(dew_steps, 0, "level %d: the moves produced dew_given steps (the check is not vacuous)" % level)
 
 
-func test_IR53_level_30_view_never_lags_the_dew_goal() -> void:
-	_check_level(30)
+func test_IR53_level_31_view_never_lags_the_dew_goal() -> void:
+	_check_level(31)
 
 
 func test_IR53_level_38_view_never_lags_the_dew_goal() -> void:

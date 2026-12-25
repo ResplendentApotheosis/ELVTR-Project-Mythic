@@ -6,7 +6,7 @@
 #   greybox.gd show_home(): builds/keeps NewGameResetButton when session.debug_enabled, otherwise the node does not exist (freed, not hidden).
 #   Confirm: HomeScreen.request_reset, then the home page is shown and the level 1 comic plays over it (scene._story level 1);
 #   after the comic (_on_story_skip) the home page shows the first-visit line with the hand on Play and NO attempt is open.
-# Throwaway saves are swapped in; the player's real user://greybox_save.json is backed up and restored. Check: run res://tests/greybox.
+# Throwaway saves are swapped in; the real user://greybox_save.json is never touched (save_path is set before _ready). Check: run res://tests/greybox.
 extends GutTest
 
 const TA := preload("res://tests/helpers/tutorial_api.gd")
@@ -46,7 +46,7 @@ func _home(scene: Control, debug: bool = true) -> SaveService:
 	var path: String = "user://zf_ir138s_%d_%d.json" % [Time.get_ticks_usec(), _scratch.size()]
 	_scratch.append(path)
 	var s: SaveService = SaveService.new(path, Callable(scene, "_now"))
-	s.debug_set({"next_level": 31, "coins": 1234, "lives": 2, "seen_beats": [1, 4, 15], "tutorial_seen": _twelve_ids()})
+	s.debug_set({"next_level": 31, "coins": 1234, "lives": 2, "seen_beats": [1, 7, 15], "tutorial_seen": _twelve_ids()})
 	scene.save = s
 	scene.session = LevelSession.new(LevelLoader.level_path(31), s)
 	(scene.get("session") as LevelSession).debug_enabled = debug
@@ -110,7 +110,7 @@ func test_IR138_tap_shows_confirm_cancel_changes_nothing_confirm_resets() -> voi
 	assert_eq(s.next_level(), 31, "cancel leaves the save exactly as it was")
 	assert_eq(s.coins(), 1234)
 	assert_eq(s.tutorial_seen_ids().size(), 12)
-	assert_eq(s.seen_story_beats(), [1, 4, 15])
+	assert_eq(s.seen_story_beats(), [1, 7, 15])
 	_press(scene, "NewGameResetButton")
 	_press(scene, "NewGameConfirmButton")
 	assert_eq(s.lives(), 5)

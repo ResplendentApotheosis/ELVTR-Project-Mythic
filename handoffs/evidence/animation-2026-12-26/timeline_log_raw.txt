@@ -1,0 +1,1109 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+TARGET level=30 move=2 kind=rocket_row from=2,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=15
+TARGET level=30 move=3 kind=rocket_row from=0,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=6 goal_hits_top3=0 rule=player goals_left_top3=15
+TARGET level=30 move=7 kind=crane from=1,6 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=11
+TARGET level=30 move=11 kind=crane from=3,8 area=[1,0] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB10 hits_left=12 value=4 goal_scores=OB10:4 tie=none old_rule_pick=1,0 goals_left_top3=6
+TARGET level=30 move=11 kind=firecracker from=1,0 area=[0,0;1,0;2,0;0,1;1,1;2,1] goal_hits=3 goal_hits_top3=3 rule=player goals_left_top3=6
+TARGET level=30 move=12 kind=crane from=0,3 area=[6,1] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB10 hits_left=8 value=2 goal_scores=OB10:2 tie=none old_rule_pick=6,1 goals_left_top3=4
+TARGET level=30 move=12 kind=rocket_col from=6,1 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=4
+TARGET level=30 move=12 kind=crane from=6,8 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=4
+TARGET level=30 move=13 kind=crane from=5,5 area=[7,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=13 kind=rocket_col from=5,5 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=13 kind=crane from=5,6 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=15 kind=crane from=1,7 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=17 kind=crane from=2,5 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=1 goals_left_top3=1
+TARGET level=30 move=18 kind=crane from=0,4 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB10 hits_left=1 value=1 goal_scores=OB10:1 tie=none old_rule_pick=8,0 goals_left_top3=0
+TARGET level=30 move=18 kind=rocket_col from=8,0 area=[8,0;8,1;8,2;8,3;8,4;8,5;8,6;8,7;8,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=2 kind=rocket_row from=2,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=6 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=3 kind=firecracker from=3,5 area=[2,4;3,4;4,4;2,5;3,5;4,5;2,6;3,6;4,6] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=4 kind=rocket_row from=1,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=14
+TARGET level=30 move=4 kind=orb_tap from=2,8 area=[0,0;2,0;4,0;7,0;8,0;2,1;6,1;4,2;1,3;4,3;6,3;2,4;4,4;5,4;6,4;7,5;0,6;2,6;3,6;5,6;6,6;2,7;8,7;1,8] goal_hits=7 goal_hits_top3=6 rule=player goals_left_top3=14
+TARGET level=30 move=5 kind=firecracker from=5,7 area=[4,6;5,6;6,6;4,7;5,7;6,7;4,8;5,8;6,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=12
+TARGET level=30 move=8 kind=rocket_row from=6,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=10
+TARGET level=30 move=8 kind=rocket_row from=7,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=10
+TARGET level=30 move=13 kind=rocket_col from=2,2 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=7
+TARGET level=30 move=13 kind=firecracker from=2,8 area=[1,7;2,7;3,7;1,8;2,8;3,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=7
+TARGET level=30 move=13 kind=crane from=2,5 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=7
+TARGET level=30 move=14 kind=rocket_col from=3,8 area=[3,0;3,1;3,2;3,3;3,4;3,5;3,6;3,7;3,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=5
+TARGET level=30 move=14 kind=orb_tap from=3,7 area=[0,0;2,0;4,1;7,1;8,1;4,2;5,2;7,2;2,3;6,3;8,3;0,5;1,5;3,5;7,5;4,6;2,7;5,7;1,8;3,8;4,8;6,8;8,8] goal_hits=2 goal_hits_top3=2 rule=player goals_left_top3=5
+TARGET level=30 move=14 kind=rocket_row from=3,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=5
+TARGET level=30 move=15 kind=rocket_col from=5,7 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=4
+TARGET level=30 move=15 kind=orb_tap from=5,8 area=[3,0;7,0;0,1;2,1;5,1;7,1;1,2;6,2;0,3;3,3;6,3;7,3;8,3;3,4;5,4;1,5;8,5;0,6;3,6;6,6;0,7;5,7;7,7;8,7;2,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=4
+TARGET level=30 move=16 kind=crane from=2,7 area=[1,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=16 kind=crane from=2,7 area=[8,2] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=18 kind=firecracker from=4,7 area=[3,6;4,6;5,6;3,7;4,7;5,7;3,8;4,8;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=18 kind=firecracker from=3,7 area=[2,6;3,6;4,6;2,7;3,7;4,7;2,8;3,8;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=18 kind=orb_tap from=4,7 area=[4,0;8,0;1,1;4,1;6,1;2,2;6,2;8,2;0,3;2,3;4,3;5,3;0,4;4,4;7,4;8,4;1,5;3,5;5,5;0,6;1,6;3,6;7,6;7,7;0,8;1,8;3,8;6,8;8,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=1
+TARGET level=30 move=19 kind=rocket_col from=6,7 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=0
+TARGET level=30 move=19 kind=orb_tap from=6,8 area=[3,0;6,0;0,1;7,1;0,3;2,3;7,3;0,4;1,4;3,4;5,4;8,4;3,5;0,6;1,6;7,6;8,6;4,7;5,7;7,7;1,8;3,8;8,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=0
+TARGET level=30 move=1 kind=rocket_row from=2,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=6 kind=rocket_row from=2,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=10
+TARGET level=30 move=6 kind=rocket_col from=0,8 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=2 goal_hits_top3=2 rule=player goals_left_top3=10
+TARGET level=30 move=9 kind=crane from=5,2 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=6
+TARGET level=30 move=15 kind=crane from=7,5 area=[8,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=16 kind=firecracker from=6,5 area=[5,4;6,4;7,4;5,5;6,5;7,5;5,6;6,6;7,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=16 kind=crane from=7,5 area=[8,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=16 kind=rocket_col from=5,4 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=16 kind=rocket_col from=5,8 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=16 kind=rocket_col from=5,5 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=17 kind=firecracker from=3,5 area=[2,4;3,4;4,4;2,5;3,5;4,5;2,6;3,6;4,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=17 kind=crane from=4,6 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=20 kind=crane from=5,3 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB10 hits_left=2 value=1 goal_scores=OB10:1 tie=none old_rule_pick=8,0 goals_left_top3=1
+TARGET level=30 move=20 kind=rocket_col from=8,0 area=[8,0;8,1;8,2;8,3;8,4;8,5;8,6;8,7;8,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=20 kind=firecracker from=8,6 area=[7,5;8,5;7,6;8,6;7,7;8,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=24 kind=firecracker from=2,5 area=[1,4;2,4;3,4;1,5;2,5;3,5;1,6;2,6;3,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=25 kind=rocket_row from=6,5 area=[0,5;1,5;2,5;3,5;4,5;5,5;6,5;7,5;8,5] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=25 kind=rocket_col from=0,5 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=25 kind=rocket_row from=0,5 area=[0,5;1,5;2,5;3,5;4,5;5,5;6,5;7,5;8,5] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=27 kind=firecracker from=5,5 area=[4,4;5,4;6,4;4,5;5,5;6,5;4,6;5,6;6,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=27 kind=crane from=6,6 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=4 kind=rocket_row from=6,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=4 goal_hits_top3=0 rule=player goals_left_top3=15
+TARGET level=30 move=5 kind=rocket_row from=2,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=12
+TARGET level=30 move=9 kind=crane from=7,4 area=[1,0] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB10 hits_left=10 value=6 goal_scores=OB10:6,OB07:6 tie=hits_left old_rule_pick=1,1 goals_left_top3=5
+TARGET level=30 move=9 kind=firecracker from=1,0 area=[0,0;1,0;2,0;0,1;1,1;2,1] goal_hits=5 goal_hits_top3=5 rule=player goals_left_top3=5
+TARGET level=30 move=1 kind=rocket_row from=1,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=2 kind=rocket_row from=7,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=5 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=3 kind=firecracker from=7,6 area=[6,5;7,5;8,5;6,6;7,6;8,6;6,7;7,7;8,7] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=3 kind=rocket_row from=6,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=4 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=3 kind=crane from=5,7 area=[3,2] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal=OB06 hits_left=1 goals_left_top3=16
+TARGET level=30 move=5 kind=firecracker from=1,7 area=[0,6;1,6;2,6;0,7;1,7;2,7;0,8;1,8;2,8] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=13
+TARGET level=30 move=5 kind=crane from=0,8 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB07 hits_left=2 goals_left_top3=13
+TARGET level=30 move=9 kind=rocket_col from=2,3 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=6
+TARGET level=30 move=9 kind=crane from=2,2 area=[0,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=6
+TARGET level=30 move=12 kind=rocket_col from=6,1 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=2 goal_hits_top3=1 rule=player goals_left_top3=2
+TARGET level=30 move=12 kind=rocket_row from=6,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=14 kind=rocket_col from=3,7 area=[3,0;3,1;3,2;3,3;3,4;3,5;3,6;3,7;3,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=14 kind=crane from=3,8 area=[8,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=14 kind=rocket_row from=3,5 area=[0,5;1,5;2,5;3,5;4,5;5,5;6,5;7,5;8,5] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=14 kind=rocket_col from=4,5 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=18 kind=rocket_row from=4,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=19 kind=crane from=3,8 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB10 hits_left=2 value=1 goal_scores=OB10:1 tie=none old_rule_pick=0,0 goals_left_top3=1
+TARGET level=30 move=19 kind=rocket_row from=0,0 area=[0,0;1,0;2,0;3,0;4,0;5,0;6,0;7,0;8,0] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=21 kind=rocket_col from=0,3 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=0
+TARGET level=30 move=2 kind=orb_tap from=4,8 area=[0,0;1,0;7,0;8,0;0,1;5,1;6,2;1,3;7,3;5,4;6,4;2,6;6,6;2,7;4,7;8,7;3,8;7,8] goal_hits=7 goal_hits_top3=4 rule=player goals_left_top3=15
+TARGET level=30 move=3 kind=orb_tap from=6,6 area=[0,0;1,0;5,0;1,2;6,2;7,2;0,3;1,3;3,4;6,4;2,5;5,5;8,5;3,6;7,6;0,7;3,7;7,7;1,8;2,8;6,8] goal_hits=4 goal_hits_top3=3 rule=player goals_left_top3=12
+TARGET level=30 move=5 kind=rocket_col from=4,7 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=8
+TARGET level=30 move=6 kind=rocket_row from=2,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=7
+TARGET level=30 move=6 kind=firecracker from=8,8 area=[7,7;8,7;7,8;8,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=7
+TARGET level=30 move=8 kind=rocket_row from=1,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=5
+TARGET level=30 move=8 kind=crane from=3,8 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=5
+TARGET level=30 move=8 kind=crane from=5,8 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=5
+TARGET level=30 move=9 kind=rocket_col from=2,3 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=4
+TARGET level=30 move=9 kind=rocket_col from=2,8 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=4
+TARGET level=30 move=13 kind=rocket_col from=8,8 area=[8,0;8,1;8,2;8,3;8,4;8,5;8,6;8,7;8,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=1
+TARGET level=30 move=14 kind=rocket_col from=1,6 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=14 kind=crane from=1,8 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=1 goals_left_top3=1
+TARGET level=30 move=15 kind=rocket_col from=5,5 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=15 kind=crane from=5,8 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=2 kind=rocket_row from=2,5 area=[0,5;1,5;2,5;3,5;4,5;5,5;6,5;7,5;8,5] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=2 kind=rocket_col from=3,5 area=[3,0;3,1;3,2;3,3;3,4;3,5;3,6;3,7;3,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=17
+TARGET level=30 move=4 kind=rocket_col from=1,8 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=5 goal_hits_top3=3 rule=player goals_left_top3=13
+TARGET level=30 move=6 kind=orb_tap from=4,1 area=[2,0;3,0;5,0;3,1;6,1;4,2;6,2;7,2;3,3;0,4;7,4;1,5;3,5;0,7;2,7;3,7;7,7;8,8] goal_hits=6 goal_hits_top3=3 rule=player goals_left_top3=10
+TARGET level=30 move=9 kind=crane from=7,7 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=4
+TARGET level=30 move=11 kind=rocket_col from=0,4 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=2 goal_hits_top3=1 rule=player goals_left_top3=4
+TARGET level=30 move=11 kind=crane from=0,6 area=[0,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=4
+TARGET level=30 move=12 kind=crane from=2,5 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=13 kind=crane from=6,7 area=[8,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=14 kind=crane from=8,7 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=16 kind=rocket_col from=6,4 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=0
+TARGET level=30 move=1 kind=rocket_row from=1,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=18
+TARGET level=30 move=2 kind=rocket_col from=6,3 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=4 goal_hits_top3=2 rule=player goals_left_top3=17
+TARGET level=30 move=5 kind=firecracker from=3,6 area=[2,5;3,5;4,5;2,6;3,6;4,6;2,7;3,7;4,7] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=13
+TARGET level=30 move=5 kind=rocket_col from=4,6 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=13
+TARGET level=30 move=5 kind=crane from=3,5 area=[1,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal=OB07 hits_left=6 goals_left_top3=13
+TARGET level=30 move=5 kind=firecracker from=4,5 area=[3,4;4,4;5,4;3,5;4,5;5,5;3,6;4,6;5,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=13
+TARGET level=30 move=8 kind=rocket_col from=1,5 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=9
+TARGET level=30 move=8 kind=crane from=1,7 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=9
+TARGET level=30 move=9 kind=orb_tap from=3,7 area=[0,0;5,0;2,1;3,1;6,1;4,2;7,2;8,2;3,3;7,3;2,4;5,4;8,4;0,6;2,6;7,6;8,6;2,7;5,7;1,8] goal_hits=4 goal_hits_top3=2 rule=player goals_left_top3=8
+TARGET level=30 move=11 kind=orb_tap from=5,5 area=[5,0;0,1;2,1;3,1;0,2;7,2;3,3;6,3;8,3;1,4;2,4;7,4;3,5;4,5;7,5;0,6;1,6;3,6;2,7;5,7;6,7;8,7;1,8;3,8;5,8] goal_hits=2 goal_hits_top3=2 rule=player goals_left_top3=3
+TARGET level=30 move=12 kind=rocket_col from=1,8 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=3
+TARGET level=30 move=12 kind=crane from=1,7 area=[0,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=12 kind=crane from=0,8 area=[2,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=13 kind=crane from=7,8 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=14 kind=rocket_col from=5,5 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=14 kind=crane from=5,7 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=2 goals_left_top3=2
+TARGET level=30 move=15 kind=rocket_col from=4,8 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=15 kind=crane from=4,2 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=16 kind=firecracker from=6,6 area=[5,5;6,5;7,5;5,6;6,6;7,6;5,7;6,7;7,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=17 kind=rocket_col from=4,5 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=17 kind=crane from=4,7 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=2 kind=rocket_row from=3,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=2 kind=rocket_row from=2,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=5 kind=crane from=3,3 area=[8,2] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB10 hits_left=27 value=5 goal_scores=OB10:5,OB07:4 tie=none old_rule_pick=1,1 goals_left_top3=8
+TARGET level=30 move=5 kind=rocket_col from=8,2 area=[8,0;8,1;8,2;8,3;8,4;8,5;8,6;8,7;8,8] goal_hits=4 goal_hits_top3=2 rule=player goals_left_top3=8
+TARGET level=30 move=6 kind=firecracker from=5,7 area=[4,6;5,6;6,6;4,7;5,7;6,7;4,8;5,8;6,8] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=8
+TARGET level=30 move=6 kind=crane from=5,6 area=[1,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal=OB07 hits_left=3 goals_left_top3=8
+TARGET level=30 move=10 kind=orb_tap from=6,8 area=[3,0;1,1;2,1;4,1;6,1;7,1;3,2;7,2;2,3;4,3;5,3;8,3;2,4;3,4;7,4;8,4;5,5;3,6;4,6;0,7;5,7;6,7;8,7;2,8;5,8;7,8] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=4
+TARGET level=30 move=10 kind=rocket_col from=3,7 area=[3,0;3,1;3,2;3,3;3,4;3,5;3,6;3,7;3,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=4
+TARGET level=30 move=10 kind=firecracker from=3,8 area=[2,7;3,7;4,7;2,8;3,8;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=4
+TARGET level=30 move=10 kind=rocket_row from=4,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=4
+TARGET level=30 move=10 kind=crane from=5,7 area=[0,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=4
+TARGET level=30 move=12 kind=crane from=2,7 area=[7,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=3 kind=rocket_row from=6,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=7 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=4 kind=rocket_row from=2,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=7 kind=crane from=1,5 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=10
+TARGET level=30 move=7 kind=crane from=1,5 area=[7,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=10
+TARGET level=30 move=7 kind=crane from=1,5 area=[8,4] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=10
+TARGET level=30 move=8 kind=firecracker from=4,7 area=[3,6;4,6;5,6;3,7;4,7;5,7;3,8;4,8;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=10
+TARGET level=30 move=9 kind=crane from=6,4 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=8
+TARGET level=30 move=16 kind=orb_tap from=3,8 area=[0,0;1,0;3,0;4,0;8,0;3,1;5,1;7,1;0,2;2,2;4,2;1,3;4,3;7,3;8,3;0,4;1,4;5,4;3,5;6,5;7,5;4,6;8,6;0,7;3,7;6,7;8,7;2,8;4,8] goal_hits=2 goal_hits_top3=2 rule=player goals_left_top3=0
+TARGET level=30 move=17 kind=crane from=0,8 area=[6,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=18 kind=firecracker from=1,7 area=[0,6;1,6;2,6;0,7;1,7;2,7;0,8;1,8;2,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=18 kind=rocket_row from=0,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=18 kind=crane from=2,7 area=[8,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=2 kind=rocket_row from=2,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=6 goal_hits_top3=0 rule=player goals_left_top3=18
+TARGET level=30 move=3 kind=rocket_row from=6,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=4 kind=rocket_row from=8,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=4 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=4 kind=crane from=1,8 area=[3,2] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal=OB06 hits_left=1 goals_left_top3=17
+TARGET level=30 move=6 kind=crane from=7,6 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=10
+TARGET level=30 move=7 kind=crane from=0,7 area=[4,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB07 hits_left=1 goals_left_top3=10
+TARGET level=30 move=8 kind=rocket_col from=6,2 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=3 goal_hits_top3=2 rule=player goals_left_top3=8
+TARGET level=30 move=9 kind=firecracker from=0,7 area=[0,6;1,6;0,7;1,7;0,8;1,8] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=7
+TARGET level=30 move=9 kind=crane from=0,6 area=[0,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=7
+TARGET level=30 move=13 kind=rocket_row from=8,3 area=[0,3;1,3;2,3;3,3;4,3;5,3;6,3;7,3;8,3] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=13 kind=crane from=1,3 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=14 kind=crane from=6,4 area=[7,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=17 kind=crane from=3,7 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=17 kind=crane from=3,7 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=17 kind=crane from=3,7 area=[8,7] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=2 kind=rocket_row from=2,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=7 goal_hits_top3=0 rule=player goals_left_top3=14
+TARGET level=30 move=4 kind=rocket_col from=1,4 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=4 goal_hits_top3=2 rule=player goals_left_top3=10
+TARGET level=30 move=4 kind=rocket_row from=1,5 area=[0,5;1,5;2,5;3,5;4,5;5,5;6,5;7,5;8,5] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=10
+TARGET level=30 move=4 kind=crane from=2,5 area=[5,6] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=10
+TARGET level=30 move=10 kind=crane from=1,7 area=[0,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=5
+TARGET level=30 move=13 kind=crane from=6,2 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=15 kind=crane from=3,6 area=[7,6] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=16 kind=rocket_col from=0,6 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=1
+TARGET level=30 move=16 kind=rocket_row from=0,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=17 kind=crane from=4,4 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=2 kind=rocket_row from=2,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=5 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=2 kind=crane from=3,7 area=[3,2] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal=OB06 hits_left=1 goals_left_top3=16
+TARGET level=30 move=2 kind=orb_tap from=3,7 area=[2,0;3,0;6,0;7,0;5,1;0,2;5,2;7,2;0,3;3,3;8,3;6,4;7,4;0,5;4,5;5,6;8,6;4,7;0,8;1,8;4,8;7,8] goal_hits=9 goal_hits_top3=5 rule=player goals_left_top3=16
+TARGET level=30 move=2 kind=rocket_col from=5,7 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=3 kind=crane from=2,8 area=[3,2] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=9
+TARGET level=30 move=7 kind=orb_tap from=7,3 area=[3,0;8,0;7,1;1,2;4,2;3,3;6,3;0,4;0,5;2,5;4,5;7,5;6,6;7,6;0,7;4,7;5,7;1,8;4,8;8,8] goal_hits=3 goal_hits_top3=1 rule=player goals_left_top3=3
+TARGET level=30 move=8 kind=rocket_row from=7,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=8 kind=crane from=5,7 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=9 kind=crane from=6,8 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=9 kind=crane from=7,8 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=9 kind=rocket_col from=0,7 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=9 kind=rocket_row from=2,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=3 kind=rocket_row from=1,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=6 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=4 kind=firecracker from=1,5 area=[0,4;1,4;2,4;0,5;1,5;2,5;0,6;1,6;2,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=14
+TARGET level=30 move=4 kind=rocket_col from=1,6 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=3 goal_hits_top3=3 rule=player goals_left_top3=14
+TARGET level=30 move=5 kind=rocket_row from=1,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=4 goal_hits_top3=0 rule=player goals_left_top3=12
+TARGET level=30 move=6 kind=crane from=6,7 area=[7,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=12
+TARGET level=30 move=11 kind=rocket_row from=5,5 area=[0,5;1,5;2,5;3,5;4,5;5,5;6,5;7,5;8,5] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=6
+TARGET level=30 move=11 kind=crane from=4,5 area=[4,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=6
+TARGET level=30 move=12 kind=rocket_col from=6,8 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=5
+TARGET level=30 move=12 kind=orb_tap from=6,6 area=[1,0;4,0;7,0;5,1;6,1;1,2;3,2;8,3;0,4;4,4;7,4;0,5;4,5;6,5;7,6;0,7;2,7;5,7;8,7;1,8;2,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=5
+TARGET level=30 move=13 kind=crane from=1,4 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=4
+TARGET level=30 move=13 kind=crane from=1,4 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=5 goals_left_top3=4
+TARGET level=30 move=17 kind=firecracker from=3,5 area=[2,4;3,4;4,4;2,5;3,5;4,5;2,6;3,6;4,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=17 kind=rocket_col from=5,5 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=17 kind=crane from=5,3 area=[8,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=19 kind=rocket_col from=4,1 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=19 kind=rocket_col from=4,8 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=19 kind=crane from=4,4 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=1 goals_left_top3=1
+TARGET level=30 move=20 kind=crane from=7,7 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=4 kind=rocket_col from=4,6 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=9
+TARGET level=30 move=5 kind=orb_tap from=5,5 area=[8,0;4,1;2,2;3,2;0,3;4,3;6,3;8,3;1,4;5,4;6,4;3,5;8,6;3,7;6,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=9
+TARGET level=30 move=6 kind=firecracker from=3,6 area=[2,5;3,5;4,5;2,6;3,6;4,6;2,7;3,7;4,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=8
+TARGET level=30 move=6 kind=rocket_col from=3,7 area=[3,0;3,1;3,2;3,3;3,4;3,5;3,6;3,7;3,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=8
+TARGET level=30 move=6 kind=crane from=2,5 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=8
+TARGET level=30 move=7 kind=orb_tap from=6,8 area=[5,0;7,0;8,0;5,1;1,2;8,2;0,3;3,3;5,3;0,4;6,4;5,5;0,6;3,6;6,6;7,6;1,7;5,7;7,7;1,8;3,8] goal_hits=2 goal_hits_top3=2 rule=player goals_left_top3=5
+TARGET level=30 move=8 kind=rocket_row from=2,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=4
+TARGET level=30 move=8 kind=crane from=0,6 area=[0,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=4
+TARGET level=30 move=8 kind=rocket_col from=5,6 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=4
+TARGET level=30 move=8 kind=firecracker from=5,8 area=[4,7;5,7;6,7;4,8;5,8;6,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=4
+TARGET level=30 move=12 kind=rocket_row from=6,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=12 kind=rocket_col from=6,4 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=14 kind=firecracker from=3,7 area=[2,6;3,6;4,6;2,7;3,7;4,7;2,8;3,8;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=14 kind=crane from=5,7 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=1 goals_left_top3=1
+TARGET level=30 move=14 kind=firecracker from=8,7 area=[7,6;8,6;7,7;8,7;7,8;8,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=14 kind=rocket_row from=3,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=15 kind=firecracker from=5,7 area=[4,6;5,6;6,6;4,7;5,7;6,7;4,8;5,8;6,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=15 kind=crane from=5,7 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=3 kind=rocket_row from=7,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=6 goal_hits_top3=0 rule=player goals_left_top3=19
+TARGET level=30 move=4 kind=rocket_row from=2,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=6 goal_hits_top3=0 rule=player goals_left_top3=15
+TARGET level=30 move=4 kind=crane from=2,7 area=[3,2] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=15
+TARGET level=30 move=4 kind=crane from=5,7 area=[3,2] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=15
+TARGET level=30 move=5 kind=crane from=4,7 area=[1,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=15
+TARGET level=30 move=6 kind=rocket_col from=2,5 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=3 goal_hits_top3=2 rule=player goals_left_top3=13
+TARGET level=30 move=7 kind=crane from=5,7 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB07 hits_left=4 value=7 goal_scores=OB10:6,OB07:7 tie=none old_rule_pick=7,1 goals_left_top3=9
+TARGET level=30 move=7 kind=firecracker from=7,1 area=[6,0;7,0;8,0;6,1;7,1;8,1;6,2;7,2;8,2] goal_hits=6 goal_hits_top3=6 rule=player goals_left_top3=9
+TARGET level=30 move=9 kind=crane from=4,7 area=[0,6] goal_hits=1 goal_hits_top3=0 rule=IR-196 goal=OB10 hits_left=10 value=5 goal_scores=OB10:5,OB07:2 tie=none old_rule_pick=1,1 goals_left_top3=7
+TARGET level=30 move=9 kind=rocket_col from=0,6 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=4 goal_hits_top3=3 rule=player goals_left_top3=7
+TARGET level=30 move=10 kind=rocket_col from=2,8 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=5
+TARGET level=30 move=10 kind=crane from=2,7 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=5
+TARGET level=30 move=13 kind=crane from=2,1 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=1 kind=rocket_row from=1,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=2 kind=crane from=4,5 area=[4,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=15
+TARGET level=30 move=4 kind=crane from=3,8 area=[1,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal=OB07 hits_left=6 goals_left_top3=14
+TARGET level=30 move=5 kind=rocket_col from=1,6 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=5 goal_hits_top3=3 rule=player goals_left_top3=11
+TARGET level=30 move=6 kind=rocket_col from=0,6 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=4 goal_hits_top3=3 rule=player goals_left_top3=9
+TARGET level=30 move=7 kind=rocket_col from=2,1 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=2 goal_hits_top3=1 rule=player goals_left_top3=8
+TARGET level=30 move=7 kind=crane from=2,7 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB07 hits_left=2 goals_left_top3=8
+TARGET level=30 move=7 kind=rocket_col from=2,5 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=8
+TARGET level=30 move=9 kind=crane from=3,4 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=5
+TARGET level=30 move=9 kind=orb_tap from=3,4 area=[1,0;4,0;6,0;0,1;4,1;3,2;6,2;8,3;1,4;5,4;7,4;0,5;2,5;4,5;6,5;0,6;2,6;5,6;6,6;3,7;7,7;0,8;3,8] goal_hits=2 goal_hits_top3=1 rule=player goals_left_top3=5
+TARGET level=30 move=10 kind=firecracker from=6,8 area=[5,7;6,7;7,7;5,8;6,8;7,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=3
+TARGET level=30 move=10 kind=crane from=7,8 area=[8,2] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=10 kind=crane from=6,7 area=[8,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=12 kind=crane from=2,4 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=14 kind=firecracker from=2,3 area=[1,2;2,2;3,2;1,3;2,3;3,3;1,4;2,4;3,4] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=17 kind=rocket_col from=4,7 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=17 kind=firecracker from=1,6 area=[0,5;1,5;2,5;0,6;1,6;2,6;0,7;1,7;2,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=17 kind=rocket_col from=0,5 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=17 kind=firecracker from=0,8 area=[0,7;1,7;0,8;1,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=17 kind=rocket_row from=8,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=19 kind=crane from=0,7 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=1 goals_left_top3=1
+TARGET level=30 move=20 kind=rocket_row from=1,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=20 kind=crane from=5,8 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=20 kind=crane from=0,4 area=[4,6] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=20 kind=firecracker from=3,4 area=[2,3;3,3;4,3;2,4;3,4;4,4;2,5;3,5;4,5] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=2 kind=rocket_row from=3,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=15
+TARGET level=30 move=3 kind=crane from=2,4 area=[3,2] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=12
+TARGET level=30 move=5 kind=crane from=3,7 area=[8,7] goal_hits=1 goal_hits_top3=0 rule=IR-196 goal=OB10 hits_left=24 value=5 goal_scores=OB10:5,OB07:4 tie=none old_rule_pick=7,7 goals_left_top3=9
+TARGET level=30 move=5 kind=rocket_col from=8,7 area=[8,0;8,1;8,2;8,3;8,4;8,5;8,6;8,7;8,8] goal_hits=4 goal_hits_top3=2 rule=player goals_left_top3=9
+TARGET level=30 move=8 kind=crane from=4,7 area=[7,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal=OB07 hits_left=1 goals_left_top3=4
+TARGET level=30 move=10 kind=crane from=0,8 area=[6,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal=OB10 hits_left=9 goals_left_top3=4
+TARGET level=30 move=11 kind=crane from=7,4 area=[7,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=4
+TARGET level=30 move=12 kind=crane from=5,8 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB10 hits_left=6 value=1 goal_scores=OB10:1 tie=none old_rule_pick=6,0 goals_left_top3=2
+TARGET level=30 move=12 kind=rocket_col from=6,0 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=12 kind=crane from=6,4 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=12 kind=crane from=6,3 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=14 kind=firecracker from=5,6 area=[4,5;5,5;6,5;4,6;5,6;6,6;4,7;5,7;6,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=14 kind=rocket_col from=5,5 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=14 kind=crane from=6,5 area=[1,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=18 kind=crane from=1,1 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=3 kind=rocket_row from=1,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=13
+TARGET level=30 move=3 kind=orb_tap from=2,6 area=[0,0;1,0;3,0;4,0;3,1;5,1;6,1;8,1;6,2;4,3;8,3;0,4;2,4;3,4;5,5;7,6;6,7;8,7;3,8;6,8;8,8] goal_hits=8 goal_hits_top3=4 rule=player goals_left_top3=13
+TARGET level=30 move=4 kind=crane from=4,8 area=[7,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=9
+TARGET level=30 move=4 kind=orb_tap from=4,7 area=[6,0;2,1;3,1;6,1;8,1;0,2;6,3;7,3;8,3;1,4;5,4;0,5;2,5;7,5;2,6;4,6;8,6;5,7;2,8;5,8;7,8] goal_hits=2 goal_hits_top3=2 rule=player goals_left_top3=9
+TARGET level=30 move=9 kind=crane from=7,7 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=10 kind=crane from=6,5 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=12 kind=rocket_col from=4,5 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=12 kind=rocket_row from=4,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=12 kind=firecracker from=5,6 area=[4,5;5,5;6,5;4,6;5,6;6,6;4,7;5,7;6,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=12 kind=crane from=4,4 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=14 kind=crane from=2,7 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=14 kind=firecracker from=7,7 area=[6,6;7,6;8,6;6,7;7,7;8,7;6,8;7,8;8,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=3 kind=rocket_row from=3,5 area=[0,5;1,5;2,5;3,5;4,5;5,5;6,5;7,5;8,5] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=14
+TARGET level=30 move=3 kind=rocket_row from=2,5 area=[0,5;1,5;2,5;3,5;4,5;5,5;6,5;7,5;8,5] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=14
+TARGET level=30 move=3 kind=crane from=3,5 area=[3,2] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=14
+TARGET level=30 move=3 kind=crane from=4,5 area=[4,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=14
+TARGET level=30 move=3 kind=firecracker from=7,5 area=[6,4;7,4;8,4;6,5;7,5;8,5;6,6;7,6;8,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=14
+TARGET level=30 move=3 kind=orb_tap from=6,6 area=[0,0;2,0;5,0;7,0;8,0;2,2;5,2;8,2;3,3;4,3;8,3;2,4;4,4;6,4;0,5;8,5;1,6;2,6;4,6;7,7;2,8;4,8;5,8] goal_hits=7 goal_hits_top3=5 rule=player goals_left_top3=14
+TARGET level=30 move=4 kind=firecracker from=5,7 area=[4,6;5,6;6,6;4,7;5,7;6,7;4,8;5,8;6,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=14
+TARGET level=30 move=4 kind=rocket_row from=5,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=4 goal_hits_top3=0 rule=player goals_left_top3=14
+TARGET level=30 move=7 kind=rocket_row from=6,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=11
+TARGET level=30 move=7 kind=rocket_col from=0,6 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=4 goal_hits_top3=3 rule=player goals_left_top3=11
+TARGET level=30 move=9 kind=crane from=3,8 area=[4,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=5
+TARGET level=30 move=12 kind=rocket_col from=5,6 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=12 kind=orb_tap from=5,4 area=[1,0;8,0;2,1;4,1;7,1;0,2;1,2;3,2;5,2;1,3;5,3;7,3;8,3;4,4;0,5;2,5;7,5;8,5;3,6;5,6;1,7;0,8;4,8;6,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=1
+TARGET level=30 move=14 kind=firecracker from=6,8 area=[5,7;6,7;7,7;5,8;6,8;7,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=14 kind=rocket_row from=5,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=14 kind=orb_tap from=8,7 area=[2,0;6,0;0,1;3,1;0,2;1,2;2,3;3,3;5,3;6,3;2,4;5,4;7,4;8,4;0,5;3,5;8,5;1,6;3,6;6,6;0,8;1,8;4,8;5,8;8,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=1
+TARGET level=30 move=15 kind=rocket_col from=2,8 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=15 kind=rocket_col from=4,8 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=15 kind=firecracker from=4,7 area=[3,6;4,6;5,6;3,7;4,7;5,7;3,8;4,8;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=15 kind=rocket_row from=4,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=15 kind=crane from=7,6 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=15 kind=crane from=0,5 area=[3,0] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=2 kind=rocket_row from=3,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=5 kind=crane from=3,7 area=[4,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=10
+TARGET level=30 move=6 kind=rocket_col from=1,8 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=2 goal_hits_top3=2 rule=player goals_left_top3=7
+TARGET level=30 move=9 kind=crane from=4,3 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=10 kind=crane from=2,2 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=7 goals_left_top3=3
+TARGET level=30 move=11 kind=rocket_col from=0,4 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=2
+TARGET level=30 move=12 kind=rocket_col from=6,4 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=2 goal_hits_top3=1 rule=player goals_left_top3=2
+TARGET level=30 move=13 kind=crane from=3,5 area=[6,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=14 kind=crane from=6,8 area=[8,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=3 kind=rocket_row from=2,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=5 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=3 kind=firecracker from=3,6 area=[2,5;3,5;4,5;2,6;3,6;4,6;2,7;3,7;4,7] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=3 kind=rocket_row from=3,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=5 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=7 kind=orb_tap from=4,4 area=[7,0;8,0;0,1;3,1;6,1;2,2;3,2;2,3;8,3;0,4;1,4;3,4;5,4;7,4;0,5;4,5;8,5;3,6;4,7;5,7;3,8;5,8] goal_hits=3 goal_hits_top3=3 rule=player goals_left_top3=7
+TARGET level=30 move=8 kind=rocket_col from=3,3 area=[3,0;3,1;3,2;3,3;3,4;3,5;3,6;3,7;3,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=7
+TARGET level=30 move=8 kind=rocket_row from=3,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=4 goal_hits_top3=0 rule=player goals_left_top3=7
+TARGET level=30 move=8 kind=crane from=2,8 area=[0,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=7
+TARGET level=30 move=9 kind=firecracker from=5,8 area=[4,7;5,7;6,7;4,8;5,8;6,8] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=7
+TARGET level=30 move=9 kind=crane from=5,7 area=[8,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=7
+TARGET level=30 move=12 kind=crane from=1,4 area=[1,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=14 kind=crane from=3,3 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=3 goals_left_top3=3
+TARGET level=30 move=14 kind=crane from=3,3 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=3 goals_left_top3=3
+TARGET level=30 move=14 kind=crane from=3,3 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=3 goals_left_top3=3
+TARGET level=30 move=15 kind=firecracker from=4,5 area=[3,4;4,4;5,4;3,5;4,5;5,5;3,6;4,6;5,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=15 kind=crane from=3,5 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=16 kind=crane from=1,5 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=17 kind=crane from=0,3 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=2 kind=rocket_col from=4,3 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=3 goal_hits_top3=1 rule=player goals_left_top3=18
+TARGET level=30 move=4 kind=rocket_row from=2,3 area=[0,3;1,3;2,3;3,3;4,3;5,3;6,3;7,3;8,3] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=14
+TARGET level=30 move=4 kind=rocket_col from=1,3 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=6 goal_hits_top3=3 rule=player goals_left_top3=14
+TARGET level=30 move=7 kind=crane from=8,7 area=[6,7] goal_hits=1 goal_hits_top3=0 rule=IR-196 goal=OB10 hits_left=21 value=5 goal_scores=OB10:5,OB07:5 tie=hits_left old_rule_pick=4,7 goals_left_top3=7
+TARGET level=30 move=7 kind=rocket_row from=6,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=4 goal_hits_top3=0 rule=player goals_left_top3=7
+TARGET level=30 move=8 kind=crane from=6,6 area=[1,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=6
+TARGET level=30 move=9 kind=rocket_col from=5,1 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=5
+TARGET level=30 move=9 kind=orb_tap from=5,6 area=[0,0;1,0;6,0;7,0;3,1;7,1;8,1;4,2;8,2;0,3;1,3;4,3;7,3;1,4;2,4;5,4;8,4;4,5;2,6;4,6;0,7;6,7;8,7;2,8;8,8] goal_hits=5 goal_hits_top3=3 rule=player goals_left_top3=5
+TARGET level=30 move=10 kind=rocket_col from=0,8 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=3 goal_hits_top3=1 rule=player goals_left_top3=4
+TARGET level=30 move=11 kind=rocket_col from=2,7 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=2 goal_hits_top3=2 rule=player goals_left_top3=3
+TARGET level=30 move=13 kind=crane from=4,7 area=[0,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=14 kind=crane from=7,2 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=15 kind=firecracker from=4,8 area=[3,7;4,7;5,7;3,8;4,8;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=16 kind=crane from=1,8 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=17 kind=crane from=0,8 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=17 kind=crane from=0,8 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=17 kind=crane from=0,8 area=[0,6] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=17 kind=rocket_col from=0,8 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=2 kind=orb_tap from=5,2 area=[3,0;7,0;2,1;6,2;7,2;8,2;1,3;6,3;7,3;3,4;5,4;6,5;1,6;4,6;0,7;6,7;2,8;8,8] goal_hits=7 goal_hits_top3=2 rule=player goals_left_top3=14
+TARGET level=30 move=3 kind=rocket_row from=2,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=5 goal_hits_top3=0 rule=player goals_left_top3=14
+TARGET level=30 move=6 kind=rocket_col from=0,8 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=5 goal_hits_top3=3 rule=player goals_left_top3=10
+TARGET level=30 move=10 kind=rocket_col from=6,7 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=2 goal_hits_top3=2 rule=player goals_left_top3=6
+TARGET level=30 move=12 kind=rocket_row from=5,3 area=[0,3;1,3;2,3;3,3;4,3;5,3;6,3;7,3;8,3] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=5
+TARGET level=30 move=13 kind=rocket_row from=3,5 area=[0,5;1,5;2,5;3,5;4,5;5,5;6,5;7,5;8,5] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=4
+TARGET level=30 move=14 kind=orb_tap from=2,8 area=[2,0;8,0;4,1;5,1;8,1;1,2;5,2;6,2;2,3;0,4;4,4;7,4;8,4;0,5;4,5;6,5;1,6;2,6;2,7;3,7;5,7;7,8] goal_hits=2 goal_hits_top3=2 rule=player goals_left_top3=3
+TARGET level=30 move=15 kind=rocket_col from=2,5 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=1
+TARGET level=30 move=15 kind=crane from=2,7 area=[1,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=16 kind=firecracker from=4,8 area=[3,7;4,7;5,7;3,8;4,8;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=16 kind=crane from=5,8 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=16 kind=firecracker from=5,7 area=[4,6;5,6;6,6;4,7;5,7;6,7;4,8;5,8;6,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=3 kind=rocket_col from=5,8 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=15
+TARGET level=30 move=4 kind=rocket_row from=3,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=15
+TARGET level=30 move=4 kind=firecracker from=6,7 area=[5,6;6,6;7,6;5,7;6,7;7,7;5,8;6,8;7,8] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=15
+TARGET level=30 move=9 kind=crane from=2,8 area=[0,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=6
+TARGET level=30 move=10 kind=rocket_col from=0,3 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=5
+TARGET level=30 move=10 kind=crane from=0,8 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=5
+TARGET level=30 move=13 kind=crane from=1,2 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=16 kind=rocket_col from=7,6 area=[7,0;7,1;7,2;7,3;7,4;7,5;7,6;7,7;7,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=18 kind=rocket_col from=1,5 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=18 kind=rocket_row from=1,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=18 kind=firecracker from=2,7 area=[1,6;2,6;3,6;1,7;2,7;3,7;1,8;2,8;3,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=18 kind=rocket_row from=3,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=18 kind=crane from=2,7 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=1 goals_left_top3=1
+TARGET level=30 move=18 kind=rocket_col from=5,7 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=19 kind=crane from=4,8 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=2 kind=crane from=2,6 area=[2,1] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB10 hits_left=33 value=8 goal_scores=OB10:8,OB07:8,OB06:8 tie=hits_left old_rule_pick=3,1 goals_left_top3=14
+TARGET level=30 move=2 kind=rocket_row from=2,1 area=[0,1;1,1;2,1;3,1;4,1;5,1;6,1;7,1;8,1] goal_hits=7 goal_hits_top3=7 rule=player goals_left_top3=14
+TARGET level=30 move=3 kind=orb_tap from=2,5 area=[1,0;5,0;7,0;8,0;5,1;1,2;7,2;1,3;2,3;4,3;6,3;7,3;2,4;3,4;4,5;6,5;3,6;7,6;2,7;4,7;5,8;6,8;8,8] goal_hits=7 goal_hits_top3=4 rule=player goals_left_top3=8
+TARGET level=30 move=5 kind=firecracker from=7,6 area=[6,5;7,5;8,5;6,6;7,6;8,6;6,7;7,7;8,7] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=6
+TARGET level=30 move=11 kind=rocket_col from=1,2 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=11 kind=crane from=1,7 area=[0,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=11 kind=crane from=1,5 area=[0,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=13 kind=rocket_col from=2,6 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=2 goal_hits_top3=1 rule=player goals_left_top3=2
+TARGET level=30 move=15 kind=rocket_col from=1,4 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=15 kind=crane from=1,8 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=2 kind=rocket_row from=2,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=7 goal_hits_top3=0 rule=player goals_left_top3=19
+TARGET level=30 move=4 kind=crane from=5,7 area=[0,4] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal=OB07 hits_left=8 goals_left_top3=14
+TARGET level=30 move=6 kind=firecracker from=1,7 area=[0,6;1,6;2,6;0,7;1,7;2,7;0,8;1,8;2,8] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=11
+TARGET level=30 move=6 kind=rocket_col from=1,7 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=2 goal_hits_top3=2 rule=player goals_left_top3=11
+TARGET level=30 move=6 kind=firecracker from=1,6 area=[0,5;1,5;2,5;0,6;1,6;2,6;0,7;1,7;2,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=11
+TARGET level=30 move=9 kind=crane from=3,5 area=[8,2] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB10 hits_left=12 value=4 goal_scores=OB10:4,OB07:1 tie=none old_rule_pick=4,1 goals_left_top3=7
+TARGET level=30 move=9 kind=rocket_col from=8,2 area=[8,0;8,1;8,2;8,3;8,4;8,5;8,6;8,7;8,8] goal_hits=3 goal_hits_top3=2 rule=player goals_left_top3=7
+TARGET level=30 move=14 kind=rocket_row from=6,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=3
+TARGET level=30 move=14 kind=rocket_row from=8,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=3
+TARGET level=30 move=15 kind=rocket_col from=2,4 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=2
+TARGET level=30 move=15 kind=crane from=2,5 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=17 kind=crane from=1,2 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=1 goals_left_top3=1
+TARGET level=30 move=18 kind=rocket_col from=3,6 area=[3,0;3,1;3,2;3,3;3,4;3,5;3,6;3,7;3,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=18 kind=crane from=3,3 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=3 kind=firecracker from=1,5 area=[0,4;1,4;2,4;0,5;1,5;2,5;0,6;1,6;2,6] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=3 kind=rocket_row from=2,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=3 kind=firecracker from=2,4 area=[1,3;2,3;3,3;1,4;2,4;3,4;1,5;2,5;3,5] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=4 kind=crane from=1,3 area=[5,6] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=16
+TARGET level=30 move=6 kind=rocket_col from=4,3 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=13
+TARGET level=30 move=6 kind=crane from=4,5 area=[7,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=13
+TARGET level=30 move=7 kind=crane from=2,7 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=12
+TARGET level=30 move=7 kind=crane from=5,5 area=[6,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=12
+TARGET level=30 move=8 kind=crane from=7,7 area=[8,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=11
+TARGET level=30 move=10 kind=crane from=7,3 area=[7,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=6
+TARGET level=30 move=10 kind=crane from=7,3 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=9 goals_left_top3=6
+TARGET level=30 move=11 kind=rocket_col from=2,0 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=4
+TARGET level=30 move=11 kind=rocket_col from=2,6 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=4
+TARGET level=30 move=12 kind=firecracker from=5,7 area=[4,6;5,6;6,6;4,7;5,7;6,7;4,8;5,8;6,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=3
+TARGET level=30 move=12 kind=rocket_row from=6,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=3
+TARGET level=30 move=12 kind=crane from=1,8 area=[1,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=14 kind=orb_tap from=7,1 area=[1,0;7,0;8,0;5,1;6,1;0,2;8,2;2,3;4,3;7,3;2,4;3,4;5,4;7,4;5,5;6,5;2,6;2,7;7,7;0,8;7,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=1
+TARGET level=30 move=15 kind=crane from=0,6 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=15 kind=crane from=0,6 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=2 kind=rocket_row from=2,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=3 kind=firecracker from=4,8 area=[3,7;4,7;5,7;3,8;4,8;5,8] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=4 kind=rocket_row from=8,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=4 goal_hits_top3=0 rule=player goals_left_top3=13
+TARGET level=30 move=4 kind=crane from=2,7 area=[1,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=13
+TARGET level=30 move=4 kind=firecracker from=3,7 area=[2,6;3,6;4,6;2,7;3,7;4,7;2,8;3,8;4,8] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=13
+TARGET level=30 move=4 kind=orb_tap from=4,6 area=[0,0;1,0;7,0;8,0;3,1;8,1;4,2;0,3;4,3;5,3;1,4;3,4;8,4;0,5;1,5;3,5;7,5;2,6;5,6;0,7;1,7;2,7;7,7;8,7;4,8;5,8] goal_hits=5 goal_hits_top3=5 rule=player goals_left_top3=13
+TARGET level=30 move=5 kind=firecracker from=3,7 area=[2,6;3,6;4,6;2,7;3,7;4,7;2,8;3,8;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=11
+TARGET level=30 move=5 kind=firecracker from=2,8 area=[1,7;2,7;3,7;1,8;2,8;3,8] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=11
+TARGET level=30 move=5 kind=orb_tap from=4,7 area=[4,0;5,0;7,0;2,1;3,1;8,1;4,2;8,2;1,3;3,3;6,3;3,4;5,4;8,4;1,5;2,5;5,5;6,5;0,7;1,7;2,7;7,7;2,8;5,8;7,8] goal_hits=3 goal_hits_top3=2 rule=player goals_left_top3=11
+TARGET level=30 move=6 kind=firecracker from=3,8 area=[2,7;3,7;4,7;2,8;3,8;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=5
+TARGET level=30 move=6 kind=firecracker from=4,8 area=[3,7;4,7;5,7;3,8;4,8;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=5
+TARGET level=30 move=6 kind=crane from=6,8 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=5
+TARGET level=30 move=6 kind=crane from=1,7 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=5
+TARGET level=30 move=6 kind=crane from=7,7 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=5
+TARGET level=30 move=8 kind=crane from=2,3 area=[0,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=8 kind=crane from=2,3 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=9 kind=rocket_col from=0,1 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=13 kind=rocket_col from=6,4 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=13 kind=rocket_row from=6,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=13 kind=firecracker from=4,8 area=[3,7;4,7;5,7;3,8;4,8;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=13 kind=crane from=3,8 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=1 kind=rocket_row from=2,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=19
+TARGET level=30 move=2 kind=rocket_row from=6,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=7 goal_hits_top3=0 rule=player goals_left_top3=18
+TARGET level=30 move=3 kind=rocket_row from=6,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=18
+TARGET level=30 move=5 kind=crane from=4,8 area=[4,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=11
+TARGET level=30 move=7 kind=crane from=6,6 area=[6,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=7
+TARGET level=30 move=7 kind=crane from=6,6 area=[8,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=7
+TARGET level=30 move=7 kind=crane from=6,6 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=11 goals_left_top3=7
+TARGET level=30 move=8 kind=rocket_col from=0,2 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=3 goal_hits_top3=2 rule=player goals_left_top3=6
+TARGET level=30 move=9 kind=rocket_col from=2,7 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=5
+TARGET level=30 move=9 kind=rocket_col from=2,6 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=5
+TARGET level=30 move=10 kind=rocket_col from=3,5 area=[3,0;3,1;3,2;3,3;3,4;3,5;3,6;3,7;3,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=4
+TARGET level=30 move=10 kind=crane from=3,5 area=[1,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=4
+TARGET level=30 move=13 kind=rocket_col from=6,4 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=2
+TARGET level=30 move=15 kind=rocket_col from=3,3 area=[3,0;3,1;3,2;3,3;3,4;3,5;3,6;3,7;3,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=17 kind=crane from=1,3 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=20 kind=rocket_col from=4,8 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=20 kind=crane from=6,4 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=1 kind=rocket_row from=1,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=15
+TARGET level=30 move=2 kind=firecracker from=3,4 area=[2,3;3,3;4,3;2,4;3,4;4,4;2,5;3,5;4,5] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=12
+TARGET level=30 move=2 kind=orb_tap from=3,4 area=[4,0;6,0;7,0;2,1;5,1;8,1;0,2;1,2;3,2;6,2;1,3;6,3;8,3;5,4;4,5;6,5;7,5;1,6;7,6;8,6;3,7;6,7;8,7;1,8;6,8] goal_hits=11 goal_hits_top3=4 rule=player goals_left_top3=12
+TARGET level=30 move=3 kind=orb_tap from=2,8 area=[2,0;5,0;7,0;6,1;1,2;6,2;8,2;2,3;3,3;7,3;8,3;1,4;5,4;6,4;3,5;4,5;6,5;8,5;7,6;2,7;1,8;5,8;7,8;8,8] goal_hits=4 goal_hits_top3=3 rule=player goals_left_top3=10
+TARGET level=30 move=4 kind=rocket_row from=8,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=9
+TARGET level=30 move=4 kind=rocket_col from=0,6 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=3 goal_hits_top3=2 rule=player goals_left_top3=9
+TARGET level=30 move=5 kind=crane from=2,7 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=7
+TARGET level=30 move=5 kind=crane from=2,7 area=[4,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=7
+TARGET level=30 move=5 kind=crane from=2,7 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB07 hits_left=2 goals_left_top3=7
+TARGET level=30 move=6 kind=rocket_col from=5,4 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=6
+TARGET level=30 move=6 kind=firecracker from=5,8 area=[4,7;5,7;6,7;4,8;5,8;6,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=6
+TARGET level=30 move=8 kind=crane from=3,8 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=10 kind=orb_tap from=2,7 area=[0,0;2,0;4,1;3,2;5,2;0,3;2,3;6,3;7,3;1,4;4,5;7,5;1,6;3,6;0,7;8,7;0,8;2,8;6,8;7,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=2
+TARGET level=30 move=11 kind=crane from=2,5 area=[1,0] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB10 hits_left=2 value=1 goal_scores=OB10:1 tie=none old_rule_pick=1,0 goals_left_top3=0
+TARGET level=30 move=11 kind=rocket_col from=1,0 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=11 kind=firecracker from=1,6 area=[0,5;1,5;2,5;0,6;1,6;2,6;0,7;1,7;2,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=11 kind=crane from=0,5 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=11 kind=orb_tap from=2,5 area=[1,0;3,0;4,0;1,2;3,2;5,2;8,2;4,3;0,4;1,4;7,4;6,5;8,5;0,6;1,6;5,6;6,6;8,6;1,7;3,7;7,7;4,8;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=1 kind=rocket_row from=2,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=19
+TARGET level=30 move=4 kind=firecracker from=2,7 area=[1,6;2,6;3,6;1,7;2,7;3,7;1,8;2,8;3,8] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=10
+TARGET level=30 move=6 kind=rocket_col from=5,5 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=9
+TARGET level=30 move=6 kind=crane from=5,6 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=9
+TARGET level=30 move=7 kind=rocket_col from=0,1 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=4 goal_hits_top3=2 rule=player goals_left_top3=7
+TARGET level=30 move=7 kind=rocket_col from=0,6 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=2 goal_hits_top3=1 rule=player goals_left_top3=7
+TARGET level=30 move=8 kind=rocket_col from=2,2 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=2 goal_hits_top3=1 rule=player goals_left_top3=6
+TARGET level=30 move=8 kind=crane from=2,3 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=6
+TARGET level=30 move=9 kind=rocket_col from=6,4 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=3 goal_hits_top3=2 rule=player goals_left_top3=5
+TARGET level=30 move=10 kind=crane from=7,5 area=[8,6] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=5
+TARGET level=30 move=12 kind=rocket_col from=4,6 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=5
+TARGET level=30 move=12 kind=orb_tap from=4,7 area=[2,0;3,0;8,0;4,1;6,1;0,2;3,2;8,2;0,3;2,3;4,3;1,4;2,4;4,4;1,5;3,5;5,5;7,5;3,6;8,6;8,7;7,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=5
+TARGET level=30 move=15 kind=crane from=1,5 area=[1,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=2 kind=firecracker from=6,6 area=[5,5;6,5;7,5;5,6;6,6;7,6;5,7;6,7;7,7] goal_hits=4 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=4 kind=rocket_row from=3,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=13
+TARGET level=30 move=5 kind=rocket_col from=1,3 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=6 goal_hits_top3=3 rule=player goals_left_top3=11
+TARGET level=30 move=8 kind=crane from=4,7 area=[8,7] goal_hits=1 goal_hits_top3=0 rule=IR-196 goal=OB10 hits_left=19 value=5 goal_scores=OB10:5,OB07:2 tie=none old_rule_pick=7,1 goals_left_top3=7
+TARGET level=30 move=8 kind=rocket_col from=8,7 area=[8,0;8,1;8,2;8,3;8,4;8,5;8,6;8,7;8,8] goal_hits=4 goal_hits_top3=3 rule=player goals_left_top3=7
+TARGET level=30 move=10 kind=orb_tap from=3,2 area=[1,0;7,0;0,1;1,1;7,2;3,3;7,3;0,4;3,4;5,4;6,4;2,5;3,5;8,5;1,6;8,6;5,7;2,8;3,8;7,8;8,8] goal_hits=2 goal_hits_top3=1 rule=player goals_left_top3=4
+TARGET level=30 move=11 kind=firecracker from=6,7 area=[5,6;6,6;7,6;5,7;6,7;7,7;5,8;6,8;7,8] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=4
+TARGET level=30 move=11 kind=crane from=7,8 area=[0,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal=OB10 hits_left=8 goals_left_top3=4
+TARGET level=30 move=12 kind=crane from=4,8 area=[0,8] goal_hits=1 goal_hits_top3=0 rule=IR-196 goal=OB10 hits_left=8 value=2 goal_scores=OB10:2 tie=none old_rule_pick=0,8 goals_left_top3=4
+TARGET level=30 move=12 kind=rocket_col from=0,8 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=4
+TARGET level=30 move=12 kind=firecracker from=0,8 area=[0,7;1,7;0,8;1,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=4
+TARGET level=30 move=14 kind=rocket_row from=6,5 area=[0,5;1,5;2,5;3,5;4,5;5,5;6,5;7,5;8,5] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=3
+TARGET level=30 move=14 kind=crane from=3,5 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=4 goals_left_top3=3
+TARGET level=30 move=16 kind=crane from=6,7 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=1 goals_left_top3=1
+TARGET level=30 move=17 kind=rocket_row from=2,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=17 kind=rocket_row from=2,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=17 kind=rocket_col from=4,7 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=17 kind=rocket_col from=4,7 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=17 kind=crane from=6,7 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=3 kind=rocket_row from=2,3 area=[0,3;1,3;2,3;3,3;4,3;5,3;6,3;7,3;8,3] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=15
+TARGET level=30 move=4 kind=crane from=3,7 area=[3,2] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=13
+TARGET level=30 move=5 kind=rocket_row from=4,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=5 goal_hits_top3=0 rule=player goals_left_top3=13
+TARGET level=30 move=7 kind=crane from=7,7 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB07 hits_left=5 value=7 goal_scores=OB10:6,OB07:7 tie=none old_rule_pick=1,1 goals_left_top3=9
+TARGET level=30 move=7 kind=firecracker from=1,1 area=[0,0;1,0;2,0;0,1;1,1;2,1;0,2;1,2;2,2] goal_hits=6 goal_hits_top3=6 rule=player goals_left_top3=9
+TARGET level=30 move=10 kind=crane from=5,7 area=[8,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=5
+TARGET level=30 move=11 kind=orb_tap from=6,8 area=[0,0;2,0;5,0;1,1;8,1;1,2;6,2;7,2;0,3;3,3;4,3;8,3;1,4;4,4;6,4;3,5;8,5;2,6;4,6;7,6;8,7;1,8;8,8] goal_hits=2 goal_hits_top3=2 rule=player goals_left_top3=3
+TARGET level=30 move=12 kind=rocket_col from=1,6 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=12 kind=crane from=7,6 area=[7,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=13 kind=crane from=7,7 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=14 kind=orb_tap from=5,8 area=[1,0;3,0;6,0;3,2;4,2;6,2;8,2;2,4;6,4;1,5;5,5;8,5;1,6;2,6;3,7;5,7;0,8;2,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=15 kind=crane from=0,7 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=1 goals_left_top3=1
+TARGET level=30 move=15 kind=firecracker from=2,7 area=[1,6;2,6;3,6;1,7;2,7;3,7;1,8;2,8;3,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=15 kind=rocket_col from=1,8 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=15 kind=rocket_col from=4,7 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=18 kind=rocket_col from=4,5 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=18 kind=orb_tap from=4,4 area=[1,0;4,0;5,0;8,0;4,1;3,2;5,2;7,2;5,3;0,4;3,4;6,4;7,4;8,5;1,6;4,6;7,6;3,7;5,7;2,8;4,8;6,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=0
+TARGET level=30 move=2 kind=rocket_row from=1,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=2 kind=crane from=4,4 area=[3,2] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=16
+TARGET level=30 move=2 kind=crane from=5,4 area=[5,6] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal=OB06 hits_left=1 goals_left_top3=16
+TARGET level=30 move=4 kind=rocket_col from=6,3 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=4 goal_hits_top3=2 rule=player goals_left_top3=14
+TARGET level=30 move=4 kind=rocket_col from=6,8 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=14
+TARGET level=30 move=8 kind=crane from=1,5 area=[1,7] goal_hits=1 goal_hits_top3=0 rule=IR-196 goal=OB07 hits_left=4 value=6 goal_scores=OB10:5,OB07:6 tie=none old_rule_pick=1,7 goals_left_top3=8
+TARGET level=30 move=8 kind=firecracker from=1,7 area=[0,6;1,6;2,6;0,7;1,7;2,7;0,8;1,8;2,8] goal_hits=5 goal_hits_top3=0 rule=player goals_left_top3=8
+TARGET level=30 move=8 kind=firecracker from=2,7 area=[1,6;2,6;3,6;1,7;2,7;3,7;1,8;2,8;3,8] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=8
+TARGET level=30 move=9 kind=crane from=4,6 area=[7,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=7
+TARGET level=30 move=11 kind=rocket_row from=5,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=7
+TARGET level=30 move=11 kind=crane from=3,7 area=[0,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=7
+TARGET level=30 move=14 kind=crane from=3,2 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=15 kind=rocket_col from=0,1 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=2
+TARGET level=30 move=18 kind=crane from=2,5 area=[7,0] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB10 hits_left=3 value=1 goal_scores=OB10:1 tie=none old_rule_pick=7,0 goals_left_top3=1
+TARGET level=30 move=18 kind=rocket_col from=7,0 area=[7,0;7,1;7,2;7,3;7,4;7,5;7,6;7,7;7,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=19 kind=crane from=2,6 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=19 kind=crane from=2,6 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=19 kind=crane from=2,6 area=[2,5] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=1 kind=rocket_row from=3,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=17
+TARGET level=30 move=6 kind=rocket_row from=4,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=12
+TARGET level=30 move=7 kind=crane from=2,6 area=[8,7] goal_hits=1 goal_hits_top3=0 rule=IR-196 goal=OB10 hits_left=24 value=6 goal_scores=OB10:6,OB07:6 tie=hits_left old_rule_pick=8,4 goals_left_top3=10
+TARGET level=30 move=7 kind=rocket_col from=8,7 area=[8,0;8,1;8,2;8,3;8,4;8,5;8,6;8,7;8,8] goal_hits=5 goal_hits_top3=3 rule=player goals_left_top3=10
+TARGET level=30 move=12 kind=crane from=7,8 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=7
+TARGET level=30 move=13 kind=rocket_col from=4,5 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=7
+TARGET level=30 move=13 kind=crane from=4,4 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=9 goals_left_top3=7
+TARGET level=30 move=15 kind=crane from=3,8 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=16 kind=rocket_col from=1,7 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=16 kind=crane from=1,8 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=16 kind=crane from=1,4 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=17 kind=crane from=4,2 area=[7,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=18 kind=crane from=0,2 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=3 kind=rocket_row from=3,4 area=[0,4;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=14
+TARGET level=30 move=5 kind=rocket_col from=0,3 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=5 goal_hits_top3=3 rule=player goals_left_top3=10
+TARGET level=30 move=5 kind=crane from=0,6 area=[5,6] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal=OB06 hits_left=2 goals_left_top3=10
+TARGET level=30 move=8 kind=rocket_row from=7,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=7
+TARGET level=30 move=8 kind=rocket_col from=5,7 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=7
+TARGET level=30 move=8 kind=crane from=5,4 area=[1,7] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=7
+TARGET level=30 move=9 kind=rocket_col from=1,4 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=2 goal_hits_top3=1 rule=player goals_left_top3=6
+TARGET level=30 move=10 kind=crane from=4,5 area=[2,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=6
+TARGET level=30 move=11 kind=rocket_col from=2,1 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=5
+TARGET level=30 move=16 kind=crane from=5,6 area=[6,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal=OB10 hits_left=8 goals_left_top3=2
+TARGET level=30 move=17 kind=rocket_row from=6,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=19 kind=crane from=3,6 area=[8,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=21 kind=rocket_row from=2,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=21 kind=crane from=4,6 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=3 goals_left_top3=2
+TARGET level=30 move=23 kind=crane from=2,7 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB10 hits_left=3 value=1 goal_scores=OB10:1 tie=none old_rule_pick=6,0 goals_left_top3=1
+TARGET level=30 move=23 kind=rocket_col from=6,0 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=25 kind=rocket_row from=5,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=25 kind=rocket_col from=4,7 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=25 kind=crane from=7,7 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=1 goals_left_top3=1
+TARGET level=30 move=26 kind=rocket_col from=5,3 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=26 kind=firecracker from=5,8 area=[4,7;5,7;6,7;4,8;5,8;6,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=0
+TARGET level=30 move=26 kind=crane from=6,7 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+TARGET level=30 move=3 kind=crane from=6,5 area=[5,6] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal=OB06 hits_left=4 goals_left_top3=17
+TARGET level=30 move=5 kind=orb_tap from=5,7 area=[1,0;5,0;7,0;2,2;4,2;6,2;7,2;4,3;5,3;0,5;1,5;5,5;7,5;8,5;0,6;3,6;4,6;6,7;2,8;8,8] goal_hits=5 goal_hits_top3=2 rule=player goals_left_top3=14
+TARGET level=30 move=7 kind=crane from=6,7 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=8
+TARGET level=30 move=8 kind=rocket_row from=8,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=5
+TARGET level=30 move=8 kind=rocket_row from=2,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=5
+TARGET level=30 move=8 kind=crane from=4,8 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=5
+TARGET level=30 move=8 kind=rocket_col from=5,8 area=[5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=5
+TARGET level=30 move=8 kind=firecracker from=6,8 area=[5,7;6,7;7,7;5,8;6,8;7,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=5
+TARGET level=30 move=8 kind=crane from=5,7 area=[2,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=5
+TARGET level=30 move=9 kind=rocket_col from=0,5 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=4
+TARGET level=30 move=9 kind=rocket_col from=0,1 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=1 goal_hits_top3=1 rule=player goals_left_top3=4
+TARGET level=30 move=10 kind=firecracker from=6,3 area=[5,2;6,2;7,2;5,3;6,3;7,3;5,4;6,4;7,4] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=3
+TARGET level=30 move=10 kind=crane from=7,3 area=[8,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=15 kind=firecracker from=1,8 area=[0,7;1,7;2,7;0,8;1,8;2,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=15 kind=rocket_col from=0,8 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=15 kind=firecracker from=2,8 area=[1,7;2,7;3,7;1,8;2,8;3,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=15 kind=rocket_col from=0,7 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=15 kind=rocket_col from=0,7 area=[0,0;0,1;0,2;0,3;0,4;0,5;0,6;0,7;0,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=15 kind=rocket_col from=3,7 area=[3,0;3,1;3,2;3,3;3,4;3,5;3,6;3,7;3,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=15 kind=rocket_col from=1,6 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=15 kind=crane from=1,4 area=[2,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=2
+TARGET level=30 move=2 kind=rocket_row from=2,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=7 goal_hits_top3=0 rule=player goals_left_top3=16
+TARGET level=30 move=2 kind=crane from=2,7 area=[4,4] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=16
+TARGET level=30 move=6 kind=crane from=5,3 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=9
+TARGET level=30 move=9 kind=rocket_col from=8,3 area=[8,0;8,1;8,2;8,3;8,4;8,5;8,6;8,7;8,8] goal_hits=4 goal_hits_top3=3 rule=player goals_left_top3=5
+TARGET level=30 move=10 kind=rocket_col from=2,3 area=[2,0;2,1;2,2;2,3;2,4;2,5;2,6;2,7;2,8] goal_hits=3 goal_hits_top3=2 rule=player goals_left_top3=4
+TARGET level=30 move=12 kind=crane from=0,8 area=[6,8] goal_hits=1 goal_hits_top3=0 rule=IR-49 goal=OB10 hits_left=8 goals_left_top3=4
+TARGET level=30 move=13 kind=orb_tap from=5,4 area=[4,0;8,1;0,2;5,2;2,3;0,4;6,4;8,4;3,5;4,5;7,5;0,6;1,6;3,7;5,7;1,8;5,8;6,8;8,8] goal_hits=2 goal_hits_top3=0 rule=player goals_left_top3=4
+TARGET level=30 move=14 kind=firecracker from=6,7 area=[5,6;6,6;7,6;5,7;6,7;7,7;5,8;6,8;7,8] goal_hits=1 goal_hits_top3=0 rule=player goals_left_top3=3
+TARGET level=30 move=14 kind=crane from=0,6 area=[0,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=3 goals_left_top3=3
+TARGET level=30 move=14 kind=rocket_col from=4,5 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=3
+TARGET level=30 move=14 kind=rocket_col from=4,3 area=[4,0;4,1;4,2;4,3;4,4;4,5;4,6;4,7;4,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=3
+TARGET level=30 move=2 kind=orb_tap from=4,5 area=[2,0;5,0;7,0;2,1;5,2;7,2;8,2;2,4;5,4;1,5;6,5;7,5;0,6;3,6;7,6;0,7;5,7;8,7;3,8;4,8;7,8] goal_hits=10 goal_hits_top3=5 rule=player goals_left_top3=15
+TARGET level=30 move=4 kind=rocket_row from=2,6 area=[0,6;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=15
+TARGET level=30 move=4 kind=orb_tap from=6,6 area=[0,0;3,0;4,0;6,2;2,3;6,3;0,5;1,5;6,5;1,6;5,6;8,6;0,7;2,7;7,7;0,8;1,8;3,8;5,8;7,8] goal_hits=4 goal_hits_top3=1 rule=player goals_left_top3=15
+TARGET level=30 move=5 kind=rocket_row from=7,8 area=[0,8;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8] goal_hits=3 goal_hits_top3=0 rule=player goals_left_top3=11
+TARGET level=30 move=5 kind=rocket_col from=1,8 area=[1,0;1,1;1,2;1,3;1,4;1,5;1,6;1,7;1,8] goal_hits=3 goal_hits_top3=3 rule=player goals_left_top3=11
+TARGET level=30 move=5 kind=crane from=5,8 area=[3,2] goal_hits=0 goal_hits_top3=0 rule=IR-49 goal= hits_left=0 goals_left_top3=11
+TARGET level=30 move=8 kind=crane from=7,7 area=[7,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=6
+TARGET level=30 move=9 kind=firecracker from=1,7 area=[0,6;1,6;2,6;0,7;1,7;2,7;0,8;1,8;2,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=3
+TARGET level=30 move=9 kind=firecracker from=5,7 area=[4,6;5,6;6,6;4,7;5,7;6,7;4,8;5,8;6,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=3
+TARGET level=30 move=9 kind=rocket_row from=5,7 area=[0,7;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=3
+TARGET level=30 move=9 kind=crane from=7,7 area=[1,1] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=3
+TARGET level=30 move=12 kind=crane from=3,2 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-196 goal=OB10 hits_left=4 value=1 goal_scores=OB10:1 tie=none old_rule_pick=6,0 goals_left_top3=2
+TARGET level=30 move=12 kind=rocket_col from=6,0 area=[6,0;6,1;6,2;6,3;6,4;6,5;6,6;6,7;6,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=12 kind=firecracker from=6,8 area=[5,7;6,7;7,7;5,8;6,8;7,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=2
+TARGET level=30 move=13 kind=crane from=7,6 area=[6,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=1
+TARGET level=30 move=15 kind=rocket_col from=3,6 area=[3,0;3,1;3,2;3,3;3,4;3,5;3,6;3,7;3,8] goal_hits=0 goal_hits_top3=0 rule=player goals_left_top3=1
+TARGET level=30 move=15 kind=crane from=3,8 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal=OB10 hits_left=1 goals_left_top3=1
+TARGET level=30 move=16 kind=crane from=3,8 area=[8,0] goal_hits=1 goal_hits_top3=1 rule=IR-49 goal= hits_left=0 goals_left_top3=0
+
+==============================================================================================================
+## Finding 2/19: the player swaps a Crane with an R piece; that R completes four in a row (a Rocket is made) while the Crane takes off (seed 1)
+events (13): {"clear":2,"crane_landing":1,"crane_takeoff":1,"crane_target":1,"fall":2,"hit":1,"match":1,"refill":2,"special_created":1,"swap":1}
+event order: swap > match[R:4] > clear[match:4] > special_created@3,6 > fall > refill > crane_target@7,1 > crane_takeoff@3,5 > clear[crane:1] > crane_landing@7,1 > hit@7,1 > fall > refill
+plan: 19 steps, total 1.850 s, blocking end 1.770 s, still_time 1.850 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   swap           0.000  0.120  yes     (3,5)>(3,6)                                  t=0                   #1
+  1   clear          0.120  0.270  yes     4 cells glide>(3,6)                          end of #0 swap        #4
+  2   special        0.120  0.470  no(0.00) (3,6) rocket_col grow                        with #1 +0.000        
+  3   spark          0.120  0.470  no(0.00) (3,6)                                        with #1 +0.000        
+  4   fall           0.270  0.520  yes     23 moves fall_time 0.25                      end of #1 clear       
+  5   spawn          0.270  0.570  yes     4 new fall_time 0.25 wait<=0.00              with #4 +0.000        #6
+  6   squash         0.570  0.650  no(0.00) 6 cells                                      end of #5 spawn       #7
+  7   crane_target   0.570  0.870  yes     (7,1) (7,1)                                  end of #6 squash      #8
+  8   crane_takeoff  0.870  1.370  yes     (3,5)>(7,1) (3,5) target (7,1)               end of #7 crane_target #10
+  9   clear          0.870  0.887  yes     (3,5) skip_pop lifted1                       with #8 +0.000        
+  10  crane_landing  1.370  1.520  yes     (7,1) (7,1) target (7,1)                     end of #8 crane_takeoff #12
+  11  hit            1.370  1.470  no(0.00) (7,1) OB02/content hp1                       with #10 +0.000       
+  12  fall           1.520  1.770  yes     0 moves fall_time 0.25                       end of #10 crane_landing 
+  13  spawn          1.520  1.770  yes     0 new fall_time 0.25 wait<=0.00              with #12 +0.000       #14
+  14  squash         1.770  1.850  no(0.00) (3,5),(3,0)                                  end of #13 spawn      #18
+  15  crane_thud     1.370  1.550  no(0.00) (7,1)                                        at 1.370              
+  16  fall           0.887  1.137  no(0.00) 5 moves fall_time 0.25                       at 0.887              
+  17  spawn          0.887  1.137  yes     1 new fall_time 0.25 wait<=0.00              at 0.887              
+  18  sync           1.770  1.770  yes                                                  end of #14 squash     
+FIRST FALL/SPAWN: step #4 fall starts 0.270 (first piece moves at 0.270); first clear #1 (the pop) starts 0.120 and its steps end 0.270; wait between pop end and first piece moving: 0.000 s
+CRANE TAKE-OFF at (3,5) (event 7): tapped or swapped by the player (no earlier event touched this cell)
+CELL CHECK (from the plan): 5 cleared cells; 3 empty for more than 0.02 s, worst 0.180 s at (1,6); 3 over 0.15 s: (1,6) 0.18 s, (2,6) 0.18 s, (4,6) 0.18 s
+OVERLAP CHECK (from the plan): 0 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.000 s at (-1,-1)
+VIEW PLAYBACK (real GreyboxBoardView, 270 frames, move took 1.86 s, slowest frame 9 ms):
+  hard vanishes (picture freed while still full size and opaque): 6: plain at 0.88 s on (3,5) (full size, opaque the frame before); plain at 0.12 s on (3,6) (full size, opaque the frame before); plain at 0.28 s on (3,6) (full size, opaque the frame before); plain at 0.28 s on (3,6) (full size, opaque the frame before); crane at 0.28 s on (3,5) (full size, opaque the frame before); plain at 0.28 s on (3,6) (full size, opaque the frame before)
+  Crane gaps (a Crane was on screen, then not, then again): no Crane on screen from 0.28 to 0.88 s (0.60 s); no Crane on screen from 1.37 to 1.77 s (0.40 s)
+  Crane picture trace (changes only): 0.00 s: (3,6) on a1.0 s1.00 | 0.01 s: (3,5) on a1.0 s1.00 | 0.21 s: (3,5) on a1.0 s1.01 | 1.77 s: (3,6) on a1.0 s1.00 | 1.78 s: (3,6) on a1.0 s1.02 | 1.83 s: (3,6) on a1.0 s1.01
+  two visible pictures on one cell for more than 0.03 s: 1 (3,6) 0.08 s
+  cells that stood empty for more than 0.15 s and were filled again: 6 (3,5) empty 0.19 s (0.28 to 0.46); (1,6) empty 0.28 s (0.18 to 0.46); (2,6) empty 0.23 s (0.23 to 0.46); (4,6) empty 0.26 s (0.21 to 0.46); (3,-1) empty 0.43 s (0.46 to 0.89); (3,5) empty 0.19 s (0.88 to 1.07)
+
+==============================================================================================================
+## Finding 2/19 variant: 4 R pieces make a Rocket, a Crane sits NEXT to the match (not part of it) (seed 1)
+events (6): {"clear":1,"fall":1,"match":1,"refill":1,"special_created":1,"swap":1}
+event order: swap > match[R:4] > clear[match:4] > special_created@3,6 > fall > refill
+plan: 8 steps, total 0.640 s, blocking end 0.560 s, still_time 0.640 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   swap           0.000  0.120  yes     (3,5)>(3,6)                                  t=0                   #1
+  1   clear          0.120  0.270  yes     4 cells glide>(3,6)                          end of #0 swap        #4
+  2   special        0.120  0.470  no(0.00) (3,6) rocket_col grow                        with #1 +0.000        
+  3   spark          0.120  0.470  no(0.00) (3,6)                                        with #1 +0.000        
+  4   fall           0.270  0.520  yes     18 moves fall_time 0.25                      end of #1 clear       
+  5   spawn          0.270  0.560  yes     3 new fall_time 0.25 wait<=0.00              with #4 +0.000        #6
+  6   squash         0.560  0.640  no(0.00) 6 cells                                      end of #5 spawn       #7
+  7   sync           0.560  0.560  yes                                                  end of #6 squash      
+FIRST FALL/SPAWN: step #4 fall starts 0.270 (first piece moves at 0.270); first clear #1 (the pop) starts 0.120 and its steps end 0.270; wait between pop end and first piece moving: 0.000 s
+CELL CHECK (from the plan): 4 cleared cells; 3 empty for more than 0.02 s, worst 0.180 s at (1,6); 3 over 0.15 s: (1,6) 0.18 s, (2,6) 0.18 s, (4,6) 0.18 s
+OVERLAP CHECK (from the plan): 0 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.000 s at (-1,-1)
+VIEW PLAYBACK (real GreyboxBoardView, 93 frames, move took 0.64 s, slowest frame 7 ms):
+  hard vanishes (picture freed while still full size and opaque): 4: plain at 0.12 s on (3,6) (full size, opaque the frame before); plain at 0.28 s on (3,6) (full size, opaque the frame before); plain at 0.28 s on (3,6) (full size, opaque the frame before); plain at 0.28 s on (3,6) (full size, opaque the frame before)
+  Crane gaps (a Crane was on screen, then not, then again): none
+  Crane picture trace (changes only): 0.01 s: (3,7) on a1.0 s1.00 | 0.21 s: (3,7) on a1.0 s1.01 | 0.40 s: (3,7) on a1.0 s1.02 | 0.57 s: (3,7) on a1.0 s1.00 | 0.57 s: (3,7) on a1.0 s1.02 | 0.58 s: (3,7) on a1.0 s1.03
+  two visible pictures on one cell for more than 0.03 s: 1 (3,6) 0.08 s
+  cells that stood empty for more than 0.15 s and were filled again: 3 (1,6) empty 0.28 s (0.18 to 0.46); (2,6) empty 0.23 s (0.23 to 0.46); (4,6) empty 0.26 s (0.20 to 0.46)
+
+==============================================================================================================
+## Finding 4: Rocket + Firecracker swapped, then refill (an Orb sits on the board too) (seed 1)
+events (5): {"clear":1,"combo":1,"fall":1,"refill":1,"swap":1}
+event order: swap > combo@5,4 > clear[combo:45] > fall > refill
+plan: 8 steps, total 1.387 s, blocking end 1.307 s, still_time 1.387 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   swap           0.000  0.120  yes     (4,4)>(5,4)                                  t=0                   #1
+  1   combo          0.120  0.120  yes     (5,4) 45 cells                               end of #0 swap        #2
+  2   spin           0.120  0.520  yes     (5,4)                                        end of #1 combo       #3
+  3   clear          0.520  0.640  no(0.47) 45 cells delay<=0.35                         end of #2 spin        
+  4   fall           0.797  1.307  yes     18 moves fall_time 0.30                      with #3 +0.277        
+  5   spawn          0.797  1.307  yes     45 new fall_time 0.30 wait<=0.21             with #4 +0.000        #6
+  6   squash         1.307  1.387  no(0.00) 63 cells                                     end of #5 spawn       #7
+  7   sync           1.307  1.307  yes                                                  end of #6 squash      
+FIRST FALL/SPAWN: step #4 fall starts 0.797 (first piece moves at 0.797); first clear #3 (the pop) starts 0.520 and its steps end 0.640; wait between pop end and first piece moving: 0.157 s
+CELL CHECK (from the plan): 45 cleared cells; 45 empty for more than 0.02 s, worst 0.610 s at (5,5); 36 over 0.15 s: (5,4) 0.58 s, (4,4) 0.58 s, (4,3) 0.49 s, (5,3) 0.56 s, (6,3) 0.49 s, (4,1) 0.23 s, (4,2) 0.35 s, (4,5) 0.54 s
+OVERLAP CHECK (from the plan): 0 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.000 s at (-1,-1)
+VIEW PLAYBACK (real GreyboxBoardView, 202 frames, move took 1.39 s, slowest frame 12 ms):
+  hard vanishes (picture freed while still full size and opaque): 0
+  Crane gaps (a Crane was on screen, then not, then again): none
+  two visible pictures on one cell for more than 0.03 s: 0 
+  cells that stood empty for more than 0.15 s and were filled again: 36 (3,4) empty 0.23 s (0.79 to 1.01); (7,4) empty 0.23 s (0.79 to 1.01); (3,5) empty 0.29 s (0.79 to 1.08); (7,5) empty 0.29 s (0.79 to 1.08); (2,4) empty 0.23 s (0.85 to 1.08); (8,4) empty 0.23 s (0.85 to 1.08); (4,1) empty 0.23 s (0.90 to 1.14); (5,1) empty 0.23 s (0.90 to 1.14); (6,1) empty 0.23 s (0.91 to 1.14); (2,5) empty 0.29 s (0.85 to 1.15)
+
+==============================================================================================================
+## Finding 6/20: a column Rocket is swapped with an R piece that completes five in a row (Jade Orb made at (2,6)); the Rocket then fires up column 2 through the new Orb (seed 1)
+events (13): {"clear":3,"fall":2,"match":1,"orb_fire":1,"refill":3,"rocket_fire":1,"special_created":1,"swap":1}
+event order: swap > match[R:5] > clear[match:5] > special_created@2,6 > fall > refill > rocket_fire@2,7 > clear[special:9] > refill > orb_fire@2,7 > clear[orb:5] > fall > refill
+plan: 17 steps, total 1.992 s, blocking end 1.972 s, still_time 1.992 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   swap           0.000  0.120  yes     (2,7)>(2,6)                                  t=0                   #1
+  1   clear          0.120  0.270  yes     5 cells glide>(2,6)                          end of #0 swap        #4
+  2   special        0.120  0.470  no(0.00) (2,6) orb grow                               with #1 +0.000        
+  3   spark          0.120  0.470  no(0.00) (2,6)                                        with #1 +0.000        
+  4   fall           0.270  0.520  yes     31 moves fall_time 0.25                      end of #1 clear       
+  5   spawn          0.270  0.570  yes     5 new fall_time 0.25 wait<=0.00              with #4 +0.000        #6
+  6   squash         0.570  0.650  no(0.00) 6 cells                                      end of #5 spawn       #7
+  7   rocket_fire    0.570  0.820  yes     (2,7) 9 cells                                end of #6 squash      
+  8   clear          0.570  0.690  no(0.35) 9 cells delay<=0.23                          with #7 +0.000        
+  9   spawn          0.707  1.190  yes     9 new fall_time 0.25 wait<=0.23              with #8 +0.137        #10
+  10  orb_fire       1.190  1.340  yes     (2,7) 5 cells                                end of #9 spawn       
+  11  clear          1.190  1.310  no(0.49) 5 cells delay<=0.37                          with #10 +0.000       
+  12  fall           1.637  1.912  yes     6 moves fall_time 0.28                       with #11 +0.447       
+  13  spawn          1.637  1.972  no(0.28) 5 new fall_time 0.28 wait<=0.06              with #12 +0.000       #14
+  14  squash         1.912  1.992  no(0.00) 7 cells                                      end of #13 spawn      
+  15  pop_span       0.690  0.923  no(0.00)                                              at 0.690              
+  16  sync           1.972  1.972  yes                                                  at 1.972              
+FIRST FALL/SPAWN: step #4 fall starts 0.270 (first piece moves at 0.270); first clear #1 (the pop) starts 0.120 and its steps end 0.270; wait between pop end and first piece moving: 0.000 s
+CELL CHECK (from the plan): 19 cleared cells; 14 empty for more than 0.02 s, worst 0.260 s at (2,8); 11 over 0.15 s: (0,6) 0.18 s, (1,6) 0.18 s, (3,6) 0.18 s, (4,6) 0.18 s, (2,5) 0.17 s, (2,6) 0.22 s, (2,8) 0.26 s, (0,0) 0.22 s
+OVERLAP CHECK (from the plan): 1 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.100 s at (2,0)
+VIEW PLAYBACK (real GreyboxBoardView, 290 frames, move took 2.00 s, slowest frame 9 ms):
+  hard vanishes (picture freed while still full size and opaque): 6: plain at 0.28 s on (2,6) (full size, opaque the frame before); plain at 0.28 s on (2,6) (full size, opaque the frame before); rocket_col at 0.28 s on (2,7) (full size, opaque the frame before); plain at 0.28 s on (2,6) (full size, opaque the frame before); plain at 0.28 s on (2,6) (full size, opaque the frame before); plain at 0.12 s on (2,6) (full size, opaque the frame before)
+  Crane gaps (a Crane was on screen, then not, then again): none
+  two visible pictures on one cell for more than 0.03 s: 3 (2,6) 0.10 s, (2,0) 0.08 s, (2,1) 0.03 s
+  cells that stood empty for more than 0.15 s and were filled again: 19 (0,6) empty 0.28 s (0.18 to 0.45); (1,6) empty 0.23 s (0.23 to 0.45); (3,6) empty 0.23 s (0.23 to 0.45); (4,6) empty 0.28 s (0.18 to 0.45); (2,7) empty 0.18 s (0.28 to 0.45); (2,-1) empty 0.32 s (0.45 to 0.77); (2,5) empty 0.16 s (0.76 to 0.92); (2,6) empty 0.21 s (0.73 to 0.94); (2,7) empty 0.26 s (0.69 to 0.95); (2,8) empty 0.26 s (0.87 to 1.12)
+
+==============================================================================================================
+## Finding 6/20: a Crane is swapped with an R piece that completes five in a row (Orb at (2,6)); the Crane lands on a random piece (the seed decides where; try seeds 1..40) (seed 1)
+events (16): {"clear":4,"crane_landing":1,"crane_takeoff":1,"crane_target":1,"fall":2,"match":1,"orb_fire":1,"refill":3,"special_created":1,"swap":1}
+event order: swap > match[R:5] > clear[match:5] > special_created@2,6 > fall > refill > crane_target@4,5 > crane_takeoff@2,7 > clear[crane:1] > crane_landing@4,5 > clear[crane:1] > fall > refill > orb_fire@2,7 > clear[orb:5] > refill
+plan: 20 steps, total 2.663 s, blocking end 2.663 s, still_time 2.663 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   swap           0.000  0.120  yes     (2,7)>(2,6)                                  t=0                   #1
+  1   clear          0.120  0.270  yes     5 cells glide>(2,6)                          end of #0 swap        #4
+  2   special        0.120  0.470  no(0.00) (2,6) orb grow                               with #1 +0.000        
+  3   spark          0.120  0.470  no(0.00) (2,6)                                        with #1 +0.000        
+  4   fall           0.270  0.520  yes     31 moves fall_time 0.25                      end of #1 clear       
+  5   spawn          0.270  0.570  yes     5 new fall_time 0.25 wait<=0.00              with #4 +0.000        #6
+  6   squash         0.570  0.650  no(0.00) 6 cells                                      end of #5 spawn       #7
+  7   crane_target   0.570  0.870  yes     (4,5) (4,5)                                  end of #6 squash      #8
+  8   crane_takeoff  0.870  1.370  yes     (2,7)>(4,5) (2,7) target (4,5)               end of #7 crane_target #10
+  9   clear          0.870  0.887  yes     (2,7) skip_pop lifted1                       with #8 +0.000        
+  10  crane_landing  1.370  1.520  yes     (4,5) (4,5) target (4,5)                     end of #8 crane_takeoff #11
+  11  clear          1.520  1.640  yes     (4,5) delay<=0.00                            end of #10 crane_landing 
+  12  fall           1.657  1.907  yes     12 moves fall_time 0.25                      with #11 +0.137       
+  13  spawn          1.657  1.907  yes     2 new fall_time 0.25 wait<=0.00              with #12 +0.000       #14
+  14  squash         1.907  1.987  no(0.00) (2,7),(4,5)                                  end of #13 spawn      #15
+  15  orb_fire       1.907  2.057  yes     (2,7) 5 cells                                end of #14 squash     
+  16  clear          1.907  2.027  no(0.49) 5 cells delay<=0.37                          with #15 +0.000       
+  17  spawn          2.353  2.663  yes     5 new fall_time 0.25 wait<=0.06              with #16 +0.447       #19
+  18  crane_thud     1.370  1.550  no(0.00) (4,5)                                        at 1.370              
+  19  sync           2.663  2.663  yes                                                  end of #17 spawn      
+FIRST FALL/SPAWN: step #4 fall starts 0.270 (first piece moves at 0.270); first clear #1 (the pop) starts 0.120 and its steps end 0.270; wait between pop end and first piece moving: 0.000 s
+CRANE TAKE-OFF at (2,7) (event 7): tapped or swapped by the player (no earlier event touched this cell)
+CELL CHECK (from the plan): 12 cleared cells; 10 empty for more than 0.02 s, worst 0.240 s at (2,1); 8 over 0.15 s: (0,6) 0.18 s, (1,6) 0.18 s, (3,6) 0.18 s, (4,6) 0.18 s, (4,5) 0.20 s, (0,0) 0.20 s, (2,1) 0.24 s, (4,1) 0.24 s
+OVERLAP CHECK (from the plan): 0 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.000 s at (-1,-1)
+VIEW PLAYBACK (real GreyboxBoardView, 387 frames, move took 2.67 s, slowest frame 9 ms):
+  hard vanishes (picture freed while still full size and opaque): 7: plain at 0.28 s on (2,6) (full size, opaque the frame before); plain at 0.28 s on (2,6) (full size, opaque the frame before); crane at 0.28 s on (2,7) (full size, opaque the frame before); plain at 0.28 s on (2,6) (full size, opaque the frame before); plain at 0.28 s on (2,6) (full size, opaque the frame before); plain at 0.12 s on (2,6) (full size, opaque the frame before); orb at 0.88 s on (2,7) (full size, opaque the frame before)
+  Crane gaps (a Crane was on screen, then not, then again): no Crane on screen from 0.28 to 0.88 s (0.60 s); no Crane on screen from 1.37 to 2.67 s (1.30 s)
+  Crane picture trace (changes only): 0.01 s: (2,6) on a1.0 s1.00 | 0.02 s: (2,7) on a1.0 s1.00 | 0.21 s: (2,7) on a1.0 s1.01 | 2.67 s: (2,6) on a1.0 s1.00
+  two visible pictures on one cell for more than 0.03 s: 1 (2,6) 0.08 s
+  cells that stood empty for more than 0.15 s and were filled again: 16 (0,6) empty 0.28 s (0.18 to 0.45); (1,6) empty 0.23 s (0.23 to 0.45); (3,6) empty 0.23 s (0.23 to 0.45); (4,6) empty 0.28 s (0.18 to 0.45); (2,7) empty 0.18 s (0.28 to 0.45); (2,-1) empty 1.21 s (0.45 to 1.66); (4,-1) empty 1.21 s (0.45 to 1.66); (4,5) empty 0.20 s (1.64 to 1.84); (2,7) empty 0.97 s (0.88 to 1.84); (2,-1) empty 0.52 s (1.84 to 2.36)
+
+==============================================================================================================
+## Finding 13: a tapped Firecracker's blast crosses a Crane (seed 1)
+events (11): {"blast":1,"clear":3,"crane_landing":1,"crane_takeoff":1,"crane_target":1,"fall":2,"refill":2}
+event order: blast@4,4 > clear[special:9] > fall > refill > crane_target@0,3 > crane_takeoff@5,5 > clear[crane:1] > crane_landing@0,3 > clear[crane:1] > fall > refill
+plan: 20 steps, total 1.467 s, blocking end 1.387 s, still_time 1.467 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   blast          0.000  0.200  yes     (4,4) 9 cells                                t=0                   #2
+  1   debris         0.000  0.715  no(0.00)                                              with #0 +0.000        
+  2   clear          0.200  0.320  yes     9 cells lifted1 delay<=0.04                  end of #0 blast       
+  3   fall           0.337  0.677  yes     9 moves fall_time 0.30                       with #2 +0.137        
+  4   spawn          0.337  0.677  yes     9 new fall_time 0.30 wait<=0.04              with #3 +0.000        #5
+  5   squash         0.677  0.757  no(0.00) 12 cells                                     end of #4 spawn       #7
+  6   crane_target   0.000  0.300  yes     (0,3) (0,3)                                  at 0.000              
+  7   wait           0.677  0.927  no(0.00)                                              end of #5 squash      
+  8   crane_takeoff  0.350  0.850  yes     (5,5)>(0,3) (5,5) target (0,3)               at 0.350              
+  9   clear          0.350  0.367  yes     (5,5) skip_pop lifted1                       with #8 +0.000        
+  10  crane_landing  0.850  1.000  yes     (0,3) (0,3) target (0,3)                     at 0.850              #11
+  11  clear          1.000  1.120  yes     (0,3) delay<=0.00                            end of #10 crane_landing 
+  12  fall           1.137  1.387  yes     3 moves fall_time 0.25                       with #11 +0.137       
+  13  spawn          1.137  1.387  yes     1 new fall_time 0.25 wait<=0.00              with #12 +0.000       #14
+  14  squash         1.387  1.467  no(0.00) 4 cells                                      end of #13 spawn      #19
+  15  crane_react    0.000  0.350  no(0.00) (5,5)                                        at 0.000              
+  16  crane_thud     0.850  1.030  no(0.00) (0,3)                                        at 0.850              
+  17  fall           0.367  0.617  no(0.00) 5 moves fall_time 0.25                       at 0.367              
+  18  spawn          0.367  0.617  yes     1 new fall_time 0.25 wait<=0.00              at 0.367              
+  19  sync           1.387  1.387  yes                                                  end of #14 squash     
+FIRST FALL/SPAWN: step #3 fall starts 0.337 (first piece moves at 0.337); first clear #2 (the pop) starts 0.200 and its steps end 0.320; wait between pop end and first piece moving: 0.017 s
+CRANE TAKE-OFF at (5,5) (event 5): clear[special] listed its cell: Firecracker blast at (4,4) (3x3 or 5x5; chain row 04)
+CELL CHECK (from the plan): 10 cleared cells; 9 empty for more than 0.02 s, worst 0.300 s at (5,4); 7 over 0.15 s: (4,4) 0.23 s, (5,3) 0.23 s, (3,4) 0.23 s, (5,4) 0.30 s, (3,5) 0.30 s, (4,5) 0.30 s, (0,3) 0.20 s
+OVERLAP CHECK (from the plan): 0 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.000 s at (-1,-1)
+VIEW PLAYBACK (real GreyboxBoardView, 213 frames, move took 1.47 s, slowest frame 8 ms):
+  hard vanishes (picture freed while still full size and opaque): 1: crane at 0.35 s on (5,5) (full size, opaque the frame before)
+  Crane gaps (a Crane was on screen, then not, then again): no Crane on screen from 0.86 to 1.39 s (0.53 s)
+  Crane picture trace (changes only): 0.01 s: (5,5) on a1.0 s1.00 | 0.21 s: (5,5) on a1.0 s1.00 (ghost layer) | 1.39 s: (5,5) on a1.0 s1.00
+  two visible pictures on one cell for more than 0.03 s: 0 
+  cells that stood empty for more than 0.15 s and were filled again: 11 (5,3) empty 0.17 s (0.36 to 0.53); (3,4) empty 0.23 s (0.32 to 0.55); (5,4) empty 0.21 s (0.36 to 0.57); (4,4) empty 0.23 s (0.34 to 0.57); (5,5) empty 0.26 s (0.35 to 0.61); (3,5) empty 0.29 s (0.32 to 0.61); (4,5) empty 0.29 s (0.34 to 0.63); (0,3) empty 0.19 s (1.12 to 1.32); (5,3) empty 0.78 s (0.61 to 1.39); (5,2) empty 0.82 s (0.57 to 1.39)
+
+==============================================================================================================
+## Finding 14/17: a plain 4-match (R) that makes a Rocket (seed 1)
+events (6): {"clear":1,"fall":1,"match":1,"refill":1,"special_created":1,"swap":1}
+event order: swap > match[R:4] > clear[match:4] > special_created@3,6 > fall > refill
+plan: 8 steps, total 0.640 s, blocking end 0.560 s, still_time 0.640 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   swap           0.000  0.120  yes     (3,5)>(3,6)                                  t=0                   #1
+  1   clear          0.120  0.270  yes     4 cells glide>(3,6)                          end of #0 swap        #4
+  2   special        0.120  0.470  no(0.00) (3,6) rocket_col grow                        with #1 +0.000        
+  3   spark          0.120  0.470  no(0.00) (3,6)                                        with #1 +0.000        
+  4   fall           0.270  0.520  yes     18 moves fall_time 0.25                      end of #1 clear       
+  5   spawn          0.270  0.560  yes     3 new fall_time 0.25 wait<=0.00              with #4 +0.000        #6
+  6   squash         0.560  0.640  no(0.00) 6 cells                                      end of #5 spawn       #7
+  7   sync           0.560  0.560  yes                                                  end of #6 squash      
+FIRST FALL/SPAWN: step #4 fall starts 0.270 (first piece moves at 0.270); first clear #1 (the pop) starts 0.120 and its steps end 0.270; wait between pop end and first piece moving: 0.000 s
+CELL CHECK (from the plan): 4 cleared cells; 3 empty for more than 0.02 s, worst 0.180 s at (1,6); 3 over 0.15 s: (1,6) 0.18 s, (2,6) 0.18 s, (4,6) 0.18 s
+OVERLAP CHECK (from the plan): 0 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.000 s at (-1,-1)
+VIEW PLAYBACK (real GreyboxBoardView, 93 frames, move took 0.64 s, slowest frame 9 ms):
+  hard vanishes (picture freed while still full size and opaque): 4: plain at 0.13 s on (3,6) (full size, opaque the frame before); plain at 0.28 s on (3,6) (full size, opaque the frame before); plain at 0.28 s on (3,6) (full size, opaque the frame before); plain at 0.28 s on (3,6) (full size, opaque the frame before)
+  Crane gaps (a Crane was on screen, then not, then again): none
+  two visible pictures on one cell for more than 0.03 s: 1 (3,6) 0.08 s
+  cells that stood empty for more than 0.15 s and were filled again: 3 (1,6) empty 0.28 s (0.18 to 0.46); (2,6) empty 0.23 s (0.23 to 0.46); (4,6) empty 0.26 s (0.20 to 0.46)
+
+==============================================================================================================
+## Finding 14/17: four R in a 2x2 square make a Paper Crane (seed 1)
+events (6): {"clear":1,"fall":1,"match":1,"refill":1,"special_created":1,"swap":1}
+event order: swap > match[R:4] > clear[match:4] > special_created@3,7 > fall > refill
+plan: 8 steps, total 0.645 s, blocking end 0.565 s, still_time 0.645 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   swap           0.000  0.120  yes     (4,7)>(3,7)                                  t=0                   #1
+  1   clear          0.120  0.270  yes     4 cells glide>(3,7)                          end of #0 swap        #4
+  2   special        0.120  0.470  no(0.00) (3,7) crane grow                             with #1 +0.000        
+  3   spark          0.120  0.470  no(0.00) (3,7)                                        with #1 +0.000        
+  4   fall           0.270  0.545  yes     12 moves fall_time 0.28                      end of #1 clear       
+  5   spawn          0.270  0.565  yes     3 new fall_time 0.28 wait<=0.00              with #4 +0.000        #6
+  6   squash         0.565  0.645  no(0.00) 6 cells                                      end of #5 spawn       #7
+  7   sync           0.565  0.565  yes                                                  end of #6 squash      
+FIRST FALL/SPAWN: step #4 fall starts 0.270 (first piece moves at 0.270); first clear #1 (the pop) starts 0.120 and its steps end 0.270; wait between pop end and first piece moving: 0.000 s
+CELL CHECK (from the plan): 4 cleared cells; 3 empty for more than 0.02 s, worst 0.240 s at (2,7); 2 over 0.15 s: (3,6) 0.20 s, (2,7) 0.24 s
+OVERLAP CHECK (from the plan): 0 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.000 s at (-1,-1)
+VIEW PLAYBACK (real GreyboxBoardView, 94 frames, move took 0.65 s, slowest frame 9 ms):
+  hard vanishes (picture freed while still full size and opaque): 4: plain at 0.28 s on (3,7) (full size, opaque the frame before); plain at 0.28 s on (3,7) (full size, opaque the frame before); plain at 0.28 s on (3,7) (full size, opaque the frame before); plain at 0.13 s on (3,7) (full size, opaque the frame before)
+  Crane gaps (a Crane was on screen, then not, then again): none
+  Crane picture trace (changes only): 0.13 s: (3,7) on a1.0 s0.40 | 0.13 s: (3,7) on a1.0 s0.42 | 0.14 s: (3,7) on a1.0 s0.45 | 0.14 s: (3,7) on a1.0 s0.47 | 0.15 s: (3,7) on a1.0 s0.50 | 0.16 s: (3,7) on a1.0 s0.52 | 0.17 s: (3,7) on a1.0 s0.54 | 0.17 s: (3,7) on a1.0 s0.57 | 0.18 s: (3,7) on a1.0 s0.59 | 0.19 s: (3,7) on a1.0 s0.61 | 0.19 s: (3,7) on a1.0 s0.64 | 0.20 s: (3,7) on a1.0 s0.66 | 0.21 s: (3,7) on a1.0 s0.68 | 0.21 s: (3,7) on a1.0 s0.70
+  two visible pictures on one cell for more than 0.03 s: 1 (3,7) 0.08 s
+  cells that stood empty for more than 0.15 s and were filled again: 3 (2,6) empty 0.21 s (0.20 to 0.41); (3,6) empty 0.28 s (0.20 to 0.48); (2,7) empty 0.32 s (0.20 to 0.52)
+
+==============================================================================================================
+## Finding 14/17: a vertical 3-match whose fall brings an R into a row of three R (cascade: four in a line makes a Rocket, IR-42) (seed 1)
+events (10): {"clear":2,"fall":2,"match":2,"refill":2,"special_created":1,"swap":1}
+event order: swap > match[B:3] > clear[match:3] > fall > refill > match[R:4] > clear[match:4] > special_created@0,5 > fall > refill
+plan: 12 steps, total 1.077 s, blocking end 0.997 s, still_time 1.077 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   swap           0.000  0.120  yes     (0,8)>(1,8)                                  t=0                   #1
+  1   clear          0.120  0.240  yes     (1,6),(1,7),(1,8) delay<=0.00                end of #0 swap        
+  2   fall           0.257  0.557  yes     6 moves fall_time 0.30                       with #1 +0.137        
+  3   spawn          0.257  0.557  yes     3 new fall_time 0.30 wait<=0.00              with #2 +0.000        #4
+  4   squash         0.557  0.637  no(0.00) (1,8),(1,7),(1,6)                            end of #3 spawn       #5
+  5   clear          0.557  0.707  yes     4 cells glide>(0,5)                          end of #4 squash      #8
+  6   special        0.557  0.907  no(0.00) (0,5) rocket_col grow                        with #5 +0.000        
+  7   spark          0.557  0.907  no(0.00) (0,5)                                        with #5 +0.000        
+  8   fall           0.707  0.957  yes     15 moves fall_time 0.25                      end of #5 clear       
+  9   spawn          0.707  0.997  yes     3 new fall_time 0.25 wait<=0.00              with #8 +0.000        #10
+  10  squash         0.997  1.077  no(0.00) 6 cells                                      end of #9 spawn       #11
+  11  sync           0.997  0.997  yes                                                  end of #10 squash     
+FIRST FALL/SPAWN: step #2 fall starts 0.257 (first piece moves at 0.257); first clear #1 (the pop) starts 0.120 and its steps end 0.240; wait between pop end and first piece moving: 0.017 s
+CELL CHECK (from the plan): 7 cleared cells; 6 empty for more than 0.02 s, worst 0.300 s at (1,8); 5 over 0.15 s: (1,7) 0.23 s, (1,8) 0.30 s, (1,5) 0.18 s, (2,5) 0.18 s, (3,5) 0.18 s
+OVERLAP CHECK (from the plan): 0 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.000 s at (-1,-1)
+VIEW PLAYBACK (real GreyboxBoardView, 156 frames, move took 1.08 s, slowest frame 9 ms):
+  hard vanishes (picture freed while still full size and opaque): 4: plain at 0.71 s on (0,5) (full size, opaque the frame before); plain at 0.56 s on (0,5) (full size, opaque the frame before); plain at 0.71 s on (0,5) (full size, opaque the frame before); plain at 0.71 s on (0,5) (full size, opaque the frame before)
+  Crane gaps (a Crane was on screen, then not, then again): none
+  two visible pictures on one cell for more than 0.03 s: 2 (1,5) 0.05 s, (0,5) 0.08 s
+  cells that stood empty for more than 0.15 s and were filled again: 6 (1,7) empty 0.23 s (0.24 to 0.48); (1,8) empty 0.30 s (0.24 to 0.54); (1,-1) empty 0.17 s (0.54 to 0.71); (1,5) empty 0.22 s (0.67 to 0.89); (2,5) empty 0.26 s (0.64 to 0.89); (3,5) empty 0.29 s (0.60 to 0.89)
+
+==============================================================================================================
+## Finding 5/12: a Rocket line (row 6) crosses a pillar (OB06 1x3, hp 3), a cocoon (OB07 hp 3), a lantern (OB08 hp 2) and moss (OB03 hp 2) (seed 1)
+events (8): {"clear":1,"fall":1,"hit":4,"refill":1,"rocket_fire":1}
+event order: rocket_fire@4,6 > clear[special:6] > hit@1,4 > hit@3,6 > hit@5,6 > hit@7,6 > fall > refill
+plan: 11 steps, total 0.822 s, blocking end 0.742 s, still_time 0.822 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   rocket_fire    0.000  0.250  yes     (4,6) 9 cells                                t=0                   
+  1   clear          0.000  0.120  no(0.34) 6 cells delay<=0.22                          with #0 +0.000        #2
+  2   hit            0.342  0.442  yes     (1,4) OB06/content hp2                       end of #1 clear       #3
+  3   hit            0.442  0.542  yes     (3,6) OB07/content hp2                       end of #2 hit         #4
+  4   hit            0.542  0.642  yes     (5,6) OB08/content hp1                       end of #3 hit         #5
+  5   hit            0.642  0.742  yes     (7,6) OB03/overlay hp1                       end of #4 hit         #8
+  6   fall           0.137  0.609  yes     36 moves fall_time 0.25                      with #1 +0.137        
+  7   spawn          0.137  0.609  yes     6 new fall_time 0.25 wait<=0.22              with #6 +0.000        
+  8   squash         0.742  0.822  no(0.00) 12 cells                                     end of #5 hit         #10
+  9   pop_span       0.120  0.342  no(0.00)                                              at 0.120              
+  10  sync           0.742  0.742  yes                                                  end of #8 squash      
+FIRST FALL/SPAWN: step #6 fall starts 0.137 (first piece moves at 0.137); first clear #1 (the pop) starts 0.000 and its steps end 0.120; wait between pop end and first piece moving: 0.017 s
+CELL CHECK (from the plan): 6 cleared cells; 6 empty for more than 0.02 s, worst 0.200 s at (4,6); 6 over 0.15 s: (4,6) 0.20 s, (0,6) 0.20 s, (2,6) 0.20 s, (6,6) 0.20 s, (7,6) 0.20 s, (8,6) 0.20 s
+OVERLAP CHECK (from the plan): 0 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.000 s at (-1,-1)
+VIEW PLAYBACK (real GreyboxBoardView, 121 frames, move took 0.83 s, slowest frame 11 ms):
+  hard vanishes (picture freed while still full size and opaque): 0
+  Crane gaps (a Crane was on screen, then not, then again): none
+  two visible pictures on one cell for more than 0.03 s: 0 
+  cells that stood empty for more than 0.15 s and were filled again: 5 (2,6) empty 0.19 s (0.23 to 0.43); (6,6) empty 0.19 s (0.23 to 0.43); (7,6) empty 0.19 s (0.29 to 0.48); (0,6) empty 0.19 s (0.35 to 0.54); (8,6) empty 0.19 s (0.35 to 0.54)
+
+==============================================================================================================
+## Finding 16: a tapped Jade Orb fires (most common colour) (seed 1)
+events (4): {"clear":1,"fall":1,"orb_fire":1,"refill":1}
+event order: orb_fire@4,4 > clear[orb:9] > fall > refill
+plan: 6 steps, total 0.888 s, blocking end 0.837 s, still_time 0.888 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   orb_fire       0.000  0.150  yes     (4,4) 8 cells                                t=0                   
+  1   clear          0.000  0.120  no(0.57) 9 cells delay<=0.45                          with #0 +0.000        
+  2   fall           0.337  0.808  yes     34 moves fall_time 0.25                      with #1 +0.337        
+  3   spawn          0.337  0.837  no(0.47) 9 new fall_time 0.25 wait<=0.25              with #2 +0.000        #4
+  4   squash         0.808  0.888  no(0.00) 17 cells                                     end of #3 spawn       
+  5   sync           0.837  0.837  yes                                                  at 0.837              
+FIRST FALL/SPAWN: step #2 fall starts 0.337 (first piece moves at 0.337); first clear #1 (the pop) starts 0.000 and its steps end 0.120; wait between pop end and first piece moving: 0.217 s
+CELL CHECK (from the plan): 9 cleared cells; 9 empty for more than 0.02 s, worst 0.200 s at (0,0); 9 over 0.15 s: (4,4) 0.20 s, (0,0) 0.20 s, (3,1) 0.20 s, (5,2) 0.20 s, (7,3) 0.20 s, (2,4) 0.20 s, (8,5) 0.20 s, (6,7) 0.20 s
+OVERLAP CHECK (from the plan): 0 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.000 s at (-1,-1)
+VIEW PLAYBACK (real GreyboxBoardView, 129 frames, move took 0.89 s, slowest frame 11 ms):
+  hard vanishes (picture freed while still full size and opaque): 0
+  Crane gaps (a Crane was on screen, then not, then again): none
+  two visible pictures on one cell for more than 0.03 s: 0 
+  cells that stood empty for more than 0.15 s and were filled again: 9 (4,4) empty 0.19 s (0.33 to 0.52); (2,4) empty 0.19 s (0.37 to 0.57); (5,2) empty 0.20 s (0.40 to 0.60); (3,1) empty 0.20 s (0.43 to 0.63); (7,3) empty 0.20 s (0.46 to 0.66); (6,7) empty 0.20 s (0.48 to 0.68); (8,5) empty 0.20 s (0.51 to 0.71); (1,8) empty 0.19 s (0.55 to 0.74); (0,0) empty 0.19 s (0.57 to 0.77)
+
+==============================================================================================================
+## Finding 10: Tail Slam (3x3) at (4,4) (seed 1)
+events (4): {"booster":1,"clear":1,"fall":1,"refill":1}
+event order: booster@4,4 > clear[booster:9] > fall > refill
+plan: 5 steps, total 0.557 s, blocking end 0.477 s, still_time 0.557 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   clear          0.000  0.120  yes     9 cells delay<=0.04                          t=0                   
+  1   fall           0.137  0.477  yes     9 moves fall_time 0.30                       with #0 +0.137        
+  2   spawn          0.137  0.477  yes     9 new fall_time 0.30 wait<=0.04              with #1 +0.000        #3
+  3   squash         0.477  0.557  no(0.00) 18 cells                                     end of #2 spawn       #4
+  4   sync           0.477  0.477  yes                                                  end of #3 squash      
+FIRST FALL/SPAWN: step #1 fall starts 0.137 (first piece moves at 0.137); first clear #0 (the pop) starts 0.000 and its steps end 0.120; wait between pop end and first piece moving: 0.017 s
+CELL CHECK (from the plan): 9 cleared cells; 9 empty for more than 0.02 s, worst 0.300 s at (3,5); 6 over 0.15 s: (3,4) 0.23 s, (4,4) 0.23 s, (5,4) 0.23 s, (3,5) 0.30 s, (4,5) 0.30 s, (5,5) 0.30 s
+OVERLAP CHECK (from the plan): 0 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.000 s at (-1,-1)
+VIEW PLAYBACK (real GreyboxBoardView, 81 frames, move took 0.56 s, slowest frame 9 ms):
+  hard vanishes (picture freed while still full size and opaque): 0
+  Crane gaps (a Crane was on screen, then not, then again): none
+  two visible pictures on one cell for more than 0.03 s: 0 
+  cells that stood empty for more than 0.15 s and were filled again: 6 (3,4) empty 0.23 s (0.12 to 0.35); (4,4) empty 0.23 s (0.14 to 0.37); (5,4) empty 0.24 s (0.16 to 0.39); (3,5) empty 0.30 s (0.12 to 0.41); (4,5) empty 0.29 s (0.14 to 0.44); (5,5) empty 0.30 s (0.16 to 0.46)
+
+==============================================================================================================
+## Reference: a plain 3-match (seed 1)
+events (5): {"clear":1,"fall":1,"match":1,"refill":1,"swap":1}
+event order: swap > match[R:3] > clear[match:3] > fall > refill
+plan: 6 steps, total 0.627 s, blocking end 0.547 s, still_time 0.627 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   swap           0.000  0.120  yes     (3,5)>(3,6)                                  t=0                   #1
+  1   clear          0.120  0.240  yes     (1,6),(2,6),(3,6) delay<=0.04                end of #0 swap        
+  2   fall           0.257  0.547  yes     18 moves fall_time 0.25                      with #1 +0.137        
+  3   spawn          0.257  0.547  yes     3 new fall_time 0.25 wait<=0.04              with #2 +0.000        #4
+  4   squash         0.547  0.627  no(0.00) 6 cells                                      end of #3 spawn       #5
+  5   sync           0.547  0.547  yes                                                  end of #4 squash      
+FIRST FALL/SPAWN: step #2 fall starts 0.257 (first piece moves at 0.257); first clear #1 (the pop) starts 0.120 and its steps end 0.240; wait between pop end and first piece moving: 0.017 s
+CELL CHECK (from the plan): 3 cleared cells; 3 empty for more than 0.02 s, worst 0.200 s at (1,6); 3 over 0.15 s: (1,6) 0.20 s, (2,6) 0.20 s, (3,6) 0.20 s
+OVERLAP CHECK (from the plan): 0 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.000 s at (-1,-1)
+VIEW PLAYBACK (real GreyboxBoardView, 91 frames, move took 0.63 s, slowest frame 9 ms):
+  hard vanishes (picture freed while still full size and opaque): 0
+  Crane gaps (a Crane was on screen, then not, then again): none
+  two visible pictures on one cell for more than 0.03 s: 0 
+  cells that stood empty for more than 0.15 s and were filled again: 3 (1,6) empty 0.20 s (0.24 to 0.44); (2,6) empty 0.20 s (0.26 to 0.46); (3,6) empty 0.20 s (0.28 to 0.48)
+
+==============================================================================================================
+## Finding 15: level 30, run seed 1, move 12 ({"action":"swap","from":"(0, 3)","to":"(1, 3)"}): 1 Rockets, 2 Crane take-offs
+events (23): {"clear":6,"crane_landing":2,"crane_takeoff":2,"crane_target":2,"fall":2,"hit":3,"obstacle_cleared":2,"refill":2,"rocket_fire":1,"swap":1}
+event order: swap > crane_target@6,1 > crane_takeoff@0,3 > clear[combo:1] > clear[crane:1] > crane_landing@6,1 > clear[crane:1] > hit@6,1 > obstacle_cleared@6,1 > rocket_fire@6,1 > clear[combo:8] > hit@6,0 > fall > refill > crane_target@6,0 > crane_takeoff@6,8 > clear[crane:1] > crane_landing@6,0 > clear[crane:1] > hit@6,0 > obstacle_cleared@6,0 > fall > refill
+plan: 35 steps, total 1.490 s, blocking end 1.490 s, still_time 1.490 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   swap           0.000  0.120  yes     (0,3)>(1,3)                                  t=0                   
+  1   crane_target   0.120  0.320  yes     (6,1) (6,1)                                  at 0.120              
+  2   crane_takeoff  0.320  0.770  yes     (0,3)>(6,1) (0,3) target (6,1)               at 0.320              
+  3   clear          0.320  0.440  yes     (1,3) skip_pop                               with #2 +0.000        
+  4   clear          0.320  0.337  yes     (0,3) skip_pop lifted1                       with #2 +0.000        
+  5   crane_landing  0.770  0.920  yes     (6,1) (6,1) target (6,1)                     at 0.770              
+  6   clear          0.770  0.870  yes     (6,1)                                        at 0.770              
+  7   hit            0.770  0.870  yes     (6,1) OB10/underlay hp0                      at 0.770              
+  8   obstacle_cleared  0.770  0.870  yes     (6,1)                                        at 0.770              
+  9   debris         0.770  1.441  no(0.00)                                              with #8 +0.000        
+  10  rocket_fire    0.770  1.020  yes     (6,1) 9 cells                                at 0.770              
+  11  clear          0.770  0.890  no(0.35) 8 cells lifted1 delay<=0.23                  with #10 +0.000       
+  12  hit            0.770  0.870  yes     (6,0) OB10/underlay hp1                      at 0.770              
+  13  fall           0.870  1.120  yes     3 moves fall_time 0.25                       at 0.870              
+  14  spawn          0.870  1.490  no(0.25) 10 new fall_time 0.25 wait<=0.37             with #13 +0.000       
+  15  squash         1.140  1.220  no(0.00) 4 cells                                      at 1.140              
+  16  crane_target   0.150  0.350  yes     (6,0) (6,0)                                  at 0.150              
+  17  wait           0.870  1.120  yes                                                  at 0.870              
+  18  crane_takeoff  0.420  0.870  yes     (6,8)>(6,0) (6,8) target (6,0)               at 0.420              
+  19  clear          0.420  0.437  yes     (6,8) skip_pop lifted1                       with #18 +0.000       
+  20  crane_landing  0.870  1.020  yes     (6,0) (6,0) target (6,0)                     at 0.870              
+  21  clear          0.870  0.970  yes     (6,0) delay<=0.00                            at 0.870              
+  22  hit            0.870  0.970  yes     (6,0) OB10/underlay hp0                      at 0.870              
+  23  obstacle_cleared  0.870  0.970  yes     (6,0)                                        at 0.870              
+  24  debris         0.870  1.462  no(0.00)                                              with #23 +0.000       
+  25  fall           0.970  1.220  yes     7 moves fall_time 0.25                       at 0.970              
+  26  spawn          0.970  1.337  no(0.25) 2 new fall_time 0.25 wait<=0.12              with #25 +0.000       
+  27  squash         1.220  1.300  no(0.00) (6,8),(6,1),(6,0)                            at 1.220              
+  28  crane_react    1.003  1.003  no(0.00) (6,8)                                        at 1.003              
+  29  crane_thud     0.770  0.950  no(0.00) (6,1)                                        at 0.770              
+  30  crane_thud     0.870  1.050  no(0.00) (6,0)                                        at 0.870              
+  31  fall           0.337  0.587  no(0.00) 3 moves fall_time 0.25                       at 0.337              
+  32  spawn          0.337  0.587  yes     1 new fall_time 0.25 wait<=0.00              at 0.337              
+  33  pop_span       0.890  1.123  no(0.00)                                              at 0.890              
+  34  sync           1.490  1.490  yes                                                  at 1.490              
+FIRST FALL/SPAWN: step #13 fall starts 0.870 (first piece moves at 0.870); first clear #6 (the pop) starts 0.770 and its steps end 0.870; wait between pop end and first piece moving: 0.000 s
+CRANE TAKE-OFF at (0,3) (event 2): tapped or swapped by the player (no earlier event touched this cell)
+CRANE TAKE-OFF at (6,8) (event 15): clear[combo] listed its cell: Rocket at (6,1), column line, its cells include (6,8) (line reach, chain row 04)
+CELL CHECK (from the plan): 12 cleared cells; 11 empty for more than 0.02 s, worst 1.040 s at (6,8); 11 over 0.15 s: (0,3) 0.20 s, (1,3) 0.73 s, (6,8) 1.04 s, (6,1) 0.44 s, (6,0) 0.16 s, (6,2) 0.43 s, (6,3) 0.42 s, (6,4) 0.40 s
+OVERLAP CHECK (from the plan): 0 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.000 s at (-1,-1)
+VIEW PLAYBACK (real GreyboxBoardView, 217 frames, move took 1.50 s, slowest frame 9 ms):
+  hard vanishes (picture freed while still full size and opaque): 3: rocket_col at 0.33 s on (1,3) (full size, opaque the frame before); crane at 0.33 s on (0,3) (full size, opaque the frame before); crane at 0.42 s on (6,8) (full size, opaque the frame before)
+  Crane gaps (a Crane was on screen, then not, then again): none
+  Crane picture trace (changes only): 0.00 s: (0,3) on a1.0 s1.00 | 0.00 s: (4,5) on a1.0 s1.00 | 0.00 s: (5,6) on a1.0 s1.00 | 0.00 s: (6,8) on a1.0 s1.00 | 0.01 s: (0,3) on a1.0 s1.00 | 0.01 s: (4,5) on a1.0 s1.00 | 0.01 s: (5,6) on a1.0 s1.00 | 0.01 s: (6,8) on a1.0 s1.00 | 0.02 s: (0,3) on a1.0 s1.00 | 0.02 s: (4,5) on a1.0 s1.00 | 0.02 s: (5,6) on a1.0 s1.00 | 0.02 s: (6,8) on a1.0 s1.00 | 0.02 s: (0,3) on a1.0 s1.00 | 0.02 s: (4,5) on a1.0 s1.00
+  two visible pictures on one cell for more than 0.03 s: 0 
+  cells that stood empty for more than 0.15 s and were filled again: 11 (0,3) empty 0.19 s (0.33 to 0.52); (1,3) empty 0.73 s (0.33 to 1.05); (6,0) empty 0.16 s (1.06 to 1.22); (6,1) empty 0.44 s (0.88 to 1.31); (6,8) empty 1.07 s (0.42 to 1.50); (6,7) empty 0.40 s (1.09 to 1.50); (6,6) empty 0.43 s (1.06 to 1.50); (6,5) empty 0.46 s (1.03 to 1.50); (6,4) empty 0.50 s (1.00 to 1.50); (6,3) empty 0.53 s (0.96 to 1.50)
+
+==============================================================================================================
+## Finding 15: level 30, run seed 1, move 13 ({"action":"swap","from":"(4, 5)","to":"(5, 5)"}): 1 Rockets, 2 Crane take-offs
+events (34): {"clear":8,"crane_landing":2,"crane_takeoff":2,"crane_target":2,"fall":5,"hit":2,"match":3,"obstacle_cleared":2,"refill":6,"rocket_fire":1,"swap":1}
+event order: swap > match[Y:3] > clear[match:3] > fall > refill > crane_target@7,0 > crane_takeoff@5,5 > clear[crane:1] > crane_landing@7,0 > clear[crane:1] > hit@7,0 > obstacle_cleared@7,0 > fall > refill > rocket_fire@5,5 > clear[special:9] > refill > crane_target@2,0 > crane_takeoff@5,6 > clear[crane:1] > crane_landing@2,0 > clear[crane:1] > hit@2,0 > obstacle_cleared@2,0 > fall > refill > match[G:3] > clear[match:3] > fall > refill > match[B:3] > clear[match:3] > fall > refill
+plan: 44 steps, total 1.990 s, blocking end 1.910 s, still_time 1.990 s
+  #   type          start    end    blk  cells / detail                                   waited-for            holds-back
+  0   swap           0.000  0.120  yes     (4,5)>(5,5)                                  t=0                   #1
+  1   clear          0.120  0.240  yes     (4,4),(4,5),(4,6) delay<=0.00                end of #0 swap        
+  2   fall           0.257  0.557  yes     9 moves fall_time 0.30                       with #1 +0.137        
+  3   spawn          0.257  0.557  yes     4 new fall_time 0.30 wait<=0.00              with #2 +0.000        #4
+  4   squash         0.557  0.637  no(0.00) 4 cells                                      end of #3 spawn       
+  5   crane_target   0.560  0.760  yes     (7,0) (7,0)                                  at 0.560              
+  6   crane_takeoff  0.760  1.210  yes     (5,5)>(7,0) (5,5) target (7,0)               at 0.760              
+  7   clear          0.760  0.777  yes     (5,5) skip_pop lifted1                       with #6 +0.000        
+  8   crane_landing  1.210  1.360  yes     (7,0) (7,0) target (7,0)                     at 1.210              
+  9   clear          1.210  1.310  yes     (7,0) delay<=0.00                            at 1.210              
+  10  hit            1.210  1.310  yes     (7,0) OB10/underlay hp0                      at 1.210              
+  11  obstacle_cleared  1.210  1.310  yes     (7,0)                                        at 1.210              
+  12  debris         1.210  1.853  no(0.00)                                              with #11 +0.000       
+  13  fall           1.310  1.560  yes     5 moves fall_time 0.25                       at 1.310              
+  14  spawn          1.310  1.677  no(0.25) 2 new fall_time 0.25 wait<=0.12              with #13 +0.000       
+  15  squash         1.560  1.640  no(0.00) (7,0)                                        at 1.560              
+  16  rocket_fire    1.310  1.560  yes     (5,5) 9 cells                                at 1.310              
+  17  clear          1.310  1.430  no(0.35) 9 cells lifted1 delay<=0.23                  with #16 +0.000       
+  18  spawn          1.310  1.787  yes     9 new fall_time 0.25 wait<=0.23              at 1.310              
+  19  crane_target   0.590  0.790  yes     (2,0) (2,0)                                  at 0.590              
+  20  wait           1.310  1.560  yes                                                  at 1.310              
+  21  crane_takeoff  0.860  1.310  yes     (5,6)>(2,0) (5,6) target (2,0)               at 0.860              
+  22  clear          0.860  0.877  yes     (5,6) skip_pop lifted1                       with #21 +0.000       
+  23  crane_landing  1.310  1.460  yes     (2,0) (2,0) target (2,0)                     at 1.310              
+  24  clear          1.310  1.410  yes     (2,0) delay<=0.00                            at 1.310              
+  25  hit            1.310  1.410  yes     (2,0) OB10/underlay hp0                      at 1.310              
+  26  obstacle_cleared  1.310  1.410  yes     (2,0)                                        at 1.310              
+  27  debris         1.310  1.936  no(0.00)                                              with #26 +0.000       
+  28  fall           1.410  1.660  yes     6 moves fall_time 0.25                       at 1.410              
+  29  spawn          1.410  1.777  no(0.25) 2 new fall_time 0.25 wait<=0.12              with #28 +0.000       
+  30  squash         1.660  1.740  no(0.00) (5,6),(2,0)                                  at 1.660              
+  31  clear          1.410  1.510  yes     (3,1),(4,1),(5,1) delay<=0.04                at 1.410              
+  32  fall           1.510  1.800  yes     3 moves fall_time 0.25                       at 1.510              
+  33  spawn          1.510  1.800  yes     3 new fall_time 0.25 wait<=0.04              with #32 +0.000       
+  34  squash         1.800  1.880  no(0.00) 4 cells                                      at 1.800              
+  35  clear          1.510  1.610  yes     (3,1),(3,2),(3,3) delay<=0.00                at 1.510              
+  36  fall           1.610  1.910  yes     1 moves fall_time 0.30                       at 1.610              
+  37  spawn          1.610  1.910  yes     3 new fall_time 0.30 wait<=0.00              with #36 +0.000       
+  38  squash         1.910  1.990  no(0.00) 4 cells                                      at 1.910              #43
+  39  crane_react    1.381  1.381  no(0.00) (5,6)                                        at 1.381              
+  40  crane_thud     1.210  1.390  no(0.00) (7,0)                                        at 1.210              
+  41  crane_thud     1.310  1.490  no(0.00) (2,0)                                        at 1.310              
+  42  pop_span       1.430  1.657  no(0.00)                                              at 1.430              
+  43  sync           1.910  1.910  yes                                                  end of #38 squash     
+FIRST FALL/SPAWN: step #2 fall starts 0.257 (first piece moves at 0.257); first clear #1 (the pop) starts 0.120 and its steps end 0.240; wait between pop end and first piece moving: 0.017 s
+CRANE TAKE-OFF at (5,5) (event 6): tapped or swapped by the player (no earlier event touched this cell)
+CRANE TAKE-OFF at (5,6) (event 18): clear[special] listed its cell: Rocket at (5,5), column line, its cells include (5,6) (line reach, chain row 04)
+CELL CHECK (from the plan): 21 cleared cells; 14 empty for more than 0.02 s, worst 0.730 s at (5,6); 10 over 0.15 s: (4,5) 0.23 s, (4,6) 0.30 s, (5,6) 0.73 s, (7,0) 0.30 s, (2,0) 0.30 s, (3,1) 0.25 s, (4,1) 0.18 s, (3,1) 0.15 s
+OVERLAP CHECK (from the plan): 6 cells where a fading sprite shares the cell with a moving piece for more than 0.03 s, worst 0.350 s at (5,0)
+VIEW PLAYBACK (real GreyboxBoardView, 289 frames, move took 1.99 s, slowest frame 11 ms):
+  hard vanishes (picture freed while still full size and opaque): 4: rocket_col at 0.76 s on (5,5) (full size, opaque the frame before); crane at 0.26 s on (5,5) (full size, opaque the frame before); crane at 0.87 s on (5,6) (full size, opaque the frame before); plain at 1.41 s on (5,-3) (full size, opaque the frame before)
+  Crane gaps (a Crane was on screen, then not, then again): no Crane on screen from 1.32 to 1.92 s (0.60 s)
+  Crane picture trace (changes only): 0.01 s: (5,5) on a1.0 s1.00 | 0.01 s: (5,6) on a1.0 s1.00 | 0.01 s: (5,5) on a1.0 s1.00 | 0.01 s: (5,6) on a1.0 s1.00 | 0.02 s: (5,5) on a1.0 s1.00 | 0.02 s: (5,6) on a1.0 s1.00 | 0.03 s: (5,5) on a1.0 s1.00 | 0.03 s: (5,6) on a1.0 s1.00 | 0.03 s: (5,5) on a1.0 s1.00 | 0.03 s: (5,6) on a1.0 s1.00 | 0.04 s: (5,5) on a1.0 s1.00 | 0.04 s: (5,6) on a1.0 s1.00 | 0.05 s: (5,5) on a1.0 s1.00 | 0.05 s: (5,6) on a1.0 s1.00
+  two visible pictures on one cell for more than 0.03 s: 8 (5,-1) 0.26 s, (5,-2) 0.05 s, (5,1) 0.06 s, (5,0) 0.08 s, (3,-1) 0.10 s, (5,4) 0.03 s, (5,6) 0.04 s, (3,0) 0.06 s
+  cells that stood empty for more than 0.15 s and were filled again: 16 (4,5) empty 0.23 s (0.24 to 0.47); (5,5) empty 0.21 s (0.26 to 0.47); (4,6) empty 0.30 s (0.24 to 0.54); (5,-1) empty 0.85 s (0.47 to 1.32); (4,-1) empty 1.00 s (0.54 to 1.54); (7,0) empty 0.29 s (1.32 to 1.61); (5,4) empty 0.19 s (1.44 to 1.63); (5,5) empty 0.88 s (0.76 to 1.64); (5,6) empty 0.79 s (0.87 to 1.66); (2,0) empty 0.29 s (1.42 to 1.71)
+TIMELINE LOG DONE
+WARNING: 87 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 107 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

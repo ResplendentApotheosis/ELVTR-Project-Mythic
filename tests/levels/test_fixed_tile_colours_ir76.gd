@@ -44,4 +44,4 @@ func test_IR76_level_008_pinned_rockets_have_no_colour_field_and_load_colourless
 
 
 func test_IR76_level_012_pinned_rocket_and_firecracker_have_no_colour_field_and_load_colourless() -> void:
-	pending("waits for the step 3 level 12 rework (IR-198 debut)")   # step 3 TODO: restore `_check(12)` once level 12 has no cart or gourd
+	_check(12)

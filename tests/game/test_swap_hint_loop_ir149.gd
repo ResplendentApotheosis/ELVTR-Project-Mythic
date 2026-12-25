@@ -248,7 +248,7 @@ func test_IR149_level_1_scene_at_first_input_has_exactly_one_pointer_on_the_swap
 	scene.set("save_path", path)   # before _ready, so the real user://greybox_save.json is never opened
 	add_child_autofree(scene)
 	var s: SaveService = SaveService.new(path, Callable(scene, "_now"))
-	s.debug_set({"next_level": 1, "coins": 0, "lives": 5, "seen_beats": [1, 4, 15], "tutorial_seen": []})
+	s.debug_set({"next_level": 1, "coins": 0, "lives": 5, "seen_beats": [1, 7, 15], "tutorial_seen": []})
 	scene.save = s
 	scene.session = LevelSession.new(LevelLoader.level_path(1), s)
 	scene.call("show_home")

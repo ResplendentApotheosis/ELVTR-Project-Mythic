@@ -6,11 +6,9 @@ extends GutTest
 
 const BA = preload("res://tests/helpers/booster_api.gd")
 const SCENE: String = "res://scenes/greybox/greybox.tscn"
-const REAL_SAVE: String = "user://greybox_save.json"
 const NOW: int = 1700000000
 
-var _scratch: Array[String] = []
-var _backup: Dictionary = {}
+var _scratch: Array[String] = []   # throwaway saves under user://zf_*; the real user://greybox_save.json is never read or written
 
 
 func _now() -> int:
@@ -25,24 +23,6 @@ func _path() -> String:
 
 func _new_save(path: String) -> SaveService:
 	return SaveService.new(path, Callable(self, "_now"))
-
-
-func before_all() -> void:
-	for suffix in ["", ".tmp", ".bak"]:
-		var f: String = REAL_SAVE + suffix
-		if FileAccess.file_exists(f):
-			_backup[f] = FileAccess.get_file_as_bytes(f)
-
-
-func after_all() -> void:
-	for suffix in ["", ".tmp", ".bak"]:
-		var f: String = REAL_SAVE + suffix
-		if _backup.has(f):
-			var h: FileAccess = FileAccess.open(f, FileAccess.WRITE)
-			h.store_buffer(_backup[f])
-			h.close()
-		elif FileAccess.file_exists(f):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
 
 
 func after_each() -> void:
@@ -63,7 +43,7 @@ func _progressed(path: String) -> SaveService:
 	s.end_attempt("fail")
 	s.debug_set({"next_level": 30, "coins": 1234, "lives": 2, "unlimited_until": NOW + 5000, "streak": 2, "chest_waiting": true,
 		"fragments_rat": 3, "restored": ["rat"], "hero_unlocked": ["hoof_tap", "tail_slam"], "pre_unlocked": true,
-		"pre_owned": {"rocket": 2, "crane": 1, "firecracker": 4}, "seen_beats": [1, 4, 15]})
+		"pre_owned": {"rocket": 2, "crane": 1, "firecracker": 4}, "seen_beats": [1, 7, 15]})
 	assert_true(bool(s.start_attempt(30).ok), "an attempt is left open")
 	return s
 
@@ -175,7 +155,7 @@ func test_debug_reset_clears_the_stored_uses_and_tutorial_marks_too() -> void:
 func test_IR138_debug_reset_empties_tutorial_seen_and_the_beats() -> void:
 	var path: String = _path()
 	var s: SaveService = _new_save(path)
-	s.debug_set({"next_level": 20, "seen_beats": [1, 4, 15], "tutorial_seen": ["1.start", "2.start", "home.first_visit"]})
+	s.debug_set({"next_level": 20, "seen_beats": [1, 7, 15], "tutorial_seen": ["1.start", "2.start", "home.first_visit"]})
 	assert_eq(s.tutorial_seen_ids().size(), 3)
 	s.debug_reset()
 	assert_eq(s.tutorial_seen_ids(), [], "IR-125: Reset -> tutorial_seen = []")

@@ -10,9 +10,9 @@ const SPEAKERS: Array = ["Kancil", "Binturong", "Red Panda", "Peafowl", "Monkey"
 
 ## IR-124 table: level -> the moments the file holds (in the table's order). Level "11" is the Hoof Tap level (MetaRules).
 const MOMENTS: Dictionary = {
-	"1": ["start", "first_move", "after_first_match"], "2": ["start"], "3": ["start"], "4": ["start", "after_gourd_open"],
-	"5": ["hint"], "6": ["start"], "7": ["start"], "8": ["start"], "10": ["start"], "11": ["unlock", "after_first_tap"],
-	"12": ["start"], "13": ["start"], "16": ["start"], "17": ["start"], "22": ["start"], "23": ["unlock", "after_first_use"], "26": ["start"], "29": ["unlock", "tap_piece", "pick_line", "after_first_use"], "34": ["start"], "36": ["unlock", "after_first_use"], "38": ["start"],   # 23, 29, 36 added 24 Dec 2026 (IR-195); 29 has four moments since the owner text (29.tap_piece, 29.pick_line)
+	"1": ["start", "first_move", "after_first_match"], "2": ["start"], "3": ["start"], "4": ["start"], "19": ["start"], "31": ["start", "after_gourd_open"],
+	"5": ["hint"], "6": ["start"], "8": ["start"], "10": ["start"], "11": ["unlock", "after_first_tap"],
+	"12": ["start"], "13": ["start"], "16": ["start"], "17": ["start"], "23": ["unlock", "after_first_use"], "26": ["start"], "29": ["unlock", "tap_piece", "pick_line", "after_first_use"], "34": ["start"], "36": ["unlock", "after_first_use"], "38": ["start"],   # 23, 29, 36 added 24 Dec 2026 (IR-195); 29 has four moments since the owner text (29.tap_piece, 29.pick_line)
 }
 const IDLE: Array = ["Stuck? Try this swap!", "Look at the glow. That move works.", "Need a hand? This one clears something."]
 const HOME: Dictionary = {

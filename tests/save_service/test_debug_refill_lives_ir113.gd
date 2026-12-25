@@ -61,13 +61,13 @@ func test_IR113_debug_on_lives_to_5_countdown_cleared_coins_unchanged_and_saved(
 
 
 func test_IR113_other_state_is_untouched() -> void:
-	_save.debug_set({"lives": 2, "coins": 321, "streak": 3, "next_level": 20, "unlimited_until": T0 + 5000, "seen_beats": [1, 4]})
+	_save.debug_set({"lives": 2, "coins": 321, "streak": 3, "next_level": 20, "unlimited_until": T0 + 5000, "seen_beats": [1, 7]})
 	_call(_session(true))
 	assert_eq(_save.streak(), 3)
 	assert_eq(_save.next_level(), 20)
 	assert_eq(_save.coins(), 321)
 	assert_true(_save.unlimited_lives_active(), "the unlimited-lives end time stays (provisional, OQ-217)")
-	assert_eq(_save.seen_story_beats(), [1, 4])
+	assert_eq(_save.seen_story_beats(), [1, 7])
 
 
 func test_IR113_already_5_lives_changes_nothing_and_does_not_fail() -> void:

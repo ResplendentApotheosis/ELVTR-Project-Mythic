@@ -230,23 +230,23 @@ func test_IR111_level_1_finder_alone_also_picks_a_bramble_swap() -> void:
 		assert_gte(_count(ev, "hit", "OB02") + _count(ev, "obstacle_cleared", "OB02"), 1)
 
 
-# ---------------------------------------------------------------- level 4: a tap hint (CHANGED 21 Dec 2026, IR-111 "Tap hint")
+# ---------------------------------------------------------------- level 31 (was 4; the gourd tutorial moved, IR-198): a tap hint (CHANGED 21 Dec 2026, IR-111 "Tap hint")
 
 func _tap_level(cells: Array = [[4, 4]]) -> Dictionary:
 	return {"tutorial": {"teach": "tap_special", "hint_cells": cells}}
 
 
-func test_IR111_level_4_file_gives_a_tap_hint_on_the_pinned_rocket() -> void:
-	var a: LevelAttempt = _attempt(4)
+func test_IR111_level_31_file_gives_a_tap_hint_on_the_pinned_rocket() -> void:
+	var a: LevelAttempt = _attempt(31)
 	if a == null:
 		return
 	var r: Dictionary = _find_full(a.board, a.level)
-	assert_eq(String(r.get("kind", "")), "tap", "level 4 teaches a tap (the file's teach is tap_special)")
+	assert_eq(String(r.get("kind", "")), "tap", "level 31 teaches a tap (the file's teach is tap_special)")
 	assert_eq(r.get("cells", []), [Vector2i(4, 4)], "one cell: the pinned Rocket")
 	var copy: BoardModel = a.board.copy()
 	var ev: Array = MatchResolver.tap(copy, Vector2i(4, 4))
 	assert_gte(_count(ev, "gourd_opened"), 1, "tapping it opens a gourd")
-	assert_eq(a.board.moves, 32, "the finder spent no move on the real board")
+	assert_eq(a.board.moves, 26, "the finder spent no move on the real board")
 
 
 func test_IR111_tap_hint_while_the_cell_holds_a_special_on_a_synthetic_board() -> void:
@@ -281,8 +281,8 @@ func test_IR111_no_legal_swap_gives_kind_none_with_no_cells() -> void:
 	assert_eq((r.get("cells", []) as Array).size(), 0)
 
 
-func test_IR111_level_4_without_usable_tap_cell_the_finder_picks_a_swap_that_opens_a_gourd() -> void:
-	var a: LevelAttempt = _attempt(4)
+func test_IR111_level_31_without_usable_tap_cell_the_finder_picks_a_swap_that_opens_a_gourd() -> void:
+	var a: LevelAttempt = _attempt(31)
 	if a == null:
 		return
 	var level: Dictionary = a.level.duplicate(true)

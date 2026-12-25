@@ -8,24 +8,24 @@
     },
     "2": {"start": {"speaker": "Kancil", "text": "Match four in a row to make a Bamboo Rocket. Swap it to clear a whole line!"}},
     "3": {"start": {"speaker": "Red Panda", "text": "Match five in an L or T shape to make a Firecracker. It blasts a 3 by 3 square!"}},
-    "4": {
+    "31": {
       "start": {"speaker": "Binturong", "text": "Look, water gourds! Only a special can break it. Tap the rocket to break it."},
       "after_gourd_open": {"speaker": "Binturong", "text": "Purifying Water! It heals the ground it touches. Match on the glowing ground to spread it."}
     },
     "5": {"hint": {"speaker": "Kancil", "text": "Match a 2×2 square to make a Paper Crane. Swap it to send it flying; the dotted line shows where it lands."}},
     "6": {"start": {"speaker": "Peafowl", "text": "Match five in a line to make a Jade Orb. Swap it with any piece to clear every piece of that colour!"}},
-    "7": {"start": {"speaker": "Peafowl", "text": "Creep moss locks the pieces under it. Match next to it to peel a layer. Thin moss takes one match, thick moss takes more."}},
+    "4": {"start": {"speaker": "Peafowl", "text": "Creep moss locks the pieces under it. Match next to it to peel a layer. Thin moss takes one match, thick moss takes more."}},
     "8": {"start": {"speaker": "Kancil", "text": "Swap two Rockets side by side: they fire a row and a column together!"}},
-    "10": {"start": {"speaker": "Peafowl", "text": "The Lantern shrine needs these colours. Match them next to it and it will light up!"}},
+    "13": {"start": {"speaker": "Peafowl", "text": "The Lantern shrine needs these colours. Match them next to it and it will light up!"}},
     "11": {
       "unlock": {"speaker": "Kancil", "text": "This is my Hoof Tap! Tap the button, then tap a piece to clear it. Try one now!"},
       "after_first_tap": {"speaker": "Kancil", "text": "Use this whenever you are stuck!"}
     },
     "12": {"start": {"speaker": "Red Panda", "text": "A Rocket and a Firecracker together make a huge blast. Try these two!"}},
-    "13": {"start": {"speaker": "Red Panda", "text": "A fallen pillar! Match next to it to grind it down, one layer at a time."}},
+    "19": {"start": {"speaker": "Red Panda", "text": "A fallen pillar! Match next to it to grind it down, one layer at a time."}},
     "16": {"start": {"speaker": "Peafowl", "text": "Swap two specials together for a much bigger effect. Try these two!"}},
     "17": {"start": {"speaker": "Red Panda", "text": "The pangolins are wrapped in bandages. Match next to them to unwrap and free them."}},
-    "22": {"start": {"speaker": "Binturong", "text": "Paper-screen lanterns: first open the screen with any match beside it, then match its colour to light it."}},
+    "10": {"start": {"speaker": "Binturong", "text": "Paper-screen lanterns: first open the screen with any match beside it, then match its colour to light it."}},
     "23": {
       "unlock": {"speaker": "Binturong", "target": "button+cell", "text": "This is my Tail Slam! Tap the button, then tap a spot to smash a 3x3 block. Try it!"},
       "after_first_use": {"speaker": "Binturong", "target": "none", "text": "Boom! You have 2 more free tries. Use it when you are stuck."}

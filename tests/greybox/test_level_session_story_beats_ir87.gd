@@ -101,7 +101,7 @@ func test_IR87_story_moment_table() -> void:
 			want = "launch"   # CHANGED 21 Dec 2026 (IR-127): the level 1 comic plays at launch, before the home page
 		elif lv == 15:
 			want = "before_board"
-		elif [4, 17, 20, 30, 35, 40, 45].has(lv):
+		elif [7, 17, 20, 30, 35, 40, 45].has(lv):
 			want = "after_play"
 		elif lv == 16 or lv == 25 or lv == 50:
 			want = "after_win"
