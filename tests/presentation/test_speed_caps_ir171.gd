@@ -65,8 +65,8 @@ func test_IR171_a_four_special_chain_has_every_link_at_most_0_4_s_and_ends_by_3_
 
 func test_IR171_a_long_cascade_has_every_link_at_most_0_4_s() -> void:
 	var make: Callable = func() -> BoardModel:
-		return LevelLoader.load_file("res://levels/level_010.json", {"seed": 29}).board   # found by scanning: swap (5,7)-(5,8) cascades 19 times
-	var r: Dictionary = R3.check_events(self, make, R3.swap_move(Vector2i(5, 7), Vector2i(5, 8)), "level 10 seed 29 cascade")
+		return LevelLoader.load_file("res://levels/level_003.json", {"seed": 8}).board   # CHANGED 25 Dec 2026: level 10 now carries a cart that step 3 reworks; found by scanning level 3: swap (3,6)-(4,6) cascades 12 times
+	var r: Dictionary = R3.check_events(self, make, R3.swap_move(Vector2i(3, 6), Vector2i(4, 6)), "level 3 seed 8 cascade")
 	var falls: int = R3.of_type(r.events, "fall").size()
 	assert_gte(falls, 6, "precondition: a cascade of at least 6 steps (%d falls)" % falls)
 	_check_plan(r, "cascade")

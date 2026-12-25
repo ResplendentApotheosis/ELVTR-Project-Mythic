@@ -49,7 +49,7 @@ func test_IR89_cells_must_be_playable_with_a_plain_piece() -> void:
 	# bramble cells of the level 2 fixture are (0..2, 6)
 	expect_rejected(_with_hint([[1, 6], [1, 5]]), "IR-89", "hint on an OB02 bramble")
 	# level 13 has only 2 goal slots (OB02, OB03), so add the pillar explicitly: it covers (7,0)..(7,2)
-	var pillar: Dictionary = LF.valid_with(13, {"type": "OB06", "x": 7, "y": 0, "w": 1, "h": 3, "hp": 3},
+	var pillar: Dictionary = LF.valid_with(19, {"type": "OB06", "x": 7, "y": 0, "w": 1, "h": 3, "hp": 3},
 			{"tutorial": {"teach": "rocket", "hint_cells": [[7, 3], [7, 2]]}})
 	expect_rejected(pillar, "IR-89", "hint on an OB06 pillar cell (7,2)")
 	var idol: Dictionary = LF.valid_with(2, {"type": "OB12", "x": 4, "y": 4, "hp": 2}, {"tutorial": HINT.duplicate(true)})

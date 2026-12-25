@@ -268,9 +268,9 @@ func test_IR166_a_still_board_with_every_kind_of_picture_does_not_move() -> void
 	_check_still(_view(_still_board()), "all kinds")
 
 
-func test_IR166_level_20_after_it_settles_does_not_move() -> void:
-	var attempt: LevelAttempt = LevelLoader.load_file("res://levels/level_020.json", {"seed": 20})
-	_check_still(_view(attempt.board), "level 20")
+func test_IR166_a_cart_level_after_it_settles_does_not_move() -> void:
+	var attempt: LevelAttempt = LevelLoader.load_file("res://tests/level_loader/fixtures/cart_shape_level.json", {"seed": 20})   # CHANGED 25 Dec 2026: level 20 carries an hp cart that step 3 reworks; the fixture is a synthetic level with a harvest cart
+	_check_still(_view(attempt.board), "cart level fixture")
 
 
 # ---------------------------------------------------------------- (4)/(6) waiting specials

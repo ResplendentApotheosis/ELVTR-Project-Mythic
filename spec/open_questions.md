@@ -2730,62 +2730,65 @@ The owner gave "no frame over e.g. 50 ms from first-use loading" and "all fx pic
 
 Two of these are real conflicts between GDD rows (OQ-284, OQ-285). The rules-keeper has NOT decided them; the "default in use" only lets tests be written and the owner may change it.
 
-### OQ-283 · Pillar stage when the pillar starts with 1 or 2 hp (IR-200) — OPEN, provisional default in use
+### OQ-283 · Pillar stage when the pillar starts with 1 or 2 hp (IR-200) — ANSWERED (owner, 25 Dec 2026; Human): default kept, crumbling always means one hit left
 Handoff section 28: "the fresh picture while hp is full, cracked after the first hit, crumbling when 1 hp is left (hp 1 to 4)". Read literally, a pillar with 1 hp is both "full" and "1 hp left", and a pillar with 2 hp has no moment that is "cracked" because after its first hit it has 1 hp left (crumbling). Default: full hp is always fresh; otherwise 1 hp left is crumbling; cracked only shows for starting hp 3 (at 2) and 4 (at 3 and 2). Option A: a 1-hp pillar starts crumbling (fresh never shown). Option B: show cracked after the first hit whatever hp is left, so a 2-hp pillar goes fresh, cracked (1 hp), and crumbling is only for the last hit's collapse. Also not given: the length of the collapse and the number of rock chunks per hit (the engineer sets them).
 
-### OQ-284 · CONFLICT: "no special or booster shares a level with an obstacle debut", against level 4 — OPEN, provisional default in use
+### OQ-284 · CONFLICT: "no special or booster shares a level with an obstacle debut", against level 4 — ANSWERED (owner, 25 Dec 2026; Human): level 4 teaches the moss only; the level 4 Rocket tutorial is dropped; "Rocket 2 and 4" in row 175 and the brief was a mistake for "Rocket 2" (owner edits row 175); the sentence "none shares a level with a debut" STAYS and IR-198 test 5 and IR-199 test 1b check it
 GDD row 175: "Specials and boosters stay on their levels (Rocket 2 and 4, Firecracker 3, Crane 5, Orb 6, …), and none shares a level with an obstacle debut." The same row: "creep moss 4". GDD row 98 (rewritten 21 Dec 2026): tutorials on levels 2, 3, 4, 5, 6 (Rocket, Firecracker, creep moss, Paper Crane, Jade Orb) plus "the level 4 Rocket tutorial is added". So level 4 is both a Rocket level and the moss debut. The brief §1 repeats the sentence. Default: the validator and tests check the debut table only (IR-198) and ignore the "none shares" sentence. Option A: keep moss on 4 and drop the Rocket tutorial from level 4 (the Rocket stays taught on 2). Option B: keep both and drop the "none shares a level" sentence from row 175.
 
-### OQ-285 · CONFLICT: the cart has "no hp" and 1 to 4 pieces, against rows 77, 81, 88 and the level brief — OPEN, provisional default in use
+### OQ-285 · CONFLICT: the cart has "no hp" and 1 to 4 pieces, against rows 77, 81, 88 and the level brief — ANSWERED (owner, 25 Dec 2026; Human): a leftover `hp` on a cart entry is an ERROR in the validator and the loader (IR-207)
 GDD row 176: "The cart has no hp." and "holds 1 to 4 tied pieces". GDD row 81: "`hp` 1–3 for moss, shrine and creature". Row 77: "A count per colour, e.g. `"needs": {"red": 2, "blue": 1}`" with no total limit. Brief §5: "`hp` is 1–3 for OB03, OB05, OB07 and OB08" and "OB05 (lantern shrine) needs `needs` … every count is at least 1". Row 176 says it wins where it differs, so rows 50, 55, 59, 161's hp rules are replaced (listed in the table at the top of the new section). Not decided by 176: what the validator does with a stale `hp` field. All ten level files with an OB05 (10, 11, 12, 16, 20, 24, 25, 27, 32, 35) carry `hp`. Default: an `hp` on a cart entry is a validator error (IR-207). Option A: accept and ignore it (old files keep loading while they await rework). Option B: require `hp` absent and also tell the owner to edit brief §5 (owner-only file).
 
-### OQ-286 · Which compartment holds which tied piece? (IR-214) — OPEN, provisional default in use
+### OQ-286 · Which compartment holds which tied piece? (IR-214) — ANSWERED (owner, 25 Dec 2026; Human): default accepted (reading order, `needs` colour order)
 GDD row 176 says "one per cell, any mix of colours (for example 4 peaches, 2 peaches and 2 fans, or 3 tails and 1 bell)" but the level file only stores a count per colour (`needs`), so the compartment of each piece is not stored. A cart with 1 to 3 pieces also has 1 to 3 empty compartments from the start. Default: compartments in reading order (top-left, top-right, bottom-left, bottom-right); pieces in the order the colours are written in `needs`; the empty ones are the last. Display only: no rule reads it. Option: the level file lists the four slots (`"slots": ["red", "red", "blue", null]`).
 
-### OQ-287 · Where do freed pieces go, and do they count for anything? (IR-214) — OPEN, provisional default in use
+### OQ-287 · Where do freed pieces go, and do they count for anything? (IR-214) — ANSWERED (owner, 25 Dec 2026; Human): visual only
 GDD row 176: "Freed pieces fly out with a sparkle and are collected; the compartment stays empty." Not said: collected into what. Default: purely visual (the piece flies toward the goal bar); no counter, no coin, no goal progress until the whole cart is freed. Option: the goal bar shows tied pieces freed so far (for example "2 / 3 pieces") while the goal unit is still the whole cart.
 
-### OQ-288 · A plain Jade Orb on a cart: does it free a piece? (IR-209) — OPEN, provisional default in use
+### OQ-288 · A plain Jade Orb on a cart: does it free a piece? (IR-209) — ANSWERED (owner, 25 Dec 2026; Human): plain Orb frees none, Orb + Orb frees one
 GDD row 176: "A special that covers the cart frees one tied piece". The Orb clears the most common colour's pieces; a tied piece is a piece with a colour, and the cart's cells hold no free piece. The same question for the water gourd was OQ-186. Default: a plain Orb (tap or swap) does not free; Orb + Orb (it hits the top layer of every cell, IR-26) frees one. Option: an Orb whose colour matches a tied piece frees that piece (so the Orb is a good move on a cart level).
 
-### OQ-289 · Hero boosters on a cart (IR-209) — OPEN, provisional default in use
+### OQ-289 · Hero boosters on a cart (IR-209) — ANSWERED (owner, 25 Dec 2026; Human): each booster use frees one piece, Feather Fan none
 GDD row 176 says "a special". IR-36 says boosters hit like a special; GDD "boosters on fragments and drop items collect, never delete". Default: Hoof Tap on a cart cell, Tail Slam's 3×3 and Peach Toss's line each free one piece per use (once per use, like a special); the Feather Fan never hits. Option: boosters free nothing; only matches, specials and Cranes do.
 
-### OQ-290 · Several carts in one level: from which level, and how many? (IR-207, IR-216) — OPEN, provisional default in use
+### OQ-290 · Several carts in one level: from which level, and how many? (IR-207, IR-216) — ANSWERED (owner, 25 Dec 2026; Human): at most 1 cart per level in the validator until the owner names a level
 GDD row 176: "A level may hold several carts, from later levels on." No level or maximum is given. Default: the validator accepts at most 1 cart per level; the goal count equals the carts placed. Option A: several from level 20 on (the first upgrade milestone), up to 2. Option B: the owner names the level when a level block needs it; until then 1.
 
 ### OQ-291 · Stale "shrine" words left in the GDD (informational; the owner's rename pass) — OPEN
 GDD row 176: "the words are renamed in one pass later". Rows and lines that still say shrine and are read here as "cart": rows 34, 43, 50, 55, 59, 61, 62 ("a shrine lit"), 77, 81, 88, 123, 161, 168; line 187 (Goals per level, "a shrine lit"), line 205 (glossary "Pagoda | Lantern shrine (OB05)"), line 220 (Where the Paper Crane flies), line 421 (Cell layer model "lantern shrine: adjacent matches fill its colours but never lower its hp"). Rows 50, 55, 59 and 161 also still talk about `hp`; row 176 replaces those parts. Nothing to decide except when to rename.
 
-### OQ-292 · A Crane that finishes the cart with its landing, carrying a Rocket or Firecracker (IR-210) — OPEN, provisional default in use
+### OQ-292 · A Crane that finishes the cart with its landing, carrying a Rocket or Firecracker (IR-210) — ANSWERED (owner, 25 Dec 2026; Human): default accepted
 GDD row 176: the landing "counts as one piece"; row 161: a Crane + Firecracker / Crane + Rocket fills 2, "1 from the landing and 1 from the blast". If the cart holds only 1 tied piece, the landing finishes it and the cart is gone before the blast. Default: the cart is removed at once (IR-211); the blast covers the cart's four cells as open cells and frees nothing more (no piece is left to free). Option: the blast still counts as covering the cart, with no effect (same result), so nothing differs unless the owner wants the blast to wait for the roll-off.
 
-### OQ-293 · Freed pieces are not "cleared pieces" (IR-208 to IR-210) — OPEN, provisional default in use
+### OQ-293 · Freed pieces are not "cleared pieces" (IR-208 to IR-210) — ANSWERED (owner, 25 Dec 2026; Human): default accepted
 Row 176 says freed pieces "fly out … and are collected". A cleared piece normally gives dew (rows 31, 46, 162 when a special clears a piece on a dew cell), can make a special in a match (IR-03) and shows in the finale piece count. Default: a freed piece is none of these (it never was on the board's piece layer): no dew, no special made, nothing counted. Option: a freed piece counts as cleared for the finale and dew rules.
 
-### OQ-294 · "Shake when tapped" is only in the art handoff (IR-214) — OPEN, provisional default in use
+### OQ-294 · "Shake when tapped" is only in the art handoff (IR-214) — ANSWERED (owner, 25 Dec 2026; Human): default accepted
 Handoff section 28: trapped pieces "shake when tapped". The GDD says nothing about tapping a cart. Default: a tap on a tied piece or the cart only shakes the pieces; no move is spent and nothing else happens (IR-213). Option: the tap shows a hint of which colours the cart still holds.
 
 ### OQ-295 · The plan CSV is not in this repo (GDD row 75, IR-198) — OPEN
 GDD row 75: "The level plan file `levels_1_100_plan.csv` is not in this repo and needs the new debuts." Default: the validator uses IR-198's table; the plan's `tier` and `moves` lookups keep reading whatever file is there. Nothing to decide, listed so nobody trusts the plan's old debut columns.
 
-### OQ-296 · Roll-off: direction, length, and does the 0.6 s glow still play? (IR-121, IR-214) — OPEN, provisional default in use
+### OQ-296 · Roll-off: direction, length, and does the 0.6 s glow still play? (IR-121, IR-214) — ANSWERED (owner, 25 Dec 2026; Human): the roll-off replaces the glow
 GDD row 176: "it rolls off the board". IR-121 (21 Dec 2026): a lit shrine glows, sparkles and fades for about 0.6 s. The art handoff: "When all are freed the cart rolls off." Not given: which way, how long, and whether the glow also plays. Default: the roll-off replaces the glow; it goes to the nearest side edge of the board (as the pangolin, IR-122; ties left), takes at most about 1.0 s, never blocks the falls; the goal HUD for OB05 reads "N / M freed". Option: roll-off and then glow; or the cart always rolls to the right.
 
-### OQ-297 · The needs row of IR-112, and how a half-freed cart is drawn (IR-214) — OPEN, provisional default in use
+### OQ-297 · The needs row of IR-112, and how a half-freed cart is drawn (IR-214) — ANSWERED (owner, 25 Dec 2026; Human): no needs row
 IR-112 draws a needs row (piece pictures and counts) for the shrine. The cart shows its tied pieces inside its compartments (handoff section 28). There are only two cart pictures (`tied`, `open`), so a cart with 1 of 3 pieces freed has no ready picture. Default: no needs row; the tied picture stays until the last piece is freed and freed compartments show empty by drawing the open picture clipped to them; the engineer may composite another way if a test shows the compartments empty. Option: keep the needs row (counts) and draw the tied picture whole until the end.
 
 ### OQ-298 · Tutorial moments for the new tutorial levels (IR-199) — OPEN, provisional default in use
 Row 98 lists 22 tutorial levels; IR-124's moment table covered the old 18. The new moments for 13 (cart), 19 (pillar), 23, 29, 31 (gourd and dew) and 36 live in `handoffs/tutorial-and-welcome-scripts.md` section 6, which the rules-keeper has not copied into a table here. Default: the build check counts the 22 level keys only; the test-engineer reads section 6 for the moments. Option: the rules-keeper writes IR-124's new rows once the owner approves section 6.
 
-### OQ-299 · Gourd burst: the picture, its length, and the fade (IR-203) — OPEN, provisional default in use
+### OQ-299 · Gourd burst: the picture, its length, and the fade (IR-203) — ANSWERED (owner, 25 Dec 2026; Human): fine for now
 Handoff section 28: "add a water burst when it opens (the cork and splash are in the picture)". The older handoff (line 350): "Show it only for the moment of opening (a fade out of about 0.3 s)"; the build uses a 0.2 s provisional `GOURD_OPEN`. No water-burst picture is named in `assets/fx`. Default: a burst drawn in code or from an existing fx picture, once per gourd, inside the `gourd_opened` step, about 0.3 s. Option: a new fx picture from the owner.
 
-### OQ-300 · The goal icon of a lantern goal (IR-204) — OPEN, provisional default in use
+### OQ-300 · The goal icon of a lantern goal (IR-204) — ANSWERED (owner, 25 Dec 2026; Human): default accepted
 `goal_icon.gd` shows `OB08_closed` for an OB08 goal; that key goes (IR-205). With four colours there is no single lantern picture. Default: the icon uses the colour of the first OB08 object in the level file, state closed. Option: a neutral grey lantern icon, or one small icon per colour present.
 
-### OQ-301 · "Keep the hidden-colour rules" (IR-204, IR-205) — OPEN
+### OQ-301 · "Keep the hidden-colour rules" (IR-204, IR-205) — ANSWERED (owner, 25 Dec 2026; Human): default accepted
 The owner's brief says to keep "the hidden-colour rules otherwise". The rules-keeper finds no GDD or spec rule that hides a lantern's colour: IR-74 gives the colour from the start, and row 501 says the lantern is drawn in its colour in all three states. Default: IR-74 is unchanged and the colour is always visible. Option: the colour shows only once the screen is open (then the closed and torn pictures would need a neutral version, which does not exist among the 12).
 
-### OQ-302 · Hints and the cart (IR-213) — OPEN, provisional default in use
+### NOTE (owner, 25 Dec 2026) · Level 24 is reworked in step 3 (no rule; recorded for the level-designer)
+All 19 paper-screen lanterns of level 24 are set to hp 1 (the 7 that are hp 2 now); everything else stays as it is; no extra moves; the bot is re-run afterwards. Level 24 also holds a shrine, which becomes a cart (IR-207). Nobody edits the file in the spec step.
+
+### OQ-302 · Hints and the cart (IR-213) — ANSWERED (owner, 25 Dec 2026; Human): no rule, default accepted
 Nothing in the GDD says the idle hint (IR-110, IR-111) or the bot should favour a match that frees cart pieces. Default: no rule; the hint finder keeps its own scoring (an engineer choice, as OQ-213). Option: the hint prefers a match that touches the cart on a cart level.

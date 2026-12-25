@@ -70,7 +70,7 @@ func _open(level: int, vp: Vector2, tutorial_seen: Array = [], extra: Dictionary
 	data.merge(extra, true)
 	s.debug_set(data)
 	scene.save = s
-	scene.session = LevelSession.new(LevelLoader.level_path(level), s)
+	scene.session = LevelSession.new(_level_path(level), s)
 	if scene.has_method("set_view_size"):
 		scene.call("set_view_size", vp)
 	scene.call("show_home")
@@ -114,6 +114,13 @@ func _bottom_edge(scene: Control, vp: Vector2) -> float:
 	if scene.has_method("_safe_margins"):
 		return vp.y - float((scene.call("_safe_margins") as Vector2).y)
 	return vp.y
+
+
+## CHANGED 25 Dec 2026: the real level 12 carries a lantern shrine with hp, which the harvest cart replaces (step 3 reworks it); level 12 here is a copy without the shrine (a synthetic board).
+func _level_path(level: int) -> String:
+	if level == 12:
+		return "res://tests/greybox/fixtures/level_012_no_cart.json"
+	return LevelLoader.level_path(level)
 
 
 ## Save fields that make every booster before `level` unlocked and past its tutorial step (as the IR-119 tests do).

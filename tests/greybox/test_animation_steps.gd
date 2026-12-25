@@ -105,8 +105,8 @@ func test_hit_and_obstacle_cleared_and_collected_steps() -> void:
 	assert_eq(steps[3].item, "OB11")
 
 
-func test_IR121_shrine_lit_becomes_one_light_up_step_not_a_plain_obstacle_cleared() -> void:
-	var s: BoardEvent = _ev("shrine_lit", [Vector2i(1, 1)], Vector2i(1, 1))
+func test_IR121_lantern_lit_becomes_one_light_up_step_not_a_plain_obstacle_cleared() -> void:
+	var s: BoardEvent = _ev("lantern_lit", [Vector2i(1, 1)], Vector2i(1, 1))   # CHANGED 25 Dec 2026: shrine_lit is gone (the cart has cart_done)
 	assert_eq(_types(_build([s] as Array[BoardEvent])), ["light_up", "sync"])
 
 

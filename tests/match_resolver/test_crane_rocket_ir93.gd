@@ -167,17 +167,17 @@ func test_IR93_fragment_target_is_collected_not_destroyed() -> void:
 	assert_eq(board.content_hp(0, 0), 1, "row 2 does not reach (0,0)")
 
 
-func test_IR93_OQ177_provisional_lantern_shrine_landing_fills_one_and_the_line_fills_one_and_lowers_hp_once() -> void:
+func test_IR93_cart_landing_frees_one_and_the_line_frees_one() -> void:
 	var board: BoardModel = _board(10)
 	board.goals = ["OB05"]
-	BB.add_shrine(board, 5, 1, {"R": 3}, 2, 2, 3)
+	BB.add_cart(board, 5, 1, {"R": 3})
 	track(board, [obstacle_goal("OB05", 1)])
 	var events: Array[BoardEvent] = _swap(board)
-	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(5, 2)], "shrine cell closest to the Crane at (2,7)")
-	# PROVISIONAL (OQ-177, IR-55): the landing fills 1 R and the line, as a special, fills 1 more: needs 1 R (the alternative is 2).
-	assert_eq(BB.shrine_need(board, 5, 1, "R"), 1, "landing 1 R + the line 1 R: needs 1 R left (OQ-177 default)")
-	assert_eq(board.content_hp(5, 1), 2, "the line lowers hp by 1, once (IR-55)")
-	assert_eq(EV.count(events, "shrine_lit"), 0, "not lit")
+	assert_eq(EV.cells_of(events, "crane_target"), [Vector2i(5, 2)], "cart cell closest to the Crane at (2,7)")
+	# CHANGED 25 Dec 2026 (IR-210): the landing frees 1 R and the line, as a special, frees 1 more (once, although it covers two cart cells): 1 R tied.
+	assert_eq(BB.cart_need(board, 5, 1, "R"), 1, "landing 1 R + the line 1 R: 1 R tied")
+	assert_eq(EV.count(events, "cart_piece_freed"), 2)
+	assert_eq(EV.count(events, "cart_done"), 0, "not done")
 
 
 ## IR-93 dew board (9x9, dew goal 81, bramble at (6,2)); `dew_on` = the only cells that have dew. Returns [board, tracker].

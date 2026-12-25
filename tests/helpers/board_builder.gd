@@ -241,7 +241,7 @@ static func _plain_color(board: BoardModel, x: int, y: int) -> String:
 	return board.get_color(x, y)
 
 
-# ---------------------------------------------------------------- dew and shrine helpers (round 2)
+# ---------------------------------------------------------------- dew and cart helpers
 
 ## Healing dew (OB04) is an underlay with id "OB04" (API_CONTRACT.md section 2b).
 static func set_dew(board: BoardModel, x: int, y: int) -> void:
@@ -287,15 +287,45 @@ static func dew_targets_left(board: BoardModel) -> int:
 		return int(board.call("dew_targets_left"))
 	return -1
 
-
-## Lantern shrine (OB05) needing pieces of given colours, e.g. {"R": 3, "B": 1}; hp defaults to the total needed (new API, contract section 2b).
-static func add_shrine(board: BoardModel, x: int, y: int, needs: Dictionary, w: int = 1, h: int = 1, hp: int = -1) -> void:
+## Harvest cart (OB05, IR-206; replaces the lantern shrine 25 Dec 2026): a 2x2 at (x, y) tied with `needs`
+## (board letters, e.g. {"R": 2, "B": 1}; total 1 to 4; the compartments follow this order, IR-214). A cart has no hp:
+## `hp` is stored but no rule reads it; the default stores the total (tests pass another value to prove that).
+static func add_cart(board: BoardModel, x: int, y: int, needs: Dictionary, hp: int = -1) -> void:
 	var total: int = 0
 	for k in needs:
 		total += int(needs[k])
-	board.add_content("OB05", x, y, total if hp < 0 else hp, w, h)
+	board.add_content("OB05", x, y, total if hp < 0 else hp, 2, 2)
 	if board.has_method("set_shrine_needs"):
 		board.call("set_shrine_needs", x, y, needs)
+
+
+## Tied pieces of one colour the cart at (x, y) still holds (-1 when the API is missing, 0 when the cart is gone).
+static func cart_need(board: BoardModel, x: int, y: int, color: String) -> int:
+	if board.has_method("shrine_needs"):
+		var needs: Dictionary = board.call("shrine_needs", x, y)
+		return int(needs.get(color, 0))
+	return -1
+
+
+## All tied pieces the cart still holds.
+static func cart_tied(board: BoardModel, x: int, y: int) -> int:
+	if not board.has_method("shrine_needs"):
+		return -1
+	var total: int = 0
+	var needs: Dictionary = board.call("shrine_needs", x, y)
+	for k in needs:
+		total += int(needs[k])
+	return total
+
+
+## NEW API (section 52.1): the compartments in reading order, one String per piece tied at the start ("R" = still tied,
+## "" = freed). {"R": 2, "B": 1} starts as ["R", "R", "B"].
+static func cart_slots(board: BoardModel, x: int, y: int) -> Array:
+	if board.has_method("cart_compartments"):
+		return board.call("cart_compartments", x, y)
+	return ["<cart_compartments missing>"]
+
+
 
 
 ## Paper-screen lantern (OB08, IR-74) at (x, y): screen `hp` hits, colour e.g. "R". hp 0 = an OPEN lantern
@@ -303,13 +333,6 @@ static func add_shrine(board: BoardModel, x: int, y: int, needs: Dictionary, w: 
 static func add_lantern(board: BoardModel, x: int, y: int, hp: int, color: String = "R") -> void:
 	board.add_content("OB08", x, y, hp)
 	board.set_content_color(x, y, color)
-
-
-static func shrine_need(board: BoardModel, x: int, y: int, color: String) -> int:
-	if board.has_method("shrine_needs"):
-		var needs: Dictionary = board.call("shrine_needs", x, y)
-		return int(needs.get(color, 0))
-	return -1
 
 
 ## Twelve refill colours, none of them R/Y/B/G. Set `board.palette` to this when a test must not

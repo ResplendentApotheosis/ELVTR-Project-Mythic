@@ -21,8 +21,9 @@ const NA := preload("res://tests/helpers/new_api.gd")
 var _warned: bool = false
 
 
+## CHANGED 25 Dec 2026 (IR-212, IR-206): built from a fixture copy of the old level 11 shape with a harvest cart (2 R tied, no hp) instead of the shrine, never from levels/ (step 3 reworks those).
 func _level11(seed_value: int = 1) -> BoardModel:
-	var att: LevelAttempt = LevelLoader.load_file("res://levels/level_011.json", {"seed": seed_value})
+	var att: LevelAttempt = LevelLoader.load_file("res://tests/level_loader/fixtures/cart_shape_level.json", {"seed": seed_value})
 	att.board.moves = maxi(att.board.moves, 5)
 	return att.board
 

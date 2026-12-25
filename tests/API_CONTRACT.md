@@ -1909,3 +1909,84 @@ The goal HUD passes `first_lantern_color(level)` when it builds an OB08 goal ico
 - `tests/greybox/test_board_art_keys.gd`: the three old lantern keys in `KEYS` replaced by the twelve colour keys; the two one-argument `lantern_key` tests removed (now `tests/theme/test_lantern_keys_ir204.gd`).
 - `tests/presentation/test_lantern_circle_ir175.gd` and `test_lantern_outline_ir193.gd` DELETED (IR-175 and IR-193 are RETIRED); `tests/theme/test_lantern_no_circle_ir205.gd` asserts there is no circle code, no old file, no old key.
 - IR-205 test 2 scans only `*.gd` under `src/` and `tests/`; this contract file and `spec/` are not scanned (section 47.7 and 49.7 above describe the retired circle and stay as history).
+
+
+## 52. Level order v2, step 2: the harvest cart (IR-206 to IR-216, IR-198 debut table; 25 Dec 2026; OQ-283 to OQ-302 defaults accepted)
+Tests: LOGIC (engineer part A): `tests/obstacles/test_ob05_cart_match_ir206_208.gd`, `tests/obstacles/test_ob05_cart_specials_ir209_212.gd`, `tests/level_loader/test_cart_level_ir207.gd`,
+`tests/level_loader/test_validator_debuts_ir198.gd`. DISPLAY (engineer part B): `tests/presentation/test_cart_display_ir214.gd`. Helpers: `tests/helpers/cart_test_base.gd`, `BoardBuilder.add_cart / cart_need / cart_tied / cart_slots`.
+Fixtures (synthetic, no file under levels/ is read): `tests/level_loader/fixtures/cart_shape_level.json` (the old level 11 shape with a cart `needs {"red": 2}`, no hp), `tests/greybox/fixtures/level_012_no_cart.json`.
+Existing names are reused: the model keeps `BoardModel.add_content("OB05", x, y, hp, 2, 2)`, `set_shrine_needs(x, y, needs)` and `shrine_needs(x, y)` (they now mean "tied pieces still held, per colour"); `BoardContent.needs` / `needs_total` stay.
+The old `lit` flag, `shrine_lit` event, `hp` rules and `ShrinePips` are gone for OB05.
+
+### 52.1 LOGIC: model and events
+```
+BoardModel.cart_compartments(x: int, y: int) -> Array[String]    one entry per piece tied AT THE START (1 to 4), in reading order; board letter = still tied, "" = freed.
+                                                                 Order: the colours in the order the `needs` dictionary lists them, each repeated by its count ({"R": 2, "B": 1} -> ["R", "R", "B"]).
+                                                                 [] when no cart stands at (x, y) (finished carts are removed from the model).
+BoardModel.set_shrine_needs(x, y, needs)                         builds the compartments from `needs` (the reading-order rule above). shrine_needs(x, y) -> {letter: tied count left}; the sum is the tied pieces left.
+the model stores hp (any value) on an OB05 content but NO rule reads it: tests store 1 and 99 and get the same play.
+```
+Which compartment a freed piece leaves: the first still-tied compartment of that colour in reading order.
+Events (the spec's working names are kept; BoardEvent fields as in section 4):
+```
+cart_piece_freed   cell = the cart's top-left cell;  data.color (board letter), data.compartment (int, 0 to 3, reading order)      one per freed piece, in the order they are freed
+cart_done          cell = top-left cell; cells = the whole 2x2 footprint                                                          right after the LAST cart_piece_freed; the cart is already removed from the model
+no `hit`, `obstacle_cleared` or `shrine_lit` event is ever made for a cart. `goal_done` follows cart_done when it finishes the goal; then fall, refill (IR-211).
+```
+Rules in short (each has tests): a match with a piece orthogonally next to a cart cell frees one piece per piece of each held colour in the match (up to what is held; all match pieces count, IR-208);
+a special covering any cart cell frees ONE piece of the colour held most, tie = `board.rng` (IR-209); a plain Orb tap frees none, Orb + Orb frees one, Hoof Tap / Tail Slam / Peach Toss that cover a cart cell free one each, the Feather Fan none (OQ-288, OQ-289);
+a Crane landing frees one, Crane + Rocket / Firecracker free two, Crane + Crane three landings free three (IR-210); a finished cart is never a target (IR-211); `GoalTracker` counts an OB05 goal +1 on `cart_done` only (IR-215);
+the Crane's hits left for a cart = tied pieces left, a cart is one target for `CraneBlastValue.value` (IR-212); `TargetLog` reports `hits_left=<tied pieces>` (not the stored hp); falls / swaps / shuffle / dew treat a standing cart as any content obstacle (IR-213);
+a retry rebuilds the cart with every piece tied (IR-71). The freed pieces are visual only: no counter, no dew, no special, no finale count (OQ-293).
+
+### 52.2 LOGIC: loader and validator
+```
+level file cart:   {"type": "OB05", "x", "y", "w": 2, "h": 2, "needs": {"red": 2, "blue": 1}}   total 1..4, counts >= 1, colours among the level's, 2x2 on playable `#` cells no other object uses; NO "hp" key.
+LevelValidator.validate errors:  a cart shape / needs / hp problem starts "IR-207" (size not 2x2, missing / empty / total 0 or > 4 / count < 1 / unknown or out-of-set colour, any "hp" key, more than 1 cart in a level while OQ-290's default stands:
+                                 "IR-207" or "IR-216"); a cell off the board / on a `.` / overlapping starts "IR-66" or "IR-207"; goal count != carts placed stays "IR-61"; a debut problem starts "IR-198";
+                                 "never used in levels 1-50" (OB09...) stays "IR-67".
+LevelLoader.load_level / load_file / retry: a cart entry with an "hp" key is REFUSED: the call returns null and LevelLoader.last_errors holds an error starting "IR-207" (the cart is not placed). A cart without hp loads: needs in board letters,
+                                 BoardContent.needs_total = the starting counts, cart_compartments as in 52.1. The loader still never runs the full validate().
+LevelValidator.DEBUT (the table, IR-198): OB02 1, OB03 4, OB10 7, OB08 10, OB05 13, OB07 17, OB06 19, OB04 31, OB11 34, OB12 41, the water gourd id (GourdIds.id(), OB17) 31; exactly 11 keys. The first soul fragment (26) is GoalTracker.FRAGMENT_LEVELS[0].
+the debut error starts "IR-198" for objects, underlay goo, spawn drop items and goals (the old "IR-67" debut text is renamed); the OB05 needs checks of LevelObjectChecks move from "IR-73" to "IR-207".
+```
+Not tested here (the owner's later steps): the prompts file (IR-199) and the tutorial presentation are step 4; the real level files for the new order are step 3. `test_validator_debuts_ir198.gd` marks the per-file check of levels 4, 5, 6, 10, 11, 12, 13, 14, 15, 18 and 30 as `pending`.
+
+### 52.3 DISPLAY: theme and snapshot (part B)
+```
+ObstacleTheme.TEXTURES["CART_tied"] = "res://assets/board/obstacle_cart_tied.png";  ["CART_open"] = "res://assets/board/obstacle_cart_open.png"   (both exist, 640x640, imported: has_art true)
+ObstacleTheme.content_keys(content, rect)   for id "OB05": ["CART_tied"] while any entry of content.slots is not "", ["CART_open"] when none is; never the old "OB05" key; exactly one picture.
+                                            content.slots is the snapshot field below. An OB05 entry without "slots" must not crash draw_content (the smoke tests pass one with and one without).
+ObstacleTheme.draws_needs_row(id: String) -> bool      false for "OB05" (no needs row of piece pictures and counts for a cart, OQ-297); ShrinePips is no longer used by the board view and its tests are deleted.
+BoardSnapshot.obstacle_grid   an OB05 content entry carries "slots": Array[String] (same as BoardModel.cart_compartments). apply_step: "cart_free" sets that slot to ""; "cart_roll_off" removes the entry like apply_cleared.
+GoalHud.progress_text("OB05", done, total) -> "<done> / <total> freed"   (provisional, OQ-296)
+```
+### 52.4 DISPLAY: CartView and AnimationSteps (part B)
+```
+CartView (src/presentation/cart_view.gd, class_name CartView, static)
+  draw_rect(footprint: Rect2) -> Rect2                 1.25 x the footprint, same centre (the middle 512 of the 640 picture is the footprint, so the margin is not clipped). A 512 px footprint gives Rect2(-64, -64, 640, 640) at origin 0.
+  trapped(content: Dictionary, footprint: Rect2, piece_size: float) -> Array[Dictionary]
+        one entry per still-tied slot, in slot order: {"slot": int, "color": String, "center": Vector2, "size": float, "tint": Color}.
+        size = 0.78 x piece_size (within 1 px); center x = the compartment's centre x (within 1 px) and center y a little below the compartment centre (more than 0, less than 0.25 cell);
+        compartment i is the cell (col i % 2, row i / 2) of the 2x2 footprint; tint darker than white (r + g + b between 1.8 and 2.9), freed slots give no entry.
+  tap_step(obstacles: Dictionary, cell: Vector2i) -> Dictionary    obstacles = a BoardSnapshot.obstacle_grid copy. A tap on any cell of a cart with a tied piece gives
+        {"type": "cart_shake", "id": "OB05", "cell": the cart's top-left cell, "slots": [tied slot indices], "duration": 0.05..0.6, "px": > 0, "blocks": false}; any other cell, or a gone cart: {} (empty).
+        It is presentation only: no move is spent and no BoardEvent is made.
+AnimationSteps.build (events -> steps):
+  cart_piece_freed -> {"type": "cart_free", "id": "OB05", "cell": cart cell, "slot": int, "color": letter, "from_cell": Vector2i (the cell of that compartment inside the footprint), "sparkle": true, "duration": 0.1..1.0, "blocks": false}
+  cart_done        -> {"type": "cart_roll_off", "id": "OB05", "cell": top-left, "cells": 4 cells, "key": "CART_open", "duration": > 0, "blocks": false}, placed after the last cart_free step;
+                      the first fall step starts at the same planned time as in a plan built from the same events without cart_done (it never delays the fall).
+  no "light_up" step is made for OB05 any more (IR-121 keeps the lantern OB08 part). "shrine_lit" is no longer an event type.
+```
+
+### 52.5 Old tests changed (each carries a "CHANGED 25 Dec 2026" note) or deleted
+- DELETED: `tests/presentation/test_shrine_pips_ir112.gd` (IR-112 superseded: no needs row).
+- `tests/match_resolver/test_damage_and_obstacles.gd`: the 31 IR-55 tests and `test_ir14_match_next_to_a_shrine...` deleted (cart versions in the two `tests/obstacles/test_ob05_cart_*` files); `test_ir11_two_by_two_shrine...` rewritten as a cart.
+- `tests/match_resolver/test_special_effects.gd`: IR-48 landing and four IR-49 shrine tests rewritten for the cart; `test_crane_crane_ir27.gd` T7, `test_crane_firecracker_ir91.gd` and `test_crane_rocket_ir93.gd` OQ-177 tests rewritten (no hp, `cart_piece_freed` counts).
+- `tests/match_resolver/test_crane_aim_ir196.gd` T2, `tests/game/test_target_log_ir192.gd` T1 and the other level-11 tests: they now load the fixture `cart_shape_level.json` (same T-shape, cart with 2 tied R) instead of `levels/level_011.json`.
+- `tests/goal_tracker/test_goal_units.gd`: five shrine tests rewritten (`cart_done`, no hp).
+- `tests/presentation/test_light_up_ir121.gd`: the four shrine tests deleted, the lantern tests stay; `tests/greybox/test_animation_steps.gd` uses `lantern_lit`; `test_obstacle_theme.gd`, `test_theme_art_slots.gd` draw the cart from `slots`.
+- `tests/level_loader/test_validator_rules.gd` and `test_board_layout.gd` (IR-73) deleted, `test_validator_layout.gd` (OB05 hp; IR-67 tests now at the new debuts with tag "IR-198"), `test_gourd_level_files.gd` and `test_validator_ir104_dew_levels.gd` (dew levels and gourds now at level 31 / medium 33),
+  `level_fixtures.gd` (goal pool follows the new debuts: moss 4, creature 17, pillar 19), `test_tutorial_ir89.gd` (pillar at 19).
+- Real level files with an OB05 (10, 11, 12, 16, 20, 24, 25, 27, 32, 35): `test_calm_board_ir166.gd` (level 20 -> fixture), `test_speed_caps_ir171.gd` (level 10 -> level 9 seed 21), `test_prompt_band_ir161.gd` (level 12 -> `level_012_no_cart.json`),
+  `test_fixed_tile_colours_ir76.gd` level 12 check is `pending` while the file carries an OB05.

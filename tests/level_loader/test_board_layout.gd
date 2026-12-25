@@ -1,5 +1,5 @@
 # LevelLoader tests for how a level file becomes board layers: IR-64 (cells), IR-65 (underlay),
-# IR-66 (objects and their layers), IR-73 (shrine needs). Contract: tests/API_CONTRACT.md section 11.
+# IR-66 (objects and their layers), IR-73 (moved to test_cart_level_ir207.gd). Contract: tests/API_CONTRACT.md section 11.
 # Check: run the GUT suite; the names carry the IR id.
 extends "res://tests/level_loader/level_loader_test_base.gd"
 
@@ -154,19 +154,6 @@ func test_IR66_paper_screen_lantern_has_colour_and_hp_and_is_not_lit() -> void:
 	assert_eq(b.get_kind(4, 3), "")
 
 
-# ---------------------------------------------------------------- IR-73
-
-func test_IR73_shrine_needs_counts_per_colour_and_covers_2x2() -> void:
-	var b: Variant = _board(LF.level(12, {"objects": [
-		{"type": "OB05", "x": 3, "y": 3, "w": 2, "h": 2, "hp": 3, "needs": {"red": 2, "blue": 1}}]}))
-	if b == null:
-		return
-	for c in [Vector2i(3, 3), Vector2i(4, 3), Vector2i(3, 4), Vector2i(4, 4)]:
-		assert_eq(b.content_id(c.x, c.y), "OB05", "shrine covers %s" % c)
-		assert_eq(b.content_hp(c.x, c.y), 3)
-		assert_eq(b.get_kind(c.x, c.y), "", "no piece in the shrine cell %s" % c)
-	assert_eq(b.get_content(3, 3).rect, Rect2i(3, 3, 2, 2))
-	var needs: Dictionary = b.shrine_needs(3, 3)
-	assert_eq(int(needs.get("R", 0)), 2)
-	assert_eq(int(needs.get("B", 0)), 1)
-	assert_eq(int(needs.get("Y", 0)) + int(needs.get("G", 0)), 0, "needs nothing else")
+# ---------------------------------------------------------------- IR-73 (CHANGED 25 Dec 2026)
+# RETIRED here: the shrine loader test (any size, hp 3). The cart (IR-207: 2x2, needs total 1 to 4, no hp) is loaded in
+# tests/level_loader/test_cart_level_ir207.gd.

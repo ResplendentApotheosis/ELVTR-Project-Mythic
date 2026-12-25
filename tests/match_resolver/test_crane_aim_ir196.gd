@@ -45,8 +45,9 @@ func _plan(board: BoardModel, start: Vector2i, carried: String = "", avoid: Arra
 
 
 
+## CHANGED 25 Dec 2026 (IR-212, IR-206): built from a fixture copy of the old level 11 shape with a harvest cart (2 R tied, no hp) instead of the shrine, never from levels/ (step 3 reworks those).
 func _level11(seed_value: int = 1) -> BoardModel:
-	var board: BoardModel = LevelLoader.load_file("res://levels/level_011.json", {"seed": seed_value}).board
+	var board: BoardModel = LevelLoader.load_file("res://tests/level_loader/fixtures/cart_shape_level.json", {"seed": seed_value}).board
 	board.moves = maxi(board.moves, 5)
 	return board
 

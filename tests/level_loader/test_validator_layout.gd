@@ -146,13 +146,13 @@ func test_IR65_loader_puts_goo_only_and_no_dew_anywhere_on_a_dew_level() -> void
 
 func test_IR66_overlap_off_board_and_dot_cell_are_rejected() -> void:
 	expect_rejected(LF.valid_with(12, {"type": "OB02", "x": 0, "y": 6, "hp": 1}), "IR-66", "two entries on (0,6)")
-	expect_rejected(LF.valid_with(13, {"type": "OB06", "x": 5, "y": 6, "w": 1, "h": 4, "hp": 2}), "IR-66", "pillar off the bottom")
+	expect_rejected(LF.valid_with(19, {"type": "OB06", "x": 5, "y": 6, "w": 1, "h": 4, "hp": 2}), "IR-66", "pillar off the bottom")
 	var cells: Array = LF.with_char(LF.rows(9, 9, "#"), 0, 6, ".")
 	expect_rejected(LF.valid(12, {"cells": cells}), "IR-66", "bramble on a . cell")
 
 
 func test_IR66_overlap_between_a_multicell_object_and_another_is_rejected() -> void:
-	expect_rejected(LF.valid_with(15, {"type": "OB06", "x": 6, "y": 1, "w": 2, "h": 2, "hp": 2}), "IR-66", "2x2 pillar over the (7,1) pillar cell")
+	expect_rejected(LF.valid_with(20, {"type": "OB06", "x": 6, "y": 1, "w": 2, "h": 2, "hp": 2}), "IR-66", "2x2 pillar over the (7,1) pillar cell")
 
 
 ## valid_with, but the extra object's own goal count goes up by one so IR-61 (count = placed) stays satisfied
@@ -177,14 +177,11 @@ func test_IR66_hp_ranges() -> void:
 	expect_valid(_with_counted(12, {"type": "OB03", "x": 5, "y": 7, "hp": 3}), "OB03 hp 3")
 	expect_rejected(_with_counted(12, {"type": "OB03", "x": 5, "y": 7, "hp": 4}), "IR-66", "OB03 hp 4")
 	expect_rejected(LF.valid_with(17, {"type": "OB07", "x": 5, "y": 7, "hp": 0}), "IR-66", "OB07 hp 0")
-	var shrine: Dictionary = {"type": "OB05", "x": 1, "y": 1, "w": 2, "h": 2, "needs": {"red": 2, "blue": 1}}
-	expect_valid(LF.valid_with(12, shrine.merged({"hp": 3})), "OB05 hp 3")
-	expect_rejected(LF.valid_with(12, shrine.merged({"hp": 4})), "IR-66", "OB05 hp 4")
 	var pillar: Dictionary = {"type": "OB06", "x": 5, "y": 0, "w": 1, "h": 2}
-	expect_valid(LF.valid_with(13, pillar.merged({"hp": 3})), "OB06 hp 3")
-	expect_valid(LF.valid_with(13, pillar.merged({"hp": 4})), "OB06 hp 4")
-	expect_rejected(LF.valid_with(13, pillar.merged({"hp": 5})), "IR-66", "OB06 hp 5")
-	expect_rejected(LF.valid_with(13, pillar.merged({"hp": 0})), "IR-66", "OB06 hp 0")
+	expect_valid(LF.valid_with(19, pillar.merged({"hp": 3})), "OB06 hp 3")
+	expect_valid(LF.valid_with(19, pillar.merged({"hp": 4})), "OB06 hp 4")
+	expect_rejected(LF.valid_with(19, pillar.merged({"hp": 5})), "IR-66", "OB06 hp 5")
+	expect_rejected(LF.valid_with(19, pillar.merged({"hp": 0})), "IR-66", "OB06 hp 0")
 
 
 func test_IR66_paper_screen_lantern_hp_and_colour() -> void:
@@ -204,40 +201,41 @@ func test_IR66_paper_screen_colour_must_be_one_of_the_levels_colours() -> void:
 	expect_valid(LF.valid_with(28, lantern.merged({"color": "yellow"}), three), "yellow on that level")
 
 
-# ---------------------------------------------------------------- IR-67
+# ---------------------------------------------------------------- IR-67 / IR-198 (CHANGED 25 Dec 2026: new debut table, the debut error starts "IR-198")
+# The one-table-per-obstacle debut tests are in tests/level_loader/test_validator_debuts_ir198.gd; these keep the older cases at their new levels.
 
-func test_IR67_goo_from_level_28() -> void:
+func test_IR198_goo_from_level_7() -> void:
 	var goo: Array = LF.with_char(LF.rows(9, 9, "."), 0, 8, "1")
-	expect_rejected(LF.valid(27, {"underlay": goo}), "IR-67", "goo at 27")
-	expect_valid(LF.valid(28, {"underlay": goo}), "goo at 28")
+	expect_rejected(LF.valid(6, {"underlay": goo}), "IR-198", "goo at 6")
+	expect_valid(LF.valid(7, {"underlay": goo}), "goo at 7")
 
 
-func test_IR67_drop_items_from_level_34() -> void:
+func test_IR198_drop_items_from_level_34() -> void:
 	var spawn: Dictionary = {"drop_items": {"type": "OB11", "total": 1, "max_on_board": 1, "exit_columns": [2, 6]}, "generators": null}
-	expect_rejected(LF.valid(33, {"spawn": spawn}), "IR-67", "OB11 at 33")
+	expect_rejected(LF.valid(33, {"spawn": spawn}), "IR-198", "OB11 at 33")
 	expect_valid(LF.valid(34, {"spawn": spawn, "goals": [{"obstacle": "OB11", "count": 1}], "objects": []}), "OB11 at 34")
 
 
-func test_IR67_frozen_idol_from_level_41() -> void:
+func test_IR198_frozen_idol_from_level_41() -> void:
 	var idol: Dictionary = {"type": "OB12", "x": 5, "y": 5, "hp": 2}
-	expect_rejected(LF.valid_with(40, idol), "IR-67", "OB12 at 40")
+	expect_rejected(LF.valid_with(40, idol), "IR-198", "OB12 at 40")
 	expect_valid(LF.valid_with(41, idol), "OB12 at 41")
 
 
-func test_IR67_no_nians_eye_and_dew_from_level_4() -> void:
+func test_IR67_no_nians_eye_and_dew_from_level_31() -> void:
+	# An obstacle that is never used in levels 1-50 keeps the IR-67 error; a debut error is IR-198.
 	expect_rejected(LF.valid_with(46, {"type": "OB09", "x": 5, "y": 5, "hp": 1}), "IR-67", "OB09 object at 46")
 	expect_rejected(LF.valid(46, {"goals": [{"obstacle": "OB09", "count": 1}]}), "IR-67", "OB09 goal at 46")
-	# Rewritten 17 Dec 2026: there are no seed cells, so dew is tested through the OB04 goal (and the gourd, IR-67).
 	var dew_goal: Dictionary = {"goals": [{"obstacle": "OB04", "count": 81}]}
-	expect_rejected(LF.valid(3, dew_goal), "IR-67", "an OB04 goal at 3")
-	expect_valid(LF.dew_level(4), "a dew level at 4 (OB04 goal, gourd, pinned special)", 4)
+	expect_rejected(LF.valid(30, dew_goal), "IR-198", "an OB04 goal at 30")
+	expect_valid(LF.dew_level(31), "a dew level at 31 (OB04 goal, gourd, pinned special)", 31)
 
 
-func test_IR67_moss_from_level_7_creature_from_level_17() -> void:
+func test_IR198_moss_from_level_4_creature_from_level_17() -> void:
 	var moss: Dictionary = {"type": "OB03", "x": 5, "y": 7, "hp": 1}
-	expect_rejected(LF.valid_with(6, moss), "IR-67", "moss at 6")
-	expect_valid(LF.valid_with(7, moss), "moss at 7")
+	expect_rejected(LF.valid_with(3, moss), "IR-198", "moss at 3")
+	expect_valid(LF.valid_with(4, moss), "moss at 4")
 	var creature: Dictionary = {"type": "OB07", "x": 5, "y": 7, "hp": 1}
-	expect_rejected(LF.valid_with(16, creature), "IR-67", "creature at 16")
-	expect_rejected(LF.valid(16, {"goals": [{"obstacle": "OB07", "count": 1}]}), "IR-67", "OB07 goal at 16")
+	expect_rejected(LF.valid_with(16, creature), "IR-198", "creature at 16")
+	expect_rejected(LF.valid(16, {"goals": [{"obstacle": "OB07", "count": 1}]}), "IR-198", "OB07 goal at 16")
 	expect_valid(LF.valid_with(17, creature), "creature at 17")

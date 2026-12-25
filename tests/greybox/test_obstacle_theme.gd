@@ -120,8 +120,8 @@ func test_draw_contents() -> void:
 			ObstacleTheme.draw_content(node, rect, {"id": "OB03", "hp": hp}, font)
 		ObstacleTheme.draw_content(node, rect, {"id": "OB04", "hp": 1}, font)
 		ObstacleTheme.draw_content(node, rect, {"id": "OB10", "hp": 1}, font)
-		ObstacleTheme.draw_content(node, rect, {"id": "OB05", "hp": 2, "needs": {"R": 2, "Y": 1}}, font)
-		ObstacleTheme.draw_content(node, rect, {"id": "OB05", "hp": 2, "needs": {}}, font)
+		ObstacleTheme.draw_content(node, rect, {"id": "OB05", "hp": 3, "slots": ["R", "R", "Y"]}, font)
+		ObstacleTheme.draw_content(node, rect, {"id": "OB05", "hp": 3, "slots": ["", "", ""]}, font)
 		ObstacleTheme.draw_content(node, rect, {"id": "OB05", "hp": 1}, font)
 		var tall: Rect2 = Rect2(0, 0, 64, 128)
 		for hp in [1, 2, 3, 4]:
