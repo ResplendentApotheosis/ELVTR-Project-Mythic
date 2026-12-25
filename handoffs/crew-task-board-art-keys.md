@@ -437,3 +437,15 @@ All in `assets/fx/`, transparent, 256 x 256 (the `_128` versions are for small u
 - **Firecracker burst:** it turns to mush below about 48 px. Show it at least that size.
 - **512 versions and cut sources** are in `art/source/board/gemini_2026-12-22/fx/`.
 - **Not made yet:** sparkles and nature sheets were approved but not cut; the glows sheet has not arrived.
+
+## 28. Obstacle pictures: gourd, pangolin, pillar, cart (added 25 Dec)
+
+All in `assets/board/`, transparent PNG. Sources and 1024 originals are with the owner (Gemini sheets).
+
+| Picture | Files | Notes |
+|---|---|---|
+| Water gourd | `obstacle_ob17_sealed.png`, `obstacle_ob17_open.png` (256 x 256, same names as before) | Replace in place. Opened and sealed look close at 64 px, so please add a water burst when it opens (the cork and splash are in the picture). |
+| Pangolin | `pangolin_ball.png`, `pangolin_freed.png`, `obstacle_ob07_1.png` (lightest wrap), `_2`, `_3` (heaviest wrap), 256 x 256, same names as before | Replace in place. Wrapped stage keys stay `OB07_3` (3 layers left) to `OB07_1`. |
+| Fallen pillar | `obstacle_ob06_cap.png`, `_mid.png`, `_base.png` (fresh, same names as before) and new `obstacle_ob06_cap_cracked.png`, `_mid_cracked.png`, `_base_cracked.png`, `obstacle_ob06_cap_crumbling.png`, `_mid_crumbling.png`, `_base_crumbling.png` | 256 x 256, edge to edge, same shaft width in all nine, so stacked cells join with no gap. Please add the three damage stages to the theme: the fresh picture while hp is full, cracked after the first hit, crumbling when 1 hp is left (hp 1 to 4). Each hit: a new crack look plus `fx_break_rock` chunks. Last hit: the column breaks apart top down into rubble, so no smooth column is left on screen. |
+| Harvest cart | `obstacle_cart_open.png`, `obstacle_cart_tied.png` (640 x 640) | Art only. Do not wire it until the GDD rules for the cart are merged (it replaces the lantern shrine; the shrine picture and rules stay as they are for now). The middle 512 x 512 is the 2 x 2 board footprint; draw the picture centred on that block and do not clip the margin (wheels and handles). Trapped pieces sit in the four compartments, drawn under the iron bars of the tied picture, about 78% of normal piece size, a few pixels lower than the compartment centre so the bar does not cover them. While trapped, tint them a little darker and shake them when tapped. When freed, the rope pops, the bar drops away, and the open picture takes over. When all are freed the cart rolls off. |
+
