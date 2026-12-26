@@ -21,8 +21,8 @@
     {
       "speaker": "Binturong",
       "sprites": [
-        {"key": "HERO_binturong_worried", "x": 300},
-        {"key": "HERO_peafowl_worried", "x": 780, "mirror": true}
+        {"key": "HERO_binturong_solemn", "x": 300},
+        {"key": "HERO_peafowl_solemn", "x": 780, "mirror": true}
       ],
       "text": "Poor little thing! Is it hurt? Can we wake it up?"
     },
