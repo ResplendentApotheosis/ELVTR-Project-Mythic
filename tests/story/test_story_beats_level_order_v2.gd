@@ -64,13 +64,14 @@ func test_beat_030_original_panels_stay_in_order() -> void:
 		"If the guardians are stone, who will save the forest now?",
 		"We will. The four of us will wake the guardians ourselves.",
 		"Then I shall guide you. Look, here is one of the Rat's soul fragments already. He must have been nearby!",
-		"Take more Purifying Water, Binturong. It heals what the Nian has hurt.",
 		"Thank you, Master Monkey! We will use it well."]
 	var at: int = -1
 	for t in original:
 		var i: int = texts.find(t)
 		assert_gt(i, at, "original panel kept, in order: " + t)
 		at = i
+	assert_false(texts.has("Take more Purifying Water, Binturong. It heals what the Nian has hurt."), "the old Monkey line is removed (owner decision)")
+	assert_eq(texts.size(), 8, "beat_030 has 8 panels")
 
 
 func test_level_4_has_no_story_scene_and_level_7_has_one() -> void:

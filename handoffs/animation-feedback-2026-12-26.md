@@ -71,7 +71,7 @@ GDD row "Fall and refill" already requires this; the clips show it is not happen
 
 1. A cleared piece pops out (about 0.12 s).
 2. Pieces above start falling in the same frame, with a little gravity (ease-in), and new pieces enter from above the board. Columns can be offset by about 20 ms so the board flows.
-3. No cell stays empty for more than about 0.15 s, and the board must never look empty or frozen while the game decides the next step. If the logic has to wait (a chain, a waiting special), the pieces that can fall should still fall.
+3. No cell stays empty for more than 0.25 s counted from the start of its pop (owner, 26 Dec 2026; the aim for ordinary moves is 0.15 s), and the board must never look empty or frozen while the game decides the next step. If the logic has to wait (a chain, a waiting special), the pieces that can fall should still fall.
 4. A fading sprite and a falling piece may not occupy the same cell. Fade sprites live on a layer under the board.
 
 ## 5. Picture changes on obstacles (the "flicker")
