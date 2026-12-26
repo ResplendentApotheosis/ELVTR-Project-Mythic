@@ -58,14 +58,6 @@
       "text": "Then I shall guide you. Look, here is one of the Rat's soul fragments already. He must have been nearby!"
     },
     {
-      "speaker": "Proboscis Monkey",
-      "sprites": [
-        {"key": "MENTOR_MONKEY_reveal", "x": 300},
-        {"key": "HERO_binturong_gourd", "x": 780}
-      ],
-      "text": "Take more Purifying Water, Binturong. It heals what the Nian has hurt."
-    },
-    {
       "speaker": "Binturong",
       "sprites": [
         {"key": "HERO_binturong_cheer", "x": 540}
