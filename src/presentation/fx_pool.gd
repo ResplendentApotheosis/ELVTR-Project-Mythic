@@ -5,7 +5,7 @@ class_name FxPool
 extends RefCounted
 
 # How many of each kind are made up front. Kinds: "fire" (FireFx), "crane" (FireFx with its two pictures), "debris", "flash", "marker", "tile".
-const SIZES: Dictionary = {"fire": 140, "crane": 24, "debris": 16, "flash": 130, "marker": 24, "tile": 24}
+const SIZES: Dictionary = {"fire": 140, "crane": 24, "debris": 16, "flash": 130, "marker": 24, "tile": 24, "booster": 14}
 
 static var runtime_loads: int = 0          # pictures loaded from disk while a playback was on
 static var created_during_playback: int = 0   # effect nodes made while a playback was on (the pool was empty)
@@ -40,6 +40,7 @@ static func prepare() -> void:
 	var was_playing: bool = _playing
 	_playing = false   # making things here is the point, not a miss
 	FxArt.warm_up()
+	FxCatalog.preload_icons()
 	PieceArt.warm_up()
 	CharacterArt.texture("PANGOLIN_freed")   # level 17: the freed pangolin and its ball are loaded now, not while the first one is freed (a one-off hitch of about 140 ms)
 	CharacterArt.texture("PANGOLIN_BALL")
@@ -165,6 +166,8 @@ static func _make(kind: String) -> Node:
 			var r: ColorRect = ColorRect.new()
 			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			node = r
+		"booster":
+			node = BoosterFx.new()
 		"marker":
 			var m: ReferenceRect = ReferenceRect.new()
 			m.editor_only = false

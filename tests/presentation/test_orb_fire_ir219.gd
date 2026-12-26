@@ -220,3 +220,55 @@ func test_IR219_T6_a_drop_item_on_the_board_gets_no_ball_and_the_orb_is_still_th
 func test_IR219_T7_events_board_and_coins_equal_the_logic_only_result_and_the_move_ends_by_3_s() -> void:
 	var r: Dictionary = R3.check_events(self, R3.builder({"O": [[4, 4]], "R": SEVEN}), R3.tap_move(ORB), "tapped Orb")
 	assert_lte(JM.total(r.steps), 3.0 + EPS, "the move ends by 3.0 s")
+
+
+# ---------------------------------------------------------------- 8 (ADDED 26 Dec 2026: the art has arrived)
+## NEW API (tests/API_CONTRACT.md section 56.5): picture_states() entries carry "glow_texture" (the glow node's texture resource_path, "" when not glowing) and "glow_tint" (Color).
+func test_IR219_T8_the_glow_is_the_fx_orb_glow_picture_tinted_and_warmed_up_not_two_drawn_circles() -> void:
+	assert_true(FxArt.KINDS.has(&"orb_glow"), "FxArt.KINDS holds orb_glow")
+	assert_eq(String(FxArt.KINDS.get(&"orb_glow", "")), "fx_orb_glow", "-> fx_orb_glow")
+	assert_true(ResourceLoader.exists("res://assets/fx/fx_orb_glow.png"), "the 256 file exists")
+	assert_true(ResourceLoader.exists("res://assets/fx/fx_orb_glow_128.png"), "the 128 file exists")
+	FxArt.clear_cache()
+	FxArt.warm_up()
+	assert_true(FxArt.is_cached("fx_orb_glow"), "FxArt.warm_up() has loaded it before move 1 (IR-197)")
+
+
+func test_IR219_T8_no_draw_circle_in_the_glow_branch_of_the_piece_tile() -> void:
+	var lines: PackedStringArray = FileAccess.get_file_as_string("res://scenes/greybox/piece_tile.gd").split("\n")
+	var in_glow: bool = false
+	var bad: Array[int] = []
+	for i in range(lines.size()):
+		var l: String = lines[i]
+		if l.strip_edges().begins_with("if glow"):
+			in_glow = true
+			continue
+		if in_glow:
+			if l.begins_with("\t\t") or l.strip_edges() == "":
+				if l.contains("draw_circle"):
+					bad.append(i + 1)
+			else:
+				in_glow = false
+	assert_eq(bad, [] as Array[int], "the code-drawn placeholder (two tinted circles) is removed: draw_circle lines in the glow branch %s" % [bad])
+
+
+func test_IR219_T8_view_the_glowing_orb_has_the_fx_orb_glow_texture_tinted_never_null() -> void:
+	var board: BoardModel = R3.board({"O": [[4, 4]], "R": SEVEN})
+	var rec: Dictionary = await SF.record_view(self, board, R3.tap_move(ORB))
+	if rec.is_empty():
+		return
+	var checked: int = 0
+	for f in rec.frames:
+		for p in f.pics:
+			if String(p.kind) != "orb" or String(p.state) != SF.GLOW or not bool(p.get("visible", true)):
+				continue
+			checked += 1
+			var path: String = String(p.get("glow_texture", ""))
+			assert_true(path.ends_with("fx_orb_glow.png") or path.ends_with("fx_orb_glow_128.png"), "t=%.3f: the glow node's texture is the fx_orb_glow picture (got '%s')" % [float(f.t), path])
+			var tint: Variant = p.get("glow_tint", null)
+			assert_true(tint is Color and (tint as Color).a > 0.0, "t=%.3f: and it is tinted (a Color with alpha above 0)" % float(f.t))
+			if checked >= 3:
+				break
+		if checked >= 3:
+			break
+	assert_gt(checked, 0, "some frame shows the Orb in the glow state")

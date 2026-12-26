@@ -10,7 +10,7 @@ const MOVE_CAP: float = 3.0       # IR-171 (2): the whole move
 const REACT: float = 0.35         # IR-151: a hit Crane hops 0.20 s and flaps 0.15 s, then takes off
 const FIRE_NAMES: Array[String] = ["rocket_fire", "blast", "orb_fire"]
 ## Step fields that are seconds and scale with the step.
-const TIME_KEYS: Array[String] = ["duration", "at", "appear_at", "contact", "lead", "offset", "start", "fall_time", "base_duration", "travel", "swell", "blast_at", "hop_time",
+const TIME_KEYS: Array[String] = ["duration", "place_time", "at", "appear_at", "contact", "lead", "offset", "start", "fall_time", "base_duration", "travel", "swell", "blast_at", "hop_time",
 	"flap_time", "take_off", "trail", "grow_time", "delay_max", "pop", "glow", "sparkles", "fade", "visible_from", "visible_until"]
 ## Fields whose values are lists or maps of seconds.
 const TIME_LISTS: Array[String] = ["delays", "pop_delays"]
@@ -394,7 +394,7 @@ static func compress(steps: Array[Dictionary], cap: float, floors: Dictionary) -
 				if not bool(out[i].get("blocks", true)) and starts[i] < cap - 0.0001 and d > 0.0:
 					out[i] = scaled(out[i], (cap - starts[i]) / d, 1.0)   # an effect that holds nothing back is cut short, not snapped
 				else:
-					out[i] = snap(out[i], cap)
+					out[i] = snap(out[i], minf(cap, maxf(starts[i], 0.0)))   # IR-171: at its own start when that is before the cap (no dead stretch before the snap)
 				snapped_any = true
 				break   # later steps may now start earlier or later: look again from the top
 		if not snapped_any:

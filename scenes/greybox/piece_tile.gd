@@ -37,10 +37,10 @@ func set_facing(new_facing: String) -> void:
 
 
 func _draw() -> void:
-	if glow:   # PLACEHOLDER (no fx_orb_glow picture yet): two tinted circles, a soft jade halo that pulses
-		var beat: float = 0.5 + 0.5 * sin(glow_time * 18.0)
-		draw_circle(Vector2.ZERO, size * (0.66 + 0.06 * beat), Color(0.45, 1.0, 0.75, 0.16 + 0.10 * beat))
-		draw_circle(Vector2.ZERO, size * (0.50 + 0.04 * beat), Color(0.75, 1.0, 0.9, 0.26 + 0.12 * beat))
+	if glow:   # IR-219: the soft halo is the picture fx_orb_glow (neutral white), tinted here and pulsing
+		var tex: Texture2D = glow_texture()
+		var s: float = size * (1.55 + 0.08 * (0.5 + 0.5 * sin(glow_time * 18.0)))
+		draw_texture_rect(tex, Rect2(Vector2(-s / 2.0, -s / 2.0), Vector2(s, s)), false, glow_tint())
 	if override_texture != null:
 		draw_texture_rect(override_texture, Rect2(Vector2(-size / 2.0, -size / 2.0), PieceArt.fit_rect(override_texture, size).size), false)
 		return
@@ -63,3 +63,14 @@ func set_glow(on: bool) -> void:
 		return
 	glow = on
 	queue_redraw()
+
+
+## IR-219: the halo picture for this tile's size (fx_orb_glow, or its _128 file on a small board).
+func glow_texture() -> Texture2D:
+	return FxArt.texture_for_size(FxArt.kind_name(&"orb_glow"), size * 1.55)
+
+
+## IR-219: the jade tint of the halo and how strongly it shows now (alpha above 0, pulsing with glow_time).
+func glow_tint() -> Color:
+	var beat: float = 0.5 + 0.5 * sin(glow_time * 18.0)
+	return Color(0.55, 1.0, 0.8, 0.55 + 0.25 * beat)

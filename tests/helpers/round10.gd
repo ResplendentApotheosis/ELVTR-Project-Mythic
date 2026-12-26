@@ -6,6 +6,7 @@ extends RefCounted
 
 const R3 := preload("res://tests/helpers/round3.gd")
 const GROUP: String = "piece_pictures"
+const DYING_GROUP: String = "dying_pictures"   # IR-223: pictures that are dying (a pop, a glide, a collection) sit here, not in piece_pictures
 const FRAME: float = 1.0 / 60.0
 
 
@@ -38,7 +39,7 @@ static func play_recorded(test: GutTest, s: Dictionary, move: Callable, limit: f
 	while true:
 		var t: float = float(Time.get_ticks_usec() - t0) / 1000000.0
 		if t != last_t:
-			frames.append({"t": t, "pics": _snapshot(view)})
+			frames.append({"t": t, "pics": _snapshot(view), "dying": _snapshot(view, DYING_GROUP)})   # "dying": the fade layer (IR-223), group dying_pictures; "pics" are LIVE pictures only
 			last_t = t
 		if not q.is_playing() or t > limit:
 			break
@@ -47,9 +48,9 @@ static func play_recorded(test: GutTest, s: Dictionary, move: Callable, limit: f
 	return {"frames": frames, "events": events, "before": before}
 
 
-static func _snapshot(view: GreyboxBoardView) -> Dictionary:
+static func _snapshot(view: GreyboxBoardView, group: String = GROUP) -> Dictionary:
 	var out: Dictionary = {}
-	for n in view.get_tree().get_nodes_in_group(GROUP):
+	for n in view.get_tree().get_nodes_in_group(group):
 		if not view.is_ancestor_of(n) or n.is_queued_for_deletion():
 			continue
 		var node: Node2D = n as Node2D

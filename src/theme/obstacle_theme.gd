@@ -581,3 +581,19 @@ static func _opaque_centre_share(key: String) -> Vector2:
 			share = Vector2(float(x0 + x1 + 1) / 2.0 / float(img.get_width()), float(y0 + y1 + 1) / 2.0 / float(img.get_height()))
 	_gourd_shift[key] = share
 	return share
+
+
+## IR-225: draws the image for `key` filling `rect` (pixels) at `alpha`, grown by `scale` about `pivot`; `turned` lies it on its side as a wide pillar block does.
+static func draw_faded(canvas: CanvasItem, key: String, rect: Rect2, turned: bool, alpha: float, scale: float, pivot: Vector2) -> void:
+	var texture: Texture2D = _texture(key)
+	if texture == null or alpha <= 0.0:
+		return
+	var tint: Color = Color(1.0, 1.0, 1.0, clampf(alpha, 0.0, 1.0))
+	var base: Transform2D = Transform2D(0.0, Vector2(scale, scale), 0.0, pivot)
+	if not turned:
+		canvas.draw_set_transform_matrix(base)
+		canvas.draw_texture_rect(texture, Rect2(rect.position - pivot, rect.size), false, tint)
+	else:
+		canvas.draw_set_transform_matrix(base * Transform2D(-PI / 2.0, Vector2.ONE, 0.0, rect.get_center() - pivot))
+		canvas.draw_texture_rect(texture, Rect2(-rect.size.y / 2.0, -rect.size.x / 2.0, rect.size.y, rect.size.x), false, tint)
+	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)

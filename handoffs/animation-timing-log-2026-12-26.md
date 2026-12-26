@@ -218,3 +218,24 @@ Level 17 hitch (about 140 ms, owner report): cause found, not a rules issue. The
 Old tests that now conflict (not edited):
 - `tests/presentation/test_orb_projectiles_ir139.gd` asserts a 0.25 s ball flight (IR-219 replaces it with 0.22 s).
 - `tests/presentation/test_fall_start_ir188.gd` "Orb tap": a refill starts 0.1 s after its cell is gone (limit 1 frame). It cannot be met together with IR-219 (5): two targets in one column land 0.1 s apart, so the cells between them can only refill once the later one is gone. Before, a column's targets popped together. Needs a rules decision (IR-188 or IR-219).
+
+## 8. P2 (fall and refill), P3 (obstacle cross-fades), P4 (hero boosters) built
+
+Regenerate: `"$GODOT_BIN" --headless --path . -s res://tools/timing/p2_probe.gd -- <case>`; real-window strips: `tools/timing/scene_probe.gd -- <case> - shots` (PNGs in screenshots/2026-12-26/, not committed).
+
+| Case | Before | After |
+|---|---|---|
+| Plain 3-match, fall start | 0.14 s after pop start (0.017 s after pop end) | at the pop start; empty time 0.00 s (plan), under 0.25 s on screen |
+| Column Rocket, cells empty on screen | 0.32 to 0.42 s | under 0.30 s |
+| Crane + Crane, cell (4,4) empty | 0.87 s | 0.217 s |
+| Rocket + Firecracker, own cell empty | 0.35 s | 0.175 s |
+| Orb tap, idle | 0.22 s | 0 |
+| Cascade step added time | 0.43 s | 0.29 s |
+| Tail Slam | no booster step, cells empty up to 0.30 s | announcement 0.30 s, contact 0.40 s, pops 0.02 s apart, plan end 0.82 s, longest empty 0.02 s |
+| Hoof / Tail booster step | none | 0.65 s |
+| Peach (9 cells, 0.35 s flight) | none | about 0.86 s |
+| Fan | none | 0.83 s (sweep 0.3 s) |
+| Obstacle hits (multi_hit) | serial 0.1 s hit steps, about 1.1 s | non-blocking, at each cell's contact |
+| Obstacle picture change | hard swap | cross-fade 0.12 s, stagger 0.03 s, peak scale 1.08; Skip snaps it |
+
+Notes: PlanTiming now snaps a step that cannot finish at its own start (not always at 3.0 s). Nested booster times are not scaled by compression (matters only above 3 s). Provisional (OQ-309 b, e): frame-4 fade, shockwave tint, Tail scale, debris.

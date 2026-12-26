@@ -1,6 +1,6 @@
 # GUT tests for IR-217 (NEW 26 Dec 2026, owner decision OQ-304 option B, "yes to cascades counting"): a special made by a match during a move
 # is never set off, lifted, cleared or counted by that same move. Test numbers are the numbered test cases of IR-217 in spec/interaction_rules.md.
-# Tests 2 and 9 are PROVISIONAL (OQ-305 (a) and (b), default A): their names say PROVISIONAL_OQ305 so they can change when the owner answers.
+# Tests 2 and 9 follow the owner answers of 26 Dec 2026 (OQ-305 a and b, default A accepted); the PROVISIONAL marker is gone from their names.
 # Pure logic, seeded, no scenes. Check: run this file with GUT; the tests of the cases the code does not meet yet fail until godot-engineer implements IR-217.
 extends GutTest
 
@@ -44,12 +44,12 @@ func test_IR217_T1_the_orb_falls_into_the_cranes_emptied_cell() -> void:
 			assert_eq(EV.fall_map(events[i_fall]).get(Vector2i(x, 6)), Vector2i(x, 5), "column %d drops one" % x)
 
 
-# ---------------------------------------------------------------- test 2: PROVISIONAL (OQ-305 (a))
+# ---------------------------------------------------------------- test 2: OQ-305 (a) ANSWERED
 
-func test_IR217_T2_PROVISIONAL_OQ305a_goo_under_the_made_special_still_takes_the_takeoff_hit() -> void:
+func test_IR217_T2_goo_under_the_made_special_still_takes_the_takeoff_hit() -> void:
 	var board: BoardModel = MS.crane_orb(true)
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(2, 6), Vector2i(2, 7))
-	assert_eq(board.underlay_hp(2, 7), 1, "PROVISIONAL default A: the cell still takes its hit (goo 2 -> 1)")
+	assert_eq(board.underlay_hp(2, 7), 1, "the cell still takes its hit (goo 2 -> 1)")
 	assert_eq(board.get_kind(2, 7), "orb", "the Orb is still at (2,7)")
 	assert_eq(EV.count(events, "orb_fire"), 0)
 
@@ -176,16 +176,16 @@ func test_IR217_T8_a_made_crane_is_never_the_no_goal_random_target() -> void:
 	assert_eq(bad, [], "seeds where the made Crane at (2,4) was the landing cell or was lost")
 
 
-# ---------------------------------------------------------------- test 9: PROVISIONAL (OQ-305 (b))
+# ---------------------------------------------------------------- test 9: OQ-305 (b) ANSWERED
 
-func test_IR217_T9_PROVISIONAL_OQ305b_a_made_orb_on_a_dew_target_cell_is_landed_on_but_not_cleared() -> void:
+func test_IR217_T9_a_made_orb_on_a_dew_target_cell_is_landed_on_but_not_cleared() -> void:
 	var board: BoardModel = MS.crane_orb()
 	board.goals = ["OB04"]
 	var n: int = BB.dew_level(board, [Vector2i(2, 7), Vector2i(8, 0)])
 	assert_gt(n, 0)
 	assert_eq(BB.dew_targets_left(board), 2, "precondition: two uncovered target cells")
 	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(2, 6), Vector2i(2, 7))
-	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(2, 7)], "PROVISIONAL default A: the Crane aims at the nearest uncovered cell, (2,7)")
+	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(2, 7)], "the Crane aims at the nearest uncovered cell, (2,7)")
 	assert_true(BB.has_dew(board, 2, 7), "the cell gets dew")
 	assert_eq(board.get_kind(2, 7), "orb", "the Orb is NOT cleared")
 	assert_eq(EV.count(events, "orb_fire"), 0)

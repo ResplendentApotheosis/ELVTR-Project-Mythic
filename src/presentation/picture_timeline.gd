@@ -82,6 +82,7 @@ const GLOW_STATE: String = "orb_glow"   # IR-219 (1): an Orb that will fire (or 
 const PLAIN_STATE: String = "plain"
 const FRAME: float = 1.0 / 60.0
 const CAUSE_WINDOW: float = 0.05
+const FADE_Z: int = -1   # IR-223: z of every picture on the fade layer (live pictures are 0 or more)
 
 
 ## Every picture of the plan at time `t`: standing, lifted copies, moving, flying and fading ones. Each is
@@ -91,12 +92,12 @@ static func all_pictures_at(steps: Array, t: float, before: Dictionary = {}) -> 
 	return _all_pictures(_snapshot(_model(steps, before), t), t)
 
 
-static func _pic_dict(id: Variant, look: Dictionary, cell: Vector2, home: Vector2i, layer: String, scale: float, z: int, hidden: bool, snap: Dictionary, t: float) -> Dictionary:
+static func _pic_dict(id: Variant, look: Dictionary, cell: Vector2, home: Vector2i, layer: String, scale: float, z: int, hidden: bool, snap: Dictionary, t: float, fade: bool = false) -> Dictionary:
 	var kind: String = String(look.get("kind", "plain"))
 	var armed: Dictionary = snap.armed
 	var glow: bool = kind == "orb" and armed.has(id) and t >= float(armed[id]) - EPS
 	return {"id": id, "kind": kind, "color": String(look.get("color", "")), "item": String(look.get("item", "")), "cell": cell, "home": home, "layer": layer, "scale": scale,
-		"alpha": 1.0, "state": GLOW_STATE if glow else PLAIN_STATE, "z": z, "hidden": hidden, "visible": true}
+		"alpha": 1.0, "state": GLOW_STATE if glow else PLAIN_STATE, "z": FADE_Z if fade else z, "hidden": hidden, "visible": true, "on_fade_layer": fade}   # IR-223: a pop, glide or collection is on the fade layer, below every live picture
 
 
 static func _all_pictures(snap: Dictionary, t: float) -> Array[Dictionary]:
@@ -119,15 +120,15 @@ static func _all_pictures(snap: Dictionary, t: float) -> Array[Dictionary]:
 		out.append(_pic_dict(l.id, l.look, Vector2(cell) - Vector2(0.0, rise), cell, "waiting", 1.0, 1, false, snap, t))
 	for token in snap.fades:
 		var f: Dictionary = snap.fades[token]
-		out.append(_pic_dict(f.id, f.look, Vector2(f.home), f.home, "fading", _pop_scale(f.pop, t), -1, false, snap, t))
+		out.append(_pic_dict(f.id, f.look, Vector2(f.home), f.home, "fading", _pop_scale(f.pop, t), -1, false, snap, t, true))
 	for key in snap.free:
 		var e: Dictionary = snap.free[key]
 		var name: String = String(key)
 		if name.begins_with("glide:"):
 			var glide: Dictionary = e.glide
-			out.append(_pic_dict(e.id, e.look, AnimationSteps.glide_pos(glide.from, glide.to, t - float(glide.t0)), e.home, "moving", 1.0, 0, false, snap, t))
+			out.append(_pic_dict(e.id, e.look, AnimationSteps.glide_pos(glide.from, glide.to, t - float(glide.t0)), e.home, "moving", 1.0, 0, false, snap, t, true))
 		elif name.begins_with("dying:"):
-			out.append(_pic_dict(e.id, e.look, Vector2(e.home), e.home, "fading", _pop_scale(e.pop, t), -1, false, snap, t))
+			out.append(_pic_dict(e.id, e.look, Vector2(e.home), e.home, "fading", _pop_scale(e.pop, t), -1, false, snap, t, true))
 		elif name.begins_with("crane:") or name.begins_with("carried:"):
 			var fly: Dictionary = e.get("fly", {})
 			var pos: Vector2 = _flight_pos(fly, t)
@@ -149,7 +150,10 @@ static func _all_pictures(snap: Dictionary, t: float) -> Array[Dictionary]:
 
 
 static func _pop_scale(pop: Dictionary, t: float) -> float:
-	return JuiceCurves.pop_scale(clampf((t - float(pop.t0)) / maxf(float(pop.dur), 0.0001), 0.0, 1.0))
+	var share: float = clampf((t - float(pop.t0)) / maxf(float(pop.dur), 0.0001), 0.0, 1.0)
+	if bool(pop.get("collect", false)):
+		return lerpf(1.0, 0.85, share)   # IR-223: a collected piece shrinks a little while it fades, never above 1.0
+	return JuiceCurves.pop_scale(share)
 
 
 ## Where a flying Crane is at `t`: along the step's curve (cell units), from its cell when there is none.
@@ -452,7 +456,7 @@ static func _step_ops(steps: Array) -> Array[Dictionary]:
 				for p in s.pieces:
 					ops.append(_op(t0, 1, "set_slot", {"cell": p.cell, "look": p.look, "anim": {}}))
 			"collect":
-				_detach_ops(ops, s.cell, t0, t0 + d)
+				_detach_ops(ops, s.cell, t0, t0 + d, true)   # IR-223: a collected piece flies to its goal as a fade-layer picture, never popped up
 			"convert":
 				for k in range((s.cells as Array).size()):
 					var cell: Vector2i = (s.cells as Array)[k]
@@ -481,9 +485,9 @@ static func _glide_ops(ops: Array[Dictionary], cell: Vector2i, to: Vector2i, sta
 
 
 ## A cleared piece leaves its cell when the step starts (the cell is free for what falls in) and finishes its pop as a moving copy until `end`.
-static func _detach_ops(ops: Array[Dictionary], cell: Vector2i, start: float, end: float) -> void:
+static func _detach_ops(ops: Array[Dictionary], cell: Vector2i, start: float, end: float, collect: bool = false) -> void:
 	var token: String = "dying:%s@%f" % [cell, start]
-	ops.append(_op(start, 0, "detach", {"cell": cell, "token": token, "end": end}))
+	ops.append(_op(start, 0, "detach", {"cell": cell, "token": token, "end": end, "collect": collect}))
 	ops.append(_op(end, 0, "dying_end", {"token": token}))
 
 
@@ -839,7 +843,7 @@ static func _apply(state: Dictionary, o: Dictionary, hands: Dictionary, extra: A
 		"detach":
 			if slots.has(o.cell):
 				free[o.token] = {"look": slots[o.cell].look, "anim": {}, "id": slots[o.cell].get("id", ""), "home": o.cell,
-					"pop": {"t0": float(o.t), "dur": maxf(float(o.get("end", o.t)) - float(o.t), 0.0001)}}
+					"pop": {"t0": float(o.t), "dur": maxf(float(o.get("end", o.t)) - float(o.t), 0.0001), "collect": bool(o.get("collect", false))}}
 				slots.erase(o.cell)
 		"dying_end":
 			free.erase(o.token)
@@ -999,4 +1003,54 @@ static func dew_after_skip(steps: Array, before_dew: Array) -> Array:
 	for s in steps:
 		if String(s.type) == "dew_given" and not out.has(s.cell):
 			out.append(s.cell)
+	return out
+
+
+# ---------------------------------------------------------------- IR-225: obstacle pictures
+
+## The obstacle pictures standing (or fading) at plan time `t`: [{cell, key, alpha, scale, role}] with role "old" and "new" while a hit's cross-fade runs and "only" otherwise.
+## `obstacles_before` is BoardSnapshot.obstacle_grid of the board before the move. A hit that changes a picture key starts its fade at its step's start plus its "fade_delay";
+## a hit with no earlier or later picture (the last hit of a pillar leaves the crumbling picture; a removal) is not cross-faded.
+static func obstacle_pictures_at(steps: Array, t: float, obstacles_before: Dictionary) -> Array[Dictionary]:
+	var typed: Array[Dictionary] = []
+	for s in steps:
+		typed.append(s)
+	var starts: Array[float] = AnimationSteps.start_times(typed)
+	var jobs: Array[Dictionary] = []
+	for i in range(typed.size()):
+		var kind: String = String(typed[i].type)
+		if ["hit", "obstacle_cleared", "light_up", "cart_roll_off", "cart_free", "dew_given"].has(kind):
+			jobs.append({"i": i, "at": starts[i] + float(typed[i].get("fade_delay", 0.0))})
+	jobs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.at) < float(b.at) or (float(a.at) == float(b.at) and int(a.i) < int(b.i)))
+	var state: Dictionary = {"underlay": (obstacles_before.underlay as Dictionary).duplicate(true), "overlay": (obstacles_before.overlay as Dictionary).duplicate(true), "content": (obstacles_before.content as Dictionary).duplicate(true)}
+	var records: Dictionary = {}   # "<layer>@<cell>" -> {rec, start}
+	for job in jobs:
+		if float(job.at) > t + EPS:
+			break
+		var step: Dictionary = typed[int(job.i)]
+		if String(step.type) == "hit":
+			var rec: Dictionary = ObstacleFade.record(state, step) if float(step.get("duration", 0.0)) > 0.0 else {}
+			var e: Dictionary = ObstacleFade.entry_at(state, String(step.get("layer", "")), step.cell)
+			if not rec.is_empty():
+				records["%s@%s" % [rec.layer, rec.cell]] = {"rec": rec, "start": float(job.at)}
+			elif not e.is_empty():
+				records.erase("%s@%s" % [step.layer, e.cell])
+		else:
+			for layer in ["content", "overlay", "underlay"]:
+				var e2: Dictionary = ObstacleFade.entry_at(state, layer, step.cell)
+				if not e2.is_empty() and String(e2.entry.get("id", "")) == String(step.get("id", "")):
+					records.erase("%s@%s" % [layer, e2.cell])
+		BoardSnapshot.apply_step(state, step)
+	var out: Array[Dictionary] = []
+	for layer in ["underlay", "content", "overlay"]:
+		var group: Dictionary = state[layer]
+		for key in group:
+			var cell: Vector2i = key
+			var tag: String = "%s@%s" % [layer, cell]
+			if records.has(tag):
+				for p in ObstacleFade.shown(records[tag].rec, t, float(records[tag].start)):
+					out.append({"cell": cell, "key": p.key, "alpha": p.alpha, "scale": p.scale, "role": p.role})
+				continue
+			for p in ObstacleFade.pictures(layer, cell, group[key]):
+				out.append({"cell": cell, "key": p.key, "alpha": 1.0, "scale": 1.0, "role": "only"})
 	return out

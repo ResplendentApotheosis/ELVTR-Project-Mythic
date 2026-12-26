@@ -1,0 +1,68 @@
+# GUT tests for IR-171 (4a) (ADDED 26 Dec 2026, OQ-310 (b), PROVISIONAL: it reads the builder's PlanTiming.compress): early snap. A step that cannot finish by 3.0 s is snapped at its OWN start
+# (not animated to 3.0 s), a step that starts after 3.0 s is snapped at 3.0 s, a step that can finish plays, event order and counts are unchanged, a snapped step's dependants start within a frame.
+# API: AnimationSteps.compress_plan(steps, cap, floors) -> Array[Dictionary] (= PlanTiming.compress); AnimationSteps.start_times(steps). Check: run res://tests/presentation/test_plan_compress_ir171.gd.
+extends GutTest
+
+const EPS: float = 0.0005
+
+
+func _cranes(n: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in range(n):
+		out.append({"type": "fire", "name": "crane_takeoff", "n": i, "duration": 0.5})   # floor 0.40 s: step k starts at 0.4 k after compression
+	return out
+
+
+func test_IR171_4a_OQ310_a_step_that_starts_at_2_8_s_with_a_0_4_s_floor_is_snapped_at_2_8_s_not_at_3_0_s() -> void:
+	var out: Array[Dictionary] = AnimationSteps.compress_plan(_cranes(12))
+	var st: Array[float] = AnimationSteps.start_times(out)
+	assert_eq(out.size(), 12, "nothing dropped or merged")
+	assert_almost_eq(st[7], 2.8, EPS, "step 7 starts at 2.8 s")
+	assert_true(bool(out[7].get("snap", false)), "step 7 cannot finish (2.8 + 0.4 > 3.0): it is a snap")
+	assert_almost_eq(float(out[7].duration), 0.0, EPS, "a snap has no length")
+
+
+func test_IR171_4a_OQ310_a_step_that_can_finish_by_3_s_plays_normally() -> void:
+	var out: Array[Dictionary] = AnimationSteps.compress_plan(_cranes(12))
+	var st: Array[float] = AnimationSteps.start_times(out)
+	for i in range(7):
+		assert_false(bool(out[i].get("snap", false)), "step %d plays" % i)
+		assert_almost_eq(float(out[i].duration), 0.4, EPS, "step %d keeps its 0.4 s floor" % i)
+		assert_lte(st[i] + float(out[i].duration), 3.0 + EPS, "step %d finishes by 3.0 s" % i)
+	assert_almost_eq(st[5], 2.0, EPS, "a step starting at 2.0 s with 0.4 s plays 2.0 to 2.4")
+
+
+func test_IR171_4a_OQ310_event_order_and_counts_are_unchanged_and_no_snap_is_after_3_s() -> void:
+	var out: Array[Dictionary] = AnimationSteps.compress_plan(_cranes(12))
+	var st: Array[float] = AnimationSteps.start_times(out)
+	assert_eq(out.size(), 12)
+	var prev: float = -1.0
+	for i in range(out.size()):
+		assert_eq(int(out[i].n), i, "plan order is event order")
+		assert_gte(st[i], prev - EPS, "step %d does not start before the step before it" % i)
+		prev = st[i]
+		if bool(out[i].get("snap", false)):
+			assert_lte(st[i], 3.0 + EPS, "step %d: a snap is never later than 3.0 s" % i)
+			assert_gte(st[i], 2.8 - EPS, "step %d: snapped at the start it would have had, not before the animated steps end" % i)
+	assert_lte(AnimationSteps.total_duration(out), 3.0 + EPS, "the plan ends by 3.0 s")
+
+
+func test_IR171_4a_OQ310_a_step_that_would_start_after_3_s_is_snapped_no_later_than_3_s() -> void:
+	var steps: Array[Dictionary] = _cranes(8)
+	steps.append({"type": "pop", "n": 8, "duration": 0.12, "at": 6.0})   # asks to start long after the cap
+	var out: Array[Dictionary] = AnimationSteps.compress_plan(steps)
+	var st: Array[float] = AnimationSteps.start_times(out)
+	assert_eq(out.size(), 9, "nothing dropped")
+	assert_true(bool(out[8].get("snap", false)), "the late step is a snap")
+	assert_lte(st[8], 3.0 + EPS, "applied by 3.0 s")
+	assert_gte(st[8], st[7] - EPS, "and not before the step before it (event order)")
+	assert_true(bool(out[7].get("snap", false)), "step 7 is still snapped at its own start")
+	assert_almost_eq(st[7], 2.8, EPS)
+
+
+func test_IR171_4a_OQ310_dependent_steps_of_a_snapped_step_start_within_one_frame() -> void:
+	var steps: Array[Dictionary] = _cranes(12)
+	var out: Array[Dictionary] = AnimationSteps.compress_plan(steps)
+	var st: Array[float] = AnimationSteps.start_times(out)
+	for i in range(8, 12):
+		assert_lte(st[i] - st[i - 1], 1.0 / 60.0 + EPS, "step %d starts within a frame of the snapped step %d it follows (IR-189)" % [i, i - 1])

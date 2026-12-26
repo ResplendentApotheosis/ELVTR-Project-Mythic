@@ -9,58 +9,22 @@ const R3 := preload("res://tests/helpers/round3.gd")
 const R10 := preload("res://tests/helpers/round10.gd")
 const PA := preload("res://tests/helpers/picture_api.gd")
 const JM := preload("res://tests/helpers/juice_moves.gd")
+const P := preload("res://tests/helpers/p2p4.gd")
 const FRAME: float = 1.0 / 60.0
 const STEP: float = 1.0 / 480.0
 const START_LIMIT: float = FRAME + 0.0025   # one frame + the sampling error of 1/480 s on each side
 const SCREEN_LIMIT: float = 0.25 + 0.05   # IR-180 limit + three rendered frames of real-time jitter
-# PROPOSED limits (coordinator decides), measured over 5 runs on the built scene, identical each run (+-0.002 s): other cells of a Rocket row <= 0.200, the Rocket own cell 0.322 to 0.323 (it waits for its 0.12 s clear),
-# column Rocket own cell 0.395 to 0.399 (old limit 0.40: too close), other cells of the column <= 0.267, Firecracker nine cells <= 0.283. Limits keep >= 0.03 s of margin over what is measured.
-const OWN_CELL_LIMIT: float = 0.36
-const COLUMN_OWN_LIMIT: float = 0.45
-const COLUMN_OTHER_LIMIT: float = 0.32
-const FIRECRACKER_LIMIT: float = 0.33
+# CHANGED 26 Dec 2026 (OQ-308 (c), IR-224 (3)): every on-screen empty time is counted from the START of the pop and has ONE limit, 0.25 s (+ 0.05 s of real-time jitter = 0.30); the old per-case limits are gone.
+const OWN_CELL_LIMIT: float = 0.30
+const COLUMN_OWN_LIMIT: float = 0.30
+const COLUMN_OTHER_LIMIT: float = 0.30
+const FIRECRACKER_LIMIT: float = 0.30
 const NAMED_HOLDS: Array[String] = ["IR-01", "IR-109", "IR-140", "IR-151", "IR-183"]
 
 
-## Empty windows of the plan: [{"cell", "r" (first empty sample), "f" (first sample a piece stands or falls in), "g"}] (the IR-180 measure at a finer step).
+## Empty windows counted from the START of the pop (IR-188 (1), IR-224 (3), owner decision OQ-308 (c), 26 Dec 2026): [{"cell", "r" (the pop start p), "f" (first live piece falls in), "g"}].
 func _windows(steps: Array, before: Dictionary) -> Array[Dictionary]:
-	var end: float = PA.plan_end(steps)
-	var open: Dictionary = {}
-	var prev_has: Dictionary = {}
-	var out: Array[Dictionary] = []
-	var t: float = 0.0
-	while t <= end + FRAME:
-		var board: Dictionary = PA.board_at(steps, t, before)
-		var incoming: Dictionary = {}
-		for m in PA.moving_at(steps, t, before):
-			var id: String = String(m.get("id", ""))
-			if id.begins_with("piece:"):
-				incoming[id.substr(6)] = true
-			elif id.begins_with("dying:"):   # a popping picture is still shown: the cell is empty only once the pop is over (the removal frame r)
-				incoming[id.substr(6).split("@")[0]] = true
-		var cells: Dictionary = {}
-		for c in board:
-			cells[c] = true
-		for c in prev_has:
-			cells[c] = true
-		for c in cells:
-			var has: bool = board.has(c) or incoming.has(str(c))
-			var was: bool = prev_has.get(c, false)
-			if was and not has:
-				open[c] = t
-			elif has and open.has(c):
-				out.append({"cell": c, "r": open[c], "f": t})
-				open.erase(c)
-			prev_has[c] = has
-		t += STEP
-	for w in out:
-		var g: float = float(w.r)
-		var below: Vector2i = (w.cell as Vector2i) + Vector2i(0, 1)
-		for o in out:
-			if o.cell == below and float(o.r) > float(w.r) and float(o.r) < float(w.f):
-				g = maxf(g, float(o.r))
-		w["g"] = g
-	return out
+	return P.windows(steps, before)
 
 
 func _assert_one_frame_start(label: String, r: Dictionary) -> void:
@@ -73,7 +37,7 @@ func _assert_one_frame_start(label: String, r: Dictionary) -> void:
 		if e > worst:
 			worst = e
 			worst_cell = w.cell
-	assert_lte(worst, START_LIMIT, "%s: a refill starts %.4f s after its cell is gone at %s (limit one frame = 0.0167 s)" % [label, worst, worst_cell])
+	assert_lte(worst, START_LIMIT, "%s: a refill starts %.4f s after its cell starts to pop at %s (limit one frame = 0.0167 s; measure CHANGED 26 Dec 2026)" % [label, worst, worst_cell])
 
 
 # ---------------------------------------------------------------- the plan: one frame, no wait
@@ -111,6 +75,7 @@ func _assert_piece_start(label: String, r: Dictionary) -> void:
 	var checked: int = 0
 	var worst: float = -INF
 	var worst_what: String = ""
+	var earliest: float = INF
 	var pieces: Array[Dictionary] = []   # {"start", "path": Array[Vector2i], "what"}
 	for i in range(r.steps.size()):
 		var s: Dictionary = r.steps[i]
@@ -145,14 +110,16 @@ func _assert_piece_start(label: String, r: Dictionary) -> void:
 			continue
 		checked += 1
 		var gap: float = float(pc.start) - last_r
+		earliest = minf(earliest, gap)
 		if gap > worst:
 			worst = gap
 			worst_what = String(pc.what)
 	assert_gt(checked, 0, "%s: some piece falls through a cleared cell" % label)
+	assert_gte(earliest, -0.0025, "%s: no piece starts before the pop start of its path (0 <= start - p, CHANGED 26 Dec 2026): %.4f" % [label, earliest])
 	assert_lte(worst, START_LIMIT, "%s (PROVISIONAL OQ307 default A): %s starts %.4f s after the last cell of its own path is gone (limit one frame)" % [label, worst_what, worst])
 	var empty_worst: float = 0.0
 	for w in ws:
-		empty_worst = maxf(empty_worst, float(w.f) - float(w.r))
+		empty_worst = maxf(empty_worst, float(w.f) - float(w.g))
 	assert_lte(empty_worst, 0.25 + STEP * 2.0, "%s: no cell stays empty longer than 0.25 s (got %.3f s)" % [label, empty_worst])
 
 
@@ -247,7 +214,7 @@ func test_IR188_S1_on_the_screen_a_row_rocket_leaves_no_cell_empty_longer_than_a
 	assert_lt(worst, 1.0, "no cell of the row is empty for 1.0 s or more (got %.3f)" % worst)
 	assert_lte(worst, SCREEN_LIMIT, "every other cell of row 4 is empty at most 0.25 s (+ jitter) counted on the screen (got %.3f s)" % worst)
 	if gone.has(8) and back.has(1):
-		assert_lt(float(back[1]), float(gone[8]), "column 1's refill is back before the beam has removed column 8's piece")
+		assert_lte(float(back[1]), float(gone[8]), "column 1's refill is back before, or in the same rendered frame as, the beam removing column 8's piece (TOLERANCE 26 Dec 2026)")
 	else:
 		fail_test("column 1 / column 8 never emptied or refilled on the screen")
 

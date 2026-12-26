@@ -1,5 +1,5 @@
-# GUT tests for IR-180 (owner round 9 item 5, 23 Dec 2026: "after a Rocket clears a row the cells stay empty about 1.2 s"; definition PROVISIONAL, OQ-263): a cell the logic clears is without a
-# board picture for at most 0.25 s, counted from g(cell) (the later of its own removal and the removal of the cleared cell below it) to the first frame a piece stands in it or is falling into it.
+# GUT tests for IR-180 (owner round 9 item 5, 23 Dec 2026; MEASURE CHANGED 26 Dec 2026, owner decision OQ-308 (c), as IR-224 (3)): a cell the logic clears is without a live board picture for at most 0.25 s, counted from g(cell)
+# (the later of its own POP START and the pop start of the cleared cell below it) to the first frame a piece stands in it or falls into it; each fall starts at the pop start, at most one frame later.
 # The test MEASURES the plan frame by frame with PictureTimeline.board_at (standing pictures) and moving_at (falling copies, id "piece:<cell>"), so it needs no new function.
 # Cells that never fill again before the plan ends are exempt (blocked refill, OQ-263 / IR-180 (4)). Sampling slack: one frame (1/60 s). Presentation only: R3.check_events in every case.
 # NEW API: none beyond a plan whose fall / refill steps start per cell (tests/API_CONTRACT.md section 48.5).
@@ -10,47 +10,14 @@ const R3 := preload("res://tests/helpers/round3.gd")
 const PA := preload("res://tests/helpers/picture_api.gd")
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const BB := preload("res://tests/helpers/board_builder.gd")
+const P := preload("res://tests/helpers/p2p4.gd")
 const FRAME: float = 1.0 / 60.0
 const LIMIT: float = 0.25
 
 
-## Empty intervals of every cell that held a picture and lost it: [{"cell", "r" (first empty frame), "f" (first frame a piece stands or falls in), "g"}].
+## Empty windows counted from the START of the pop (CHANGED 26 Dec 2026, owner decision OQ-308 (c), IR-224 (3)): [{"cell", "r" (the pop start p), "f" (first live piece falls in or stands), "g" (the later of p and the pop start of the cleared cell below)}].
 func _windows(steps: Array, before: Dictionary) -> Array[Dictionary]:
-	var end: float = PA.plan_end(steps)
-	var open: Dictionary = {}   # cell -> r
-	var prev_has: Dictionary = {}
-	var out: Array[Dictionary] = []
-	var t: float = 0.0
-	while t <= end + FRAME:
-		var board: Dictionary = PA.board_at(steps, t, before)
-		var incoming: Dictionary = {}
-		for m in PA.moving_at(steps, t, before):
-			var id: String = String(m.get("id", ""))
-			if id.begins_with("piece:"):
-				incoming[id.substr(6)] = true
-		var cells: Dictionary = {}
-		for c in board:
-			cells[c] = true
-		for c in prev_has:
-			cells[c] = true
-		for c in cells:
-			var has: bool = board.has(c) or incoming.has(str(c))
-			var was: bool = prev_has.get(c, false)
-			if was and not has:
-				open[c] = t
-			elif has and open.has(c):
-				out.append({"cell": c, "r": open[c], "f": t})
-				open.erase(c)
-			prev_has[c] = has
-		t += FRAME
-	for w in out:
-		var g: float = float(w.r)
-		var below: Vector2i = (w.cell as Vector2i) + Vector2i(0, 1)
-		for o in out:
-			if o.cell == below and float(o.r) > float(w.r) and float(o.r) < float(w.f):
-				g = maxf(g, float(o.r))
-		w["g"] = g
-	return out
+	return P.windows(steps, before)
 
 
 func _assert_all_under(label: String, r: Dictionary) -> Array[Dictionary]:
@@ -79,9 +46,10 @@ func test_IR180_T1_a_row_rocket_empties_no_cell_for_more_than_a_quarter_second_a
 	var travel: float = float(r.steps[fire].get("travel", 0.35))
 	for j in range(9):
 		if by_cell.has(Vector2i(j, 4)):
-			assert_almost_eq(float(by_cell[Vector2i(j, 4)].r), s0 + float(j) * travel / 9.0 + 0.12, 0.03, "column %d: the piece is removed as the beam passes (contact + the 0.12 s pop), not after the whole beam" % j)
+			assert_almost_eq(float(by_cell[Vector2i(j, 4)].r), s0 + float(j) * travel / 9.0, 0.03, "column %d: p = the beam contact (the pop start), not after the whole beam" % j)
+			assert_between(float(by_cell[Vector2i(j, 4)].f) - float(by_cell[Vector2i(j, 4)].r), -0.0005, FRAME + 0.0005, "column %d: the fall into the cell starts at p, at most one frame later" % j)
 	if by_cell.has(Vector2i(1, 4)) and by_cell.has(Vector2i(8, 4)):
-		assert_lt(float(by_cell[Vector2i(1, 4)].f), float(by_cell[Vector2i(8, 4)].r) - 0.15, "column 1's refill starts well before the beam has even removed column 8's piece")
+		assert_lte(float(by_cell[Vector2i(1, 4)].f), float(by_cell[Vector2i(8, 4)].r) - 0.15, "column 1's refill starts before, or in the same rendered frame as, the beam removing column 8's piece, by 0.15 s (TOLERANCE 26 Dec 2026)")
 	else:
 		fail_test("windows missing for (1,4) / (8,4)")
 

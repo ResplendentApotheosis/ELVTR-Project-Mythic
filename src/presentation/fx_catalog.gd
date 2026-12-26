@@ -20,10 +20,27 @@ static func required_for_level(level_id: int) -> Array[String]:
 		out.append("fx_wing_swish")
 	if level_id >= 6:
 		out.append("fx_orb_ball")
+		out.append("fx_orb_glow")   # IR-219: the soft halo behind an armed Orb
+	if level_id >= 11:
+		out.append("fx_shockwave")   # IR-227, IR-228: the ring of Hoof Tap and Tail Slam
+	for booster in [[11, "hoof"], [23, "tail"], [29, "peach"], [36, "fan"]]:   # the hero boosters' debut levels (CLAUDE.md): their four frames
+		if level_id >= int(booster[0]):
+			for k in range(1, 5):
+				out.append("fx_%s_%d" % [String(booster[1]), k])
 	return out
 
 
 ## Loads both sizes of every required picture into the cache. Safe to call again (a cached picture is not loaded twice).
 static func preload_for_level(level_id: int) -> void:
+	preload_icons()
 	for name in required_for_level(level_id):
 		FxArt.load_both(name)
+
+
+const ICON_KEYS: Array[String] = ["booster_hoof_tap", "booster_tail_slam", "booster_peach_toss", "booster_feather_fan"]
+
+
+## IR-226: the four booster icons (assets/ui) are loaded once and kept, so the announcement shows at once. UiArt keeps the references.
+static func preload_icons() -> void:
+	for key in ICON_KEYS:
+		UiArt.texture(key)

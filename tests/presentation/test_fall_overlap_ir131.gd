@@ -1,32 +1,33 @@
-# GUT tests for IR-131 (juice pass): pieces fall while effects are still playing; no stretch of more than 0.05 s where
-# nothing moves; a piece never falls through a cell still shown. Presentation only; events equal a logic-only run.
+# GUT tests for IR-131 (juice pass; CHANGED 26 Dec 2026 by IR-224/IR-223): pieces fall while effects are still playing, starting at their cell's pop start (0 to 1/60 s later, never before); no stretch of more than 0.05 s where
+# nothing moves; a falling picture may share a cell with a dying picture, never with a live one. Presentation only; events equal a logic-only run.
 # Check: run the GUT suite on res://tests/presentation.
 extends GutTest
 
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const BB := preload("res://tests/helpers/board_builder.gd")
 const EV := preload("res://tests/helpers/event_utils.gd")
+const P := preload("res://tests/helpers/p2p4.gd")
+const PA := preload("res://tests/helpers/picture_api.gd")
 const EPS: float = 0.0001
 
 
-## Every fall starts after the clear step that cleared a cell its pieces pass through (a piece never falls through a shown piece).
-func _no_fall_through_shown_pieces(steps: Array) -> void:
-	var st: Array[float] = AnimationSteps.start_times(JM._typed(steps))
-	for i in range(steps.size()):
-		if steps[i].type != "fall":
-			continue
-		for m in steps[i].moves:
-			var x: int = m["from"].x
-			for y in range(mini(m["from"].y, m["to"].y), maxi(m["from"].y, m["to"].y) + 1):
-				var cell: Vector2i = Vector2i(x, y)
-				if cell == m["from"]:
+## CHANGED 26 Dec 2026 (IR-131 NOTE and rewritten first test, IR-223, IR-224): "cleared on screen" means the cell's pop has STARTED. For every falling or spawning piece: 0 <= fall start - the latest pop start on its path (and destination) <= 1/60 s
+## (so it never starts before a cell on its path starts popping and never later than pop start + 0.12 s); a falling picture may share a cell with a DYING picture, never with a live one: the plan never holds two LIVE standing pictures in one cell.
+func _no_fall_through_shown_pieces(steps: Array, before: Dictionary = {}) -> void:
+	var sv: Dictionary = P.start_versus_pop(steps)
+	assert_eq(P.violators_text(sv), "", "every fall starts 0 to one frame after the pop start that emptied the cell it waits for (so never later than pop start + 0.12 s)")
+	if not before.is_empty() and P.need(self, "res://src/presentation/picture_timeline.gd", "all_pictures_at"):
+		var end: float = PA.plan_end(steps)
+		var t: float = 0.0
+		while t <= end:
+			var seen: Dictionary = {}
+			for p in P.NA.script("res://src/presentation/picture_timeline.gd").call("all_pictures_at", steps, t, before):
+				if String(p.get("layer", "")) != "standing" or bool(p.get("hidden", false)) or bool(p.get("on_fade_layer", false)):
 					continue
-				var latest: int = -1
-				for j in range(i):
-					if steps[j].type == "clear" and steps[j].cells.has(cell):
-						latest = j
-				if latest >= 0:
-					assert_gte(st[i], st[latest] + float(steps[latest].duration) - EPS, "fall %d waits until %s is cleared on screen" % [i, cell])
+				var c: Vector2i = Vector2i(roundi((p.cell as Vector2).x), roundi((p.cell as Vector2).y))
+				assert_false(seen.has(c), "t=%.3f: two live pieces stand in %s" % [t, c])
+				seen[c] = true
+			t += 1.0 / 30.0
 
 
 func test_IR131_rocket_row_fall_starts_before_a_chained_crane_lands() -> void:
@@ -50,14 +51,14 @@ func test_IR131_rocket_row_fall_starts_before_a_chained_crane_lands() -> void:
 		return
 	var lands: float = st[offs[0]] + float(steps[offs[0]].duration)
 	assert_lt(st[first_fall], lands, "the cleared row's columns fall before the Crane lands")
-	_no_fall_through_shown_pieces(steps)
+	_no_fall_through_shown_pieces(steps, before)
 
 
 func test_IR131_single_special_taps_have_no_dead_stretch() -> void:
 	for id in ["rocket", "firecracker", "crane"]:
 		var r: Dictionary = JM.run(id)
 		assert_lte(JM.longest_idle(r.steps), 0.05 + EPS, "%s: nothing may stand still for more than 0.05 s" % id)
-		_no_fall_through_shown_pieces(r.steps)
+		_no_fall_through_shown_pieces(r.steps, r.get("before", {}))
 		JM.assert_events_unchanged(self, id)
 
 
@@ -65,7 +66,7 @@ func test_IR131_combos_have_no_dead_stretch_and_keep_the_final_board() -> void:
 	for id in ["orb_rocket", "orb_firecracker", "orb_crane", "orb_orb", "crane_crane"]:
 		var r: Dictionary = JM.run(id)
 		assert_lte(JM.longest_idle(r.steps), 0.05 + EPS, "%s: no dead stretch" % id)
-		_no_fall_through_shown_pieces(r.steps)
+		_no_fall_through_shown_pieces(r.steps, r.get("before", {}))
 		JM.assert_events_unchanged(self, id)
 
 
@@ -87,4 +88,4 @@ func test_IR131_plain_and_cascade_moves_have_no_dead_stretch() -> void:
 	for id in ["plain", "cascade", "invalid"]:
 		var r: Dictionary = JM.run(id)
 		assert_lte(JM.longest_idle(r.steps), 0.05 + EPS, id)
-		_no_fall_through_shown_pieces(r.steps)
+		_no_fall_through_shown_pieces(r.steps, r.get("before", {}))
