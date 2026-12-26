@@ -475,3 +475,22 @@ Replaces the picture and marker advice in section 7. All in `assets/board/`, tra
 | Lantern goal icon | `assets/board/goal_lanterns_all.png` (256 x 256) | A 2 x 2 of the four lantern colours. Use it as the lantern goal picture instead of the first lantern's colour, at least when a level's lanterns are in more than one colour. A level whose lanterns are all one colour can keep that colour's lantern picture. |
 
 Level 24 (owner playtested): set all 19 lanterns to hp 1 in the cart rework, re-run the bot and report the win rate.
+
+## 31. Hero booster frames and two code-drawn effects (added 26 Dec)
+
+For the animation work in `handoffs/animation-feedback-2026-12-26.md`. All in `assets/fx/`, transparent PNG, each in 256 x 256 and `_128` (128 x 128). Each hero's four frames share one canvas and one anchor, so they line up if you play them in place.
+
+| Hero | Frame 1 | Frame 2 | Frame 3 | Frame 4 |
+|---|---|---|---|---|
+| Hoof Tap (`fx_hoof_1` to `_4`) | hoof raised high | dropping fast, motion lines | down, spiky burst and dust | dust and burst fading |
+| Tail Slam (`fx_tail_1` to `_4`) | tail wound back | mid-swing, 2 arc streaks | full sweep, 3 long streaks | follow-through, streaks fading |
+| Peach Toss (`fx_peach_1` to `_4`) | squashed, winding up | flying, short swoosh | stretched flight, long swoosh | bursting, juice drops and sparkles |
+| Peacock Fan (`fx_fan_1` to `_4`) | closed | half open | fully open (as in the icon) | tilted, wind lines |
+
+- Play frames 1 to 3 about 0.05 s each, hold frame 4 for 0.1 to 0.15 s, then fade out. Slide, scale or rotate between frames in code. Four frames is enough for a move of about 0.3 s.
+- Before the frames, pop the booster's own icon (the gold medallion already in `assets/ui`) as the announcement, about 0.3 s, then shrink it away.
+- The Hoof's leg has a flat cut at the top. Bring the hoof in from above the board edge, or fade the top out, so the leg does not end in mid-air.
+- Peach frame 3 is stretched on purpose. Do not hold it for more than a frame or two.
+- The Fan frames are wider than tall. Scale them to the board width for the row or column sweep.
+- `fx_orb_glow` (soft white halo) and `fx_shockwave` (thin white ring) are neutral white. Tint them in code. Use the glow behind an armed Orb (in the Orb's colour) and the ring when a special fires.
+- The first single pictures (hoof, tail, peach, feather) were not used and are not in the repo.
