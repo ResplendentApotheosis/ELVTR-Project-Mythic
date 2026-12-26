@@ -1,0 +1,5 @@
+FLICKER steady 2.12 %
+FLICKER move 4.89 %
+FRAMES n=89 mean=16.54 ms stddev=1.15 p99=16.88 max=17.00 vsync_mode=1
+FLICKER worst move 4.89 % ok=false
+DONE
