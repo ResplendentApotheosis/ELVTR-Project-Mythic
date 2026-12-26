@@ -1,4 +1,4 @@
-# GUT tests for IR-87 (CHANGED 20 Dec 2026): level 4 gets a story beat that plays right after Play, on the board;
+# GUT tests for IR-87 (CHANGED 20 Dec 2026): level 7 (was 4: the goo scene, owner 26 Dec 2026) gets a story beat that plays right after Play; level 4 has none, on the board;
 # level 50 behaves like level 25 (after the win finale, before the result screen). Same fixtures as
 # test_level_session_story_beats_ir87.gd. Check: run the GUT suite; this file is
 # tests/greybox/test_level_session_story_level4_ir87.gd.
@@ -88,57 +88,57 @@ func _fail_attempt(s: LevelSession) -> void:
 	assert_eq(s.state, LevelSession.RETRY)
 
 
-# ---------------------------------------------------------------- level 4
+# ---------------------------------------------------------------- level 7 (the goo scene moved here from level 4, owner 26 Dec 2026)
 
-func test_IR87_level_4_nothing_before_the_board_scene_due_right_after_play() -> void:
-	var s: LevelSession = _session(4)
+func test_IR87_level_7_nothing_before_the_board_scene_due_right_after_play() -> void:
+	var s: LevelSession = _session(7)
 	assert_eq(s.story_beat_due("before_board"), 0, "no screen between the home screen and the board")
 	assert_eq(s.story_beat_due("after_win"), 0)
 	assert_eq(s.story_beat_due("after_play"), 0, "no board yet")
 	assert_true(s.start({"seed": 7}), s.last_error)
 	var moves: int = s.moves_left()
-	assert_eq(s.story_beat_due("after_play"), 4, "due right after Play")
-	assert_eq(s.story_beat_due("after_play"), 4, "asking twice changes nothing")
+	assert_eq(s.story_beat_due("after_play"), 7, "due right after Play")
+	assert_eq(s.story_beat_due("after_play"), 7, "asking twice changes nothing")
 	assert_eq(_save.seen_story_beats(), [], "asking does not mark it")
 	assert_eq(s.play_story_beat("before_board"), 0, "wrong moment: nothing plays")
-	assert_eq(s.play_story_beat("after_play"), 4)
-	assert_true(_save.seen_story_beats().has(4), "marked seen when it starts")
+	assert_eq(s.play_story_beat("after_play"), 7)
+	assert_true(_save.seen_story_beats().has(7), "marked seen when it starts")
 	assert_eq(s.moves_left(), moves, "the scene changes no move")
 	assert_eq(s.state, LevelSession.PLAYING)
 	assert_eq(s.story_beat_due("after_play"), 0, "once only")
 
 
-func test_IR87_level_4_retry_shows_nothing() -> void:
-	var s: LevelSession = _session(4)
+func test_IR87_level_7_retry_shows_nothing() -> void:
+	var s: LevelSession = _session(7)
 	assert_true(s.start({"seed": 7}), s.last_error)
-	assert_eq(s.play_story_beat("after_play"), 4)
+	assert_eq(s.play_story_beat("after_play"), 7)
 	_fail_attempt(s)
 	assert_true(s.retry({"seed": 8}), s.last_error)
 	assert_eq(s.story_beat_due("after_play"), 0, "the retry shows no scene")
-	assert_true(_save.seen_story_beats().has(4))
+	assert_true(_save.seen_story_beats().has(7))
 
 
-func test_IR87_level_4_skipped_counts_as_seen_and_survives_a_save_reload() -> void:
-	var s: LevelSession = _session(4)
+func test_IR87_level_7_skipped_counts_as_seen_and_survives_a_save_reload() -> void:
+	var s: LevelSession = _session(7)
 	assert_true(s.start({"seed": 7}), s.last_error)
-	assert_eq(s.play_story_beat("after_play"), 4)
-	var p: Variant = load("res://src/story/story_player.gd").new(4, _save)
+	assert_eq(s.play_story_beat("after_play"), 7)
+	var p: Variant = load("res://src/story/story_player.gd").new(7, _save)
 	p.skip()
-	assert_true(_save.seen_story_beats().has(4))
+	assert_true(_save.seen_story_beats().has(7))
 	var reopened: SaveService = SaveService.new(_file, Callable(_clock, "read"))
-	assert_true(reopened.seen_story_beats().has(4), "survives a reload")
-	var s2: LevelSession = LevelSession.new(_level(4), reopened)
+	assert_true(reopened.seen_story_beats().has(7), "survives a reload")
+	var s2: LevelSession = LevelSession.new(_level(7), reopened)
 	assert_true(s2.start({"seed": 9}), s2.last_error)
 	assert_eq(s2.story_beat_due("after_play"), 0)
 
 
-func test_IR87_level_4_seen_in_the_save_has_no_scene() -> void:
-	var s: LevelSession = _started(4, false, [4])
+func test_IR87_level_7_seen_in_the_save_has_no_scene() -> void:
+	var s: LevelSession = _started(7, false, [7])
 	assert_eq(s.story_beat_due("after_play"), 0)
 
 
-func test_IR87_levels_3_and_5_play_no_beat() -> void:
-	for lv in [3, 5]:
+func test_IR87_levels_3_4_and_5_play_no_beat() -> void:
+	for lv in [3, 4, 5]:
 		var s: LevelSession = _started(lv, false, [1])
 		for m in _moments():
 			assert_eq(s.story_beat_due(m), 0, "level %d %s" % [lv, m])

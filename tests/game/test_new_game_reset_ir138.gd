@@ -42,7 +42,7 @@ func _twelve_ids() -> Array:
 func _progressed() -> SaveService:
 	var s: SaveService = SaveService.new(_file, Callable(self, "_now"))
 	s.debug_set({"next_level": 31, "coins": 1234, "lives": 2, "streak": 3, "fragments_rat": 3, "restored": ["rat"],
-		"seen_beats": [1, 4, 15], "tutorial_seen": _twelve_ids() + ["home.first_visit"]})
+		"seen_beats": [1, 7, 15], "tutorial_seen": _twelve_ids() + ["home.first_visit"]})
 	return s
 
 

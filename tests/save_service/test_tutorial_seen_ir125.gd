@@ -70,9 +70,9 @@ func test_IR125_old_save_with_next_level_12_gets_every_id_of_levels_1_to_11_and_
 	for id in _ids_below(12):
 		assert_true(_seen(s, id), id)
 	assert_true(_seen(s, "11.after_first_tap"))
-	assert_true(_seen(s, "4.after_gourd_open"))
+	assert_true(_seen(s, "4.start"))
 	assert_true(_seen(s, "home.first_visit"))
-	for id in ["13.start", "16.start", "17.start", "22.start", "12.start"]:
+	for id in ["13.start", "16.start", "17.start", "19.start", "12.start"]:
 		assert_false(_seen(s, id), id + " is not yet reached")
 	assert_eq(_ids(s).size(), _ids_below(12).size() + 1, "nothing else")
 
@@ -100,16 +100,16 @@ func test_IR125_old_save_with_next_level_1_has_an_empty_list_so_the_home_hint_st
 
 
 func test_IR125_cancelled_attempt_takes_back_the_id_marked_at_that_start() -> void:
-	var s: Variant = save_with({"next_level": 7, "coins": 500})
+	var s: Variant = save_with({"next_level": 4, "coins": 500})
 	if s == null or not _need(s, "mark_tutorial_seen"):
 		return
-	assert_true(started(start(s, 7)))
-	s.call("mark_tutorial_seen", "7.start")
-	assert_true(_seen(s, "7.start"))
+	assert_true(started(start(s, 4)))
+	s.call("mark_tutorial_seen", "4.start")
+	assert_true(_seen(s, "4.start"))
 	s.cancel_attempt()
-	assert_false(_seen(s, "7.start"), "IR-88: the mark is put back like a beat")
+	assert_false(_seen(s, "4.start"), "IR-88: the mark is put back like a beat")
 	var s2: Variant = reopen()
-	assert_false(_seen(s2, "7.start"), "and it stays undone after closing the app")
+	assert_false(_seen(s2, "4.start"), "and it stays undone after closing the app")
 
 
 func test_IR125_reset_progress_empties_the_list() -> void:

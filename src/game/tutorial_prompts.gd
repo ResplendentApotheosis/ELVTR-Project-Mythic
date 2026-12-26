@@ -15,9 +15,9 @@ const HOOF_MOMENTS: Array[String] = ["unlock", "after_first_tap"]
 
 ## IR-124: level key -> the moments its block holds. The Hoof Tap block is added under its unlock level by moments_table().
 const MOMENTS: Dictionary = {
-	"1": ["start", "first_move", "after_first_match"], "2": ["start"], "3": ["start"], "4": ["start", "after_gourd_open"],
-	"5": ["hint"], "6": ["start"], "7": ["start"], "8": ["start"], "10": ["start"],
-	"12": ["start"], "13": ["start"], "16": ["start"], "17": ["start"], "22": ["start"], "23": ["unlock", "after_first_use"], "26": ["start"],
+	"1": ["start", "first_move", "after_first_match"], "2": ["start"], "3": ["start"], "4": ["start"], "19": ["start"], "31": ["start", "after_gourd_open"],
+	"5": ["hint"], "6": ["start"], "8": ["start"], "10": ["start"],
+	"12": ["start"], "13": ["start"], "16": ["start"], "17": ["start"], "23": ["unlock", "after_first_use"], "26": ["start"],
 	"29": ["unlock", "tap_piece", "pick_line", "after_first_use"], "34": ["start"], "36": ["unlock", "after_first_use"], "38": ["start"],   # 23, 29, 36: IR-195
 }
 

@@ -1,0 +1,45 @@
+{
+  "level": 7,
+  "delivered_as": "scene",
+  "background": "BG_01_10_decayed",
+  "panels": [
+    {
+      "speaker": "Peafowl",
+      "sprites": [
+        {"key": "HERO_peafowl_surprised", "x": 300},
+        {"key": "HERO_red_panda_worried", "x": 780}
+      ],
+      "text": "Look! Something purple is oozing across the ground."
+    },
+    {
+      "speaker": "Red Panda",
+      "sprites": [
+        {"key": "HERO_red_panda_surprised", "x": 540}
+      ],
+      "text": "There, over the trees! A sulky little ghost. Wherever it floats, it drips goo."
+    },
+    {
+      "speaker": "Binturong",
+      "sprites": [
+        {"key": "HERO_binturong_worried", "x": 300},
+        {"key": "HERO_kancil_idle", "x": 780, "mirror": true}
+      ],
+      "text": "Why would it do that?"
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_ready", "x": 540}
+      ],
+      "text": "That is the Nian's Creep Wraith. Its trail spoils the ground. But goo can't stand a good match on top of it!"
+    },
+    {
+      "speaker": "Peafowl",
+      "sprites": [
+        {"key": "HERO_peafowl_cheer", "x": 300},
+        {"key": "HERO_kancil_ready", "x": 780, "mirror": true}
+      ],
+      "text": "Then let's scrub it clean!"
+    }
+  ]
+}

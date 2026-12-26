@@ -11,28 +11,7 @@ const TA := preload("res://tests/helpers/tutorial_api.gd")
 const BoardBuilder := preload("res://tests/helpers/board_builder.gd")
 const PATH: String = "res://src/game/idle_hint.gd"
 const SCENE: String = "res://scenes/greybox/greybox.tscn"
-const REAL_SAVE: String = "user://greybox_save.json"
-
-var _scratch: Array[String] = []
-var _backup: Dictionary = {}
-
-
-func before_all() -> void:
-	for suffix in ["", ".tmp", ".bak"]:
-		var f: String = REAL_SAVE + suffix
-		if FileAccess.file_exists(f):
-			_backup[f] = FileAccess.get_file_as_bytes(f)
-
-
-func after_all() -> void:
-	for suffix in ["", ".tmp", ".bak"]:
-		var f: String = REAL_SAVE + suffix
-		if _backup.has(f):
-			var h: FileAccess = FileAccess.open(f, FileAccess.WRITE)
-			h.store_buffer(_backup[f])
-			h.close()
-		elif FileAccess.file_exists(f):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
+var _scratch: Array[String] = []   # throwaway saves under user://; the real user://greybox_save.json is never opened
 
 
 func after_each() -> void:
@@ -144,6 +123,9 @@ func test_IR135_tap_hint_and_teaching_swap_carry_only_cells() -> void:
 
 func _scene() -> Control:
 	var scene: Control = (load(SCENE) as PackedScene).instantiate() as Control
+	var boot: String = "user://zf_ir135_boot_%d_%d.json" % [Time.get_ticks_usec(), _scratch.size()]
+	_scratch.append(boot)
+	scene.set("save_path", boot)   # before _ready, so the real save is never opened
 	add_child_autofree(scene)
 	return scene
 
@@ -162,7 +144,7 @@ func _play_level(scene: Control, level: int, seen: Array) -> void:
 
 func test_IR135_scene_level_9_idle_hand_shows_with_no_bubble_at_every_showing() -> void:
 	var scene: Control = _scene()
-	_play_level(scene, 9, [1, 4])
+	_play_level(scene, 9, [1, 7])
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble

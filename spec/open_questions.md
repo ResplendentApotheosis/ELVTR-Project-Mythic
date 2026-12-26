@@ -2792,3 +2792,9 @@ All 19 paper-screen lanterns of level 24 are set to hp 1 (the 7 that are hp 2 no
 
 ### OQ-302 · Hints and the cart (IR-213) — ANSWERED (owner, 25 Dec 2026; Human): no rule, default accepted
 Nothing in the GDD says the idle hint (IR-110, IR-111) or the bot should favour a match that frees cart pieces. Default: no rule; the hint finder keeps its own scoring (an engineer choice, as OQ-213). Option: the hint prefers a match that touches the cart on a cart level.
+
+### OQ-303 · Level 7 scene for saves that passed level 7, and the old `beat_004.json` (IR-87) — OPEN, provisional default in use
+Owner decision 25 Dec 2026 moved the level 4 beat to level 7 (after_play) and gave level 30 four more pages. Quoted: "the level 4 story scene (Binturong finds gourds) is NO LONGER PLAYED at level 4; a NEW scene plays at level 7". It doesn't say what happens to existing saves, or to the old file.
+(a) A save that already passed level 7 with 7 unseen. Won levels can't be replayed (IR-79), so the scene never plays for it. Option A (default, in use): the scene plays only at the next attempt of level 7, so a player who has already won 7 never sees it. Option B: play it once at the next level the player starts (a catch-up), which needs a new rule and moment.
+(b) A save with 4 in the seen list: harmless, nothing reads it (no question).
+(c) `data/story/beat_004.json`. Option A (default): kept, never played, tests skip it. Option B: the owner deletes it, and the file-count test then counts every file.

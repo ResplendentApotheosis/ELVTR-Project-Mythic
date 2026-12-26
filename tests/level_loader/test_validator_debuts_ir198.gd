@@ -89,11 +89,6 @@ func test_IR198_T4_a_dew_goal_at_level_30_is_rejected_by_ir_198_not_by_ir_104() 
 	assert_eq(LF.count_ir(e, "IR-104"), 0, "the dew level itself satisfies IR-104 (gourd, pinned special, count), got %s" % [e])
 
 
-func test_IR198_T3_the_eleven_level_files_that_break_the_rule_are_pending_step_3() -> void:
-	# Levels 4, 5, 6, 10, 11, 12, 13, 14, 15, 18 and 30 fail the new table until the level-designer reworks them (step 3).
-	# Nobody edits them here and no test reads them: this one marks the per-file check as pending.
-	pending("per-file debut check for levels 4, 5, 6, 10, 11, 12, 13, 14, 15, 18, 30 waits for the level-designer's rework (step 3)")
-
 
 func test_IR198_T5_no_obstacle_debut_shares_a_level_with_a_special_or_booster() -> void:
 	var debut_levels: Dictionary = {}
@@ -111,3 +106,29 @@ func test_IR198_T5_no_obstacle_debut_shares_a_level_with_a_special_or_booster() 
 		if special_levels.has(l):
 			shared.append(l)
 	assert_eq(shared, [], "no level is both an obstacle debut and a special or booster level (GDD row 175)")
+
+
+# ---------------------------------------------------------------- the real files (activated 26 Dec 2026, step 3)
+# Every levels/level_001..040.json passes the debut rule (IR-198) and the cart rules (IR-207, IR-216). One test per level so a failure
+# names the file. EXPECTED to fail until the level designers finish the level order v2 rework.
+
+func _file_errors(id: int) -> Array:
+	var path: String = "res://levels/level_%03d.json" % id
+	if not FileAccess.file_exists(path):
+		fail_test("level file missing: " + path)
+		return []
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (d is Dictionary):
+		fail_test("not a JSON object: " + path)
+		return []
+	var out: Array = []
+	for e in LevelValidator.validate(d as Dictionary, id):
+		var s: String = String(e)
+		if s.begins_with("IR-198") or s.begins_with("IR-207") or s.begins_with("IR-216"):
+			out.append(s)
+	return out
+
+
+func test_IR198_T3_real_level_files_001_to_040_pass_the_debut_and_cart_rules() -> void:
+	for id in range(1, 41):
+		assert_eq(_file_errors(id), [], "level %d: IR-198 / IR-207 / IR-216 errors" % id)

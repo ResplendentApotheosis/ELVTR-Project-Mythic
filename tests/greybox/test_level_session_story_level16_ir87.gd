@@ -51,7 +51,7 @@ func _level() -> String:
 
 
 func _started() -> LevelSession:
-	_save.debug_set({"next_level": 16, "coins": 500, "lives": 5, "hero_unlocked": ["hoof_tap"], "seen_beats": [1, 4, 15]})
+	_save.debug_set({"next_level": 16, "coins": 500, "lives": 5, "hero_unlocked": ["hoof_tap"], "seen_beats": [1, 7, 15]})
 	var s: LevelSession = LevelSession.new(_level(), _save)
 	assert_true(s.start({"seed": 7}), s.last_error)
 	_freeze(s)

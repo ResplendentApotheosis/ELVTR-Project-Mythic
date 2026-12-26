@@ -25,7 +25,7 @@ func _home_with_progress() -> Control:
 	scene.set("save_path", path)   # before _ready, so the real user://greybox_save.json is never opened
 	add_child_autofree(scene)
 	var s: SaveService = SaveService.new(path, Callable(scene, "_now"))
-	s.debug_set({"next_level": 31, "coins": 1234, "lives": 2, "seen_beats": [1, 4, 15], "tutorial_seen": ["1.start", "2.start"]})
+	s.debug_set({"next_level": 31, "coins": 1234, "lives": 2, "seen_beats": [1, 7, 15], "tutorial_seen": ["1.start", "2.start"]})
 	scene.save = s
 	scene.session = LevelSession.new(LevelLoader.level_path(31), s)
 	(scene.get("session") as LevelSession).debug_enabled = true

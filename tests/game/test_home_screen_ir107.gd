@@ -109,7 +109,7 @@ func test_IR107_play_from_level_16_goes_to_the_booster_choice_only() -> void:
 	var hs: Variant = _hs()
 	if hs == null:
 		return
-	var s: SaveService = _save({"next_level": 16, "seen_beats": [1, 4, 15]})
+	var s: SaveService = _save({"next_level": 16, "seen_beats": [1, 7, 15]})
 	var t: Dictionary = hs.play_target(s)
 	assert_eq(int(t.level), 16)
 	assert_eq(String(t.flow), "booster_choice")
@@ -120,7 +120,7 @@ func test_IR107_level_15_unseen_plays_the_scene_then_the_board_no_booster_choice
 	var hs: Variant = _hs()
 	if hs == null:
 		return
-	var s: SaveService = _save({"next_level": 15, "seen_beats": [1, 4]})
+	var s: SaveService = _save({"next_level": 15, "seen_beats": [1, 7]})
 	assert_eq(String(hs.play_target(s).flow), "before_board_story")
 	assert_false(PreLevelChoice.is_offered(15))
 
@@ -129,7 +129,7 @@ func test_IR107_level_20_unseen_goes_to_the_booster_choice_scene_comes_after_the
 	var hs: Variant = _hs()
 	if hs == null:
 		return
-	var s: SaveService = _save({"next_level": 20, "seen_beats": [1, 4, 15, 17]})
+	var s: SaveService = _save({"next_level": 20, "seen_beats": [1, 7, 15, 17]})
 	assert_eq(String(hs.play_target(s).flow), "booster_choice")
 	assert_eq(MetaRules.story_moment(20), "after_play")
 
@@ -140,7 +140,7 @@ func test_IR107_level_4_unseen_goes_straight_to_the_board() -> void:
 		return
 	var s: SaveService = _save({"next_level": 4, "seen_beats": [1]})
 	assert_eq(String(hs.play_target(s).flow), "board")
-	assert_eq(MetaRules.story_moment(4), "after_play")
+	assert_eq(MetaRules.story_moment(4), "", "level 4 has no beat (IR-87, 26 Dec 2026)")
 
 
 func test_IR107_level_1_and_15_beats_seen_go_to_the_board() -> void:

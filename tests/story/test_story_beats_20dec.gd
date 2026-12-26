@@ -5,7 +5,7 @@
 extends GutTest
 
 const SC := "res://src/story/story_scene.gd"
-const LEVELS: Array[int] = [1, 4, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50]
+const LEVELS: Array[int] = [1, 7, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50]
 
 
 func _call(method: String, args: Array) -> Variant:
@@ -27,7 +27,7 @@ func _beat_files() -> Array[String]:
 	if dir == null:
 		return out
 	for f in dir.get_files():
-		if f.begins_with("beat_") and f.ends_with(".json"):
+		if f.begins_with("beat_") and f.ends_with(".json") and f != "beat_004.json":   # beat_004.json stays on disk, never played (IR-87, OQ-303)
 			out.append(f)
 	return out
 
@@ -36,9 +36,9 @@ func _beat_files() -> Array[String]:
 
 func test_IR87_beat_levels_are_exactly_the_twelve() -> void:
 	assert_eq(MetaRules.STORY_BEAT_LEVELS, LEVELS)
-	assert_eq(MetaRules.STORY_BEAT_LEVELS, [1, 4, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50] as Array[int])
+	assert_eq(MetaRules.STORY_BEAT_LEVELS, [1, 7, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50] as Array[int])
 	assert_eq(MetaRules.STORY_BEFORE_BOARD, [1, 15] as Array[int])
-	assert_eq(MetaRules.STORY_AFTER_PLAY, [4, 17, 20, 30, 35, 40, 45] as Array[int])
+	assert_eq(MetaRules.STORY_AFTER_PLAY, [7, 17, 20, 30, 35, 40, 45] as Array[int])
 	assert_eq(MetaRules.STORY_AFTER_WIN, [16, 25, 50] as Array[int])
 	assert_eq(MetaRules.STORY_AT_LAUNCH, [1] as Array[int])
 
@@ -52,12 +52,12 @@ func test_IR87_story_moment_for_every_level_1_to_50() -> void:
 			want = "launch"
 		elif lv == 15:
 			want = "before_board"
-		elif [4, 17, 20, 30, 35, 40, 45].has(lv):
+		elif [7, 17, 20, 30, 35, 40, 45].has(lv):
 			want = "after_play"
 		elif [16, 25, 50].has(lv):
 			want = "after_win"
 		assert_eq(MetaRules.story_moment(lv), want, "level %d" % lv)
-	for lv in [2, 3, 5, 18, 19, 49]:
+	for lv in [2, 3, 4, 5, 18, 19, 49]:
 		assert_eq(MetaRules.story_moment(lv), "", "level %d has no beat" % lv)
 
 
@@ -126,11 +126,11 @@ func test_IR98_the_comic_has_no_background() -> void:
 	assert_false(_beat(1).has("background"))
 
 
-func test_IR98_beat_4_page_1_speaker_is_binturong() -> void:
-	var panels: Array = _beat(4).get("panels", [])
+func test_IR98_beat_7_page_1_speaker_is_peafowl() -> void:
+	var panels: Array = _beat(7).get("panels", [])
 	assert_gte(panels.size(), 1)
 	if panels.size() > 0:
-		assert_eq(String((panels[0] as Dictionary).get("speaker", "")), "Binturong")
+		assert_eq(String((panels[0] as Dictionary).get("speaker", "")), "Peafowl")
 
 
 func test_IR98_every_page_text_is_at_most_140_characters() -> void:
@@ -186,7 +186,7 @@ func test_IR98_sprite_scale_factor_defaults_to_one() -> void:
 	assert_eq(_call("sprite_scale_factor", [{"key": "FRAGMENT", "scale": 0.5}]), 0.5)
 
 
-func test_IR98_only_level_30_page_3_fragment_has_a_scale() -> void:
+func test_IR98_only_level_30_page_7_fragment_has_a_scale() -> void:
 	if not _has("sprite_scale_factor"):
 		return
 	for lv in LEVELS:
@@ -195,19 +195,21 @@ func test_IR98_only_level_30_page_3_fragment_has_a_scale() -> void:
 			i += 1
 			for s in (p as Dictionary).get("sprites", []):
 				var sp: Dictionary = s
-				var want: float = 0.5 if (lv == 30 and i == 3 and String(sp.get("key", "")) == "FRAGMENT") else 1.0
+				var want: float = 0.5 if (lv == 30 and i == 7 and String(sp.get("key", "")) == "FRAGMENT") else 1.0
 				assert_eq(_call("sprite_scale_factor", [sp]), want, "beat %d page %d %s" % [lv, i, sp.get("key", "")])
 
 
 # ---------------------------------------------------------------- Purifying Water
 
-func test_IR98_water_name_constant_and_level_30_page_4() -> void:
+func test_IR98_water_name_constant_and_level_30_pages() -> void:
 	var consts: Dictionary = (load("res://src/presentation/ui_kit.gd") as GDScript).get_script_constant_map()
 	assert_eq(consts.get("WATER_NAME", ""), "Purifying Water")
 	var panels: Array = _beat(30).get("panels", [])
-	assert_gte(panels.size(), 4)
-	if panels.size() >= 4:
-		assert_string_contains(String((panels[3] as Dictionary).get("text", "")), "Purifying Water")
+	var found: bool = false
+	for p in panels:
+		if String((p as Dictionary).get("text", "")).contains("Purifying Water"):
+			found = true
+	assert_true(found, "a level 30 page names Purifying Water")
 
 
 # ---------------------------------------------------------------- facing rule (handoffs/crew-task-board-art-keys.md section 23)

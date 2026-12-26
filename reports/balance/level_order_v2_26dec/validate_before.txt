@@ -1,0 +1,83 @@
+
+PASS levels/level_001.json
+
+PASS levels/level_002.json
+
+PASS levels/level_003.json
+
+PASS levels/level_004.json
+
+PASS levels/level_005.json
+
+PASS levels/level_006.json
+
+IR-68: moves 26 is more than 2 away from the plan's 30
+FAIL levels/level_007.json (1 failed checks)
+
+PASS levels/level_008.json
+
+PASS levels/level_009.json
+
+PASS levels/level_010.json
+
+PASS levels/level_011.json
+
+PASS levels/level_012.json
+
+PASS levels/level_013.json
+
+PASS levels/level_014.json
+
+PASS levels/level_015.json
+
+PASS levels/level_016.json
+
+PASS levels/level_017.json
+
+PASS levels/level_018.json
+
+IR-68: moves 30 is more than 2 away from the plan's 26
+FAIL levels/level_019.json (1 failed checks)
+
+PASS levels/level_020.json
+
+PASS levels/level_021.json
+
+PASS levels/level_022.json
+
+PASS levels/level_023.json
+
+PASS levels/level_024.json
+
+PASS levels/level_025.json
+
+PASS levels/level_026.json
+
+PASS levels/level_027.json
+
+PASS levels/level_028.json
+
+PASS levels/level_029.json
+
+PASS levels/level_030.json
+
+IR-68: moves 32 is more than 2 away from the plan's 24
+FAIL levels/level_031.json (1 failed checks)
+
+PASS levels/level_032.json
+
+PASS levels/level_033.json
+
+PASS levels/level_034.json
+
+PASS levels/level_035.json
+
+PASS levels/level_036.json
+
+PASS levels/level_037.json
+
+PASS levels/level_038.json
+
+PASS levels/level_039.json
+
+PASS levels/level_040.json

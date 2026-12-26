@@ -26,23 +26,6 @@ const SIZES: Array[Vector2] = [Vector2(1080, 1080.0 * 844.0 / 390.0), Vector2(10
 const LONGEST: String = "Swap two neighbouring pieces to line up three of one kind, then watch the brambles break. Match next to the brambles to clear a path to the shrine!"
 
 var _scratch: Array[String] = []
-var _backup: Dictionary = {}
-
-
-func before_all() -> void:
-	for suffix in ["", ".tmp", ".bak"]:
-		var f: String = "user://greybox_save.json" + suffix
-		if FileAccess.file_exists(f):
-			_backup[f] = FileAccess.get_file_as_bytes(f)
-
-
-func after_all() -> void:
-	for suffix in ["", ".tmp", ".bak"]:
-		var f: String = "user://greybox_save.json" + suffix
-		if _backup.has(f):
-			var h: FileAccess = FileAccess.open(f, FileAccess.WRITE)
-			h.store_buffer(_backup[f])
-			h.close()
 
 
 func after_each() -> void:

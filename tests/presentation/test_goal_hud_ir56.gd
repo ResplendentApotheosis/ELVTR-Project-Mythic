@@ -204,8 +204,8 @@ func _check_level(level: int) -> void:
 	assert_gt(seen, 0, "level %d: the OB04 goal_done step was reached (the check is not vacuous)" % level)
 
 
-func test_IR56_level_30_hud_not_done_before_goal_done_step() -> void:
-	_check_level(30)
+func test_IR56_level_31_hud_not_done_before_goal_done_step() -> void:
+	_check_level(31)
 
 
 func test_IR56_level_38_hud_not_done_before_goal_done_step() -> void:

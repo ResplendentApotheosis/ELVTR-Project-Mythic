@@ -11,7 +11,7 @@ const START_COINS: int = 500
 const MAX_LIVES: int = 5
 const BUY_LIVES_PRICE: int = 150
 const FRAGMENT_LEVELS: Array = [26, 30, 33, 35, 38, 40, 45, 50]
-const BEAT_LEVELS: Array = [1, 4, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50]
+const BEAT_LEVELS: Array = [1, 7, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50]
 # Hero boosters (IR-82): price per paid use. The unlock level is data (IR-116): read it with lvl(id), never write it here.
 const BA = preload("res://tests/helpers/booster_api.gd")
 const HERO: Dictionary = {
