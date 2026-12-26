@@ -97,12 +97,68 @@ func test_IR188_T1_a_row_rocket_plan_starts_each_column_within_one_frame_of_its_
 	_assert_one_frame_start("row Rocket", r)
 
 
-func test_IR188_T5_firecracker_crane_and_orb_tap_refill_within_one_frame() -> void:
+func test_IR188_T5_firecracker_crane_refill_within_one_frame() -> void:
 	_assert_one_frame_start("Firecracker", R3.check_events(self, R3.builder({"RF": [[4, 4]]}), R3.tap_move(Vector2i(4, 4)), "Firecracker"))
 	_assert_one_frame_start("Crane tap", R3.check_events(self, R3.builder({"RC": [[4, 4]]}), R3.tap_move(Vector2i(4, 4)), "Crane tap"))
-	var cells: Array = [[0, 0], [2, 1], [7, 1], [1, 3], [7, 5], [0, 7], [5, 8]]
-	_assert_one_frame_start("Orb tap", R3.check_events(self, R3.builder({"O": [[4, 4]], "R": cells}), R3.tap_move(Vector2i(4, 4)), "Orb tap"))
 
+
+
+## OQ-307 default A (PROVISIONAL), IR-188 (1b): the start is measured per FALLING PIECE against the removal frame of the LAST cell of that piece's own path (the cells it passes and its final cell).
+## Also: no cleared cell stays empty longer than 0.25 s (IR-180).
+func _assert_piece_start(label: String, r: Dictionary) -> void:
+	var ws: Array[Dictionary] = _windows(r.steps, r.before)
+	var st: Array[float] = R3.starts(r.steps)
+	var checked: int = 0
+	var worst: float = -INF
+	var worst_what: String = ""
+	var pieces: Array[Dictionary] = []   # {"start", "path": Array[Vector2i], "what"}
+	for i in range(r.steps.size()):
+		var s: Dictionary = r.steps[i]
+		if s.type == "fall":
+			var cd: Dictionary = s.get("column_delays", {})
+			var md: Dictionary = s.get("move_delays", {})
+			for m in s.moves:
+				var from: Vector2i = m["from"]
+				var to: Vector2i = m["to"]
+				var d: float = float(md.get(to, cd.get(from.x, 0.0)))
+				var path: Array[Vector2i] = []
+				for y in range(from.y + 1, to.y + 1):
+					path.append(Vector2i(from.x, y))
+				pieces.append({"start": st[i] + d, "path": path, "what": "fall %s->%s" % [from, to]})
+		elif s.type == "spawn":
+			var cds: Dictionary = s.get("cell_delays", {})
+			var cc: Dictionary = s.get("column_delays", {})
+			for p in s.pieces:
+				if bool(p.get("held", false)):
+					continue
+				var c: Vector2i = p.cell
+				var path2: Array[Vector2i] = []
+				for y in range(0, c.y + 1):
+					path2.append(Vector2i(c.x, y))
+				pieces.append({"start": st[i] + float(cds.get(c, cc.get(c.x, 0.0))), "path": path2, "what": "spawn into %s" % c})
+	for pc in pieces:
+		var last_r: float = -INF
+		for w in ws:
+			if (pc.path as Array).has(w.cell) and float(w.r) <= float(pc.start) + STEP * 2.0:
+				last_r = maxf(last_r, float(w.r))
+		if last_r == -INF:
+			continue
+		checked += 1
+		var gap: float = float(pc.start) - last_r
+		if gap > worst:
+			worst = gap
+			worst_what = String(pc.what)
+	assert_gt(checked, 0, "%s: some piece falls through a cleared cell" % label)
+	assert_lte(worst, START_LIMIT, "%s (PROVISIONAL OQ307 default A): %s starts %.4f s after the last cell of its own path is gone (limit one frame)" % [label, worst_what, worst])
+	var empty_worst: float = 0.0
+	for w in ws:
+		empty_worst = maxf(empty_worst, float(w.f) - float(w.r))
+	assert_lte(empty_worst, 0.25 + STEP * 2.0, "%s: no cell stays empty longer than 0.25 s (got %.3f s)" % [label, empty_worst])
+
+
+func test_IR188_T5_PROVISIONAL_OQ307_orb_tap_each_falling_piece_starts_within_one_frame_of_its_own_path_clear() -> void:
+	var cells: Array = [[0, 0], [2, 1], [7, 1], [1, 3], [7, 5], [0, 7], [5, 8]]
+	_assert_piece_start("Orb tap", R3.check_events(self, R3.builder({"O": [[4, 4]], "R": cells}), R3.tap_move(Vector2i(4, 4)), "Orb tap"))
 
 func test_IR188_T3_a_column_rocket_plan_refills_each_cell_when_its_path_is_clear() -> void:
 	var r: Dictionary = R3.check_events(self, R3.builder({"Y|": [[4, 0]]}), R3.tap_move(Vector2i(4, 0)), "column Rocket")

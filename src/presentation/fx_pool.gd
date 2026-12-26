@@ -41,6 +41,8 @@ static func prepare() -> void:
 	_playing = false   # making things here is the point, not a miss
 	FxArt.warm_up()
 	PieceArt.warm_up()
+	CharacterArt.texture("PANGOLIN_freed")   # level 17: the freed pangolin and its ball are loaded now, not while the first one is freed (a one-off hitch of about 140 ms)
+	CharacterArt.texture("PANGOLIN_BALL")
 	for kind in SIZES:
 		var list: Array = _idle_list(String(kind))
 		_drop_dead(list)
@@ -113,6 +115,7 @@ static func _reset_common(node: Node) -> void:
 		tile.moving = false
 		tile.move_tween = null
 		tile.pulse = 0.5
+		tile.glow = false
 
 
 ## Remembers a tween on `node` so release() can end it (a pooled node must never wake up with an old tween still running).

@@ -24,6 +24,7 @@ var _ghosts: Dictionary = {}       # cell -> GreyboxPieceTile of a lifted specia
 var _ghost_layer: Node2D
 var _markers: Array = []            # the Crane targets shown while Cranes are in the air (first in, first landed)
 var _flyers: Array = []             # the Cranes in the air, in take-off order
+var _landing_fx: Array = []          # IR-218: Cranes that have landed and are popping away (their picture is still on screen)
 var _glow_time: float = 0.0        # seconds the view has run, for the fragment glow pulse
 var _opened_gourds: Dictionary = {}   # cell -> true: gourds opened this move, no longer drawn (cleared on sync)
 var _shake_home: Vector2 = Vector2.ZERO   # where the view rests while a shake moves it
@@ -91,6 +92,7 @@ func _process(delta: float) -> void:
 	_pulse_fragments(delta)
 	_run_cart_wobble(delta)
 	_idle_pulse()
+	_shake_armed()
 	_run_bubble(delta)
 	swap_demo_tick(delta)
 
@@ -123,6 +125,67 @@ func _idle_pulse() -> void:
 				var since: float = _glow_time - float((g as Node).get_meta("pulse_from"))
 				own = 1.0 if since < 0.0 else 1.0 + (float(pulse.max_scale) - 1.0) * (0.5 - 0.5 * cos(TAU * since / float(pulse.period)))
 			(g as GreyboxPieceTile).scale = Vector2(own, own)
+
+
+## IR-219: the armed Orbs' halo pulses and shakes a little (a small turn); looks only, every frame.
+func _shake_armed() -> void:
+	for group in [_tiles.values(), _ghosts.values()]:
+		for t in group:
+			var tile: GreyboxPieceTile = t as GreyboxPieceTile
+			if tile.glow:
+				tile.glow_time = _glow_time
+				tile.rotation = sin(_glow_time * 46.0) * 0.045
+				tile.queue_redraw()
+
+
+## One entry per picture on the board for the tests and the probes (tests/API_CONTRACT.md section 55.3): {id, kind, color, cell (cell units from the node's place),
+## layer ("standing" | "waiting" | "moving" | "flying" | "fading"), scale, alpha, state ("orb_glow" | "plain"), z, hidden, visible}.
+func picture_states() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var under: Array = _hidden_under.values()
+	for cell in _tiles:
+		var t: GreyboxPieceTile = _tiles[cell]
+		out.append(_picture_state(t, "moving" if t.is_moving() else "standing", under.has(t)))
+	for cell in _ghosts:
+		var g: GreyboxPieceTile = _ghosts[cell]
+		out.append(_picture_state(g, "waiting", false))
+	for t in _dying:
+		if is_instance_valid(t) and t is GreyboxPieceTile:
+			out.append(_picture_state(t as GreyboxPieceTile, "fading", false))
+	for f in _flyers:
+		if is_instance_valid(f) and (f as FireFx).flyer != null:
+			out.append(_picture_state((f as FireFx).flyer, "flying", false))
+			if (f as FireFx).carried != null and (f as FireFx).carried.visible:
+				out.append(_picture_state((f as FireFx).carried, "flying", false))
+	_landing_fx = _landing_fx.filter(func(f: Variant) -> bool: return is_instance_valid(f) and (f as Node).is_inside_tree())
+	for f in _landing_fx:
+		out.append(_picture_state((f as FireFx).flyer, "fading", false))
+	return out
+
+
+func _picture_state(t: GreyboxPieceTile, layer: String, hidden: bool) -> Dictionary:
+	var pos: Vector2 = t.position
+	if t.get_parent() is FireFx:
+		pos += (t.get_parent() as Node2D).position   # a flying Crane: its place inside its effect
+	return {"id": t.get_instance_id(), "kind": String(t.look.get("kind", "")), "color": String(t.look.get("color", "")), "item": String(t.look.get("item", "")),
+		"cell": pos / cell_size - Vector2(0.5, 0.5), "layer": layer, "scale": t.scale.x, "alpha": t.modulate.a, "state": "orb_glow" if t.glow else "plain",
+		"z": t.z_index, "hidden": hidden or not t.visible, "visible": t.visible and t.is_inside_tree()}
+
+
+## Every live Jade Orb ball (IR-139, IR-219): {id, from, to (cells), visible (false until its delay is over), progress 0..1}. A landed ball is gone from the list.
+func ball_states() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _fx_layer == null:
+		return out
+	for n in _fx_layer.get_children():
+		var fx: FireFx = n as FireFx
+		if fx == null or fx.kind != "ball" or fx.path_px.size() < 2 or fx.is_queued_for_deletion():
+			continue
+		var first: Vector2 = fx.path_px[0] / cell_size - Vector2(0.5, 0.5)
+		var last: Vector2 = fx.path_px[fx.path_px.size() - 1] / cell_size - Vector2(0.5, 0.5)
+		out.append({"id": fx.get_instance_id(), "from": Vector2i(roundi(first.x), roundi(first.y)), "to": Vector2i(roundi(last.x), roundi(last.y)),
+			"visible": fx.visible, "progress": fx.progress})
+	return out
 
 
 ## One entry per picture on the board (the tests step _process and look at these): where it is from its cell centre, its scale, its turn and its colour.
@@ -451,7 +514,7 @@ func play_step(step: Dictionary) -> void:
 	match String(step.type):
 		"swap":
 			stop_swap_demo()   # IR-167 (5): the pictures snap home first, then the real swap plays from rest
-			_play_swap(step.from, step.to, d, String(step.get("ease", "back")))
+			_play_swap(step.from, step.to, d, String(step.get("ease", "back")), step.get("lift", []), step.get("arm", []))
 		"invalid_swap":
 			stop_swap_demo()
 			_play_bounce(step.from, step.to, d, String(step.get("ease", "back")))
@@ -688,8 +751,9 @@ func _play_fire(step: Dictionary, d: float) -> void:
 			_show_target(cell)   # stays until the Crane lands
 			return
 		"crane_takeoff":
+			var was_lifted: bool = _is_raised(cell)   # IR-218: the lifted copy is the Crane; the piece in the cell (a made Orb) is not
 			_release_ghost(cell)
-			_fly_crane(step, d)
+			_fly_crane(step, d, was_lifted)
 			return
 		"crane_landing":
 			_land_crane(cell, d)
@@ -702,6 +766,9 @@ func _play_fire(step: Dictionary, d: float) -> void:
 	if fire_name == "blast":
 		_fire_blast(step, d, cell)
 		return
+	if fire_name == "orb_fire":   # IR-219: glow, pulse, one ball per target, no flash on all of them
+		_fire_orb(step, d, cell)
+		return
 	if fire_name == "rocket_fire":
 		_take_off_rocket(step, cell)
 	_release_ghost(cell)   # a waiting special fires from where it sat
@@ -709,6 +776,24 @@ func _play_fire(step: Dictionary, d: float) -> void:
 		_flash(step.cells, d)
 	if fire_name == "rocket_fire":
 		_rocket_streak(cell, step.cells, String(step.get("direction", "")), d, step.get("beam", {}))
+
+
+## IR-219: a Jade Orb fires. It glows (a tapped one from this frame, a swapped or set-off one since before), pulses for the step's first 0.15 s, then a ball leaves for each
+## target (the pieces pop as their balls land, never a flash on all of them) and the Orb dissolves last, when the plan says (`dissolve_at`).
+func _fire_orb(step: Dictionary, d: float, cell: Vector2i) -> void:
+	var tile: Variant = _ghosts.get(cell)
+	if tile == null:
+		tile = _tiles.get(cell)
+	if tile != null and is_instance_valid(tile):
+		_arm(tile as GreyboxPieceTile)
+		if d > 0.0 and MotionRegistry.active_count(tile, &"scale") == 0:
+			var t: GreyboxPieceTile = tile
+			var tw: Tween = t.create_tween()
+			MotionRegistry.claim(t, &"scale", tw)
+			tw.tween_property(t, "scale", Vector2.ONE * 1.18, d * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.tween_property(t, "scale", Vector2.ONE, d * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_play_projectiles(step.get("projectiles", []))
+	_after(float(step.get("dissolve_at", d)), func() -> void: _dissolve_orb(cell))
 
 
 ## A Firecracker blast. A converted one (IR-140) swells first and blasts when the swell ends (`swell` seconds AFTER this step starts);
@@ -741,6 +826,8 @@ func _take_off_rocket(step: Dictionary, cell: Vector2i) -> void:
 				(_edge_tiles[key] as Node).queue_free()
 			_edge_tiles.erase(key)
 		return
+	if _ghosts.has(cell):
+		return   # a lifted Rocket (IR-218) leaves with _release_ghost; the picture in the cell is another piece (a made special, IR-221)
 	var tile: Variant = _tiles.get(cell)
 	if tile != null and String((tile as GreyboxPieceTile).look.get("kind", "")).begins_with("rocket"):
 		_remove_tile(cell)
@@ -781,7 +868,57 @@ func _lift(cell: Vector2i) -> void:
 	t.scale = Vector2.ONE
 	t.reparent(_ghost_layer)
 	_ghosts[cell] = t
+	_arm(t)   # IR-219 (1): a set-off Orb glows from the contact frame
 
+
+
+## IR-219 / IR-220: an Orb that will fire (or start a combo) shows its halo and a small shake until it goes. Looks only.
+func _arm(tile: GreyboxPieceTile) -> void:
+	if String(tile.look.get("kind", "")) == "orb":
+		tile.set_glow(true)
+
+
+## IR-218 / IR-221: a swapped special that fires later (a Crane, a Rocket, a Firecracker) stands as its lifted copy from the end of its slide:
+## it rises half a cell above the cell the logic emptied, so a piece that falls into that cell stays seen (never hidden under it) and the special never
+## vanishes. It is one of the waiting specials (`_ghosts`), so its take-off or fire frees it like any other.
+func _lift_special(cell: Vector2i) -> void:
+	if not _tiles.has(cell):
+		return
+	var t: GreyboxPieceTile = _tiles[cell]
+	if not BoardModel.SPECIAL_KINDS.has(String(t.look.get("kind", ""))):
+		return
+	_lift(cell)
+	t.position = _center(cell)
+	t.set_meta("raised", true)
+	if String(t.look.get("kind", "")) == "crane":
+		t.set_override(PieceArt.fly_texture(0))   # wings open: it is about to fly
+	var tw: Tween = t.create_tween()
+	MotionRegistry.claim(t, &"position", tw)
+	tw.tween_property(t, "position:y", _center(cell).y - AnimationSteps.CRANE_LIFT_RISE * cell_size, AnimationSteps.CRANE_LIFT_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## True when the waiting special on `cell` is a lifted copy (it hovers above its cell and hides nothing).
+func _is_raised(cell: Vector2i) -> bool:
+	return _ghosts.has(cell) and is_instance_valid(_ghosts[cell]) and (_ghosts[cell] as Node).has_meta("raised")
+
+
+## IR-219 (6): the Orb on `cell` shrinks away (the pop curve, 0.12 s); nothing else happens to it.
+func _dissolve_orb(cell: Vector2i) -> void:
+	var tile: Variant = _ghosts.get(cell)
+	if tile != null:
+		_ghosts.erase(cell)
+		_converted.erase(cell)
+	elif _tiles.has(cell) and String((_tiles[cell] as GreyboxPieceTile).look.get("kind", "")) == "orb":
+		tile = _tiles[cell]
+		_tiles.erase(cell)
+	if tile == null or not is_instance_valid(tile):
+		return
+	_pop_tile(tile as GreyboxPieceTile, AnimationSteps.CLEAR, 0.0)
+	if _hidden_under.has(cell):
+		var under: Variant = _hidden_under[cell]
+		_hidden_under.erase(cell)
+		if is_instance_valid(under):
+			(under as GreyboxPieceTile).visible = true
 
 
 func _release_ghost(cell: Vector2i) -> void:
@@ -807,6 +944,7 @@ func _clear_waiting_effects() -> void:
 		FxPool.release(m as Node)
 	_markers.clear()
 	_free_flyer()
+	_landing_fx.clear()
 	for c in _carriers.values():
 		FxPool.release(c as Node)
 	_carriers.clear()
@@ -838,10 +976,11 @@ func _show_target(cell: Vector2i) -> void:
 
 ## The Crane leaves its cell and flies along the step's smooth curve with a trail and (if it carries one) its
 ## Rocket or Firecracker riding small under it (IR-163). Several can be in the air together; each lands on its own landing step.
-func _fly_crane(step: Dictionary, d: float) -> void:
+func _fly_crane(step: Dictionary, d: float, was_lifted: bool = false) -> void:
 	var from: Vector2i = step.get("from", step.get("cell", NO_CELL))
 	var target: Vector2i = step.get("to", step.get("target", NO_CELL))
-	_remove_tile(step.get("from_view", from))   # in a combo the picture may not have played an earlier fall yet
+	if not was_lifted:
+		_remove_tile(step.get("from_view", from))   # in a combo the picture may not have played an earlier fall yet
 	var picked: Vector2i = step.get("pick_up", NO_CELL)
 	if picked != NO_CELL:   # IR-164: the carried item is gone from its cell from the take-off frame on
 		_remove_tile(picked)
@@ -887,6 +1026,7 @@ func _land_crane(target: Vector2i, d: float) -> void:
 		if is_instance_valid(f):
 			f.finish_flight()
 			f.land(d)
+			_landing_fx.append(f)   # its picture pops away for `d` seconds: still on screen (picture_states)
 			if f.carried != null:
 				_carriers[target] = f   # the item waits here until its fire step (IR-163)
 	if target != NO_CELL:
@@ -967,7 +1107,7 @@ func _center(cell: Vector2i) -> Vector2:
 # ---------------------------------------------------------------- bounce and lightness (IR-139 to IR-154)
 # Every curve below comes from the plan through AnimationSteps.tween_curve (back, quad_in, elastic), so the board view has no curve of its own.
 
-func _play_swap(a: Vector2i, b: Vector2i, d: float, ease_name: String = "back") -> void:
+func _play_swap(a: Vector2i, b: Vector2i, d: float, ease_name: String = "back", lift: Array = [], arm: Array = []) -> void:
 	var ta: Variant = _tiles.get(a)
 	var tb: Variant = _tiles.get(b)
 	_tiles.erase(a)
@@ -978,6 +1118,11 @@ func _play_swap(a: Vector2i, b: Vector2i, d: float, ease_name: String = "back") 
 	if tb != null:
 		_tiles[a] = tb
 		_slide(tb, _center(a), d, ease_name)
+	for c in arm:   # IR-219 (1) / IR-220 (1): a swapped Orb that will fire or start a combo glows from the first frame of the slide
+		if _tiles.has(c):
+			_arm(_tiles[c])
+	for c in lift:   # IR-218: when the slide ends the swapped special becomes its lifted copy (the logic has emptied its cell)
+		_after(d, func() -> void: _lift_special(c))
 
 
 ## A rejected swap: both pieces slide toward each other with the swap's curve and come back.
@@ -1014,7 +1159,7 @@ func _play_fall(moves: Array, d: float, delays: Dictionary = {}, ease_name: Stri
 		_tiles.erase(from)
 		_remove_tile(to)   # something left behind there (e.g. a special lifted by a match)
 		_tiles[to] = tile
-		if _ghosts.has(to):   # IR-164: a special still waits on that cell; the piece stays hidden until it is released
+		if _ghosts.has(to) and not _is_raised(to):   # IR-164: a special still waits on that cell; the piece stays hidden until it is released (a lifted copy hovers above its cell and hides nothing, IR-218)
 			tile.visible = false
 			_hidden_under[to] = tile
 		if not moved.has(tile):
@@ -1087,7 +1232,7 @@ func _play_spawn(step: Dictionary, d: float) -> void:
 		t.position = _center(cell) - Vector2(0, cell_size * float(rise.get(cell.x, 1)))
 		t.scale = Vector2.ONE * from_scale
 		t.visible = delay <= 0.0
-		if _ghosts.has(cell):
+		if _ghosts.has(cell) and not _is_raised(cell):
 			t.visible = false
 			_hidden_under[cell] = t
 		_drop(t, _center(cell), d, delay, ease_name, {} if no_land.has(cell) else land, grow, delay > 0.0)
@@ -1164,9 +1309,14 @@ func _play_wave(step: Dictionary) -> void:
 	var delays: Array = step.get("pop_delays", step.delays)
 	var pop: float = float(step.pop)
 	var farthest: int = 0
+	var orbs: Array = step.get("orb_cells", [])
 	for k in range(cells.size()):
 		farthest = maxi(farthest, int(step.ring_of[k]))
 		var cell: Vector2i = cells[k]
+		if orbs.has(cell):   # IR-220 (2): the Orbs of the combo stay (glowing, lifted) and dissolve when the last pop starts
+			_lift(cell)
+			_after(float(step.get("orb_pop", 0.0)), func() -> void: _dissolve_orb(cell))
+			continue
 		if not _tiles.has(cell):
 			continue
 		var t: GreyboxPieceTile = _tiles[cell]
@@ -1283,6 +1433,8 @@ func _play_spin(step: Dictionary) -> void:
 
 
 func _tile_anywhere(cell: Vector2i) -> Variant:
+	if _is_raised(cell):
+		return _ghosts[cell]   # IR-218: the lifted Crane copy reacts, not the piece that fell into its cell
 	if _tiles.has(cell):
 		return _tiles[cell]
 	return _ghosts.get(cell)

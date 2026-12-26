@@ -196,3 +196,25 @@ Not needed (already in `assets/`): `crane_fly_a/b/c`, `crane_fly_hit`, `fx_spark
 ### Finding 15 tally (level 30, 6 batches of 40 bot runs, 34 Crane take-offs)
 
 Rocket line reach (row or column Rocket, chain row 04): 21. The take-off of another Crane covering its own cell (a Crane that was hit just before, then its landing or take-off clears the same cell): 5. Player swap or tap: 5. Firecracker blast (chain row 04): 2. Rocket + Firecracker combo line: 1. Crane bump (row 225): 0 (the bot never pulls). So two Cranes in one Rocket's line, as in clip 15, is the common case; "the second one flew" is almost certainly a Rocket line (or a combo line) crossing it.
+
+## 7. P1 (specials) built, 26 Dec 2026: status and before/after
+
+Built against IR-218 to IR-221 (OQ-306 provisional defaults). Events from `MatchResolver` are identical (the tests use `R3.check_events`). Files: `src/presentation/animation_steps.gd`, `picture_timeline.gd`, `fx_pool.gd`, `scenes/greybox/greybox_board_view.gd`, `piece_tile.gd`. Probe: `tools/timing/p1_probe.gd` (`-- removals`, `-- board <crane_orb|rocket_orb|firecracker_rocket> [t]`).
+
+| Case (tool case) | Before | After |
+|---|---|---|
+| Crane swapped, merge in the same move (`rocket_crane_in`, `orb_hit_crane`) | no Crane picture for 0.60 s (emptied at the swap end 0.12 s, take-off picture at 0.87 s) | 0 s gap: from 0.12 s the Crane stands as a lifted copy half a cell up (wings open), the flying picture replaces it in the take-off frame, landing pop 1.0 to 1.35 to 0 |
+| Made special falling into the Crane's cell (`orb_hit_crane`) | Orb hidden under the Crane, then removed by `_remove_tile` at take-off | Orb is drawn on top (z 2 over the lifted copy z 1) the whole time, never removed by the take-off |
+| Plain Orb tap (`orb_tap`), 9 targets | balls planned, none drawn; one 0.15 s white flash on all targets; flight 0.25 s, spread 0.20 s, first launch at 0 | 0.15 s pulse with glow, one ball per target (drawn), flight 0.22 s, spread 0.15 s, each target pops at its own landing, Orb dissolves after the last landing. First launch 0.15 s, last landing 0.15 + 0.15 + 0.22 = 0.52 s from the tap, 0.37 s from the first launch (limit 0.4 s) |
+| Orb + Orb | Orbs popped at the start of the wave | both Orbs glow, wait lifted and dissolve when the last wave pop starts |
+| Orb + special (rocket, firecracker, crane) | no glow, first motion at the swap end | swapped Orb glows from the first slide frame; 0.04 s arm (inside IR-170's 0.05 s); partner special stays until its own fire |
+
+Pictures: `fx_orb_glow` is still missing. A code-drawn placeholder is used (two tinted jade circles that pulse, plus a small turn). Nothing was added to `assets/`.
+
+Real-window frame strips (throwaway save): `screenshots/2026-12-26/p1_rocket_crane.png` (the Crane is on screen in every frame), `screenshots/2026-12-26/p1_orb_firecracker.png` (jade halo on the Orb from the slide on).
+
+Level 17 hitch (about 140 ms, owner report): cause found, not a rules issue. The freed pangolin (`AllyFx.start`) loads `PANGOLIN_freed` and `PANGOLIN_BALL` with `load()` the first time one is freed, in the middle of the move. Fix: `FxPool.prepare()` now loads both pictures with the other effect pictures. Unverified on a device (the headless run cannot time a GPU upload).
+
+Old tests that now conflict (not edited):
+- `tests/presentation/test_orb_projectiles_ir139.gd` asserts a 0.25 s ball flight (IR-219 replaces it with 0.22 s).
+- `tests/presentation/test_fall_start_ir188.gd` "Orb tap": a refill starts 0.1 s after its cell is gone (limit 1 frame). It cannot be met together with IR-219 (5): two targets in one column land 0.1 s apart, so the cells between them can only refill once the later one is gone. Before, a column's targets popped together. Needs a rules decision (IR-188 or IR-219).

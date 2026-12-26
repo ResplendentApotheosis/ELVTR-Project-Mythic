@@ -36,10 +36,10 @@ func _delay_of(step: Dictionary, cell: Vector2i) -> float:
 	return float(delays[k])
 
 
-func _check_projectile_shape(list: Array[Dictionary], label: String) -> void:
+func _check_projectile_shape(list: Array[Dictionary], label: String, flight: float = 0.25) -> void:
 	for d in list:
 		var p: Dictionary = d.p
-		assert_almost_eq(float(p.get("duration", 0.0)), 0.25, 0.002, "%s: every flight lasts exactly 0.25 s" % label)
+		assert_almost_eq(float(p.get("duration", 0.0)), flight, 0.002, "%s: every flight lasts exactly %.2f s" % [label, flight])
 		assert_eq(p.get("ease", ""), "in", "%s: ease-in (slow start, fast end)" % label)
 		var path: Array = p.get("path", [])
 		assert_gte(path.size(), 3, "%s: drawn at 3 or more positions" % label)
@@ -66,7 +66,7 @@ func test_IR139_orb_swapped_with_a_plain_piece_one_projectile_per_cleared_piece(
 	assert_eq(got, want, "the targets are exactly the cells the logic clears (and no other)")
 	if list.is_empty():
 		return
-	_check_projectile_shape(list, "orb + red")
+	_check_projectile_shape(list, "orb + red", 0.22)   # CHANGED 26 Dec 2026 (IR-139 NOTE, IR-219, OQ-306 (e)): a plain Orb fire flies 0.22 s
 	var firsts: Array[float] = []
 	var lasts: Array[float] = []
 	var ats: Array[float] = []
@@ -75,8 +75,8 @@ func test_IR139_orb_swapped_with_a_plain_piece_one_projectile_per_cleared_piece(
 		lasts.append(d.end)
 		ats.append(d.at)
 	ats.sort()
-	assert_lte(ats.back() - ats.front(), 0.20 + EPS, "launches are spread over at most 0.20 s")
-	assert_lte(lasts.max() - firsts.min(), 0.45 + EPS, "the last ball lands at most 0.45 s after the first launch")
+	assert_lte(ats.back() - ats.front(), 0.15 + EPS, "launches are spread over at most 0.15 s (CHANGED 26 Dec 2026, IR-219)")
+	assert_lte(lasts.max() - firsts.min(), 0.40 + EPS, "the last ball lands at most 0.4 s after the first launch (CHANGED 26 Dec 2026, IR-219)")
 	for k in range(1, ats.size()):
 		assert_lte(ats[k] - ats[k - 1], 0.03 + EPS, "launches are 0.03 s apart or closer")
 
@@ -95,7 +95,7 @@ func test_IR139_each_piece_clears_at_or_after_its_own_projectile_lands() -> void
 				found = true
 				checked += 1
 				assert_gte(st[i] + delay, d.end - EPS, "the pop of %s never starts before its ball lands" % d.p.to)
-				assert_lte(st[i] + delay, d.end + 0.02 + EPS, "and starts within 0.02 s of the landing: %s" % d.p.to)
+				assert_lte(st[i] + delay, d.end + 0.05 + EPS, "and starts within 0.05 s of the landing: %s (CHANGED 26 Dec 2026, IR-219)" % d.p.to)
 		assert_true(found, "a clear step names %s with a delay (parallel \"delays\" on the clear step)" % d.p.to)
 	assert_eq(checked, list.size())
 
@@ -280,7 +280,7 @@ func test_IR139_hoof_tap_on_an_orb_projects_too() -> void:
 	assert_false(ats.is_empty(), "the Orb projects (at least one projectile)")
 	if not ats.is_empty():
 		ats.sort()
-		assert_lte(ats.back() - ats.front(), 0.20 + EPS, "launches spread at most 0.20 s")
+		assert_lte(ats.back() - ats.front(), 0.15 + EPS, "launches spread at most 0.15 s (CHANGED 26 Dec 2026, IR-219)")
 
 
 func test_IR139_an_orb_with_nothing_to_hit_has_no_projectile_and_no_error() -> void:
@@ -296,7 +296,7 @@ func test_IR139_an_orb_with_nothing_to_hit_has_no_projectile_and_no_error() -> v
 	assert_eq(R3.projectiles(r.steps).size(), want, "projectiles equal the logic's targets (none to a covered piece)")
 
 
-func test_IR139_every_way_to_set_off_an_orb_gives_one_0_25_s_ball_per_target_from_the_orb() -> void:
+func test_IR139_every_way_to_set_off_an_orb_gives_one_0_22_s_ball_per_target_from_the_orb() -> void:
 	var reds: Array = [[1, 1], [3, 1], [6, 6], [8, 2], [2, 7]]
 	var cases: Array = []
 	cases.append(["tap", R3.builder({"O": [[4, 4]], "R": reds}), R3.tap_move(Vector2i(4, 4))])
@@ -314,10 +314,10 @@ func test_IR139_every_way_to_set_off_an_orb_gives_one_0_25_s_ball_per_target_fro
 		assert_eq(list.size(), e.cells.size(), "%s: one ball per target" % c[0])
 		for d in list:
 			assert_eq(d.p.from, e.cell, "%s: from the Orb's cell" % c[0])
-		_check_projectile_shape(list, String(c[0]))
+		_check_projectile_shape(list, String(c[0]), 0.22)   # CHANGED 26 Dec 2026 (IR-139 NOTE test 2): each plain Orb fire projectile lasts 0.22 s
 		var ats: Array[float] = []
 		for d in list:
 			ats.append(d.at)
 		ats.sort()
 		if not ats.is_empty():
-			assert_lte(ats.back() - ats.front(), 0.20 + EPS, "%s: launches spread at most 0.20 s" % c[0])
+			assert_lte(ats.back() - ats.front(), 0.15 + EPS, "%s: launches spread at most 0.15 s (CHANGED 26 Dec 2026, IR-219)" % c[0])

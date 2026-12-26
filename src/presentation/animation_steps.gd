@@ -61,6 +61,11 @@ const PROJECTILE: float = 0.25    # IR-139: a Jade Orb's glowing ball flies this
 const PROJECTILE_GAP: float = 0.03   # IR-139: the balls of a plain Orb launch this far apart ...
 const PROJECTILE_SPREAD: float = 0.20   # ... over at most this long
 const CONVERT_SPREAD: float = 0.05   # IR-139: the balls of an Orb + special all launch within this long
+const ORB_FLIGHT: float = 0.22    # IR-219 (3) PROVISIONAL OQ-306 (e): a PLAIN Orb's ball flies this long (IR-139 had 0.25 s; Orb + special and Orb + Orb keep 0.25 s)
+const ORB_SPREAD: float = 0.15    # IR-219 (3): a plain Orb launches all its balls within this long (IR-139 had 0.20 s)
+const ORB_ARM: float = 0.04       # IR-220 (1): in a swapped Orb combo the Orb shows its glow this long (under IR-170's 0.05 s) before its first ball, ring or wave
+const CRANE_LIFT_RISE: float = 0.55   # IR-218 (3): a lifted Crane copy hovers this far (cells) above the cell it left, so a piece that falls in stays seen
+const CRANE_LIFT_TIME: float = 0.12   # ... and takes this long to rise
 const GROW_FROM: float = 0.4      # IR-187: a new special appears at this size ...
 const GROW_TIME: float = 0.35      # ... and grows to full size in this long (one ease-out tween)
 const GROW_PEAK: float = 1.03      # the one small overshoot on the way
@@ -168,7 +173,9 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 					crane_pair = true
 				last_swap = e.cells.duplicate()
 				_swap_looks(looks, e.cells[0], e.cells[1])
-				steps.append({"type": "swap", "from": e.cells[0], "to": e.cells[1], "duration": SWAP, "ease": "back", "overshoot": 0.10})
+				var swap_step: Dictionary = {"type": "swap", "from": e.cells[0], "to": e.cells[1], "duration": SWAP, "ease": "back", "overshoot": 0.10}
+				_mark_swap(swap_step, events, i, looks, combo_swap)   # IR-218 / IR-219: which swapped pictures lift (Cranes) or glow (Orbs)
+				steps.append(swap_step)
 			"invalid_swap":
 				steps.append({"type": "invalid_swap", "from": e.cells[0], "to": e.cells[1], "duration": INVALID_SWAP, "ease": "back", "overshoot": 0.10})
 			"match":
@@ -182,8 +189,11 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				lift_next.clear()
 				var hitter: int = _hitting_fire(steps, last_fire_step) if orb_first < 0 else -1
 				var mossy: Dictionary = _overlay_hits(events, i)   # a piece under moss is not set off by this hit (IR-52)
+				var orb_cells: Array[Vector2i] = []   # IR-220: Jade Orbs this clear takes (an Orb + Orb wave keeps them until its last pop)
 				for c in e.cells:
 					var kind: String = String(looks[c].get("kind", "")) if looks.has(c) else ""
+					if kind == "orb":
+						orb_cells.append(c)
 					if BoardModel.SPECIAL_KINDS.has(kind) and _is_lifted(e.source, kind, c, last_fire_cell, last_swap):
 						lifted.append(c)
 						if hitter >= 0 and not mossy.has(c):
@@ -205,7 +215,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				last_fire_cell = NO_CELL
 				last_clear_step = steps.size()
 				if wave_origin != NO_CELL:
-					steps.append(wave_step(wave_origin, e.cells))   # IR-129: the Orb + Orb clear is a wave
+					steps.append(wave_step(wave_origin, e.cells, orb_cells))   # IR-129: the Orb + Orb clear is a wave
 					for extra in wave_extra:
 						_add_wave_ball(steps[steps.size() - 1], extra)
 					wave_extra.clear()
@@ -380,7 +390,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 						cells.append(e.cell)
 					var fire: Dictionary = {"type": "fire", "name": e.type, "cell": e.cell, "cells": cells, "duration": FIRE}
 					if combo_swap and (e.type == "combo" or e.type == "orb_fire"):
-						fire["duration"] = 0.0   # IR-170: no flash before a combo: its first motion starts at once
+						fire["duration"] = ORB_ARM if e.type == "orb_fire" or String(e.data.get("name", "")).begins_with("orb") else 0.0   # IR-170: no flash before a combo: its first motion starts within 0.05 s (IR-220 (1): after the Orb's glow)
 						fire["no_flash"] = true
 					if e.type == "crane_target":
 						fire["duration"] = CRANE_TARGET
@@ -431,7 +441,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 					elif e.type == "combo" and String(e.data.get("name", "")) == "orb_orb":
 						wave_origin = e.cell   # IR-129: only the Orb's cell flashes; the wave does the rest
 						fire["cells"] = [e.cell] as Array[Vector2i]
-						fire["duration"] = 0.0 if combo_swap else ORB_PACE
+						fire["duration"] = ORB_ARM if combo_swap else ORB_PACE
 					last_fire_step = steps.size()
 					steps.append(fire)
 					if e.type == "crane_takeoff" and crane_pair and takeoffs == 1:   # IR-187: Crane + Crane's extra Crane grows on the swap cell while the first one flies
@@ -441,8 +451,11 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 						orb_first = steps.size() - 1
 						orb_kind = "crane"
 						pop_plan = _add_convert(steps, e.cells, ["crane"], orb_first, e.cell, converted)
+						fire["dissolve_at"] = _last_launch(steps[steps.size() - 2])   # IR-220 (3): the Orb dissolves when its last ball has launched
 					elif e.type == "orb_fire":
 						pop_plan = _add_projectiles(fire, e.cell, e.cells, steps.size() - 1)   # IR-139: a ball to each target
+						if not pop_plan.is_empty():
+							fire["dissolve_at"] = float(pop_plan.tail)   # IR-219 (6): the Orb dissolves when its last ball has landed
 					elif e.type == "combo":
 						last_combo = String(e.data.get("name", ""))
 						if last_combo == "orb_rocket" or last_combo == "orb_firecracker":
@@ -479,6 +492,32 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 		_mark_first_motion(steps)
 	_finish_timing(steps)
 	return steps
+
+
+## IR-218 / IR-219 / IR-220: marks on a swap step, read by the board view and PictureTimeline (looks only, no rule).
+## "lift" = swapped Cranes (the cell AFTER the swap) that take off later from that cell: when the slide ends the picture becomes a lifted copy
+## that hovers CRANE_LIFT_RISE above its cell, so the logic emptying the cell (a piece falls in) never removes it.
+## "arm" = swapped Jade Orbs that fire or start a combo: they glow from the first frame of the swap.
+static func _mark_swap(swap_step: Dictionary, events: Array[BoardEvent], index: int, looks: Dictionary, combo_swap: bool) -> void:
+	var lift: Array[Vector2i] = []
+	var arm: Array[Vector2i] = []
+	for c in [swap_step.from, swap_step.to]:
+		var kind: String = String((looks.get(c, {}) as Dictionary).get("kind", ""))
+		if not BoardModel.SPECIAL_KINDS.has(kind):
+			continue
+		for j in range(index + 1, events.size()):
+			var later: BoardEvent = events[j]
+			var fires: String = {"crane": "crane_takeoff", "rocket_row": "rocket_fire", "rocket_col": "rocket_fire", "firecracker": "blast"}.get(kind, "")
+			if fires != "" and later.type == fires and later.cell == c:   # IR-218 / IR-221: a swapped special that fires from this cell later
+				lift.append(c)
+				break
+			if kind == "orb" and (later.type == "orb_fire" or later.type == "combo") and (later.cell == c or combo_swap):
+				arm.append(c)
+				break
+	if not lift.is_empty():
+		swap_step["lift"] = lift
+	if not arm.is_empty():
+		swap_step["arm"] = arm
 
 
 ## IR-170: a swapped combo's first motion (the spin, a ball, a beam, a blast, a take-off, the wave...) is the first step after the swap that is not
@@ -667,38 +706,53 @@ static func _add_convert(steps: Array[Dictionary], cells: Array[Vector2i], kinds
 		last_launch = launch
 		last_landing = launch + PROJECTILE
 	steps.append({"type": "convert", "cells": cells.duplicate(), "kinds": each, "duration": last_landing, "with": with_step,
-		"projectiles": projectiles, "delays": delays, "pop_in": POP_IN, "blocks": false, "lead": 0.0})
+		"projectiles": projectiles, "delays": delays, "pop_in": POP_IN, "blocks": false, "lead": 0.0,
+		"offset": float(steps[with_step].get("duration", 0.0)) if bool(steps[with_step].get("no_flash", false)) else 0.0})   # IR-220 (1): the balls leave after the Orb's short glow
 	# IR-140: each special then pops in (0.3 s after its ball lands); this step only spans that time, the view draws it with the convert step
 	steps.append({"type": "pop_in", "cells": cells.duplicate(), "delays": delays.duplicate(), "duration": last_landing + POP_IN,
 		"with": steps.size() - 1, "blocks": false, "lead": 0.0})
-	return {"kind": "balls", "fire": with_step, "delays": landing, "tail": last_launch}
+	return {"kind": "balls", "fire": with_step, "delays": landing, "tail": float(steps[steps.size() - 2].get("offset", 0.0)) + last_launch}   # the Orb and its partner go when the last ball has left (IR-220)
+
+
+## IR-220 (3): seconds after the combo step starts when the last ball of a convert step has launched.
+static func _last_launch(convert_step: Dictionary) -> float:
+	var last: float = 0.0
+	for p in convert_step.get("projectiles", []):
+		last = maxf(last, float(p.start))
+	return float(convert_step.get("offset", 0.0)) + last
 
 
 ## IR-139: the balls of a plain Jade Orb (Orb + piece, a set-off Orb, Hoof Tap): one per target, on the fire step itself.
 ## Launches are PROJECTILE_GAP apart (closer when there are many), all within PROJECTILE_SPREAD. Returns the pop plan.
 static func _add_projectiles(fire: Dictionary, origin: Vector2i, cells: Array[Vector2i], fire_index: int) -> Dictionary:
 	var order: Array[Vector2i] = cells.duplicate()
-	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:   # IR-219 (4): nearest first; a tie: the lowest (larger y), then the left-most
 		var da: float = Vector2(a - origin).length()
 		var db: float = Vector2(b - origin).length()
-		return da < db if da != db else (a.y * 100 + a.x) < (b.y * 100 + b.x))
-	var gap: float = minf(PROJECTILE_GAP, PROJECTILE_SPREAD / float(maxi(order.size() - 1, 1)))
+		if absf(da - db) > 0.0001:
+			return da < db
+		if a.y != b.y:
+			return a.y > b.y
+		return a.x < b.x)
+	var gap: float = minf(PROJECTILE_GAP, ORB_SPREAD / float(maxi(order.size() - 1, 1)))
+	var pulse: float = FIRE   # IR-219 (2): the step starts with the 0.15 s pulse; the first ball leaves after it
 	var projectiles: Array[Dictionary] = []
 	var landing: Dictionary = {}
-	var last_launch: float = 0.0
+	var last_landing: float = pulse
 	for k in range(order.size()):
-		var launch: float = float(k) * gap
-		projectiles.append(_projectile(origin, order[k], launch))
-		landing[order[k]] = launch + PROJECTILE
-		last_launch = launch
+		var launch: float = pulse + float(k) * gap
+		projectiles.append(_projectile(origin, order[k], launch, ORB_FLIGHT))
+		landing[order[k]] = launch + ORB_FLIGHT
+		last_landing = launch + ORB_FLIGHT
 	fire["projectiles"] = projectiles
 	if order.is_empty():
 		return {}
-	return {"kind": "balls", "fire": fire_index, "delays": landing, "tail": last_launch}
+	# IR-219 (5): each target pops at its own ball's landing; (6) the Orb's own picture (no ball) pops when the last ball has landed
+	return {"kind": "balls", "fire": fire_index, "delays": landing, "tail": last_landing, "own": true}
 
 
 ## IR-139: one glowing ball: `start` seconds after its step starts, 0.25 s, ease-in, on a slight arc (5 positions, in cells).
-static func _projectile(from: Vector2i, to: Vector2i, start: float) -> Dictionary:
+static func _projectile(from: Vector2i, to: Vector2i, start: float, flight: float = PROJECTILE) -> Dictionary:
 	var a: Vector2 = Vector2(from)
 	var b: Vector2 = Vector2(to)
 	var d: Vector2 = b - a
@@ -712,7 +766,7 @@ static func _projectile(from: Vector2i, to: Vector2i, start: float) -> Dictionar
 		path.append(a * (1.0 - t) * (1.0 - t) + control * 2.0 * (1.0 - t) * t + b * t * t)
 	path[0] = a
 	path[4] = b
-	return {"from": from, "to": to, "start": start, "duration": PROJECTILE, "ease": "in", "path": path}
+	return {"from": from, "to": to, "start": start, "duration": flight, "ease": "in", "path": path}
 
 
 ## Gives a clear step its "delays" (parallel to "cells": seconds after the step starts when that piece pops). A "balls" plan:
@@ -727,7 +781,7 @@ static func _attach_delays(step: Dictionary, plan: Dictionary, after: BoardModel
 		var d: float = _beam_delay(plan.origin, c, after.width, after.height) if spin else float((plan.delays as Dictionary).get(c, plan.get("tail", 0.0)))
 		delays.append(d)
 		longest = maxf(longest, d)
-	if not spin:   # IR-188: cleared cells of one column pop together (at the last ball's landing), so the column refills in one move
+	if not spin and not bool(plan.get("own", false)):   # IR-188: cleared cells of one column pop together (at the last ball's landing), so the column refills in one move; IR-219 (5): a plain Orb's targets pop at their own landing
 		var column_last: Dictionary = {}
 		for k in range(delays.size()):
 			var x: int = (step.cells[k] as Vector2i).x
@@ -1396,7 +1450,7 @@ static func _add_wave_ball(wave: Dictionary, cell: Vector2i) -> void:
 
 ## IR-129: Jade Orb + Jade Orb. Every cell the clear lists pops after a delay that grows with its ring (the Chebyshev
 ## distance from the Orb); inside a ring the farther cells pop a little later, so the corner (8,8) is last.
-static func wave_step(origin: Vector2i, cells: Array[Vector2i]) -> Dictionary:
+static func wave_step(origin: Vector2i, cells: Array[Vector2i], orb_cells: Array[Vector2i] = []) -> Dictionary:
 	var delays: Array[float] = []
 	var pops: Array[float] = []
 	var rings: Array[int] = []
@@ -1419,7 +1473,8 @@ static func wave_step(origin: Vector2i, cells: Array[Vector2i]) -> Dictionary:
 			pops.append(delay + PROJECTILE)                      # ... and the piece pops when it lands
 			last = maxf(last, delay + PROJECTILE)
 	return {"type": "wave", "origin": origin, "cells": cells.duplicate(), "delays": delays, "pop_delays": pops, "ring_of": rings,
-		"projectiles": projectiles, "pop": WAVE_POP, "duration": last + WAVE_POP}
+		"projectiles": projectiles, "pop": WAVE_POP, "duration": last + WAVE_POP,
+		"orb_cells": orb_cells.duplicate(), "orb_pop": last}   # IR-220 (2) PROVISIONAL OQ-306 (g): the Orb pictures of the combo wait, glowing, and dissolve when the last pop starts (`orb_pop`)
 
 
 ## IR-133: a Rocket's beam runs from outside the first cell to outside the last one (cell centres at integers).
