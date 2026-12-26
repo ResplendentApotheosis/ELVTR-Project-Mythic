@@ -53,7 +53,7 @@ func observe(event: BoardEvent) -> void:
 	match event.type:
 		"obstacle_cleared":
 			_add_plain(String(event.data.get("id", "")))
-		"shrine_lit":
+		"cart_done":
 			_add_plain("OB05")
 		"lantern_lit":
 			_add_plain("OB08")   # IR-61: one lit lantern = one unit (no obstacle_cleared is sent for OB08)

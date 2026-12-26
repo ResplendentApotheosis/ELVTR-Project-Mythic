@@ -124,12 +124,26 @@ func set_dew_target(x: int, y: int) -> void:
 		_dew_target[_i(x, y)] = true
 
 
-## Sets what a lantern shrine (OB05) at this cell still needs, e.g. {"R": 3, "B": 1}.
+## Sets the tied pieces of the harvest cart (OB05) at this cell, e.g. {"R": 2, "B": 1}. The compartments
+## follow the dictionary's order, each colour repeated by its count: ["R", "R", "B"] (IR-214).
 func set_shrine_needs(x: int, y: int, needs: Dictionary) -> void:
 	var c: BoardContent = get_content(x, y)
 	if c != null:
 		c.needs = needs.duplicate()
 		c.needs_total = needs.duplicate()
+		c.slots = []
+		for k in needs:
+			for i in range(int(needs[k])):
+				c.slots.append(String(k))
+
+
+## The cart's compartments: a colour letter while a piece is still tied, "" once freed. [] if no cart stands here.
+func cart_compartments(x: int, y: int) -> Array[String]:
+	var c: BoardContent = get_content(x, y)
+	var out: Array[String] = []
+	if c != null and c.id == "OB05":
+		out.append_array(c.slots)
+	return out
 
 
 ## Sets the colour of the paper-screen lantern (OB08) at this cell, e.g. "R".
@@ -435,6 +449,7 @@ func copy() -> BoardModel:
 			n.hp_start = c.hp_start
 			n.needs = c.needs.duplicate(true)
 			n.needs_total = c.needs_total.duplicate(true)
+			n.slots = c.slots.duplicate()
 			n.lit = c.lit
 			n.color = c.color
 			copies[c] = n

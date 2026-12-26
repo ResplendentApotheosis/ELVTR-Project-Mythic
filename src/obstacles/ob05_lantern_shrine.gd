@@ -1,45 +1,34 @@
-# OB05 lantern shrine (multi-cell content). Owner decisions OQ-50, OQ-55, OQ-59, OQ-61 (chat 27 Nov 2026):
-# matches touching it fill its needed colours, a special lowers its hp by 1 AND fills 1 colour (once per special), a Crane
-# landing counts as one piece and takes no hp; at no needs or hp 0 it is lit (`shrine_lit`) and removed.
-# Check: test_damage_and_obstacles.gd test_ir55_* / test_ir14_* and test_special_effects.gd test_ir49_*shrine* tests.
+# OB05 harvest cart (2x2 content, no hp; it replaced the lantern shrine on 25 Dec 2026, IR-206 to IR-211). It holds 1 to 4 tied
+# pieces. A match touching it frees one piece per piece of that colour, a special frees one, a Crane landing frees one.
+# The last freed piece finishes the cart: it leaves the model and counts one goal unit. Check: tests/obstacles/test_ob05_cart_*.gd.
 extends ObstacleBehaviour
 
 
-## Owner decision, chat 27 Nov 2026 › OQ-59 (b): a match next to the shrine fills colours but never lowers its hp.
+## A match next to the cart frees pieces (fill_from_match) but never gives it a hit (IR-208).
 func takes_adjacent_match_hits() -> bool:
 	return false
 
 
-## A lit shrine is already off the board (OQ-59 (c)); this only guards against a second hit in the same step.
+## A finished cart is already off the board; this only guards a cart with nothing tied (IR-211).
 func can_be_hit(content: BoardContent) -> bool:
-	return not content.lit
+	return pieces_needed(content) > 0
 
 
-## A special's hit (IR-55, OQ-161): hp goes down by 1 AND one needed colour is filled (the one needed most;
-## nothing to fill if it needs none). Lit by either; a lit shrine is removed (OQ-59 (c)).
+## A special covering the cart frees ONE tied piece of the colour held most (IR-209). No hp, no hit event.
 func on_special_hit(board: BoardModel, content: BoardContent, events: Array[BoardEvent]) -> void:
-	content.hp -= 1
-	events.append(BoardDamage.make_content_hit_event(content))
-	var color: String = most_needed_color(board, content)
-	if color != "":
-		content.needs[color] = int(content.needs[color]) - 1
-	check_lit(board, content, events)
+	take_one_piece(board, content, events)
 
 
-## Pieces the shrine still needs in total (its hp if no needs were set). A lit shrine needs nothing.
+## Tied pieces the cart still holds, all colours together.
 static func pieces_needed(content: BoardContent) -> int:
-	if content.lit:
-		return 0
-	if content.needs.is_empty():
-		return content.hp
 	var total: int = 0
 	for k in content.needs:
 		total += int(content.needs[k])
 	return total
 
 
-## The colour the shrine needs most. Owner decision OQ-43 (chat 27 Nov 2026): a tie is broken by
-## the level's seeded board.rng (tied colours are sorted first so the same seed gives the same pick).
+## The colour the cart holds most. Owner decision OQ-43: a tie is broken by the level's seeded board.rng
+## (tied colours are sorted first so the same seed gives the same pick).
 static func most_needed_color(board: BoardModel, content: BoardContent) -> String:
 	var best_n: int = 0
 	var tied: Array[String] = []
@@ -58,23 +47,18 @@ static func most_needed_color(board: BoardModel, content: BoardContent) -> Strin
 	return tied[board.rng.randi_range(0, tied.size() - 1)]
 
 
-## A Crane landing: one piece of the most-needed colour goes in (IR-49). Owner decision OQ-55 (c)
-## (chat 27 Nov 2026): it does not lower the shrine's hp.
+## A special's hit or a Crane landing: one piece of the colour held most is freed (IR-209, IR-210).
 static func take_one_piece(board: BoardModel, content: BoardContent, events: Array[BoardEvent]) -> void:
-	if content.lit:
-		return
 	var color: String = most_needed_color(board, content)
 	if color != "":
-		content.needs[color] = int(content.needs[color]) - 1
-	check_lit(board, content, events)
+		free_piece(board, content, color, events)
 
 
-## A match of `color` was made; `pieces` are its cells (plain pieces only: specials have no colour and
-## never match, owner decision OQ-131, 5 Dec 2026). Owner decision, chat 27 Nov 2026 › OQ-59 (a): if ANY
-## piece touches a shrine cell (up/down/left/right), every piece of the match fills one need of that colour.
+## A match of `color` was made; `pieces` are its cells (plain pieces only, IR-50). If ANY piece touches a cart cell
+## (up/down/left/right), one tied piece of that colour is freed for every piece of the match, up to what the cart holds (IR-208).
 static func fill_from_match(board: BoardModel, pieces: Array[Vector2i], color: String, events: Array[BoardEvent]) -> void:
 	for content in board.all_contents():
-		if content.id != "OB05" or content.lit:
+		if content.id != "OB05":
 			continue
 		var touching: bool = false
 		for p in pieces:
@@ -83,34 +67,35 @@ static func fill_from_match(board: BoardModel, pieces: Array[Vector2i], color: S
 		if not touching:
 			continue
 		var fill: int = mini(pieces.size(), int(content.needs.get(color, 0)))
-		if fill > 0:
-			content.needs[color] = int(content.needs[color]) - fill
-		check_lit(board, content, events)
+		for i in range(fill):
+			free_piece(board, content, color, events)
 
 
-## Lights the shrine once, when every needed colour is in (if it had needs) or its hp is 0 (OQ-55 (b)).
-## Lighting counts the OB05 goal once. Owner decision, chat 27 Nov 2026 › OQ-59 (c): the lit shrine is
-## removed; its cells become ordinary open cells that the next fall and refill fill.
-static func check_lit(board: BoardModel, content: BoardContent, events: Array[BoardEvent]) -> void:
-	if content.lit:
+## Frees one tied piece of `color` (the first compartment of that colour in reading order) and says so.
+## When it was the last one the cart is finished: removed from the model, counted once, `cart_done` follows (IR-211).
+static func free_piece(board: BoardModel, content: BoardContent, color: String, events: Array[BoardEvent]) -> void:
+	if int(content.needs.get(color, 0)) <= 0:
 		return
-	var all_in: bool = not content.needs.is_empty()
-	for k in content.needs:
-		if int(content.needs[k]) > 0:
-			all_in = false
-	if not all_in and content.hp > 0:
+	content.needs[color] = int(content.needs[color]) - 1
+	var compartment: int = content.slots.find(color)
+	if compartment >= 0:
+		content.slots[compartment] = ""
+	var freed: BoardEvent = BoardEvent.new("cart_piece_freed")
+	freed.cell = content.rect.position
+	freed.data = {"color": color, "compartment": compartment}
+	events.append(freed)
+	if pieces_needed(content) > 0:
 		return
-	content.lit = true
 	board.remove_content(content)
 	board.add_collected(content.id)
-	var e: BoardEvent = BoardEvent.new("shrine_lit")
-	e.cell = content.rect.position
-	e.cells = content.cells()   # IR-121: the whole footprint, for the light-up effect
-	events.append(e)
+	var done: BoardEvent = BoardEvent.new("cart_done")
+	done.cell = content.rect.position
+	done.cells = content.cells()   # the whole footprint, for the roll-off
+	events.append(done)
 	GoalHook.announce(board, events)
 
 
-## True if `cell` is outside the shrine and orthogonally next to one of its cells (OQ-08: no diagonals).
+## True if `cell` is outside the cart and orthogonally next to one of its cells (OQ-08: no diagonals).
 static func _touches(content: BoardContent, cell: Vector2i) -> bool:
 	if content.rect.has_point(cell):
 		return false

@@ -10,7 +10,7 @@ var icon_lantern_color: String = ""   # board letter of the level's first lanter
 
 ## The picture used for each goal id (one hit-point look, chosen to read well small). Provisional look.
 const KEYS: Dictionary = {
-	"OB02": "OB02_2", "OB03": "OB03_3", "OB04": "OB04", "OB05": "OB05", "OB07": "OB07_2",
+	"OB02": "OB02_2", "OB03": "OB03_3", "OB04": "OB04", "OB05": "CART_tied", "OB07": "OB07_2",
 	"OB10": "OB10", "OB11": "OB11", "OB12": "OB12_2",
 }
 

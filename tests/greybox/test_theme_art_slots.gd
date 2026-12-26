@@ -81,8 +81,8 @@ func _draw_everything(node: Node2D) -> void:
 		ObstacleTheme.draw_content(node, rect, {"id": "OB02", "hp": hp, "fragment": true}, font)
 	for hp in [1, 2]:
 		ObstacleTheme.draw_overlay(node, rect, "OB03", hp, font)
-	ObstacleTheme.draw_content(node, rect, {"id": "OB05", "hp": 2, "needs": {"R": 2, "Y": 1}}, font)
-	ObstacleTheme.draw_content(node, rect, {"id": "OB05", "hp": 1, "needs": {}}, font)
+	ObstacleTheme.draw_content(node, rect, {"id": "OB05", "hp": 3, "slots": ["R", "R", "Y"]}, font)
+	ObstacleTheme.draw_content(node, rect, {"id": "OB05", "hp": 3, "slots": ["", "R"]}, font)
 	for hp in [1, 2, 3, 4]:
 		ObstacleTheme.draw_content(node, Rect2(0, 0, 64, 256), {"id": "OB06", "hp": hp}, font)
 		ObstacleTheme.draw_content(node, Rect2(0, 0, 256, 64), {"id": "OB06", "hp": hp}, font)
@@ -366,11 +366,12 @@ func test_draw_fragment_marker_on_textured_obstacle() -> void:
 		ObstacleTheme.draw_content(node, Rect2(0, 0, 64, 64), {"id": "OB02", "hp": 3, "fragment": true}, font))
 
 
-func test_draw_shrine_needs_row_on_textured_shrine() -> void:
-	_give(["OB05"])
+## CHANGED 25 Dec 2026 (IR-214): a cart is drawn from its two pictures with its trapped pieces; there is no needs row any more.
+func test_draw_cart_with_trapped_pieces_on_textured_cart() -> void:
+	_give(["CART_tied", "CART_open"])
 	await _run_draw(func(node: Node2D) -> void:
 		var font: Font = ThemeDB.fallback_font
-		ObstacleTheme.draw_content(node, Rect2(0, 0, 64, 64), {"id": "OB05", "hp": 2, "needs": {"R": 2, "Y": 1}}, font))
+		ObstacleTheme.draw_content(node, Rect2(0, 0, 64, 64), {"id": "OB05", "hp": 3, "slots": ["R", "R", "Y"]}, font))
 
 
 func test_draw_pillars_with_partial_art() -> void:

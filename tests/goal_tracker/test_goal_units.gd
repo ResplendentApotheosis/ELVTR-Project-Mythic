@@ -1,5 +1,5 @@
 # GUT tests for what counts toward a goal: IR-61 (one unit = one obstacle fully gone), IR-31 (fragment goal),
-# IR-59 (goals per tier), IR-14, IR-29, IR-30, IR-26, IR-48, IR-49 (hits vs units), IR-53, IR-55.
+# IR-59 (goals per tier), IR-14, IR-29, IR-30, IR-26, IR-48, IR-49 (hits vs units), IR-53, IR-55 (CHANGED 25 Dec 2026: the shrine tests are cart tests, IR-206 to IR-215).
 # API: tests/API_CONTRACT.md section 10. Pending placeholders name the open question (OQ) that blocks a case.
 extends "res://tests/helpers/goal_test_base.gd"
 
@@ -107,15 +107,15 @@ func test_ir61_idol_with_hits_left_does_not_count() -> void:
 	assert_eq(units(t, 0), 0, "goal 0/1")
 
 
-func test_ir61_shrine_counts_when_lit() -> void:
+func test_ir61_cart_counts_when_its_last_piece_is_freed() -> void:
 	var board: BoardModel = BB.blank()
-	BB.add_shrine(board, 3, 3, {"R": 2}, 1, 1, 3)
+	BB.add_cart(board, 3, 2, {"R": 2})
 	var t: Variant = track(board, [obstacle_goal("OB05", 1)])
 	if t == null:
 		return
 	var events: Array[BoardEvent] = swap_row_match(board, 3, 4)
-	assert_eq(EV.count(events, "shrine_lit"), 1)
-	assert_eq(units(t, 0), 1, "goal 1/1 (IR-55)")
+	assert_eq(EV.count(events, "cart_done"), 1)
+	assert_eq(units(t, 0), 1, "goal 1/1 (IR-211)")
 	assert_eq(EV.count(events, "win"), 1)
 
 
@@ -521,14 +521,14 @@ func test_ir14_a_hit_that_leaves_the_obstacle_standing_adds_nothing() -> void:
 	assert_eq(units(t, 0), 0)
 
 
-func test_ir14_a_match_next_to_a_shrine_that_is_not_lit_adds_nothing() -> void:
+func test_ir14_a_match_next_to_a_cart_that_it_does_not_finish_adds_nothing() -> void:
 	var board: BoardModel = BB.blank()
-	BB.add_shrine(board, 3, 3, {"B": 1}, 3, 1, 1)
+	BB.add_cart(board, 3, 2, {"B": 1})
 	var t: Variant = track(board, [obstacle_goal("OB05", 1)])
 	if t == null:
 		return
-	swap_row_match(board, 4, 4)   # R match under the shrine: it needs B, so nothing is filled
-	assert_eq(board.content_hp(3, 3), 1, "a match never lowers a shrine's hp")
+	swap_row_match(board, 4, 4)   # R match under the cart: it holds only B, so nothing is freed
+	assert_eq(BB.cart_need(board, 3, 2, "B"), 1, "nothing freed")
 	assert_eq(units(t, 0), 0)
 
 
@@ -666,16 +666,16 @@ func test_ir48_crane_hit_on_a_bramble_that_survives_adds_nothing() -> void:
 	assert_eq(units(t, 0), 0)
 
 
-func test_ir48_crane_landing_that_lights_a_shrine_counts() -> void:
+func test_ir48_crane_landing_that_frees_the_last_piece_counts() -> void:
 	var board: BoardModel = BB.blank()
-	BB.add_shrine(board, 3, 2, {"B": 1}, 2, 2, 3)
+	BB.add_cart(board, 3, 2, {"B": 1})
 	BB.put(board, "GC", [[4, 6]])
 	board.goals = ["OB05"]
 	var t: Variant = track(board, [obstacle_goal("OB05", 1)])
 	if t == null:
 		return
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(4, 6))
-	assert_eq(EV.count(events, "shrine_lit"), 1)
+	assert_eq(EV.count(events, "cart_done"), 1)
 	assert_eq(units(t, 0), 1, "goal 1/1")
 
 
@@ -853,25 +853,27 @@ func test_ir53_dew_match_not_on_dew_adds_nothing_to_the_goal() -> void:
 	assert_eq(units(t, 0), 3, "goal still 3/81")
 
 
-func test_ir55_special_that_takes_the_last_hp_lights_the_shrine_and_counts() -> void:
+## CHANGED 25 Dec 2026 (IR-209, IR-211, IR-215): a special frees ONE piece and never finishes a cart that holds more; the goal counts when the last piece is freed.
+func test_ir209_special_that_frees_a_piece_does_not_count_until_the_cart_is_done() -> void:
 	var board: BoardModel = BB.blank()
-	BB.add_shrine(board, 3, 3, {"R": 2, "B": 1}, 2, 2, 1)
+	BB.add_cart(board, 3, 3, {"R": 2, "B": 1}, 1)
 	BB.put(board, "R-", [[0, 3]])
 	var t: Variant = track(board, [obstacle_goal("OB05", 1)])
 	if t == null:
 		return
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 3))
-	assert_eq(EV.count(events, "shrine_lit"), 1, "lit although colours were still needed")
-	assert_eq(units(t, 0), 1, "goal 1/1")
+	assert_eq(EV.count(events, "cart_done"), 0, "not done: a stored hp of 1 is not read")
+	assert_eq(BB.cart_tied(board, 3, 3), 2)
+	assert_eq(units(t, 0), 0, "goal 0/1")
 
 
-func test_ir55_shrine_still_needing_colours_does_not_count() -> void:
+func test_ir215_cart_still_holding_pieces_does_not_count() -> void:
 	var board: BoardModel = BB.blank()
-	BB.add_shrine(board, 3, 3, {"R": 2, "B": 1}, 3, 1, 3)
+	BB.add_cart(board, 3, 2, {"R": 2, "B": 1})
 	var t: Variant = track(board, [obstacle_goal("OB05", 1)])
 	if t == null:
 		return
-	var events: Array[BoardEvent] = swap_row_match(board, 4, 4)   # R match under the shrine fills 2 R, B still needed
-	assert_eq(EV.count(events, "shrine_lit"), 0)
-	assert_eq(BB.shrine_need(board, 3, 3, "B"), 1)
-	assert_eq(units(t, 0), 0, "not lit: goal 0/1")
+	var events: Array[BoardEvent] = swap_row_match(board, 4, 4)   # R match under the cart frees 2 R, 1 B is still tied
+	assert_eq(EV.count(events, "cart_done"), 0)
+	assert_eq(BB.cart_need(board, 3, 2, "B"), 1)
+	assert_eq(units(t, 0), 0, "not done: goal 0/1")

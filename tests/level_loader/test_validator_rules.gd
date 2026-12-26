@@ -1,5 +1,5 @@
 # Validator tests (LevelLoader.validate) for moves and colours (IR-68), pre-made matches (IR-69), the fragment field
-# (IR-70, IR-31), shrine needs (IR-73), fixed tiles (IR-76) and the goal checks it reuses (IR-59, IR-61, IR-31).
+# (IR-70, IR-31), cart needs moved to test_cart_level_ir207.gd, fixed tiles (IR-76) and the goal checks it reuses (IR-59, IR-61, IR-31).
 # Contract: tests/API_CONTRACT.md 11.4 (each error starts with its IR id). Check: run the GUT suite.
 extends "res://tests/level_loader/level_loader_test_base.gd"
 
@@ -100,21 +100,9 @@ func test_IR31_validator_fragment_item_bounds_and_plain_count() -> void:
 	expect_any_error(LF.valid(38, {"goals": goals3, "objects": [], "spawn": {"drop_items": too_big, "generators": null}}), "fragment_item 4 of total 3")
 
 
-# ---------------------------------------------------------------- IR-73
-
-func test_IR73_shrine_needs_colours_and_counts() -> void:
-	var shrine: Dictionary = {"type": "OB05", "x": 1, "y": 1, "w": 2, "h": 2, "hp": 3}
-	expect_valid(LF.valid_with(12, shrine.merged({"needs": {"red": 2, "blue": 1}})), "valid needs on a 4-colour level")
-	expect_rejected(LF.valid_with(12, shrine.merged({"needs": {"purple": 1}})), "IR-73", "needs purple")
-	expect_rejected(LF.valid_with(12, shrine), "IR-73", "no needs")
-	expect_rejected(LF.valid_with(12, shrine.merged({"needs": {}})), "IR-73", "empty needs")
-	expect_rejected(LF.valid_with(12, shrine.merged({"needs": {"red": 2, "blue": 0}})), "IR-73", "a count of 0")
-
-
-func test_IR73_needs_must_be_among_the_levels_colours() -> void:
-	var shrine: Dictionary = {"type": "OB05", "x": 1, "y": 1, "w": 2, "h": 2, "hp": 3}
-	expect_rejected(LF.valid_with(28, shrine.merged({"needs": {"green": 1}}), THREE), "IR-73", "green on a red/yellow/blue level")
-	expect_valid(LF.valid_with(28, shrine.merged({"needs": {"yellow": 2}}), THREE), "yellow is allowed there")
+# ---------------------------------------------------------------- IR-73 (CHANGED 25 Dec 2026)
+# The two shrine needs tests (colours and counts; needs among the level's colours) are RETIRED here: the cart (IR-207) replaced the shrine,
+# with a total of 1 to 4, no hp and 2x2 only. Their cart versions live in tests/level_loader/test_cart_level_ir207.gd.
 
 
 # ---------------------------------------------------------------- IR-76
@@ -182,12 +170,12 @@ func _level5(bramble_goal: int) -> Dictionary:
 	var objects: Array = [{"type": GourdIds.id(), "x": 4, "y": 4}]
 	for x in range(4):
 		objects.append({"type": "OB02", "x": x, "y": 6, "hp": 2})
-	return LF.valid(5, {"goals": [{"obstacle": "OB04", "count": 81}, {"obstacle": "OB02", "count": bramble_goal}],
+	return LF.valid(32, {"goals": [{"obstacle": "OB04", "count": 81}, {"obstacle": "OB02", "count": bramble_goal}],
 		"objects": objects, "fixed_tiles": [{"x": 0, "y": 4, "tile": "line_h"}]})
 
 
-func test_IR61_level_5_dew_81_plus_four_brambles() -> void:
-	expect_valid(_level5(4), "level 5: OB04 81 + OB02 4 with 4 brambles, a gourd and a pinned special", 5)
+func test_IR61_level_32_dew_81_plus_four_brambles() -> void:
+	expect_valid(_level5(4), "level 32 (CHANGED 25 Dec 2026, IR-198: gourd and dew debut at 31): OB04 81 + OB02 4 with 4 brambles, a gourd and a pinned special", 32)
 	expect_any_error(_level5(3), "OB02 count 3 with 4 placed")
 	expect_any_error(_level5(5), "OB02 count 5 with 4 placed")
 

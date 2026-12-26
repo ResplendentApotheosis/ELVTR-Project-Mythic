@@ -19,7 +19,7 @@ Owner decision, 25 Dec 2026 (GDD rows 175 and 176): the player meets the problem
 | 38 | Fragment riding a hatchling | Unchanged | Monkey | 38 |
 | 41 | Frozen idol | Unchanged | (script needed; levels 41 to 50 do not exist yet) | 41 |
 
-Specials and boosters stay on their levels: Rocket 2 and 4, Firecracker 3, Crane 5, Orb 6, Rocket + Rocket 8, Rocket + Firecracker 12; Hoof Tap 11, any two specials 16, Tail Slam 23, Peach Toss 29, Feather Fan 36. None of them shares a level with an obstacle debut.
+Specials and boosters stay on their levels: Rocket 2, Firecracker 3, Crane 5, Orb 6, Rocket + Rocket 8, Rocket + Firecracker 12; Hoof Tap 11, any two specials 16, Tail Slam 23, Peach Toss 29, Feather Fan 36. None of them shares a level with an obstacle debut.
 
 Rule for the level files: **a level may only use an obstacle that has debuted by its number.** Gourd 31 is on purpose the level after the hard level 30, so a new thing does not arrive on a hard level.
 

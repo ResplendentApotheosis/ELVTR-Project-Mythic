@@ -54,7 +54,7 @@ static func level(id: int = 12, overrides: Dictionary = {}) -> Dictionary:
 
 
 ## A level the validator must accept (plan tier and moves, goals sized to the tier, counts equal to what is
-## placed). `overrides` replace whole keys. Fragment levels carry a marked OB07 cocoon (fragment goal in a slot).
+## placed). CHANGED 25 Dec 2026 (IR-198): the goal pool follows the new debuts (moss 4, creature 17, pillar 19). `overrides` replace whole keys. Fragment levels carry a marked OB07 cocoon (fragment goal in a slot).
 static func valid(id: int, overrides: Dictionary = {}) -> Dictionary:
 	var p: Dictionary = plan(id)
 	var tier: String = String(p["tier"])
@@ -63,14 +63,16 @@ static func valid(id: int, overrides: Dictionary = {}) -> Dictionary:
 	var goals: Array = []
 	var objects: Array = []
 	var pool: Array = ["OB02"]
-	if id >= 7:
+	if id >= 4:
 		pool.append("OB03")
-	if id >= 13:
+	if id >= 19:
 		pool.append("OB06")
 	if id >= 17:
 		pool.append("OB07")
+	if id >= 10:
+		pool.append("OB08")   # filler for a hard level before the pillar debut (15): a red paper-screen lantern
 	var plain_slots: int = slots - (1 if fragment else 0)
-	for i in range(plain_slots):
+	for i in range(mini(plain_slots, pool.size())):
 		match String(pool[i]):
 			"OB02":
 				goals.append({"obstacle": "OB02", "count": 3})
@@ -87,6 +89,9 @@ static func valid(id: int, overrides: Dictionary = {}) -> Dictionary:
 				goals.append({"obstacle": "OB07", "count": 2})
 				objects.append({"type": "OB07", "x": 6, "y": 8, "hp": 1})
 				objects.append({"type": "OB07", "x": 7, "y": 8, "hp": 1})
+			"OB08":
+				goals.append({"obstacle": "OB08", "count": 1})
+				objects.append({"type": "OB08", "x": 4, "y": 2, "hp": 2, "color": "red"})
 	var d: Dictionary = {
 		"id": id, "chapter": 1 if id <= 25 else 2, "tier": tier, "moves": int(p["moves"]), "colors": 4,
 		"width": 9, "height": 9, "cells": rows(9, 9, "#"), "underlay": rows(9, 9, "."),

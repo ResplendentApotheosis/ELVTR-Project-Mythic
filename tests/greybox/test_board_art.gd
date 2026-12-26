@@ -21,7 +21,8 @@ func after_each() -> void:
 
 
 func _key_is_known(key: String) -> bool:
-	if key in FIXED_KEYS or key.begins_with("drop_"):
+	# CHANGED 25 Dec 2026 (IR-214): the harvest cart keys CART_tied and CART_open.
+	if key in FIXED_KEYS or key.begins_with("drop_") or key in ["CART_tied", "CART_open"]:
 		return true
 	var re: RegEx = RegEx.new()
 	# CHANGED 25 Dec 2026 (IR-200, IR-204, IR-205): pillar stage keys OB06_<part>_<stage> and lantern keys OB08_<r|b|g|y>_<state>; the bare OB08 closed/torn forms are gone.

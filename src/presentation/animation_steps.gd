@@ -44,6 +44,8 @@ const ROCKET_FIRE: float = 0.25   # provisional: the mark crosses the Rocket's l
 const CONVERT: float = 0.25       # provisional: a Jade Orb turns its pieces into specials, all at once (IR-108: at most 0.30 s)
 const ORB_PACE: float = 0.15      # IR-108: inside a Jade Orb combo the next special starts at most this long after the one before
 const LIGHT_UP: float = 0.6       # IR-121: a lit lantern glows, sparkles and fades for about this long (0.55 to 0.65)
+const CART_FREE_SPAN: float = 0.5   # IR-214: a freed piece flies out for about this long (CartView.FREE_SECONDS)
+const CART_ROLL_SPAN: float = 0.9   # IR-214: the finished cart rolls off for about this long (CartView.ROLL_SECONDS)
 const ALLY_BUBBLE: float = 0.8    # IR-122: how long a freed pangolin's bubble stays (0.7 to 0.9)
 const ALLY_ROLL: float = 0.9      # IR-122: how long it rolls off the board (at most 1.0)
 const COMBO_GAP: float = 0.10     # IR-128: the next special / flight of a combo starts at most this long after the one before
@@ -142,6 +144,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 	var landing_chain: int = -1              # IR-137: the crane_landing step whose hit / obstacle_cleared steps play inside it
 	var combo_swap: bool = false             # IR-170: the move starts with two specials swapped (a combo)
 	var chain_offset: float = 0.0
+	var last_cart_free: int = -1             # IR-214: index of the latest cart_free step (the roll-off follows it)
 	var pillar_rects: Dictionary = {}        # IR-201: top-left cell -> footprint of a pillar that was hit (the collapse needs its size)
 	for i in range(events.size()):
 		var e: BoardEvent = events[i]
@@ -309,8 +312,18 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 				if cleared_id == "OB07":
 					steps.append(_ally_step(e.cell, steps.size() - 1, pangolin_bubble and allies_freed_before + allies == 0, after.width))
 					allies += 1
-			"shrine_lit":
-				steps.append(_light_up_step("OB05", e))
+			"cart_piece_freed":   # IR-214: a piece flies out of its compartment with a sparkle; it plays with the pop that freed it and never blocks
+				var free_step: Dictionary = _cart_free_step(e)
+				if last_clear_step >= 0:
+					free_step["with"] = last_clear_step
+				last_cart_free = steps.size()
+				steps.append(free_step)
+			"cart_done":   # IR-214: the open cart rolls off after the last piece flew out; it never holds up the fall (lead 0)
+				var roll_step: Dictionary = _cart_roll_step(e, after.width)
+				if last_cart_free >= 0:
+					roll_step["with"] = last_cart_free
+					roll_step["offset"] = CART_FREE_SPAN * 0.5
+				steps.append(roll_step)
 			"lantern_lit":
 				steps.append(_light_up_step("OB08", e))
 			"bump":
@@ -530,6 +543,24 @@ static func collapse_pieces(r: Rect2i) -> Array[Dictionary]:
 	for i in range(n):
 		out.append({"index": i, "start": gap * i, "end": gap * i + COLLAPSE_PIECE})
 	return out
+
+
+## IR-214: one freed piece: it leaves its compartment (the cell of the footprint it sat in) with a sparkle. Presentation only.
+static func _cart_free_step(e: BoardEvent) -> Dictionary:
+	var slot: int = int(e.data.get("compartment", 0))
+	return {"type": "cart_free", "id": "OB05", "cell": e.cell, "slot": slot, "color": String(e.data.get("color", "")),
+		"from_cell": e.cell + Vector2i(slot % 2, slot / 2), "sparkle": true, "duration": CART_FREE_SPAN, "blocks": false, "lead": 0.0}
+
+
+## IR-214: the finished cart rolls to the nearer side edge of the board (the left on a tie), as the pangolin does. It never blocks.
+static func _cart_roll_step(e: BoardEvent, board_width: int) -> Dictionary:
+	var cells: Array[Vector2i] = e.cells.duplicate()
+	if cells.is_empty():
+		for k in range(4):
+			cells.append(e.cell + Vector2i(k % 2, k / 2))
+	var left: bool = 2 * e.cell.x + 1 <= board_width - 1   # the footprint is 2 wide: its middle is e.cell.x + 1
+	return {"type": "cart_roll_off", "id": "OB05", "cell": e.cell, "cells": cells, "key": "CART_open", "roll_to": "left" if left else "right",
+		"duration": CART_ROLL_SPAN, "blocks": false, "lead": 0.0}
 
 
 ## IR-121: one light-up effect over the lit lantern's whole footprint: glow, then sparkles, then a fade (about 0.6 s in all).
@@ -2204,7 +2235,7 @@ static func _timed_clear_before(steps: Array[Dictionary], index: int) -> int:
 		var t: String = String(steps[j].type)
 		if t == "clear":
 			return -1 if (bool(steps[j].get("skip_pop", false)) or steps[j].has("glide_to")) else j   # IR-188: every pop that frees cells counts, not only a Rocket beam's
-		if not ["dew_given", "hit", "obstacle_cleared", "debris", "shake", "collect", "gourd_opened", "special_hop", "crane_react", "crane_thud"].has(t):
+		if not ["dew_given", "hit", "obstacle_cleared", "debris", "shake", "collect", "gourd_opened", "cart_free", "cart_roll_off", "special_hop", "crane_react", "crane_thud"].has(t):
 			return -1
 	return -1
 
@@ -2459,7 +2490,7 @@ static func _move_ready(moves: Array, removed: Dictionary) -> Dictionary:
 ## clear no longer pops its pieces: they glide to the special's cell and are gone at t0 + 0.15 s. Nothing here holds the next step back.
 static func _grow_with_clear(steps: Array[Dictionary], made: Dictionary) -> void:
 	var c: int = steps.size() - 1
-	while c >= 0 and ["dew_given", "hit", "obstacle_cleared", "debris", "shake", "collect", "gourd_opened"].has(String(steps[c].type)):
+	while c >= 0 and ["dew_given", "hit", "obstacle_cleared", "debris", "shake", "collect", "gourd_opened", "cart_free", "cart_roll_off"].has(String(steps[c].type)):
 		c -= 1
 	if c < 0 or String(steps[c].type) != "clear":
 		return
@@ -2490,6 +2521,6 @@ static func _glide_clear_before(steps: Array[Dictionary], index: int) -> int:
 		var t: String = String(steps[j].type)
 		if t == "clear":
 			return j if steps[j].has("glide_to") else -1
-		if not ["dew_given", "hit", "obstacle_cleared", "debris", "shake", "collect", "gourd_opened", "special_hop", "crane_react", "crane_thud", "special", "spark", "squash"].has(t):
+		if not ["dew_given", "hit", "obstacle_cleared", "debris", "shake", "collect", "gourd_opened", "special_hop", "crane_react", "crane_thud", "cart_free", "cart_roll_off", "special", "spark", "squash"].has(t):
 			return -1
 	return -1

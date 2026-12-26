@@ -16,11 +16,11 @@ const MAX_SIDE: int = 9
 const MIN_MOVES: int = 16
 const MOVES_SLACK: int = 2
 const FRAGMENT_ITEM_FROM: int = 38   # fragments ride drop items only from level 38 (IR-70)
-# IR-67: debut level of every obstacle used in levels 1-50. Anything else (OB09, OB13-OB16) is never used.
+# IR-198 (level order v2, 25 Dec 2026): debut level of every obstacle used in levels 1-50. Anything else (OB09, OB13-OB16) is never used (IR-67).
 const WaterGourd: GDScript = preload("res://src/obstacles/ob17_water_gourd.gd")
 const DEBUT: Dictionary = {
-	"OB02": 1, "OB04": 4, "OB03": 7, "OB05": 10, "OB06": 13, "OB07": 17, "OB08": 22, "OB10": 28, "OB11": 34, "OB12": 41,
-	WaterGourd.WATER_GOURD_ID: 4,
+	"OB02": 1, "OB03": 4, "OB10": 7, "OB08": 10, "OB05": 13, "OB07": 17, "OB06": 19, "OB04": 31, "OB11": 34, "OB12": 41,
+	WaterGourd.WATER_GOURD_ID: 31,
 }
 
 static var _plan: Dictionary = {}   # level id -> {"tier": String, "moves": int}, read once from PLAN_PATH
@@ -48,7 +48,8 @@ static func validate(level: Dictionary, file_id: int = -1) -> Array:
 		var layers: BoardModel = LevelLoader.build_layers(level, 1)
 		var spawn: Dictionary = {"drop_items": LevelLoader.dict_of(LevelLoader.dict_of(level.get("spawn")).get("drop_items"))}
 		for e in GoalTracker.goal_count_errors(goals, layers, spawn):
-			errors.append("goals: " + String(e))
+			var is_count: bool = String(e).contains(" count ") and String(e).ends_with(" placed")
+			errors.append(("IR-61: goals: " if is_count else "goals: ") + String(e))   # IR-61: the count must equal what is placed (carts too, IR-215)
 		LevelDropPaths.check(level, errors)   # IR-100
 	_check_dew_level(level, shape_ok, errors)
 	if layout_ok and tiles_ok:
@@ -202,7 +203,7 @@ static func _check_debuts(level: Dictionary, id: int, errors: Array) -> void:
 		if not DEBUT.has(oid):
 			errors.append("IR-67: %s (in %s) is not used in levels 1-%d" % [oid, used[obstacle], LAST_LEVEL])
 		elif id >= 1 and id < int(DEBUT[oid]):
-			errors.append("IR-67: %s (in %s) debuts at level %d, this is level %d" % [oid, used[obstacle], DEBUT[oid], id])
+			errors.append("IR-198: %s (in %s) debuts at level %d, this is level %d" % [oid, used[obstacle], DEBUT[oid], id])
 
 
 # ---------------------------------------------------------------- IR-70, IR-31

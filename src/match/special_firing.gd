@@ -116,9 +116,9 @@ static func fire_orb(board: BoardModel, order: FireOrder, color: String, waiting
 ## Target shown, take-off, landing (IR-48). Owner decision OQ-34: take-off counts as a special
 ## covering the Crane's own cell: a piece that fell in is cleared, a special there is set off, the
 ## top layer takes one hit. Landing: collects a drop item, gives an uncovered dew target dew, puts
-## one piece into a lantern shrine, or else hits the cell. Owner decision OQ-49 (chat 27 Nov 2026):
+## one tied piece out of a harvest cart, or else hits the cell. Owner decision OQ-49 (chat 27 Nov 2026):
 ## a dew landing clears the piece there like any special AND gives the cell dew. Owner decision
-## OQ-55 (chat 27 Nov 2026): a shrine landing counts as one piece of a needed colour and takes no hp.
+## IR-210: a cart landing frees one tied piece of the colour held most.
 ## `hitset`: pass one in to share the one-hit rule and dew snapshot with more effects (Crane combos,
 ## IR-91, IR-93, IR-94). `pick_up`: the cell of the special a Crane combo carries; it is emptied right
 ## after the take-off event with no hit and no dew (GDD rows 122, 125). `avoid`: cells earlier Cranes of a

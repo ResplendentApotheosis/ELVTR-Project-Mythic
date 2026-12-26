@@ -27,7 +27,7 @@
     "........"
   ],
   "objects": [
-    {"type": "OB05", "x": 3, "y": 3, "w": 2, "h": 2, "hp": 2, "needs": {"blue": 2, "yellow": 2}},
+    {"type": "OB05", "x": 3, "y": 3, "w": 2, "h": 2, "needs": {"blue": 2, "yellow": 2}},
     {"type": "OB02", "x": 2, "y": 2, "hp": 1},
     {"type": "OB02", "x": 3, "y": 2, "hp": 2},
     {"type": "OB02", "x": 4, "y": 2, "hp": 2},
@@ -47,5 +47,5 @@
     {"obstacle": "OB05", "count": 1}
   ],
   "story_beat": null,
-  "designer_notes": "Ring around a centre target: an 8x8 board with the four corners trimmed (60 playable cells) holds one 2x2 lantern shrine (hp 2, needs 2 blue + 2 yellow) at (3..4, 3..4), fenced by a ring of 12 brambles (4 corners hp 1, 8 sides hp 2). The player must open the ring on the sides to feed the shrine. Plan goal OB05 x1 kept as the only goal; the brambles are the familiar partner but not a goal (the ring gates the shrine, so they have to be cleared anyway). Blocked 16 of 60 cells (27%). Relief after hard level 15; pre-level boosters unlock here. Moves 28 = plan."
+  "designer_notes": "Ring around a centre target: an 8x8 board with the four corners trimmed (60 playable cells) holds one 2x2 lantern shrine (hp 2, needs 2 blue + 2 yellow) at (3..4, 3..4), fenced by a ring of 12 brambles (4 corners hp 1, 8 sides hp 2). The player must open the ring on the sides to feed the shrine. Plan goal OB05 x1 kept as the only goal; the brambles are the familiar partner but not a goal (the ring gates the shrine, so they have to be cleared anyway). Blocked 16 of 60 cells (27%). Relief after hard level 15; pre-level boosters unlock here. Moves 28 = plan. Step 2 stopgap: cart without hp, needs capped at 4; reworked in step 3."
 }

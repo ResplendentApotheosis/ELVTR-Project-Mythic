@@ -91,7 +91,8 @@ static func _format(board: BoardModel, rec: Dictionary, level_id: int, move_no: 
 		var aim: Dictionary = rec.aim
 		if String(aim.get("carried", "")) == "":   # a plain Crane: IR-49, no new fields
 			var plain_goal: String = _id_at(board, rec.target)
-			var line: String = "IR-49 goal=%s hits_left=%d" % [plain_goal, _hits_left(board, plain_goal)]
+			var left: int = int(aim.get("hits_left", 0)) if plain_goal == "OB05" else _hits_left(board, plain_goal)   # IR-212: a cart = tied pieces at the aim
+			var line: String = "IR-49 goal=%s hits_left=%d" % [plain_goal, left]
 			var f: Vector2i = rec.from
 			return "TARGET level=%d move=%d kind=%s from=%d,%d area=%s goal_hits=%d goal_hits_top3=%d rule=%s goals_left_top3=%d" % [
 				level_id, move_no, rec.kind, f.x, f.y, _area_text(rec.area), hits, top, line, left_top]
@@ -140,15 +141,8 @@ static func _field(line: String, key: String) -> int:
 	return int(m.get_string(1)) if m != null else -1
 
 
-## Hits left for the log: the shrine counts its own hp (the number the spec and the owner talk about); every other goal
-## uses the same number the Crane compares (CraneTargeting._hits_left).
+## Hits left for the log: the same number the Crane compares (a cart = its tied pieces left, IR-212).
 static func _hits_left(board: BoardModel, goal: String) -> int:
 	if goal == "":
 		return 0
-	if goal == "OB05":
-		var hp: int = 0
-		for content in board.all_contents():
-			if content.id == "OB05" and not content.lit:
-				hp += content.hp
-		return hp
 	return CraneTargeting._hits_left(board, goal)

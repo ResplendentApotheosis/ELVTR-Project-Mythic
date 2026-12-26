@@ -29,7 +29,7 @@
     "........."
   ],
   "objects": [
-    {"type": "OB05", "x": 3, "y": 2, "w": 2, "h": 2, "hp": 2, "needs": {"red": 2, "yellow": 2}},
+    {"type": "OB05", "x": 3, "y": 2, "w": 2, "h": 2, "needs": {"red": 2, "yellow": 2}},
     {"type": "OB02", "x": 0, "y": 0, "hp": 3},
     {"type": "OB02", "x": 0, "y": 1, "hp": 3},
     {"type": "OB02", "x": 0, "y": 2, "hp": 3},
@@ -62,5 +62,5 @@
     {"obstacle": "OB02", "count": 24}
   ],
   "story_beat": null,
-  "designer_notes": "T-shape (3-row bar, 5-wide stem, 57 cells) with one 2x2 lantern shrine (hp 2, needs 2 red + 2 yellow) at the bar/stem join plus 24 brambles (plan 23, +4%). Hoof Tap debut: the board is meant to challenge a bot with no boosters. [redesign 2026-11-28] Layers up, no cuts: 24 brambles now carry 58 bramble hits (was 22 brambles / 29 hits): 10 at hp 3 (both outer bar walls, stem and bottom-row ends), 14 at hp 2; two extra brambles at (1,1) and (7,1). Total load 58 + 2 shrine hits on 26 moves (was 31). Blockers 28 of 57 cells (49%). Moves unchanged at 26. [balance 2026-11-28] moves 26->30 (plan+2; goal cut to 19 rejected by validator, goals must equal objects placed) because bot 43.2% vs easy band 85-90% (UNCALIBRATED, offset 0)."
+  "designer_notes": "T-shape (3-row bar, 5-wide stem, 57 cells) with one 2x2 lantern shrine (hp 2, needs 2 red + 2 yellow) at the bar/stem join plus 24 brambles (plan 23, +4%). Hoof Tap debut: the board is meant to challenge a bot with no boosters. [redesign 2026-11-28] Layers up, no cuts: 24 brambles now carry 58 bramble hits (was 22 brambles / 29 hits): 10 at hp 3 (both outer bar walls, stem and bottom-row ends), 14 at hp 2; two extra brambles at (1,1) and (7,1). Total load 58 + 2 shrine hits on 26 moves (was 31). Blockers 28 of 57 cells (49%). Moves unchanged at 26. [balance 2026-11-28] moves 26->30 (plan+2; goal cut to 19 rejected by validator, goals must equal objects placed) because bot 43.2% vs easy band 85-90% (UNCALIBRATED, offset 0). Step 2 stopgap: cart without hp, needs capped at 4; reworked in step 3."
 }

@@ -175,29 +175,29 @@ func test_IR27_T6_goo_under_the_launch_cell_is_removed_by_take_off_one() -> void
 	assert_eq(board.underlay_hp(4, 4), 0, "removed by take-off 1")
 
 
-# ---------------------------------------------------------------- T7 shrine: three landings, no hp loss
+# ---------------------------------------------------------------- T7 cart: three landings free one piece each (CHANGED 25 Dec 2026, IR-210: the shrine is the harvest cart, no hp)
 
-func test_IR27_T7_shrine_three_landings_light_it() -> void:
+func test_IR27_T7_cart_three_landings_finish_it() -> void:
 	var board: BoardModel = _board()
-	BB.add_shrine(board, 5, 1, {"R": 3}, 2, 2, 3)
+	BB.add_cart(board, 5, 1, {"R": 3})
 	board.goals = ["OB05"]
 	track(board, [obstacle_goal("OB05", 1)])
 	var events: Array[BoardEvent] = _swap(board)
-	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(5, 2), Vector2i(6, 2), Vector2i(5, 1)], "three different shrine cells")
-	assert_eq(EV.count(events, "shrine_lit"), 1, "the 3rd landing lights it")
-	assert_eq(board.content_id(5, 1), "", "the shrine is removed (IR-55)")
+	assert_eq(EV.cells_of(events, "crane_landing"), [Vector2i(5, 2), Vector2i(6, 2), Vector2i(5, 1)], "three different cart cells")
+	assert_eq(EV.count(events, "cart_piece_freed"), 3, "one piece per landing")
+	assert_eq(EV.count(events, "cart_done"), 1, "the 3rd landing finishes it")
+	assert_eq(board.content_id(5, 1), "", "the cart is removed (IR-211)")
 
 
-func test_IR27_T7_shrine_landings_fill_one_each_and_never_lower_hp() -> void:
+func test_IR27_T7_cart_landings_free_one_each_and_there_is_no_hp_to_lose() -> void:
 	var board: BoardModel = _board()
-	BB.add_shrine(board, 5, 1, {"R": 5}, 2, 2, 3)
+	BB.add_cart(board, 5, 1, {"R": 4}, 3)
 	board.goals = ["OB05"]
 	track(board, [obstacle_goal("OB05", 1)])
 	var events: Array[BoardEvent] = _swap(board)
 	assert_eq(EV.count(events, "crane_landing"), 3)
-	assert_eq(BB.shrine_need(board, 5, 1, "R"), 2, "5 - 3 landings = 2 R")
-	assert_eq(board.content_hp(5, 1), 3, "a Crane landing never lowers hp")
-	assert_eq(EV.count(events, "shrine_lit"), 0)
+	assert_eq(BB.cart_need(board, 5, 1, "R"), 1, "4 - 3 landings = 1 R")
+	assert_eq(EV.count(events, "cart_done"), 0)
 
 
 # ---------------------------------------------------------------- T8 last goal done by the 2nd Crane: the 3rd still flies

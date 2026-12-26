@@ -873,21 +873,20 @@ func test_ir48_crane_lifted_by_a_swap_match_takes_off_from_its_cell_and_clears_t
 	assert_eq(board.content_hp(6, 2), 1, "the Crane then hits its target")
 
 
-func test_ir48_landing_on_a_shrine_counts_as_one_piece_and_takes_no_hp() -> void:
-	# OQ-55 A (c). Only goal: lantern shrine 2x2, hp 2, still needing 3 R.
+func test_ir48_landing_on_a_cart_counts_as_one_piece_and_frees_one() -> void:
+	# CHANGED 25 Dec 2026 (IR-210): only goal: harvest cart 2x2 with 3 R tied; a Crane landing frees one piece (no hp).
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	BB.put(board, "GC", [[0, 7]])
-	BB.add_shrine(board, 3, 3, {"R": 3}, 2, 2, 2)
+	BB.add_cart(board, 3, 3, {"R": 3})
 	board.goals = ["OB05"]
 	var events: Array[BoardEvent] = MatchResolver.tap(board, Vector2i(0, 7))
 	var landing: Array = EV.cells_of(events, "crane_landing")
 	assert_eq(landing.size(), 1)
 	if landing.size() == 1:
 		var c: Vector2i = landing[0]
-		assert_true(c.x >= 3 and c.x <= 4 and c.y >= 3 and c.y <= 4, "lands on a shrine cell, got %s" % c)
-	assert_eq(BB.shrine_need(board, 3, 3, "R"), 2, "the shrine needs 2 R")
-	assert_eq(board.content_hp(3, 3), 2, "hp still 2")
+		assert_true(c.x >= 3 and c.x <= 4 and c.y >= 3 and c.y <= 4, "lands on a cart cell, got %s" % c)
+	assert_eq(BB.cart_need(board, 3, 3, "R"), 2, "2 R still tied")
 
 
 # ---------------------------------------------------------------- IR-49
@@ -1019,58 +1018,57 @@ func test_ir49_hatchling_goal_counts_items_still_to_collect() -> void:
 	assert_eq(board.content_hp(6, 6), 2, "bramble untouched")
 
 
-# RESTORED 24 Dec 2026 (IR-196 narrowed): a plain Crane counts hits left again; 4 pieces needed < 5 bramble hits.
-func test_ir49_shrine_goal_counts_pieces_still_needed_and_takes_the_most_needed_colour() -> void:
+# CHANGED 25 Dec 2026 (IR-212): the shrine is the harvest cart; its hits left are its tied pieces (4 tied < 5 bramble hits).
+func test_ir49_cart_goal_counts_tied_pieces_still_left_and_frees_the_colour_held_most() -> void:
 	var board: BoardModel = BB.blank()
 	BB.put(board, "GC", [[4, 4]])
-	BB.add_shrine(board, 1, 1, {"R": 3, "B": 1}, 1, 1, 3)
+	BB.add_cart(board, 1, 1, {"R": 3, "B": 1})
 	board.add_content("OB02", 6, 6, 5)
 	board.goals = ["OB05", "OB02"]
-	assert_eq(_crane_target(board), Vector2i(1, 1), "4 pieces needed < 5 bramble hits: the shrine")
-	assert_eq(BB.shrine_need(board, 1, 1, "R"), 2, "the most needed colour (red) is counted")
-	assert_eq(BB.shrine_need(board, 1, 1, "B"), 1)
+	var target: Vector2i = _crane_target(board)
+	assert_true(target.x >= 1 and target.x <= 2 and target.y >= 1 and target.y <= 2, "4 pieces tied < 5 bramble hits: a cart cell, got %s" % target)
+	assert_eq(BB.cart_need(board, 1, 1, "R"), 2, "the colour held most (red) is freed")
+	assert_eq(BB.cart_need(board, 1, 1, "B"), 1)
 	assert_eq(board.content_hp(6, 6), 5, "bramble untouched")
-	assert_eq(board.content_hp(1, 1), 3, "hp still 3 (IR-55)")
 
 
-func _tie_shrine_result(seed_value: int) -> String:
+func _tie_cart_result(seed_value: int) -> String:
 	var board: BoardModel = BB.blank(9, 9, seed_value)
 	BB.put(board, "GC", [[4, 4]])
-	BB.add_shrine(board, 1, 1, {"R": 2, "B": 2})
+	BB.add_cart(board, 1, 1, {"R": 2, "B": 2})
 	board.goals = ["OB05"]
 	MatchResolver.tap(board, Vector2i(4, 4))
-	return "%d,%d,%d,%d" % [BB.shrine_need(board, 1, 1, "R"), BB.shrine_need(board, 1, 1, "B"),
-		BB.shrine_need(board, 1, 1, "Y"), BB.shrine_need(board, 1, 1, "G")]
+	return "%d,%d,%d,%d" % [BB.cart_need(board, 1, 1, "R"), BB.cart_need(board, 1, 1, "B"),
+		BB.cart_need(board, 1, 1, "Y"), BB.cart_need(board, 1, 1, "G")]
 
 
-func test_ir49_shrine_colour_tie_takes_one_of_the_two_tied_colours() -> void:
+func test_ir49_cart_colour_tie_takes_one_of_the_two_tied_colours() -> void:
 	# OQ-43 B: the tie is broken by the level's seeded RNG (board.rng), so either outcome is legal.
-	var r: String = _tie_shrine_result(1)
-	assert_true(r == "1,2,0,0" or r == "2,1,0,0", "needs 1 R + 2 B or 2 R + 1 B, got %s" % r)
+	var r: String = _tie_cart_result(1)
+	assert_true(r == "1,2,0,0" or r == "2,1,0,0", "1 R + 2 B or 2 R + 1 B tied, got %s" % r)
 
 
-func test_ir49_shrine_colour_tie_is_repeatable_for_one_seed() -> void:
-	assert_eq(_tie_shrine_result(42), _tie_shrine_result(42), "same seed, same result")
+func test_ir49_cart_colour_tie_is_repeatable_for_one_seed() -> void:
+	assert_eq(_tie_cart_result(42), _tie_cart_result(42), "same seed, same result")
 
 
-func test_ir49_shrine_colour_tie_is_not_a_fixed_order() -> void:
-	# A fixed order (always red, or always blue) would give one outcome for every seed.
+func test_ir49_cart_colour_tie_is_not_a_fixed_order() -> void:
 	var seen: Dictionary = {}
 	for s in range(1, 25):
-		seen[_tie_shrine_result(s)] = true
+		seen[_tie_cart_result(s)] = true
 	assert_true(seen.has("1,2,0,0") and seen.has("2,1,0,0"), "across 24 seeds both colours get picked, got %s" % [seen.keys()])
 
 
-func test_ir49_a_lit_removed_shrine_is_never_a_crane_target() -> void:
-	# OQ-59 A (c): light the shrine with a real match, then the Crane must aim at the bramble only.
+func test_ir49_a_finished_removed_cart_is_never_a_crane_target() -> void:
+	# CHANGED 25 Dec 2026 (IR-211): free the cart with a real match, then the Crane must aim at the bramble only.
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	board.moves = 10
-	BB.add_shrine(board, 3, 2, {"R": 3}, 2, 2, 3)
+	BB.add_cart(board, 3, 2, {"R": 3})
 	BB.put(board, "R", [[3, 4], [4, 4], [5, 5]])
 	BB.put(board, "Y", [[5, 4]])
 	MatchResolver.swap(board, Vector2i(5, 5), Vector2i(5, 4))
-	assert_eq(board.content_id(3, 2), "", "precondition: the shrine is lit and removed")
+	assert_eq(board.content_id(3, 2), "", "precondition: the cart is finished and removed")
 	board.add_content("OB02", 4, 8, 2)
 	BB.put(board, "GC", [[4, 4]])
 	board.goals = ["OB05"]
