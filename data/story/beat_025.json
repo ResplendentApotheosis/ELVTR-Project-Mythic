@@ -8,7 +8,7 @@
       "darken": 0.07,
       "sprites": [
         {"key": "HERO_kancil_surprised", "x": 300},
-        {"key": "HERO_red_panda_worried", "x": 780}
+        {"key": "HERO_red_panda_solemn", "x": 780}
       ],
       "text": "The Jade Temple... but it's so quiet. The lanterns are dark, and the roof is falling in."
     },
@@ -17,7 +17,7 @@
       "darken": 0.07,
       "sprites": [
         {"key": "HERO_binturong_surprised", "x": 300},
-        {"key": "HERO_peafowl_worried", "x": 780, "mirror": true}
+        {"key": "HERO_peafowl_solemn", "x": 780, "mirror": true}
       ],
       "text": "Hello? Is anybody here?"
     },
@@ -62,7 +62,7 @@
     {
       "speaker": "Kancil",
       "sprites": [
-        {"key": "HERO_kancil_worried", "x": 540}
+        {"key": "HERO_kancil_solemn", "x": 540}
       ],
       "text": "The Creep has attacked our village, and our friends have all gone to sleep."
     },
@@ -93,6 +93,35 @@
         {"key": "MENTOR_MONKEY_reveal", "x": 540}
       ],
       "text": "But a soul can be gathered again, and a guardian whose soul is whole will wake."
+    },
+    {
+      "speaker": "Proboscis Monkey",
+      "sprites": [
+        {"key": "MENTOR_MONKEY_idle", "x": 540}
+      ],
+      "text": "The Rat fell first. Her soul broke into fragments, and the fragments are scattered across the forest."
+    },
+    {
+      "speaker": "Proboscis Monkey",
+      "sprites": [
+        {"key": "MENTOR_MONKEY_pointing", "x": 540}
+      ],
+      "text": "Some lie loose on the ground. Others cling to whatever is near, so look closely at the creatures you meet."
+    },
+    {
+      "speaker": "Kancil",
+      "sprites": [
+        {"key": "HERO_kancil_ready", "x": 300},
+        {"key": "MENTOR_MONKEY_idle", "x": 780, "mirror": true}
+      ],
+      "text": "Then we will gather them, one by one, and bring our friends back."
+    },
+    {
+      "speaker": "Proboscis Monkey",
+      "sprites": [
+        {"key": "MENTOR_MONKEY_approving", "x": 540}
+      ],
+      "text": "Wonderful. The Rat's first fragment is close by. Let me show you how to find it."
     }
   ]
 }
