@@ -2002,3 +2002,14 @@ AnimationSteps.build (events -> steps):
 53.3 Story: `tests/story/test_story_beats_level_order_v2.gd`. godot-engineer must change `MetaRules`: remove 4 from `STORY_BEAT_LEVELS` and `STORY_AFTER_PLAY`, add 7 to both (kept sorted). `data/story/beat_004.json` may be deleted or left unused. beat_030's speaker for the Monkey panels is "Proboscis Monkey" (as in the existing file).
 
 53.4 Tutorial prompt keys after the 26 Dec 2026 move (IR-123/IR-124 table): 1, 2, 3, 4 (moss, `start`), 5, 6, 8, 10 (lantern), 11, 12, 13 (cart shrine row), 16, 17, 19 (pillar), 23, 26, 29, 31 (gourd: `start`, `after_gourd_open`), 34, 36, 38 = 21 keys. Level 7 (goo) has no block until step 4. godot-engineer: `TutorialPrompts.check` and the hard-coded level numbers in `level_session.gd` (moss hint now level 4, lantern needs-row hint 10, cart 13, pillar 19) must follow; step 4 rewrites the texts.
+
+## 54. IR-217: a special made during a move is never set off by that same move (NEW 26 Dec 2026, OQ-304; tests/match_resolver/test_made_special_ir217.gd)
+
+No new public API: the tests call `MatchResolver.swap / tap`, `BoosterService.hoof_tap`, and `MatchResolver.swap(..., bump=true)` as before. Behaviour the tests need:
+
+- A special made by a plain-piece match during a move (swap match, any cascade match, a hero booster's resulting matches) is "made this move". Until the move has settled, no effect clears, lifts, fires or counts it: Rocket line, Firecracker blast, Orb clear, Crane take-off clearing its own cell, Crane landing, booster. It is left on the board, may fall like any piece, and surrounding cells clear as normal. No `clear` event lists its cell, no `rocket_fire` / `blast` / `orb_fire` / `crane_*` event is made for it.
+- It is never a Crane's target (left out of the no-goal seeded pick), never counts for goals, coins or dew, and is not bumped.
+- Specials already on the board before the move still chain exactly as IR-41 says. Specials converted by a combo (Orb + Rocket and the like) are not "made by a match" (OQ-305 c).
+- PROVISIONAL (OQ-305 a, b), tests named `..._PROVISIONAL_OQ305a_...` and `..._PROVISIONAL_OQ305b_...`: only the piece is protected, the cell still takes its obstacle hit; and a made special on a dew target cell stays an uncovered target that the Crane lands on without clearing it.
+- Event order test 1: swap, match, clear, special_created, fall, refill, crane_target, crane_takeoff, crane_landing; the Orb falls (2,6) -> (2,7) in the first `fall`.
+- Helper: tests/helpers/made_special.gd (boards for IR-217 tests 1, 3, 4).

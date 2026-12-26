@@ -5,6 +5,7 @@ extends GutTest
 
 const BB := preload("res://tests/helpers/board_builder.gd")
 const EV := preload("res://tests/helpers/event_utils.gd")
+const MS := preload("res://tests/helpers/made_special.gd")
 
 
 # ---------------------------------------------------------------- IR-01
@@ -287,6 +288,30 @@ func test_ir39_swapped_row_rocket_fires_along_the_row_of_its_cell_after_the_swap
 	assert_true(i_fire_clear > i_fire)
 	if i_fire_clear > i_fire:
 		assert_true(EV.same_set(EV.to_set(events[i_fire_clear].cells), EV.to_set(EV.row_cells(4))), "the Rocket's clear is exactly row 4, including the piece that fell from (4,2) into (4,4)")
+
+
+# NEW 26 Dec 2026 (OQ-304, IR-39 last test case, IR-217 tests 1, 3 and 4): the swapped special never sets off the special its own match made.
+# The full cases are in test_made_special_ir217.gd; these three are the pointer tests under IR-39 (boards from tests/helpers/made_special.gd).
+
+func test_ir39_swapped_crane_does_not_set_off_the_orb_its_match_made() -> void:
+	var board: BoardModel = MS.crane_orb()
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(2, 6), Vector2i(2, 7))
+	assert_eq(board.get_kind(2, 7), "orb", "IR-217 test 1: the Orb that fell into the Crane's cell stays")
+	assert_eq(EV.count(events, "orb_fire"), 0)
+
+
+func test_ir39_swapped_rocket_does_not_set_off_the_orb_its_match_made() -> void:
+	var board: BoardModel = MS.rocket_orb()
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(2, 6), Vector2i(2, 7))
+	assert_eq(board.get_kind(2, 8), "orb", "IR-217 test 3: the Orb in the Rocket's column stays (it ends at (2,8))")
+	assert_eq(EV.count(events, "orb_fire"), 0)
+
+
+func test_ir39_swapped_firecracker_does_not_set_off_the_rocket_its_match_made_but_still_sets_off_an_older_one() -> void:
+	var board: BoardModel = MS.firecracker_rocket(true)
+	var events: Array[BoardEvent] = MatchResolver.swap(board, Vector2i(3, 5), Vector2i(3, 4))
+	assert_eq(EV.cells_of(events, "rocket_fire"), [Vector2i(2, 6)], "IR-217 test 4: only the older Rocket P fires")
+	assert_eq(board.get_kind(3, 6), "rocket_col", "the made Rocket is untouched")
 
 
 # ---------------------------------------------------------------- IR-52

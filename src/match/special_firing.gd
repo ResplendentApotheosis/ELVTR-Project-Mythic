@@ -129,6 +129,8 @@ static func fire_crane(board: BoardModel, order: FireOrder, waiting: Array[FireO
 		hitset: Dictionary = {}, pick_up: Vector2i = Vector2i(-1, -1), avoid: Array[Vector2i] = [], carried: String = "") -> Vector2i:
 	BoardDamage.set_dew_start(board, hitset, [order.cell] as Array[Vector2i])   # the take-off cell is where a Crane starts (IR-53)
 	var own_cell: Array[Vector2i] = [order.cell] as Array[Vector2i]
+	if board.is_made(order.cell.x, order.cell.y):
+		own_cell = [] as Array[Vector2i]   # IR-217, OQ-305 (b): a special made this move there is no reason to skip the cell as a target
 	var aim: Dictionary = CraneTargeting.plan(board, order.cell, own_cell, avoid, carried)
 	var target: Vector2i = CraneTargeting.choose_from(board, order.cell, own_cell, avoid, carried, aim)
 	var e_target: BoardEvent = BoardEvent.new("crane_target")
@@ -181,6 +183,8 @@ static func cover(board: BoardModel, cells: Array[Vector2i], hitset: Dictionary,
 		var kind: String = board.get_kind(c.x, c.y)
 		if kind == "" or kind == "drop":
 			continue
+		if board.is_made(c.x, c.y):
+			continue   # IR-217: a special made this move keeps its piece; the cell still takes its hit and dew below
 		if BoardModel.SPECIAL_KINDS.has(kind) and not no_chain.has(c):
 			var lifted: FireOrder = FireOrder.new(kind, board.get_color(c.x, c.y), c, false)
 			lifted.set_off = true

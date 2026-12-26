@@ -38,6 +38,7 @@ var _overlay_hp: PackedInt32Array = PackedInt32Array()
 var _underlay_id: PackedStringArray = PackedStringArray()
 var _underlay_hp: PackedInt32Array = PackedInt32Array()
 var _dew_target: Array[bool] = []   # cells the dew goal wants covered with dew (OB04)
+var _made: PackedByteArray = PackedByteArray()   # 1 = special made by a match during the current move (IR-217)
 var _collected: Dictionary = {}
 
 
@@ -52,6 +53,7 @@ func _init(board_width: int, board_height: int, seed_value: int = 1) -> void:
 		_content.append(null)
 		_dew_target.append(false)
 	_kind.resize(n)
+	_made.resize(n)
 	_color.resize(n)
 	_drop.resize(n)
 	_overlay_id.resize(n)
@@ -83,6 +85,7 @@ func set_piece(x: int, y: int, kind: String, color: String = "") -> void:
 		return
 	var i: int = _i(x, y)
 	_kind[i] = kind
+	_made[i] = 0
 	_color[i] = "" if kind == "" or SPECIAL_KINDS.has(kind) else color
 	_drop[i] = ""
 
@@ -365,8 +368,24 @@ func clear_piece(x: int, y: int) -> void:
 		return
 	var i: int = _i(x, y)
 	_kind[i] = ""
+	_made[i] = 0
 	_color[i] = ""
 	_drop[i] = ""
+
+
+## IR-217: marks a special a match made during the current move; every effect of that move leaves it alone.
+func mark_made(x: int, y: int) -> void:
+	if in_bounds(x, y):
+		_made[_i(x, y)] = 1
+
+
+func is_made(x: int, y: int) -> bool:
+	return in_bounds(x, y) and _made[_i(x, y)] == 1
+
+
+## Called at the start of every move, booster use, settle and finale: last move's specials are ordinary again.
+func clear_made_marks() -> void:
+	_made.fill(0)
 
 
 ## Moves the item (piece, special or drop) from one cell to another; the start cell empties.
@@ -376,6 +395,7 @@ func move_piece(from: Vector2i, to: Vector2i) -> void:
 	_kind[b] = _kind[a]
 	_color[b] = _color[a]
 	_drop[b] = _drop[a]
+	_made[b] = _made[a]
 	clear_piece(from.x, from.y)
 
 
@@ -386,12 +406,15 @@ func swap_pieces(a: Vector2i, b: Vector2i) -> void:
 	var k: String = _kind[ia]
 	var c: String = _color[ia]
 	var d: String = _drop[ia]
+	var m: int = _made[ia]
 	_kind[ia] = _kind[ib]
 	_color[ia] = _color[ib]
 	_drop[ia] = _drop[ib]
 	_kind[ib] = k
 	_color[ib] = c
 	_drop[ib] = d
+	_made[ia] = _made[ib]
+	_made[ib] = m
 
 
 ## Lowest playable row of a column, or -1 if the column has none.
@@ -432,6 +455,7 @@ func copy() -> BoardModel:
 	b._kind = _kind.duplicate()
 	b._color = _color.duplicate()
 	b._drop = _drop.duplicate()
+	b._made = _made.duplicate()
 	b._overlay_id = _overlay_id.duplicate()
 	b._overlay_hp = _overlay_hp.duplicate()
 	b._underlay_id = _underlay_id.duplicate()

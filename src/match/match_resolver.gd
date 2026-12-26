@@ -264,6 +264,7 @@ static func _resolve_matches(board: BoardModel, groups: Array[MatchGroup], from:
 		if kind != "":
 			var cell: Vector2i = _special_cell(g, from, to, kind)
 			board.set_piece(cell.x, cell.y, kind, "")   # no special has a colour (IR-50, OQ-131)
+			board.mark_made(cell.x, cell.y)   # IR-217: nothing in this move may clear or set it off
 			var made: BoardEvent = BoardEvent.new("special_created")
 			made.cell = cell
 			made.kind = kind

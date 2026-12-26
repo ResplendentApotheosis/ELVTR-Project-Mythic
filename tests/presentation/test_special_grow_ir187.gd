@@ -236,6 +236,7 @@ func test_IR187_T5_orb_combos_grow_each_converted_special_from_its_own_landing()
 		assert_true((s as Dictionary).has("grow"), "Crane + Crane: the extra Crane grows")
 
 
+# CHANGED 26 Dec 2026 (OQ-304, IR-217): in a real move no beam can reach a special made in the same move; this test is a hand-built plan (grow_scale_cut) for the view only and stays valid unchanged.
 func test_IR187_T6_a_hit_inside_the_growth_ends_it_in_that_frame() -> void:
 	if not R3.need(self, "grow_scale_cut"):
 		return
