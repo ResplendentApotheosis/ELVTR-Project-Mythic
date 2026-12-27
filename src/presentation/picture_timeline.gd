@@ -447,7 +447,7 @@ static func _step_ops(steps: Array) -> Array[Dictionary]:
 					var anim: Dictionary = {}
 					if s.has("grow"):
 						anim = {"kind": "grow", "t0": t0}   # IR-187: 0.4 to 1.0 over 0.35 s
-					ops.append(_op(t0, 1, "set_slot", {"cell": s.cell, "look": s.look, "anim": anim}))
+					ops.append(_op(t0, 0 if s.has("grow") else 1, "set_slot", {"cell": s.cell, "look": s.look, "anim": anim}))   # a growing special is on its cell before a fall of the same instant picks it up (IR-233: it falls from t0)
 			"fall":
 				_fall_ops(ops, s, t0)
 			"spawn":
@@ -684,7 +684,7 @@ static func _event_ops(events: Array, steps: Array) -> Array[Dictionary]:
 					_clear_ops(ops, logic_clear, t0, float(s.get("pop", d)))
 			"special_created":
 				_finale_remove_op(ops, s, e.cell)   # IR-168
-				ops.append(_op(t0, 1, "set_slot", {"cell": e.cell, "look": {"kind": e.kind, "color": e.color, "item": ""}, "anim": {}}))
+				ops.append(_op(t0, 0 if s.has("grow") else 1, "set_slot", {"cell": e.cell, "look": {"kind": e.kind, "color": e.color, "item": ""}, "anim": {}}))
 			"fall":
 				_fall_ops(ops, {"moves": e.data.get("moves", []), "column_delays": s.get("column_delays", {}), "move_delays": s.get("move_delays", {}), "fall_time": s.get("fall_time", d), "staggered": s.get("staggered", false)}, t0)
 			"refill":

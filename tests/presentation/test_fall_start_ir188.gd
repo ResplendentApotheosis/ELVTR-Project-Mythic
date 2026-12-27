@@ -1,3 +1,4 @@
+# NOTE 27 Dec 2026 (IR-233): the on-screen "empty" test is the 25 percent overlap (FuzzPlan.overlap); the plan measure f - g here is unchanged; both must pass (IR-188 (5)). Re-read: no number changed.
 # GUT tests for IR-188 (owner round 10 item 2, 24 Dec 2026; reading of "same frame" PROVISIONAL, OQ-272): pieces fall into a cleared cell starting at most ONE frame after its picture is gone, each fall is one
 # continuous move (the picture's y grows in EVERY frame from its first move to its landing), there is no fixed wait between a clear and a fall, and the empty time is measured on the BUILT SCENE too.
 # Plan checks sample PictureTimeline every 1/480 s; scene checks record every rendered frame of a real GreyboxBoardView + AnimationQueue (tests/helpers/round10.gd).

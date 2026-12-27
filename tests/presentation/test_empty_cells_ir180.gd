@@ -1,3 +1,4 @@
+# NOTE 27 Dec 2026 (IR-233): the on-screen "empty" test is the 25 percent overlap (FuzzPlan.overlap); the plan measure f - g here is unchanged; both must pass (IR-188 (5)). Re-read: no number changed.
 # GUT tests for IR-180 (owner round 9 item 5, 23 Dec 2026; MEASURE CHANGED 26 Dec 2026, owner decision OQ-308 (c), as IR-224 (3)): a cell the logic clears is without a live board picture for at most 0.25 s, counted from g(cell)
 # (the later of its own POP START and the pop start of the cleared cell below it) to the first frame a piece stands in it or falls into it; each fall starts at the pop start, at most one frame later.
 # The test MEASURES the plan frame by frame with PictureTimeline.board_at (standing pictures) and moving_at (falling copies, id "piece:<cell>"), so it needs no new function.

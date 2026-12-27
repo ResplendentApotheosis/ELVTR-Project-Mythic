@@ -6,15 +6,16 @@ class_name PlanTiming
 extends RefCounted
 
 const LINK_CAP: float = 0.4       # IR-171 (1): a chain step lasts at most this long, start to start
+const FALL_FLOOR: float = 0.12    # the shortest a gravity pass may last once the plan is squeezed (STEP_FLOORS default)
 const MOVE_CAP: float = 3.0       # IR-171 (2): the whole move
 const REACT: float = 0.35         # IR-151: a hit Crane hops 0.20 s and flaps 0.15 s, then takes off
 const FIRE_NAMES: Array[String] = ["rocket_fire", "blast", "orb_fire"]
 ## Step fields that are seconds and scale with the step.
 const TIME_KEYS: Array[String] = ["duration", "place_time", "at", "appear_at", "contact", "lead", "offset", "start", "fall_time", "base_duration", "travel", "swell", "blast_at", "hop_time",
-	"flap_time", "take_off", "trail", "grow_time", "delay_max", "pop", "glow", "sparkles", "fade", "visible_from", "visible_until"]
+	"flap_time", "take_off", "trail", "grow_time", "delay_max", "pop", "glow", "sparkles", "fade", "visible_from", "visible_until", "stage_f"]
 ## Fields whose values are lists or maps of seconds.
 const TIME_LISTS: Array[String] = ["delays", "pop_delays"]
-const TIME_MAPS: Array[String] = ["cell_delays", "column_delays"]
+const TIME_MAPS: Array[String] = ["cell_delays", "column_delays", "move_delays"]
 ## Fields that are absolute plan times (they follow the plan's squeeze, never a step's own floor).
 const ABSOLUTE_KEYS: Array[String] = ["at", "appear_at", "contact", "start", "take_off", "visible_from", "visible_until", "blast_at"]
 
@@ -298,6 +299,8 @@ static func cap_links(steps: Array[Dictionary], floors: Dictionary) -> void:
 				continue
 			var f: float = LINK_CAP / link
 			for p in _group(steps, j):   # a fall and its spawn shorten together
+				if steps[p].has("stage_f"):
+					continue   # a fall stage is squeezed as one (IR-231), never step by step
 				var d: float = float(steps[p].get("duration", 0.0))
 				if d <= 0.0:
 					continue
@@ -368,20 +371,29 @@ static func scaled(step: Dictionary, k: float, k_at: float) -> Dictionary:
 
 
 ## IR-171 (2) to (4): a plan over `cap` seconds has every length and start offset squeezed by cap / T, except steps already at their floor;
-## what still cannot finish by `cap` becomes an instant snap at `cap`, in plan order (nothing dropped or merged).
+## when the floors keep it longer, the steps above their floors are squeezed harder (the largest factor that fits).
 static func compress(steps: Array[Dictionary], cap: float, floors: Dictionary) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+	var base: Array[Dictionary] = []
 	for s in steps:
-		out.append(s.duplicate(true))
-	var total: float = AnimationSteps.still_time(out)
+		base.append(s.duplicate(true))
+	var total: float = AnimationSteps.still_time(base)
 	if total <= cap + 0.0001:
-		return out
+		return base
 	var k: float = cap / total
-	for i in range(out.size()):
-		var d: float = float(out[i].get("duration", 0.0))
-		var floor_s: float = floor_of(out[i], floors)
-		var k_step: float = 1.0 if d <= floor_s else maxf(k, floor_s / d)
-		out[i] = scaled(out[i], k_step, k)
+	var out: Array[Dictionary] = _squeezed(base, k, floors)
+	if AnimationSteps.still_time(out) > cap + 0.0001:
+		# the floors keep the plan longer than cap / T promised: squeeze the steps above their floors harder (the largest factor that fits), so a snap is the last resort
+		var low: float = 0.0
+		var high: float = k
+		var tight: Array[Dictionary] = _squeezed(base, 0.0, floors)
+		if AnimationSteps.still_time(tight) <= cap + 0.0001:
+			for _n in range(14):
+				var mid: float = (low + high) * 0.5
+				if AnimationSteps.still_time(_squeezed(base, mid, floors)) <= cap + 0.0001:
+					low = mid
+				else:
+					high = mid
+			out = _squeezed(base, low, floors)
 	# floors may keep the plan too long: whatever ends after the cap is applied at the cap, in plan order
 	for _round in range(out.size() + 1):
 		var starts: Array[float] = AnimationSteps.start_times(out)
@@ -440,3 +452,33 @@ static func stamp_cause_done(steps: Array[Dictionary]) -> void:
 		if i > 0 and String(steps[i - 1].type) == "wait" and bool(steps[i - 1].get("hold", false)) and starts[i] - done > 1.0 / 60.0:
 			steps[i]["hold_rule"] = String(steps[i - 1].get("hold_rule", ""))
 			steps[i]["hold"] = true   # IR-165: a step that names a hold says it holds
+
+
+## IR-231 / IR-171: one step of a fall stage squeezed by `k`: its start offset and every delay shrink by `k`, its fall time too but never under FALL_FLOOR,
+## and its duration gives back the part of the fall time the floor kept. All the steps of a stage get the same `k`, so their order and overlap stay.
+static func _squeeze_stage(step: Dictionary, k: float) -> Dictionary:
+	var f0: float = float(step.stage_f)
+	var s: Dictionary = scaled(step, k, k)
+	var new_ft: float = maxf(minf(f0, FALL_FLOOR), f0 * k)
+	var back: float = new_ft - f0 * k
+	for key in ["duration", "base_duration"]:
+		if s.has(key):
+			s[key] = float(s[key]) + back
+	if s.has("fall_time"):
+		s["fall_time"] = new_ft
+	s["stage_f"] = new_ft
+	return s
+
+
+## Every step of `base` squeezed by `k` (a copy): a fall stage as one, the others down to their floors.
+static func _squeezed(base: Array[Dictionary], k: float, floors: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in range(base.size()):
+		var d: float = float(base[i].get("duration", 0.0))
+		var floor_s: float = floor_of(base[i], floors)
+		if base[i].has("stage_f"):   # IR-231: a fall stage is squeezed as one: its starts and delays shrink with the plan, each pass keeps its fall time down to the floor
+			out.append(_squeeze_stage(base[i], k))
+			continue
+		var k_step: float = 1.0 if d <= floor_s else maxf(k, floor_s / d)
+		out.append(scaled(base[i], k_step, k))
+	return out

@@ -1,3 +1,4 @@
+# NOTE 27 Dec 2026 (IR-231 (2)): IR-189 now applies per fall STAGE, not per pass: the next chain step starts within one frame of the stage's LAST landing (see test_fall_stage_ir231.gd T4); the assertions below still hold for single-pass moves.
 # GUT tests for IR-189 (owner round 10 item 3, 24 Dec 2026): a step that depends on an earlier one starts within ONE frame of the moment its cause is complete (a cascade's next pop after the last
 # piece has landed, a set-off special's fire after its reaction, a flight after its take-off hold), and no constant wait sits between two dependent steps except the holds a rule names.
 # NEW API (tests/API_CONTRACT.md section 49.3): every step with "depends_on" >= 0 (the Orb + Orb wave excepted) also holds "cause_done" (absolute plan seconds the cause completed: a fall's last landing,

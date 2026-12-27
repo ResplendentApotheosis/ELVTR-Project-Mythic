@@ -60,7 +60,7 @@ static func _snapshot(view: GreyboxBoardView, group: String = GROUP) -> Dictiona
 		if "look" in node:
 			look = node.get("look") as Dictionary
 		out[node.get_instance_id()] = {"pos": node.position, "scale": node.scale.x, "visible": node.is_visible_in_tree(), "kind": String(look.get("kind", "")),
-			"color": String(look.get("color", "")), "z": node.z_index, "index": node.get_index(), "node": node, "tweens": MotionRegistry.active_count(node, &"position")}
+			"color": String(look.get("color", "")), "z": node.z_index, "index": node.get_index(), "node": node, "tweens": MotionRegistry.active_count(node, &"position"), "alpha": node.modulate.a}
 	return out
 
 

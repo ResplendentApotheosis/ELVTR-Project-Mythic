@@ -37,6 +37,9 @@ var _obs_swap: int = 0
 var _trace_id: int = 0
 var _obs_cut: int = 0
 var _obs_fade: int = 0
+var _strip_move: int = int(OS.get_environment("STRIP_MOVE")) if OS.get_environment("STRIP_MOVE") != "" else -1   # STRIP_MOVE=<n> STRIP_OUT=<png>: contact sheet of move n (a frame every STRIP_EVERY frames, default 3)
+var _strip: Array[Image] = []
+var _strip_frame: int = 0
 
 
 func _initialize() -> void:
@@ -94,7 +97,14 @@ func _tick() -> void:
 			_wait -= 1
 			if _wait > 0:
 				return
-			_stage = "next"
+			if OS.get_environment("SESSION_SEED") != "":   # same board as tests/helpers/fuzz_plan.gd (level, seed): start the session with the fuzz seed, rng as the fuzz bot
+				_scene.get("session").start({"pre_boosters": [], "seed": int(OS.get_environment("SESSION_SEED")) * 7919 + _level})
+				_scene.call("_show_board")
+				_scene.call("_refresh")
+				_wait = 30
+				_stage = "settle2"
+			else:
+				_stage = "next"
 		"next":
 			var queue: AnimationQueue = _scene.get("queue")
 			var sess: LevelSession = _scene.get("session")
@@ -224,10 +234,20 @@ func _tick() -> void:
 					_obs_cut += 1
 			_obs_prev = obs
 			_prev = snap
+			if _moves == _strip_move:
+				_strip_frame += 1
+				if _strip_frame % maxi(int(OS.get_environment("STRIP_EVERY")) if OS.get_environment("STRIP_EVERY") != "" else 3, 1) == 0:
+					_strip.append(_grab(view2))
 			if not queue2.is_playing():
+				if _moves == _strip_move and not _strip.is_empty():
+					_save_strip()
 				print("L%d move %d (left before %d) %s | wall %.2f plan %.2f still %.2f empty %.2f at %s vanish %d appear %d obs_swap %d obs_cut %d obs_fade_frames %d worst_frame %.0f ms | %s | ev %s" % [_level, _moves, _left, _move_desc, t, _plan_total, _still_max, _empty_max, str(_empty_cell), _vanish, _appear, _obs_swap, _obs_cut, _obs_fade, _worst_frame * 1000.0, _kinds, " ".join(_ev.slice(0, 14))])
 				_stage = "gap"
 				_wait = 20
+		"settle2":
+			_wait -= 1
+			if _wait <= 0:
+				_stage = "next"
 		"gap":
 			_wait -= 1
 			if _wait <= 0:
@@ -247,3 +267,27 @@ func _obs_state(view: Node2D) -> Dictionary:
 	for k in out:
 		(out[k].keys as Array).sort()
 	return out
+
+
+## The board area of the current frame (a copy).
+func _grab(view: Node2D) -> Image:
+	var img: Image = root.get_viewport().get_texture().get_image()
+	return img.get_region(Rect2i(0, 60, img.get_width(), 560))   # the board part of the window (a probe aid; the HUD above and the boosters below are cut off)
+
+
+## Writes the grabbed frames as one contact sheet, 8 per row, each shrunk to 160 px, with the frame number in the file's neighbour .txt.
+func _save_strip() -> void:
+	var size: int = 200
+	var cols: int = 6
+	var rows: int = int(ceil(float(_strip.size()) / float(cols)))
+	var sheet: Image = Image.create(cols * size, rows * size * 3 / 4, false, Image.FORMAT_RGBA8)
+	sheet.fill(Color(0.1, 0.1, 0.1))
+	for i in range(_strip.size()):
+		var im: Image = _strip[i]
+		im.resize(size, size * 3 / 4, Image.INTERPOLATE_BILINEAR)
+		sheet.blit_rect(im, Rect2i(0, 0, size, size * 3 / 4), Vector2i((i % cols) * size, (i / cols) * size * 3 / 4))
+	var out: String = OS.get_environment("STRIP_OUT") if OS.get_environment("STRIP_OUT") != "" else "screenshots/2026-12-27/strip.png"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out).get_base_dir())
+	sheet.save_png(ProjectSettings.globalize_path(out))
+	print("STRIP saved ", out, " frames ", _strip.size())
+	_strip.clear()

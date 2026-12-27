@@ -226,7 +226,7 @@ static func falling_pieces(steps: Array) -> Array[Dictionary]:
 				var path: Array[Vector2i] = []
 				for y in range(from.y + 1, to.y + 1):
 					path.append(Vector2i(from.x, y))
-				pieces.append({"start": st[i] + d, "land": st[i] + d + float(s.get("fall_time", 0.3)), "path": path, "what": "fall %s->%s" % [from, to], "to": to})
+				pieces.append({"start": st[i] + d, "land": st[i] + d + float(s.get("fall_time", 0.3)), "path": path, "what": "fall %s->%s" % [from, to], "to": to, "from": from})
 		elif s.type == "spawn":
 			var cds: Dictionary = s.get("cell_delays", {})
 			var cc: Dictionary = s.get("column_delays", {})

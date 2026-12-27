@@ -538,7 +538,7 @@ func play_step(step: Dictionary) -> void:
 				var c: Vector2i = step.cells[k]
 				if step.has("glide_to") and not lifted.has(c):   # IR-187: no pop; the other pieces glide into the new special's cell
 					if (step.get("glide_cells", []) as Array).has(c):
-						_glide_away(c, step.glide_to, d)
+						_glide_away(c, step.glide_to, d, step.get("glide_fade", {}))
 					else:
 						_remove_tile(c)
 				elif not lifted.has(c) and not bool(step.get("skip_pop", false)):
@@ -1299,7 +1299,7 @@ func _hold_picture(cell: Vector2i, delay: float) -> void:
 
 
 ## IR-187: a piece of a special-making match glides to the new special's cell in `d` seconds (one position tween, smooth, no overshoot), then it is gone.
-func _glide_away(cell: Vector2i, to: Vector2i, d: float) -> void:
+func _glide_away(cell: Vector2i, to: Vector2i, d: float, fade: Dictionary = {}) -> void:
 	if not _tiles.has(cell):
 		return
 	var t: GreyboxPieceTile = _tiles[cell]
@@ -1312,6 +1312,12 @@ func _glide_away(cell: Vector2i, to: Vector2i, d: float) -> void:
 	var tw: Tween = t.create_tween()
 	MotionRegistry.claim(t, &"position", tw)
 	tw.tween_property(t, "position", _center(to), d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not fade.is_empty():   # IR-187 (3): over the last 0.05 s the glider shrinks to 0.6 and fades out, so nothing vanishes at full size
+		var fade_tw: Tween = t.create_tween()
+		MotionRegistry.claim(t, &"scale", fade_tw)
+		fade_tw.set_parallel(true)
+		fade_tw.tween_property(t, "scale", Vector2.ONE * float(fade.scale_to), float(fade.duration)).set_delay(float(fade.start))
+		fade_tw.tween_property(t, "modulate:a", float(fade.alpha_to), float(fade.duration)).set_delay(float(fade.start))
 	tw.tween_callback(func() -> void: _finish_dying(t))
 
 

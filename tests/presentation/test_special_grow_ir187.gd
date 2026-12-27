@@ -111,7 +111,13 @@ func test_IR187_T2_the_other_pieces_glide_in_0_15_s_without_a_pop_and_go_at_t0_p
 	var clear: Dictionary = r.steps[p[0]]
 	var special_cell: Vector2i = R10.made_cell(r.events)
 	assert_eq(clear.get("glide_to", Vector2i(-9, -9)), special_cell, "the clear step glides to the special's cell")
-	assert_false(clear.has("scale_keys"), "no pop to 120%, no shrink")
+	assert_false(clear.has("scale_keys"), "no pop to 120% (CHANGED 27 Dec 2026: the shrink of the last 0.05 s is the `glide_fade` key, not scale_keys)")
+	var fade: Dictionary = clear.get("glide_fade", {})
+	assert_false(fade.is_empty(), "the clear step holds `glide_fade` (IR-187 (3), OQ313)")
+	assert_almost_eq(float(fade.get("start", -1.0)), 0.10, EPS, "the fade starts at 0.10 s of the glide (the last 0.05 s)")
+	assert_almost_eq(float(fade.get("duration", -1.0)), 0.05, EPS, "and lasts 0.05 s")
+	assert_almost_eq(float(fade.get("scale_to", -1.0)), 0.6, EPS, "scale 1.0 to 0.6")
+	assert_almost_eq(float(fade.get("alpha_to", -1.0)), 0.0, EPS, "alpha 1 to 0")
 	assert_almost_eq(float(clear.duration), 0.15, EPS, "removed at t0 + 0.15 s")
 	var glide: Array = clear.get("glide_cells", [])
 	var want: Array = []
@@ -344,6 +350,19 @@ func test_IR187_T9_on_the_screen_the_rocket_grows_0_4_to_1_0_the_others_glide_an
 			arrived += 1
 		assert_lte(float(max_scale[id]), 1.001, "a gliding piece never pops above 1.0")
 	assert_gte(arrived, 3, "the three other pieces reach the special's cell")
+	# CHANGED 27 Dec 2026 (IR-187 (3), test 2, cause C4; the shrink is PROVISIONAL, OQ-313 c): scale 1.0 and alpha 1 until the last 0.05 s of the glide, then alpha 1 to 0 and scale 1.0 to 0.6; nothing is freed at alpha above 0.05 or scale above 0.7
+	var last_seen: Dictionary = {}
+	for f in rec.frames:
+		var rel_t: float = float(f.t) - t_a
+		for id in glide_ids:
+			if f.dying.has(id) and bool(f.dying[id].visible):
+				last_seen[id] = f.dying[id]
+				if rel_t >= 0.0 and rel_t <= 0.09:
+					assert_almost_eq(float(f.dying[id].scale), 1.0, 0.002, "a glider keeps scale 1.0 until the last 0.05 s (t0 + %.3f)" % rel_t)
+					assert_almost_eq(float(f.dying[id].alpha), 1.0, 0.002, "and alpha 1 (t0 + %.3f)" % rel_t)
+	for id in last_seen:
+		assert_lte(float(last_seen[id].alpha), 0.05 + 1e-4, "the last frame of a glider has alpha at most 0.05 (got %.3f): no full-size vanish" % float(last_seen[id].alpha))
+		assert_lte(float(last_seen[id].scale), 0.7 + 1e-4, "and scale at most 0.7 (got %.3f)" % float(last_seen[id].scale))
 	for f in rec.frames:
 		if float(f.t) < t_a + 0.15 + 0.045:
 			continue
