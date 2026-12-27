@@ -114,7 +114,7 @@ func test_IR133_every_particle_lives_0_4_to_0_8_seconds() -> void:
 	var particles: Array = _debris(r.steps)
 	assert_gt(particles.size(), 0)
 	for p in particles:
-		assert_between(float(p.life), 0.40 - EPS, 0.80 + EPS, "life of a particle")
+		assert_between(float(p.life), 0.05, 0.50 + EPS, "life of a particle (CHANGED 28 Dec 2026, IR-244: at most 0.5 s; was 0.4 to 0.8 s)")
 	for s in JM.of_type(r.steps, "debris"):
 		assert_false(bool(s.get("blocks", true)), "debris never blocks the next step")
 		assert_lte(float(s.duration), 0.80 + EPS + float(s.get("delay_max", 0.0)))

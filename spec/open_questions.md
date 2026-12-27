@@ -2853,6 +2853,32 @@ Trigger: the owner approved P2 (fall and refill) and P3 (obstacle cross-fades). 
 (d) **Reading of "the old picture is not stale"** (IR-225 (7)). IR-164 and IR-201 say no frame after a hit shows the previous picture; the owner's P3 asks for both on screen for 0.12 s. Option A (default in use): the fading old picture is allowed until s + 0.12 s (plus its stagger). Option B: the old picture must be gone from the step's start and only the new one fades in (no cross-fade; contradicts P3).
 Blocks: nothing is blocked; tests use the defaults and are marked PROVISIONAL.
 
+### OQ-325 · Frame-time gate: which levels and moves, and what "moving" means (IR-246, IR-247, IR-245) — OPEN (28 Dec 2026)
+Owner did not answer on 28 Dec 2026; recommendations below are AI defaults.
+(a) **The level and move list** (section 1). Default in use: the handoff's exact list (finale levels 1, 2, 3, 9, 12, 14, 23, 24, 28, 29, 35, 38; play inputs 2@6, 10@29, 14@12, 15@24, 16@26, 20@8, 22@24, 34@22, 36@14, 39@5), written into IR-246. Option B: a fixed fuzz set as IR-232 (levels 2, 3, 6, 10, 15, 18, 20, 21, 25 plus 22 and 39).
+(b) **"Moving"**. Default in use: any frame in which a piece, special, effect or debris picture changes position, scale or alpha. Option B: only piece pictures (debris excluded, so the gap count ignores effects).
+(c) **Real device**. A headless log is not a phone. Default: headless only, 130 ms. Option B: also a web export run on the owner's device.
+Blocks: nothing; IR-245 to IR-247 use the defaults.
+
+### OQ-324 · Debris numbers (IR-244, IR-245) — OPEN (28 Dec 2026)
+GDD silent on particle counts; the handoff (section 4) gives no numbers either, only "cap per burst and per second, shorter life". Owner did not answer on 28 Dec 2026; AI defaults.
+(a) **Caps and life.** Default in use: per burst 12, per second 150, life 0.5 s. Option B: per burst 8, per second 100, life 0.4 s (safer on phones, thinner look).
+(b) **Shared budget.** Default in use: a move's total is 3 × the per-burst cap. Option B: a move's total is 2 × the cap, later bursts get a minimum of 2 particles each.
+Blocks: nothing; PROVISIONAL.
+
+### OQ-323 · Cart roll-off numbers (IR-243) — OPEN (28 Dec 2026)
+(a) **Direction for a cart on the board's centre column.** Default in use: left (the first nearer-side tie goes to the left). Option B: right. Option C: toward the side with more free room at the time.
+(b) **Total duration cap.** Default in use: 1.0 s from the last freed piece to the picture gone (animation-juice tunes the motion inside it). Option B: 0.8 s.
+Blocks: nothing.
+
+### OQ-322 · Finale order: does the 0.25 s empty limit apply, how long is the stagger, what gives at the 6.0 s cap (IR-240 to IR-242, IR-109) — OPEN (28 Dec 2026)
+GDD › Feel and animation › "Win finale": "Leftover moves fire as rockets one at a time; each launches 0.15 s after the board settles from the last." GDD › "Fall and refill": "a cleared cell stays empty at most 0.25 s." IR-109 (owner, 21 Dec 2026) says fires start 0.08 s apart and their pictures may overlap; the 27 Dec owner text says each Rocket's tiles land before the next fires. These disagree.
+(a) **Does the 0.25 s empty limit apply in the finale?** Recommended default (in use, IR-242): yes, no exception. Option B: the finale is a listed exception for the Rocket's own cleared cells, with a 0.4 s limit (a finale fall stage is allowed one longer step).
+(b) **The stagger between Rockets appearing** (IR-241). Default in use (coordinator, 28 Dec 2026): the GDD's 0.15 s between starts. Option B: 0.1 s.
+(c) **What gives when many Rockets plus fall waits exceed 6.0 s** (N large). Recommended default: the 6.0 s cap and Skip win, the wait between fires is shortened to the floor of a fall stage, then falls are snapped (IR-171 (4a)); every Rocket still fires. Option B: raise the cap to fit N Rockets (e.g. 8.0 s).
+(d) **IR-109 gap.** Default in use (follows the GDD, coordinator 28 Dec 2026): IR-241 wins over IR-109; the 0.08 s fire gap is replaced by "after the previous fire's landings". Option B: keep 0.08 s when a Rocket's clear needs no fall.
+Blocks: nothing; IR-241 and IR-242 use the recommended defaults and are PROVISIONAL.
+
 ### OQ-313 · Numbers for the playtest B acceptance (IR-231 to IR-233, IR-222 (1a), IR-187 (3), (3a)) — OPEN except (j) ANSWERED 27 Dec 2026; (k) NEW, provisional defaults in use (27 Dec 2026; (f) to (i) added the same day from the animation agent's report, for the owner to confirm)
 The owner's acceptance (playtest feedback B part 8) gives: no gap over 0.25 s with an empty cell (from the pop start), no standstill over 0.4 s between chain steps, falling and refilling overlap in time, obstacle fade 0.12 s. The coordinator's brief adds: no non-win move on levels 2 to 25 plans over 2.5 s, and the 25 percent overlap. The GDD gives only "chain step at most 0.4 s", "move at most 3 s with Skip, then a snap" and "no dead time over 0.05 s apart from named holds". The rest is open:
 (a) **When a pass's target cell counts as "vacated"** (IR-231 (2)). Default in use: the first frame no live picture overlaps it by more than 25 percent (IR-233). Option B: the frame the previous piece's centre has left the cell.

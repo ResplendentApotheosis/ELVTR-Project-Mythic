@@ -47,7 +47,7 @@ const CONVERT: float = 0.25       # provisional: a Jade Orb turns its pieces int
 const ORB_PACE: float = 0.15      # IR-108: inside a Jade Orb combo the next special starts at most this long after the one before
 const LIGHT_UP: float = 0.6       # IR-121: a lit lantern glows, sparkles and fades for about this long (0.55 to 0.65)
 const CART_FREE_SPAN: float = 0.5   # IR-214: a freed piece flies out for about this long (CartView.FREE_SECONDS)
-const CART_ROLL_SPAN: float = 0.9   # IR-214: the finished cart rolls off for about this long (CartView.ROLL_SECONDS)
+const CART_ROLL_SPAN: float = 0.95   # IR-214 / IR-243: the finished cart leaves in four beats in this long (CartView.ROLL_SECONDS)
 const ALLY_BUBBLE: float = 0.8    # IR-122: how long a freed pangolin's bubble stays (0.7 to 0.9)
 const ALLY_ROLL: float = 0.9      # IR-122: how long it rolls off the board (at most 1.0)
 const COMBO_GAP: float = 0.10     # IR-128: the next special / flight of a combo starts at most this long after the one before
@@ -88,6 +88,10 @@ const THUD: float = 0.18          # IR-152: the Crane landing thud
 const CARRY_SCALE: float = 0.45   # IR-163: a Crane carries its Rocket or Firecracker at this share of the Crane size
 const CARRY_GROW: float = 0.10    # IR-163: ... and the item grows to full size in this long when its fire step starts
 const FINALE_FALL: float = 0.6    # IR-109: falls and refills inside the finale run at this share of their normal time (fast fires)
+const DEBRIS_BURST_CAP: int = 12      # IR-244 (OQ-324 defaults): one debris burst throws at most this many particles ...
+const DEBRIS_SECOND_CAP: int = 150    # ... any one second at most this many (the move budget below keeps every move far under it) ...
+const DEBRIS_LIFE_MAX: float = 0.5    # ... and each particle lives at most this long (seconds)
+const DEBRIS_MOVE_BUDGET: int = 36    # all the bursts of one move share this many particles (3 x the burst cap)
 const FINALE_SHAKE: float = 0.30  # IR-166: the only two shakes: the win finale and Jade Orb + Jade Orb
 const ORB_ORB_SHAKE: float = 0.25
 const SHAKE_PX: float = 3.0
@@ -114,6 +118,31 @@ const FIRE_EVENTS: Array[String] = ["rocket_fire", "orb_fire", "combo", "crane_t
 ## special_hop, crane_react, crane_thud (all with an absolute "at").
 ## `allies_freed_before` = pangolins already freed in this attempt (IR-122: they say "Thank you!" and "Yay!" in turn).
 static func build(events: Array[BoardEvent], before: Dictionary, after: BoardModel, allies_freed_before: int = 0, pangolin_bubble: bool = true) -> Array[Dictionary]:
+	FinaleStages.limit = FinaleStages.MAX_STAGES
+	var steps: Array[Dictionary] = _build_once(events, before, after, allies_freed_before, pangolin_bubble)
+	while FinaleStages.limit > 1 and _is_staged_finale(steps):   # a finale whose stages do not fit the 6 s cap (a long move before it) gets fewer stages (the cap is a rule)
+		var probe: Array[Dictionary] = []
+		for s in steps:
+			probe.append(s.duplicate(true))
+		retime_finale(probe)
+		if total_duration(probe) <= FinalePlan.CAP - 0.02:
+			break
+		FinaleStages.limit = FinaleStages.limit / 2
+		steps = _build_once(events, before, after, allies_freed_before, pangolin_bubble)
+	FinaleStages.limit = FinaleStages.MAX_STAGES
+	return steps
+
+
+static func _is_staged_finale(steps: Array[Dictionary]) -> bool:
+	var fires: int = 0
+	for s in steps:
+		if String(s.type) == "fire" and s.has("finale_index"):
+			fires += 1
+	return fires > 1
+
+
+static func _build_once(events: Array[BoardEvent], before: Dictionary, after: BoardModel, allies_freed_before: int, pangolin_bubble: bool) -> Array[Dictionary]:
+	events = FinaleStages.stage(events, before, after.width, after.height)   # IR-241: a win finale gets a fall stage after each Rocket (the plan only; the logic's list is not touched)
 	var new_pieces: Dictionary = new_piece_looks(events, before, after)
 	var steps: Array[Dictionary] = []
 	# Chained specials stay drawn until they fire. `looks` follows what is at each cell (only to spot specials),
@@ -484,6 +513,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 		_finish_knocks(steps, knock_first)
 	if not squash_cells.is_empty():
 		_add_squash(steps, squash_cells)
+	_cap_debris(steps)
 	if orb_first >= 0 and orb_kind == "rocket":
 		_schedule_combo(steps, orb_first, "rocket_fire")
 	elif orb_first >= 0 and orb_kind == "firecracker":
@@ -495,6 +525,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 	_mark_landings(steps)
 	_add_carry_grow(steps)
 	BoosterPlan.link(steps)
+	_link_finale_fires(steps)
 	_merge_round_clears(steps)
 	_stagger_falls(steps)
 	_early_refills(steps)
@@ -504,6 +535,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 	FallFlow.crane_slots(steps)   # IR-233: the columns of a Crane's vacated slot move at the take-off
 	FallFlow.apply(steps)   # IR-231: the gravity passes of one stage are one overlapping flow
 	FallFlow.finish_slots(steps)
+	_hold_falls_for_stage_clears(steps)
 	PlanTiming.settle_set_offs(steps)
 	PlanTiming.settle_rocket_waits(steps)   # IR-169 (7): a set-off Rocket waits for a piece still falling in its beam
 	PlanTiming.settle_contacts(steps)
@@ -635,7 +667,7 @@ static func _cart_roll_step(e: BoardEvent, board_width: int) -> Dictionary:
 			cells.append(e.cell + Vector2i(k % 2, k / 2))
 	var left: bool = 2 * e.cell.x + 1 <= board_width - 1   # the footprint is 2 wide: its middle is e.cell.x + 1
 	return {"type": "cart_roll_off", "id": "OB05", "cell": e.cell, "cells": cells, "key": "CART_open", "roll_to": "left" if left else "right",
-		"duration": CART_ROLL_SPAN, "blocks": false, "lead": 0.0}
+		"duration": CART_ROLL_SPAN, "beats": CartView.beats(), "blocks": false, "lead": 0.0}
 
 
 ## IR-121: one light-up effect over the lit lantern's whole footprint: glow, then sparkles, then a fade (about 0.6 s in all).
@@ -1343,7 +1375,7 @@ static func still_time(steps: Array[Dictionary]) -> float:
 	var starts: Array[float] = start_times(steps)
 	var latest: float = 0.0
 	for i in range(steps.size()):
-		if String(steps[i].type) != "debris":
+		if String(steps[i].type) != "debris" and String(steps[i].type) != "cart_roll_off":   # IR-243: the leaving cart never holds the next swap back either
 			latest = maxf(latest, starts[i] + float(steps[i].get("duration", 0.0)))
 	return latest
 
@@ -1536,6 +1568,39 @@ static func _debris_step(particles: Array[Dictionary], with_step: int) -> Dictio
 		"with": with_step}
 
 
+## IR-244: every burst keeps at most DEBRIS_BURST_CAP particles, all the bursts of one move share DEBRIS_MOVE_BUDGET (an even share each, never
+## zero while the budget lasts, so a tile that breaks alone still throws a few), and no particle lives past DEBRIS_LIFE_MAX. Particles are picked
+## evenly from the original list, so the burst still flies in every direction. Looks only: no event, no timing of any other step changes.
+static func _cap_debris(steps: Array[Dictionary]) -> void:
+	var bursts: Array[int] = []
+	for i in range(steps.size()):
+		if String(steps[i].type) == "debris":
+			bursts.append(i)
+	if bursts.is_empty():
+		return
+	var share: int = clampi(DEBRIS_MOVE_BUDGET / bursts.size(), 1, DEBRIS_BURST_CAP)
+	var extra: int = DEBRIS_MOVE_BUDGET - share * bursts.size() if share < DEBRIS_BURST_CAP else 0
+	var left: int = DEBRIS_MOVE_BUDGET
+	for k in range(bursts.size()):
+		var step: Dictionary = steps[bursts[k]]
+		var all: Array = step.particles as Array
+		var want: int = mini(mini(share + (1 if k < extra else 0), all.size()), left)
+		var kept: Array[Dictionary] = []
+		for j in range(want):
+			var p: Dictionary = (all[int(float(j) * float(all.size()) / float(want))] as Dictionary).duplicate()
+			p["life"] = minf(float(p["life"]), DEBRIS_LIFE_MAX)
+			kept.append(p)
+		left -= kept.size()
+		var longest: float = 0.0
+		var wait: float = 0.0
+		for p in kept:
+			longest = maxf(longest, float(p["delay"]) + float(p["life"]))
+			wait = maxf(wait, float(p["delay"]))
+		step["particles"] = kept
+		step["duration"] = longest
+		step["delay_max"] = wait
+
+
 ## A repeatable number between 0 and 1 for effects (no random generator: the same blast always throws the same sparks).
 static func _spread(seed_value: float) -> float:
 	return fposmod(sin(seed_value * 12.9898 + 78.233) * 43758.5453, 1.0)
@@ -1550,7 +1615,7 @@ static func blast_particles(cell: Vector2i, size: int) -> Array[Dictionary]:
 		var angle: float = TAU * (float(k) + 0.6 * _spread(float(k) + salt)) / float(count)
 		var speed: float = 4.5 + 3.5 * _spread(float(k) * 3.1 + salt)
 		out.append({"origin": Vector2(cell), "velocity": Vector2.from_angle(angle) * speed, "gravity": 14.0,
-			"life": 0.45 + 0.3 * _spread(float(k) * 5.7 + salt), "delay": 0.0, "source": ""})
+			"life": 0.35 + 0.15 * _spread(float(k) * 5.7 + salt), "delay": 0.0, "source": ""})
 	return out
 
 
@@ -1562,7 +1627,7 @@ static func chunk_particles(cell: Vector2i, id: String) -> Array[Dictionary]:
 		var angle: float = -PI * (0.1 + 0.8 * (float(k) + _spread(float(k) + salt)) / 8.0)   # upwards
 		var speed: float = 2.5 + 3.0 * _spread(float(k) * 2.3 + salt)
 		out.append({"origin": Vector2(cell), "velocity": Vector2.from_angle(angle) * speed, "gravity": 16.0,
-			"life": 0.4 + 0.2 * _spread(float(k) * 4.1 + salt), "delay": 0.0, "source": id})   # IR-133: 0.4 to 0.8 s; 0.4 to 0.6 s keeps the plan end close to the clear (IR-222 (1a))
+			"life": 0.35 + 0.15 * _spread(float(k) * 4.1 + salt), "delay": 0.0, "source": id})   # IR-133: 0.4 to 0.8 s; 0.4 to 0.6 s keeps the plan end close to the clear (IR-222 (1a))
 	return out
 
 
@@ -1667,6 +1732,10 @@ static func retime_finale(steps: Array[Dictionary]) -> Dictionary:
 	if first_item > 0 and String(steps[first_item - 1].type) == "wait" and not bool(steps[first_item - 1].get("kept", false)):
 		first_item -= 1
 	var t0: float = starts[first_item]
+	for i in range(first_item):   # IR-240: the first Rocket appears only after everything the winning move drew has finished (its debris, the leaving cart and the result marker excepted)
+		var ty: String = String(steps[i].type)
+		if ty != "debris" and ty != "sync" and ty != "outcome" and ty != "cart_roll_off":
+			t0 = maxf(t0, starts[i] + float(steps[i].get("duration", 0.0)))
 	var go: float = t0 + float(plan.go_at)
 	for k in range(order.size()):
 		var s: Dictionary = steps[order[k]]
@@ -1690,18 +1759,22 @@ static func retime_finale(steps: Array[Dictionary]) -> Dictionary:
 	var appearing: Dictionary = {}
 	for i in order:
 		appearing[i] = true
-	for i in range(first_item, steps.size()):   # steps built for the OLD layout carry absolute times of that layout (chain contacts): they now follow in order
+	for i in range(first_item, steps.size()):   # steps built for the OLD layout carry absolute times of that layout: they now follow in order (a set-off special's fire already moved to `with` its stage, _link_finale_fires)
 		var later: Dictionary = steps[i]
 		if not appearing.has(i) and String(later.get("hold_rule", "")) != "IR-109" and not later.has("finale_index") and String(later.type) != "sync":
 			later.erase("at")
 	var hold_at: float = t0 + float((plan.appear_starts as Array)[order.size() - 1])
 	var hold: Dictionary = {"type": "wait", "duration": go - hold_at, "hold": true, "hold_rule": "IR-109", "at": hold_at, "blocks": false, "lead": 0.0}   # WAIT-OK IR-109 the finale hold until the last Rocket fires
 	steps.insert(steps.size() - 1 if String(steps[steps.size() - 1].type) == "sync" else steps.size(), hold)
-	for i in range(steps.size()):
-		var s: Dictionary = steps[i]
-		if String(s.type) == "fire" and String(s.get("name", "")) == "rocket_fire" and s.has("finale_index"):
-			s.erase("with")
-			s["at"] = go   # every finale Rocket fires in this one frame
+	for i in range(first_item, steps.size()):
+		var held: Dictionary = steps[i]
+		if String(held.type) == "sync":
+			held.erase("at")   # it follows the last step
+		elif String(held.type) == "wait" and String(held.get("hold_rule", "")) != "IR-109" and not appearing.has(i):
+			held["duration"] = 0.0   # a hold the build laid out for the old one-settle finale (a Rocket waiting for a falling piece): each stage settles before the next fire now
+			held["blocks"] = false
+			held["lead"] = 0.0
+	_order_fires(steps, go)
 	for i in range(first_item, steps.size()):
 		var s: Dictionary = steps[i]
 		var type: String = String(s.type)
@@ -1718,10 +1791,151 @@ static func retime_finale(steps: Array[Dictionary]) -> Dictionary:
 		steps[steps.size() - 1]["moves"] = 0   # IR-183: the counter reads 0 once the whole result shows
 	else:
 		steps.append(shake)
-	if total_duration(steps) > FinalePlan.CAP - 0.1:   # too many leftover moves: squeeze everything after the fires so the finale still ends by 6.0 s
-		_squeeze_after(steps, go, FinalePlan.CAP - 0.15)
+	var gaps: float = 0.0
+	for s in steps:
+		if bool(s.get("stage_gap", false)):
+			gaps += FinalePlan.STAGE_GAP
+	for _pass in range(4):   # too many leftover moves: squeeze everything after the first fire so the finale still ends by 6.0 s (a squeeze can leave some floor-bound step long, so look again)
+		if total_duration(steps) + gaps <= FinalePlan.CAP - 0.1:
+			break
+		_squeeze_after(steps, go, FinalePlan.CAP - 0.15 - gaps)
+	_place_stage_gaps(steps)
+	var target: float = FinalePlan.CAP - 0.15 - gaps
+	for _again in range(8):   # placing the gaps can push the end past the cap again: squeeze to a lower target and place them again (the cap is a rule)
+		if total_duration(steps) <= FinalePlan.CAP - 0.02:
+			break
+		target -= maxf(total_duration(steps) - (FinalePlan.CAP - 0.02), 0.05) + 0.05
+		_squeeze_after(steps, go, target)
+		_place_stage_gaps(steps)
 	_cover_beam_pops(steps)
 	return plan
+
+
+## IR-241: a finale stage's fall starts no earlier than the last clear of its stage (a Rocket that fires a few hundredths later, a set-off line a little after that), so what falls
+## never starts before a pop it has to wait for: the offset grows to the stage's latest clear and every piece's own wait shrinks by the same amount (none goes below 0).
+static func _hold_falls_for_stage_clears(steps: Array[Dictionary]) -> void:
+	var starts: Array[float] = start_times(steps)
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		var t: String = String(s.type)
+		if (t != "fall" and t != "spawn") or not s.has("with") or not s.has("offset") or not s.has("staggered"):
+			continue
+		var anchor: int = int(s.with)
+		if anchor < 0 or anchor >= steps.size() or String(steps[anchor].type) != "clear" or not bool(steps[anchor].get("round_with", false)):
+			continue
+		var lag: float = 0.0
+		for j in range(anchor + 1, i):
+			if String(steps[j].type) == "clear" and bool(steps[j].get("round_with", false)):
+				lag = maxf(lag, starts[j] - starts[anchor])
+		var delta: float = lag - float(s.offset)
+		if delta <= 0.0:
+			continue
+		s["offset"] = lag
+		for key in ["column_delays", "move_delays", "cell_delays"]:
+			if s.has(key):
+				var map: Dictionary = s[key]
+				for c in map:
+					map[c] = maxf(float(map[c]) - delta, 0.0)
+		for key in ["duration", "base_duration"]:
+			if s.has(key):
+				s[key] = maxf(float(s[key]) - delta, float(s.get("fall_time", 0.0)))
+
+
+## IR-241: finale Rockets with no fall stage between them (more than FinaleStages.MAX_STAGES leftover moves, or a plan that could not be split) fire a few hundredths of a
+## second apart and their clears count as one round, so the one fall after them waits for every pop of the round (the same rule as two matches of one round, IR-231).
+static func _link_finale_fires(steps: Array[Dictionary]) -> void:
+	var previous: int = -1
+	var in_finale: bool = false
+	var group: Array[int] = []   # the clears of the fires that share a stage
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		var t: String = String(s.type)
+		if t == "fall" or t == "spawn":
+			_round_group(steps, group)
+			group = []
+			previous = -1
+		elif t == "fire" and String(s.get("name", "")) == "rocket_fire" and s.has("finale_index"):
+			in_finale = true
+			s["finale_stage"] = true
+			if previous >= 0:
+				s["with"] = previous
+				s["offset"] = FinalePlan.SAME_STAGE_PITCH
+			previous = i
+		elif (t == "fire" or t == "wait") and in_finale:
+			s["finale_stage"] = true   # a set-off special's fire inside a stage: the fall after the stage looks past it to the stage's clears
+		elif t == "clear" and in_finale and s.has("with"):
+			group.append(i)
+	_round_group(steps, group)
+	if not in_finale:
+		return
+	# a set-off special fires soon after its stage starts (a line one after another, a Crane's flight as built): `with` the stage's first fire, so the stage's one
+	# fall can wait for all of its clears and a squeeze scales the offsets
+	var starts: Array[float] = start_times(steps)
+	var head: int = -1
+	var rank: int = 0
+	var seen_fall: bool = true
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		var t: String = String(s.type)
+		if t == "fall" or t == "spawn":
+			seen_fall = true
+		elif t == "fire" and String(s.get("name", "")) == "rocket_fire" and s.has("finale_index"):
+			if seen_fall:
+				head = i
+				rank = 0
+				seen_fall = false
+		elif head >= 0 and s.has("at") and not s.has("with") and (t == "fire" or t == "wait" or t == "clear" or t == "hit" or t == "obstacle_cleared" or t == "debris"):
+			if t == "fire" and ["rocket_fire", "blast"].has(String(s.get("name", ""))):
+				s["offset"] = FinalePlan.CHAIN_OFFSET + FinalePlan.CHAIN_PITCH * float(rank)
+				rank += 1
+			else:
+				s["offset"] = maxf(float(s.at) - starts[head], 0.0)
+			s["with"] = head
+			s.erase("at")
+
+
+static func _round_group(steps: Array[Dictionary], group: Array[int]) -> void:
+	for i in group:
+		steps[i]["round_with"] = true
+
+
+## IR-241: the finale Rockets fire one after another, in the order the plan lists them. The first fires at `go`; one that has a fall stage listed between it and the
+## fire before it starts by itself, when that stage has landed (steps start when the blocking steps before them have ended), after a short hold; one without a stage
+## between (more than FinaleStages.MAX_STAGES leftover moves share a stage, or the plan could not be split) fires FinalePlan.SAME_STAGE_PITCH after the fire before it.
+## What a stage holds besides its Rockets (a set-off special's fire, its clears) is `with` the stage's first fire (_link_finale_fires), so it moves with it.
+static func _order_fires(steps: Array[Dictionary], go: float) -> void:
+	var previous: int = -1
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if String(s.type) != "fire" or String(s.get("name", "")) != "rocket_fire" or not s.has("finale_index"):
+			continue
+		s.erase("with")
+		s.erase("offset")
+		s.erase("at")
+		s.erase("stage_gap")
+		if previous < 0:
+			s["at"] = go
+		else:
+			var staged: bool = false
+			for j in range(previous + 1, i):
+				if String(steps[j].type) == "fall" or String(steps[j].type) == "spawn":
+					staged = true
+					break
+			if staged:
+				s["stage_gap"] = true   # _place_stage_gaps gives it a short hold after the last landing, once the plan is squeezed to its final length
+			else:
+				s["with"] = previous
+				s["offset"] = FinalePlan.SAME_STAGE_PITCH
+		previous = i
+
+
+## The short hold (FinalePlan.STAGE_GAP) between one stage's last landing and the next Rocket's fire: every marked fire starts that long after the steps before it have ended.
+static func _place_stage_gaps(steps: Array[Dictionary]) -> void:
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if bool(s.get("stage_gap", false)):
+			s.erase("at")
+			s["at"] = start_times(steps)[i] + FinalePlan.STAGE_GAP
 
 
 ## Everything that starts after `from_t` is squeezed so the plan ends by `cap` (the appearances and the fire frame keep their times).
@@ -1731,11 +1945,14 @@ static func _squeeze_after(steps: Array[Dictionary], from_t: float, cap: float) 
 	var starts: Array[float] = start_times(steps)
 	for i in range(steps.size()):
 		var s: Dictionary = steps[i]
-		if starts[i] < from_t + FinalePlan.EFFECT_MAX - 0.0001 or String(s.type) == "sync" or s.has("finale_index"):
+		if starts[i] < from_t + FinalePlan.EFFECT_MAX - 0.0001 or String(s.type) == "sync":
 			continue
 		var fresh: Dictionary = PlanTiming.scaled(s, k, 1.0)
 		for key in fresh:
 			s[key] = fresh[key]
+		if String(s.type) == "fire" and s.has("finale_index"):   # a squeezed Rocket mark still crosses its line in at least IR-108's 0.15 s
+			s["duration"] = maxf(float(s.duration), 0.15)
+			s["travel"] = maxf(float(s.get("travel", 0.15)), 0.15)
 
 
 ## When each step starts. A step with "at" starts at that time; a step with "with" starts when that earlier step starts (plus its "offset"); any other step starts
@@ -1777,6 +1994,8 @@ static func total_duration(steps: Array[Dictionary]) -> float:
 	for i in range(steps.size()):
 		if String(steps[i].type) == "debris":
 			continue   # IR-133: flying chunks fade by themselves and never extend the move (the plan is over when its last logic step is)
+		if String(steps[i].type) == "cart_roll_off":
+			continue   # IR-243: the leaving cart rolls on past the plan's end and never extends the move
 		latest = maxf(latest, starts[i] + float(steps[i].get("duration", 0.0)))
 	return latest
 
@@ -2203,9 +2422,6 @@ static func _overlay_survives(events: Array[BoardEvent], cell: Vector2i) -> bool
 ## IR-180: after a beam, blast or ball clears cells one by one, each column falls and refills as soon as ITS cells are gone, not after the whole line.
 ## The fall and the refill start with the clear step; each column (each new piece) waits for the removal of the cells above it (their delay + the pop).
 static func _stagger_falls(steps: Array[Dictionary]) -> void:
-	for s in steps:
-		if bool(s.get("finale", false)):
-			return   # the win finale has ONE settle after all fires (IR-183)
 	for f in range(steps.size()):
 		var s: Dictionary = steps[f]
 		var kind: String = String(s.type)
@@ -2276,6 +2492,8 @@ static func _stagger_falls(steps: Array[Dictionary]) -> void:
 					break
 				round_clears.append(probe)
 				anchor = probe
+			elif (pt == "fire" or pt == "wait") and bool(steps[probe].get("finale_stage", false)):
+				pass   # IR-241: the Rockets that share one fall stage (more than 6 leftover moves) clear together
 			elif not ["dew_given", "hit", "obstacle_cleared", "debris", "shake", "collect", "gourd_opened", "cart_free", "cart_roll_off", "special", "spark", "goal_done", "light_up", "squash", "ally_free"].has(pt):
 				break
 			probe -= 1
@@ -2389,6 +2607,8 @@ static func _timed_clear_before(steps: Array[Dictionary], index: int) -> int:
 		var t: String = String(steps[j].type)
 		if t == "clear":
 			return -1 if (bool(steps[j].get("skip_pop", false)) or steps[j].has("glide_to")) else j   # IR-188: every pop that frees cells counts, not only a Rocket beam's
+		if (t == "fire" or t == "wait") and bool(steps[j].get("finale_stage", false)):
+			continue   # IR-241: the fires of a finale stage (a Rocket's chain too) are looked past: the fall belongs to the stage's clears
 		if not ["dew_given", "hit", "obstacle_cleared", "debris", "shake", "collect", "gourd_opened", "cart_free", "cart_roll_off", "special_hop", "crane_react", "crane_thud", "light_up", "goal_done", "spark", "special", "ally_free"].has(t):
 			return -1
 	return -1

@@ -3520,4 +3520,79 @@ Test cases:
 5. A Crane's lifted copy half a cell up → counts (overlap 0.5 of its own cell).
 6. IR-180 test 1 (row Rocket) and IR-188 test 1 read with this measure give the same pass or fail as before for the build's 9 columns, except cells that the old centre-based reading counted empty and the overlap reading counts filled earlier.
 
+(NOTE 28 Dec 2026, Rules Keeper: IR-240 to IR-247 below come from the owner playtest handoff of 27 Dec 2026 (`handoffs/playtest-2026-12-27.md`, sections 1 to 4), checked against its text the same day. IR-248 and IR-249 are left unused.)
+
+### IR-240 · Finale starts only when the last move has fully settled: every tile has landed and no cell under a piece is empty (NEW 28 Dec 2026, owner playtest 27 Dec 2026 section 2; EXTENDS IR-109, IR-162, IR-168; PRESENTATION ONLY)
+Rule: The first finale Rocket does not appear or fire until the winning move's last clear, fall, refill and landing squash have finished, so every piece stands on its cell and no cell that has a piece above it is empty.
+Applies to: the win finale's AnimationQueue plan (time 0 of IR-109). "Settled" is checked on the built scene: no live piece picture is moving, no piece has an empty cell directly under it (a cell empty by IR-233), and all landing squashes are done. Does NOT apply to N = 0 (no finale, IR-109).
+Source: Playtest handoff 27 Dec 2026 section 2 items 1 and 2 ("Every tile has landed and no empty cell sits under a piece. Only then does the finale start."; seen at the end of level 3, 2:33); GDD › Feel and animation › "Win finale" ("Starts once the winning move has fully settled"); IR-109 timeline "time 0 = the settle after the winning move".
+Test cases:
+1. A win by a vertical 3-match with a refill above it, 5 moves left → no finale Rocket exists or fires before the frame in which every piece is on its cell and nothing is falling or squashing.
+2. At the first finale Rocket's start frame, no cell with a piece above it is empty (IR-233 measure).
+3. Win on the last move (N = 0) → no finale, no wait, the result follows (IR-109).
+
+### IR-241 · Each leftover move becomes a Rocket on its own cell, they fire one after another with a short stagger, and each fire's falls land before the next fires (NEW 28 Dec 2026, owner playtest 27 Dec 2026 section 2; EXTENDS IR-16, IR-109, IR-168; CHANGES IR-109's "pictures of consecutive fires may overlap" and the 0.08 s fire gap; PRESENTATION ONLY; stagger and timings PROVISIONAL, OQ-322 (b), (c))
+Rule: Each leftover move turns into a Rocket that grows or slides out of its own cell, the Rockets appear one after another with a stagger of 0.15 s (not all at once), and after each Rocket's clears the tiles fall and land before the next Rocket fires.
+Applies to: finale Rockets 1 to N (IR-16: cell and direction from the seeded draws; coins unchanged, 20 + 5 per Rocket). The Rocket k+1 start is not before every landing of Rocket k's fall stage (IR-231) is done. Logic result (cells, directions, coins, board) is unchanged; only the order of what is drawn is fixed. The 6.0 s cap and Skip of IR-109 stay; what gives when N is large is OQ-322 (c).
+Source: Playtest handoff 27 Dec 2026 section 2 items 3 and 4 ("Each rocket emerges out of its own cell, one after another with a short stagger ... grows or slides out of the spot where the leftover move turns into a rocket"; "After a rocket clears things, tiles fall and land before the next rocket fires"); GDD › Feel and animation › "Win finale" ("Leftover moves fire as rockets one at a time; each launches 0.15 s after the board settles from the last"); Core gameplay › Win; IR-16. Where IR-109 (0.08 s gap, overlap allowed) disagrees, this rule wins (owner, 28 Dec 2026 coordinator note, following the GDD).
+Test cases:
+1. 3 leftover moves → 3 Rocket pictures, each centred on a different cell (its own cell, the cell IR-16 drew), appearing one by one with starts 0.15 s apart (within 1/60 s), not in the same frame.
+2. Rocket 1 clears 3 cells under which pieces must fall → Rocket 2's fire start is not before the last landing of Rocket 1's fall stage; the board equals the logic board at that moment.
+3. Coins and final board equal the logic-only result (20 + 5 × 3).
+4. Skip tapped during Rocket 2 → result screen at once with the same coins (IR-109).
+
+### IR-242 · The 0.25 s empty-cell limit (IR-232, IR-233) applies inside the finale: the finale is not a listed exception (NEW 28 Dec 2026, owner playtest 27 Dec 2026 section 2; EXTENDS IR-233, IR-180, IR-232; DECISION OF THE RULES KEEPER ON A GDD SILENCE, PROVISIONAL, OQ-322 (a); PRESENTATION ONLY)
+Rule: Every cell a finale Rocket clears is empty at most 0.25 s counted from its pop start, measured as IR-233 says, exactly as in a normal move.
+Applies to: cells cleared by finale Rockets. The existing exemptions of IR-180 (4) and IR-224 tests 9 and 11 stay; the finale's own stricter 0.1 s rule for the replaced tile (IR-168) stays. The IR-232 plan cap of 2.5 s does NOT apply to the finale (IR-109 keeps 6.0 s total).
+Source: Playtest handoff 27 Dec 2026 section 2 ("This keeps the empty-cell rule that already exists ... Please check whether the finale should count as the same rule or be listed as an exception"); GDD › Feel and animation › "Fall and refill" ("a cleared cell stays empty at most 0.25 s"), which has no finale carve-out; IR-232 Applies to ("NOT to a winning move" is about the 2.5 s plan cap and the snap count only, not about the empty limit). GDD silent on the finale and the empty limit: see OQ-322 (a).
+Test cases:
+1. A finale Rocket row-clears 9 cells with refill above → every cleared cell is empty at most 0.25 s from its pop start.
+2. Two finale Rockets in a row → the limit holds for the second Rocket's cells too, from their own pop start; the wait of IR-241 between them is not empty time of any cell.
+
+### IR-243 · A finished cart leaves in four beats: a short settle and bounce when it opens, a tip back, a roll sideways away from the board centre with turning wheels, and a fade past the board edge (NEW 28 Dec 2026, owner playtest 27 Dec 2026 section 3; EXTENDS IR-214 (roll-off), OB05; PRESENTATION ONLY; motion values belong to animation-juice, only the bounds below are tested; OQ-323)
+Rule: When the last tied piece is freed, the cart (1) opens with a short settle and bounce, (2) tips back, (3) rolls out sideways, away from the board's centre column, with its wheels turning, and (4) fades once it is past the board edge, and it never holds up the next move.
+Applies to: the `cart_done` roll-off step (IR-214). Direction: toward the nearer board side (a cart on the centre column: OQ-323 (a)). Testable bounds: (i) total roll-off from the last freed piece to the cart picture gone is at most the cap in OQ-323 (b) (default 1.0 s); (ii) the cart picture's centre moves away from the board centre in x and its wheel pictures' rotation changes during beat 3; (iii) alpha reaches 0 only after the cart's box is past the board edge; (iv) input is accepted and the next move's swap may start while the roll-off plays, and its falls and refills start at the same planned time as without it (IR-214); (v) the cart's cells are empty in the model from the step's start (no logic change). Easing, angles, distances, the settle height: not specified here.
+Source: Playtest handoff 27 Dec 2026 section 3 ("opens, with a short settle and small bounce; tips back a little; rolls out (sideways, away from the board centre), with the wheels turning, and fades once it passes the board edge"; "Do not hold up the next move"; the art already has wheels left and right, no new art; motion tuned by animation-juice); GDD row 176 ("rolls off the board"); IR-214 and the art handoff section 28 ("When all are freed the cart rolls off").
+Test cases:
+1. Cart at columns 1-2 finished → its centre x decreases (leaves to the left, away from centre) and the wheel rotation is not constant 0 during the roll; at the end of the step the cart is not in the scene.
+2. Cart at columns 6-7 → leaves to the right.
+3. The step's duration is at most the cap; a plan built with and without the roll-off has the same first fall start time.
+4. A swap input during the roll-off is accepted (not queued behind it).
+5. Alpha is above 0 while any part of the cart's box overlaps the board area.
+
+### IR-244 · Debris has a per-burst cap, a per-second cap and a short life, and every breaking tile in one move shares one budget (NEW 28 Dec 2026, owner playtest 27 Dec 2026 section 4; EXTENDS IR-133, IR-222 to IR-225; PRESENTATION ONLY; the numbers PROVISIONAL, OQ-324)
+Rule: A single debris burst emits at most the per-burst cap of particles, all debris in any one second emits at most the per-second cap, each particle lives no longer than the shortened life, and when several tiles break in one move their bursts draw from one shared budget instead of each taking a full burst.
+Applies to: obstacle break and clear debris effects (not beams, glow or dust). Caps and life are the OQ-324 defaults (per burst 12, per second 150, life 0.5 s). Sharing: the move's budget is the per-burst cap times a small multiple (OQ-324 (b)); when exhausted, later bursts in that move emit fewer particles, never zero where one tile breaks alone. Particle counts only; the breaks, hits, events and board are the logic result (IR-222 to IR-225).
+Source: Playtest handoff 27 Dec 2026 section 4 ("Cap the number of debris particles per burst and per second, and shorten how long each lives. Check whether several cracked tiles breaking in one move spawn bursts that stack"; cause: too many particles at once, the picture updated about every second frame for about 3 s); IR-133 (debris flies past the edge). GDD silent on particle counts: OQ-324.
+Test cases:
+1. One tile breaks alone → its burst has at most the per-burst cap and at least 1 particle; no particle's life exceeds the life limit.
+2. A move breaks 9 tiles at once → the total particles emitted in that move is at most the shared budget, not 9 × the per-burst cap.
+3. Any sliding 1.0 s window of any move → at most the per-second cap new particles.
+4. Events, board, goals and coins equal the logic-only result.
+
+### IR-245 · Debris frame-time check: level 16, 26 moves left, a match beside the chest (NEW 28 Dec 2026, owner playtest 27 Dec 2026 section 4; EXTENDS IR-244, IR-246; a measurement gate; PRESENTATION ONLY)
+Rule: Playing level 16 with 26 moves left and a match made beside the chest, the headless frame-time log shows no gap of 130 ms or more while pieces or debris move.
+Applies to: the one scripted position of handoff section 4 (level 16, 26 moves left; the player makes a match beside the cracked tiles above the chest, which sends out a burst of broken-twig debris; seen at 12:25 to 12:28 in the video). The seed and the exact cells are the test-engineer's to fix; the test uses the same board for every run. Beyond the 130 ms gap, the frames must update every frame: no run of 3 or more consecutive frames in which the board is redrawn only every second frame (the "judder"), and the burst's effect lasts well under the 3 s seen.
+Source: Playtest handoff 27 Dec 2026 section 4 last bullet ("Add a frame-time check for this move (level 16, 26 moves left, match beside the chest) so it cannot come back") and section 9; IR-246 for the 130 ms limit.
+Test cases:
+1. Level 16, 26 moves left, the match beside the chest → the longest frame gap in the move's moving frames is under 130 ms.
+2. The same move with the debris caps of IR-244 removed (test seam) → the log is recorded for comparison only; no pass or fail.
+
+### IR-246 · Frame-time budget: in a headless frame-time log, no gap of 130 ms or more while pieces move (NEW 28 Dec 2026, owner playtest 27 Dec 2026 sections 1 and 4; EXTENDS IR-232 (a gate, not a game rule); PRESENTATION ONLY; OQ-325)
+Rule: In a headless run's frame-time log, no gap between two consecutive frames is 130 ms or longer in any frame in which a piece, special, effect or debris picture is moving.
+Applies to: the exact inputs of handoff section 1 (a hitch there is "a freeze of 130 ms or more while pieces were still moving"). Finale inputs (finale phase, moves left 0, played to the end of the finale): levels 1, 2, 3, 9, 12, 14, 23, 24, 28, 29, 35, 38 (start with 1, 3, 9, 35). Play inputs (level @ moves left): 2@6 cascade, 10@29 cascade, 14@12 cascade, 15@24 cascade, 16@26 debris (IR-245), 20@8 cascade, 22@24 Crane booster fills the board with Cranes (700 ms seen), 34@22 cascade, 36@14 cascade, 39@5 Rocket flying sideways (about 1 s seen). Level 38's finale was a judder, not a freeze: for it and for 14@12, 15@24, 16@26 the board must also not redraw only every second frame for 3 or more frames. Idle frames (nothing moving) are not counted. The log also reports the biggest gaps and what was happening in them. A measurement of the build, as IR-232 is.
+Source: Playtest handoff 27 Dec 2026 section 1 (tables and the sentence "Please log frame times ... in a headless run of these exact levels and moves, and report the biggest gaps and what was happening in them. Levels 22 and 39 are the worst") and section 9; IR-232 for the pattern. GDD silent.
+Test cases:
+1. Every listed finale level and play input → the maximum gap over moving frames is under 130 ms; the report lists the worst gap per input with its `L<level> @<moves left>` line and the step running in it.
+2. A frame at exactly 130 ms with a piece moving → fail; at 129 ms → pass; a 400 ms gap on a still board → not counted.
+
+### IR-247 · The two worst frame-time cases are named in the gate: level 22 Crane fill and level 39 sideways Rocket (NEW 28 Dec 2026, owner playtest 27 Dec 2026 section 1; EXTENDS IR-246; PRESENTATION ONLY)
+Rule: The frame-time gate of IR-246 always includes the level 22 Crane fill move and the level 39 sideways Rocket move, whatever else the list holds.
+Applies to: the gate's list (IR-246): level 22 at 24 moves left (a Crane booster fills the whole board with Cranes, 700 ms seen) and level 39 at 5 moves left (a Rocket flying sideways across the board, about 1 s seen).
+Source: Playtest handoff 27 Dec 2026 section 1 ("Levels 22 and 39 are the worst").
+Test cases:
+1. Level 22 @24, the Crane booster fill → gap under 130 ms while pieces move.
+2. Level 39 @5, the sideways Rocket → gap under 130 ms while pieces move.
+3. Remove either from the list → the gate test fails as incomplete.
+
 

@@ -14,6 +14,8 @@ var _slot: int = 0
 var _color: String = ""
 var _to: Vector2 = Vector2.ZERO       # free: where the piece flies to (parent pixels); roll: the end x offset in .x
 var _from: Vector2 = Vector2.ZERO
+var _board: Rect2 = Rect2()           # roll: the board's box in the parent's pixels
+var _roll_to: String = "left"
 
 
 ## A freed piece: `footprint` = the cart's footprint, `slot` = the compartment, `to` = where the piece flies (a point above the board).
@@ -32,14 +34,15 @@ static func free_piece(parent: Node, footprint: Rect2, slot: int, color: String,
 	return fx
 
 
-## The finished cart: it slides `dx` pixels sideways (negative = left) and fades out at the end.
-static func roll_off(parent: Node, footprint: Rect2, dx: float, cell: float, seconds: float) -> CartFx:
+## The finished cart (IR-243): settles, tips back, rolls sideways with turning wheels and fades past the board edge. `board_rect` is the board in the parent's pixels.
+static func roll_off(parent: Node, footprint: Rect2, board_rect: Rect2, roll_to: String, cell: float, seconds: float) -> CartFx:
 	var fx: CartFx = CartFx.new()
 	fx._kind = "roll"
 	fx._footprint = footprint
+	fx._board = board_rect
+	fx._roll_to = roll_to
 	fx._cell = cell
 	fx._span = maxf(seconds, 0.05)
-	fx._to = Vector2(dx, 0.0)
 	fx.z_index = 5
 	parent.add_child(fx)
 	return fx
@@ -61,14 +64,30 @@ func _draw() -> void:
 		_draw_free(k)
 
 
-func _draw_roll(k: float) -> void:
-	var slide: float = k * k   # starts slowly, speeds up
-	var bob: float = -absf(sin(k * TAU * 2.0)) * _cell * 0.04 * (1.0 - k)   # a little rattle on the way
-	var moved: Rect2 = Rect2(_footprint.position + Vector2(_to.x * slide, bob), _footprint.size)
-	modulate.a = 1.0 - clampf((k - 0.7) / 0.3, 0.0, 1.0)
+func _draw_roll(_k: float) -> void:
+	var f: Dictionary = CartView.roll_frame(_footprint, _board, _roll_to, _time)
+	modulate.a = float(f.alpha)
 	var tex: Texture2D = ObstacleTheme.art_texture("CART_open")
+	var rect: Rect2 = f.rect
+	draw_set_transform(rect.get_center(), float(f.rotation), Vector2.ONE)
 	if tex != null:
-		draw_texture_rect(tex, CartView.draw_rect(moved), false)
+		draw_texture_rect(tex, Rect2(-rect.size * 0.5, rect.size), false)
+		_draw_wheels(rect.size, float(f.wheel_rotation))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## The wheels are baked into the picture (edge on, left and right middle): a few dark tread marks slide round them so they look like they turn.
+## A separate wheel picture from the art chat would let them really spin.
+func _draw_wheels(size: Vector2, turn: float) -> void:
+	var k: float = size.x / 640.0
+	for side in [0, 1]:
+		var cx: float = (46.0 if side == 0 else 594.0) - 320.0
+		for m in range(3):
+			var phase: float = fposmod(turn / TAU + float(m) / 3.0, 1.0)
+			var y: float = (315.0 + cos(phase * PI) * 84.0) - 320.0   # a mark rises round the wheel and goes behind it
+			var w: float = sin(phase * PI)
+			if w > 0.1:
+				draw_rect(Rect2(Vector2(cx - 12.0, y - 2.0 * w) * k, Vector2(24.0, 4.0 * w) * k), Color(0.2, 0.15, 0.12, 0.8))
 
 
 func _draw_free(k: float) -> void:

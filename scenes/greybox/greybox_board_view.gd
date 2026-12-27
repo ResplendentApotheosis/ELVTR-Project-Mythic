@@ -2143,8 +2143,8 @@ func _play_cart_roll_off(step: Dictionary) -> void:
 	_redraw_all()
 	if _fx_layer == null:
 		return
-	var dx: float = -(footprint.end.x + cell_size) if String(step.get("roll_to", "left")) == "left" else board_pixel_size().x - footprint.position.x + cell_size
-	CartFx.roll_off(_fx_layer, footprint, dx, cell_size, float(step.get("duration", 0.9)))
+	var board_rect: Rect2 = Rect2(Vector2.ZERO, board_pixel_size())
+	CartFx.roll_off(_fx_layer, footprint, board_rect, String(step.get("roll_to", "left")), cell_size, float(step.get("duration", CartView.ROLL_SECONDS)))
 
 
 # ---------------------------------------------------------------- the fade layer (IR-223)

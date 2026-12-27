@@ -25,16 +25,6 @@ const ABSOLUTE_KEYS: Array[String] = ["at", "appear_at", "contact", "start", "ta
 ## For every special hit by a moving special (`hops` for Rockets, Firecrackers and Orbs, `reacts` for Cranes): works out the contact time and
 ## starts the special's own fire (or take-off) from it, with no hold. Returns {"hops": [contact...], "reacts": [contact...]} (parallel to the lists).
 static func retime_chains(steps: Array[Dictionary], hops: Array[Dictionary], reacts: Array[Dictionary]) -> Dictionary:
-	for s in steps:   # the win finale is re-timed by hand (IR-109): its plan keeps the old start times
-		if String(s.type) == "special" and bool(s.get("finale", false)):
-			var old: Array[float] = AnimationSteps.start_times(steps)
-			var out_h: Array[float] = []
-			var out_r: Array[float] = []
-			for h in hops:
-				out_h.append(AnimationSteps._hit_time(steps, old, int(h.fire), h.cell))
-			for r in reacts:
-				out_r.append(AnimationSteps._hit_time(steps, old, int(r.fire), r.cell))
-			return {"hops": out_h, "reacts": out_r}
 	_shorten_flights(steps, hops, reacts)
 	var jobs: Array[Dictionary] = []
 	for k in range(hops.size()):

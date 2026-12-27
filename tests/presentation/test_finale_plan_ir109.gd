@@ -29,16 +29,17 @@ func test_IR109_four_moves_left_timeline() -> void:
 		return
 	# CHANGED 24 Dec 2026 (OQ-278): gap is 0 (one frame) or min(0.05, 1.5 / 4) = 0.05; was 0.15.
 	var g4: float = float(p.gap)
-	assert_true(absf(g4) <= EPS or absf(g4 - 0.05) <= EPS, "gap is 0 (same frame) or 0.05 s, got %f" % g4)
+	assert_almost_eq(g4, 0.15, EPS, "CHANGED 28 Dec 2026 (IR-241, OQ-322 b): the stagger is 0.15 s, got %f" % g4)
 	for k in range(appear.size()):
 		assert_almost_eq(float(appear[k]) - float(appear[0]), g4 * k, EPS, "Rocket %d appears %.2f s after the first" % [k + 1, g4 * k])
 	assert_lte(float(appear[appear.size() - 1]), 2.25 + EPS, "all have appeared by 2.25 s")
 	var fires: Array = p.fire_starts
 	assert_eq(fires.size(), 4)
 	var go: float = float(p.get("go_at", -1.0))
-	for t in fires:
-		assert_almost_eq(float(t), go, EPS, "every fire starts in the same frame")
-	assert_between(go - float(appear[3]), 0.0, 0.3 + EPS, "take-off 0 to 0.3 s after the last appearance")
+	for k in range(1, fires.size()):
+		assert_gt(float(fires[k]), float(fires[k - 1]), "CHANGED 28 Dec 2026 (IR-241): the fires are one after another, no longer all in one frame")
+	assert_gte(float(fires[0]), float(appear[0]) - EPS, "the first fire is not before the first appearance")
+	assert_almost_eq(go, float(fires[0]), EPS, "go_at is the first fire")
 	assert_lte(float(p.fire_duration), 0.25 + EPS, "each effect at most 0.25 s")
 	assert_lte(float(p.end), 6.0 + EPS, "the plan ends by 6.0 s")
 	assert_eq(int(p.coins), 40, "20 + 5 x 4")
@@ -72,7 +73,7 @@ func test_IR109_sixty_moves_left_shrinks_the_gap_but_drops_nothing() -> void:
 		return
 	assert_eq((p.fire_starts as Array).size(), 60, "all 60 Rockets fire")
 	assert_eq((p.get("appear_starts", []) as Array).size(), 60, "all 60 appear")
-	assert_true(absf(float(p.gap)) <= 0.0001 or absf(float(p.gap) - 1.5 / 60.0) <= 0.0001, "gap = 1.5 / N (0.025 s), or 0 for one frame (CHANGED 24 Dec 2026, OQ-278)")
+	assert_almost_eq(float(p.gap), 1.5 / 60.0, 0.0001, "gap = min(0.15, 1.5 / N) = 0.025 s (CHANGED 28 Dec 2026, IR-241)")
 	assert_lte(float(p.end), 6.0 + EPS, "at or before 6.0 s")
 	assert_eq(int(p.coins), 320, "20 + 5 x 60")
 	var a: Array = p.get("appear_starts", [])
@@ -100,12 +101,12 @@ func test_IR109_ten_moves_left_use_the_normal_gap_and_end_by_six_seconds() -> vo
 	assert_lte(float(p.end), 6.0 + EPS)
 	# CHANGED 24 Dec 2026 (OQ-278): gap 0 or 0.05 s (was 0.15 s); the last one appears at most 0.45 s after the first (was 1.35 s).
 	var g10: float = float(p.gap)
-	assert_true(absf(g10) <= EPS or absf(g10 - 0.05) <= EPS, "gap is 0 (same frame) or 0.05 s, got %f" % g10)
+	assert_almost_eq(g10, 0.15, EPS, "CHANGED 28 Dec 2026 (IR-241): gap is min(0.15, 1.5 / 10) = 0.15 s, got %f" % g10)
 	var a: Array = p.get("appear_starts", [])
 	if a.size() < 10:
 		return
 	assert_almost_eq(float(a[9]) - float(a[0]), 9.0 * g10, EPS, "the last one appears 9 gaps after the first")
-	assert_lte(float(a[9]) - float(a[0]), 0.45 + EPS, "at most 0.45 s after the first")
+	assert_lte(float(a[9]) - float(a[0]), 1.35 + EPS, "at most 1.35 s after the first (CHANGED 28 Dec 2026, IR-241)")
 
 
 func test_IR109_cap_holds_for_every_count_up_to_200() -> void:
@@ -119,7 +120,7 @@ func test_IR109_cap_holds_for_every_count_up_to_200() -> void:
 		if (p.get("appear_starts", []) as Array).size() == n:
 			assert_lte(float((p.get("appear_starts", []) as Array)[n - 1]), 2.25 + EPS, "n=%d: all appeared by 2.25 s" % n)
 		var gn: float = float(p.gap)
-		assert_true(absf(gn) <= 0.0001 or absf(gn - minf(0.05, 1.5 / float(n))) <= 0.0001, "n=%d gap is 0 or min(0.05, 1.5 / N), got %f" % [n, gn])
+		assert_almost_eq(gn, minf(0.15, 1.5 / float(n)), 0.0001, "n=%d gap is min(0.15, 1.5 / N) (CHANGED 28 Dec 2026, IR-241), got %f" % [n, gn])
 		assert_eq(int(p.coins), 20 + 5 * n, "n=%d coins" % n)
 
 

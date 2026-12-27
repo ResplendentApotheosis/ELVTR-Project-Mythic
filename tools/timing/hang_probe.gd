@@ -142,6 +142,8 @@ func _tick() -> void:
 	var now: int = Time.get_ticks_usec()
 	var dt: float = float(now - _last_us) / 1000000.0
 	_last_us = now
+	if dt > 0.05 and dt <= 0.3:
+		_log("SLOW frame %.0f ms at stage %s %s" % [dt * 1000.0, _stage, _watch_note])
 	if dt > 0.3:
 		_log("HITCH frame took %.2f s at stage %s %s" % [dt, _stage, _watch_note])
 	if _wait_frames > 0:
