@@ -361,6 +361,10 @@ func play_next(path: String = "") -> void:
 		if String(target.reason) == "no_lives":
 			_show_refill()
 		return
+	# IR-238: a won level 25 whose scene was never finished plays it again first, from page 1, before anything else
+	if save.next_level() > 25 and save.should_play_story_beat(25) and StoryPlayer.new(25, save).is_loaded():
+		_show_story(25, play_next.bind(path))
+		return
 	if path == "":
 		path = LevelLoader.level_path(int(target.level))
 	_open_level(path, false)
@@ -845,6 +849,7 @@ func _show_story(level: int, then: Callable) -> void:
 
 
 func _show_story_panel() -> void:
+	story_view.set_skip_visible(_story.skip_available())
 	story_view.show_panel(_story.level(), _story.delivered_as(), _story.current_index(), _story.panel_count(),
 		_story.current_panel(), _story.background_key())
 
@@ -860,7 +865,7 @@ func _on_story_tap() -> void:
 
 
 func _on_story_skip() -> void:
-	if _story == null:
+	if _story == null or not _story.skip_available():   # IR-236: an unseen key scene has no Skip
 		return
 	_story.skip()
 	_close_story()
@@ -985,6 +990,8 @@ func _on_buy_lives() -> void:
 
 ## Win screen: starts the next level by the same path as Play (the refill offer shows at 0 lives).
 func _on_next_level() -> void:
+	if _story != null:   # IR-234: Next level waits for the scene to close
+		return
 	play_next()
 
 

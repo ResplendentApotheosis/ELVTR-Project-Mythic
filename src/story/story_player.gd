@@ -1,6 +1,6 @@
 # Plays one story beat (IR-98): reads res://data/story/beat_NNN.json and steps through its panels.
 # tap() shows the next panel and closes after the last one; skip() closes at once. Either way the beat is
-# marked seen in the save (IR-87). Pure logic: the grey box's story view draws the box (and a scene's picture).
+# marked seen in the save (IR-87); a key first-time beat (IR-235) has no Skip until seen and is marked only when it closes. Pure logic: the grey box's story view draws the box (and a scene's picture).
 # Check: tests/story/test_story_player_ir98.gd; in the grey box, start level 15 and the card shows first.
 class_name StoryPlayer
 extends RefCounted
@@ -15,6 +15,7 @@ var _panels: Array[Dictionary] = []   # the whole panel (text, side, speaker, sp
 var _index: int = 0
 var _open: bool = false
 var _loaded: bool = false
+var _key: bool = false
 var _save: SaveService
 
 
@@ -49,6 +50,7 @@ func _load() -> void:
 			_panels.append(p)
 	if _texts.is_empty():
 		return
+	_key = (data as Dictionary).get("key_first_view", false) == true
 	_delivered_as = String((data as Dictionary).get("delivered_as", ""))
 	_background = String((data as Dictionary).get("background", ""))
 	_loaded = true
@@ -108,6 +110,8 @@ func tap() -> void:
 
 ## The Skip button: close at once and mark the beat seen.
 func skip() -> void:
+	if not skip_available():
+		return
 	if _open:
 		_close()
 
@@ -115,3 +119,21 @@ func skip() -> void:
 func _close() -> void:
 	_open = false
 	_save.mark_story_beat_seen(_level)
+
+
+## IR-235: the file's "key_first_view" flag.
+func is_key_first_view() -> bool:
+	return _key
+
+
+## IR-236: false while this is a key beat that is not in the save's seen list yet.
+func skip_available() -> bool:
+	return not _key or (_save.seen_story_beats() as Array).has(_level)
+
+
+## Build-time check of a beat file's data (IR-235): "key_first_view" must be true or false.
+static func check_data(data: Dictionary) -> Array[String]:
+	var errors: Array[String] = []
+	if data.has("key_first_view") and not data.get("key_first_view") is bool:
+		errors.append("IR-235: key_first_view must be true or false")
+	return errors

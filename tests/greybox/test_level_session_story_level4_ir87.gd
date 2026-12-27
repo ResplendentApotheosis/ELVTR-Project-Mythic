@@ -102,9 +102,11 @@ func test_IR87_level_7_nothing_before_the_board_scene_due_right_after_play() -> 
 	assert_eq(_save.seen_story_beats(), [], "asking does not mark it")
 	assert_eq(s.play_story_beat("before_board"), 0, "wrong moment: nothing plays")
 	assert_eq(s.play_story_beat("after_play"), 7)
-	assert_true(_save.seen_story_beats().has(7), "marked seen when it starts")
+	assert_false(_save.seen_story_beats().has(7), "IR-237: key beat 7 is marked only when it ends")
 	assert_eq(s.moves_left(), moves, "the scene changes no move")
 	assert_eq(s.state, LevelSession.PLAYING)
+	_finish_scene(7)
+	assert_true(_save.seen_story_beats().has(7), "marked when the scene ends")
 	assert_eq(s.story_beat_due("after_play"), 0, "once only")
 
 
@@ -112,6 +114,7 @@ func test_IR87_level_7_retry_shows_nothing() -> void:
 	var s: LevelSession = _session(7)
 	assert_true(s.start({"seed": 7}), s.last_error)
 	assert_eq(s.play_story_beat("after_play"), 7)
+	_finish_scene(7)   # watched to the end (a scene quit midway plays again, IR-238)
 	_fail_attempt(s)
 	assert_true(s.retry({"seed": 8}), s.last_error)
 	assert_eq(s.story_beat_due("after_play"), 0, "the retry shows no scene")
@@ -122,8 +125,7 @@ func test_IR87_level_7_skipped_counts_as_seen_and_survives_a_save_reload() -> vo
 	var s: LevelSession = _session(7)
 	assert_true(s.start({"seed": 7}), s.last_error)
 	assert_eq(s.play_story_beat("after_play"), 7)
-	var p: Variant = load("res://src/story/story_player.gd").new(7, _save)
-	p.skip()
+	_finish_scene(7)   # IR-236: no Skip on an unseen key scene; the player taps through
 	assert_true(_save.seen_story_beats().has(7))
 	var reopened: SaveService = SaveService.new(_file, Callable(_clock, "read"))
 	assert_true(reopened.seen_story_beats().has(7), "survives a reload")
@@ -135,6 +137,15 @@ func test_IR87_level_7_skipped_counts_as_seen_and_survives_a_save_reload() -> vo
 func test_IR87_level_7_seen_in_the_save_has_no_scene() -> void:
 	var s: LevelSession = _started(7, false, [7])
 	assert_eq(s.story_beat_due("after_play"), 0)
+
+
+## Plays the scene to its end the way the player does (IR-237: a key beat is marked when it ends).
+func _finish_scene(level: int) -> void:
+	var p: StoryPlayer = StoryPlayer.new(level, _save)
+	var n: int = 0
+	while p.is_open() and n < 60:
+		p.tap()
+		n += 1
 
 
 func test_IR87_levels_3_4_and_5_play_no_beat() -> void:

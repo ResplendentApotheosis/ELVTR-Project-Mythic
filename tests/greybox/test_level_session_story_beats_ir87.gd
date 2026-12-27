@@ -92,6 +92,15 @@ func _moments() -> Array[String]:
 	return ["before_board", "after_play", "after_win"]
 
 
+## Plays the scene to its end the way the player does: tap past the last page (IR-237: a key beat is marked then).
+func _finish_scene(level: int) -> void:
+	var p: StoryPlayer = StoryPlayer.new(level, _save)
+	var n: int = 0
+	while p.is_open() and n < 60:
+		p.tap()
+		n += 1
+
+
 # ---------------------------------------------------------------- the placement table
 
 func test_IR87_story_moment_table() -> void:
@@ -196,6 +205,9 @@ func test_IR87_levels_17_30_35_40_45_play_after_play_never_before() -> void:
 		assert_true(s.start({"seed": 7}), s.last_error)
 		assert_eq(s.story_beat_due("after_play"), lv)
 		assert_eq(s.play_story_beat("after_play"), lv)
+		if [17, 30].has(lv):   # key beats (IR-235): still due until the scene ends (IR-237)
+			assert_eq(s.story_beat_due("after_play"), lv, "key beat %d is not marked at its start" % lv)
+			_finish_scene(lv)
 		assert_eq(s.story_beat_due("after_play"), 0)
 		_save.end_attempt("fail")   # setup only: close the attempt before the next loop pass
 
@@ -217,8 +229,10 @@ func test_IR87_level_25_no_poster_at_start_plays_after_win_before_result_coins_u
 	assert_eq(s.story_beat_due("after_win"), 25, "the win finale is done (state WON): the poster is due before the result screen")
 	assert_false(_save.seen_story_beats().has(25))
 	assert_eq(s.play_story_beat("after_win"), 25)
-	assert_true(_save.seen_story_beats().has(25), "marked seen when it starts")
+	assert_false(_save.seen_story_beats().has(25), "IR-237: a key beat is marked only when it ends, not when it starts")
 	assert_eq(s.coins(), coins, "the poster adds no coins")
+	_finish_scene(25)
+	assert_true(_save.seen_story_beats().has(25), "marked when the scene ends")
 	assert_eq(s.story_beat_due("after_win"), 0, "plays once")
 	assert_eq(s.state, LevelSession.WON)
 
@@ -273,10 +287,7 @@ func test_IR87_level_25_poster_skipped_marks_seen_and_the_result_screen_is_next(
 	var s: LevelSession = _started(25, true)
 	_win(s)
 	assert_eq(s.play_story_beat("after_win"), 25)
-	var p: Variant = load("res://src/story/story_player.gd").new(25, _save) if ResourceLoader.exists("res://src/story/story_player.gd") else null
-	assert_not_null(p, "StoryPlayer exists")
-	if p != null:
-		p.skip()
+	_finish_scene(25)   # IR-236: an unseen key scene has no Skip, so the player taps through
 	assert_true(_save.seen_story_beats().has(25))
 	assert_eq(s.story_beat_due("after_win"), 0, "the next screen is the result screen: nothing more is due")
 	assert_eq(s.state, LevelSession.WON)

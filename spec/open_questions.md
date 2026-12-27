@@ -2798,3 +2798,34 @@ Owner decision 25 Dec 2026 moved the level 4 beat to level 7 (after_play) and ga
 (a) A save that already passed level 7 with 7 unseen. Won levels can't be replayed (IR-79), so the scene never plays for it. Option A (default, in use): the scene plays only at the next attempt of level 7, so a player who has already won 7 never sees it. Option B: play it once at the next level the player starts (a catch-up), which needs a new rule and moment.
 (b) A save with 4 in the seen list: harmless, nothing reads it (no question).
 (c) `data/story/beat_004.json`. Option A (default): kept, never played, tests skip it. Option B: the owner deletes it, and the file-count test then counts every file.
+
+### OQ-314 · The GDD still puts the scene before the result screen (IR-234) — CLOSED 28 Dec 2026
+OWNER ANSWER (28 Dec 2026): the owner edits the GDD row so the story scene comes after the win popup. The spec follows the owner's order (IR-234). The GDD text below is quoted for history and will be stale until the owner edits it.
+GDD › Story › Story beats intro: "Finales 25 and 50: after the level is won, on the board, after the win finale and before the win result screen". Fairness rules: "on finales: the chapter poster, then the result screen". Owner decision 26 Dec 2026 (handoff part 2): "win finale, then the 'Level won!' popup, then the story scene, then 'Next level'". They disagree.
+Option A (default, in use): follow the 26 Dec decision, and the owner edits the GDD rows (docs/ is owner-only). Option B: keep the GDD order and drop the 26 Dec decision.
+
+### OQ-315 · Does "every level" move the start-of-level scenes too? (IR-234) — CLOSED 28 Dec 2026
+OWNER ANSWER (28 Dec 2026): only the scenes that already play after a win move (the 16, 25 and 50 after-win scenes); start-of-level scenes stay. This is Option A.
+Owner brief: "Order for every level: win finale, popup, story scene, Next level, booster choice, the level." Today only the beats of 16, 25 and 50 play after a win; 1 and 15 play before the board, and 7, 17, 20, 30, 35, 40, 45 right after Play (GDD Story beats intro, "never before Play").
+Option A (default, in use): only the after-win scenes move; the others keep their moments. Option B: every beat plays after the win of the level before it (so level 7's scene plays after level 6's popup, before "Next level"), level 1's comic stays at launch. This makes a first-time key scene unmissable even when a fail ends the attempt, but changes GDD rows 7, 15, 17, 20, 30, 35, 40, 45.
+
+### OQ-316 · How does the scene start after the "Level won!" popup? (IR-234) — OPEN, AI default (provisional) in use
+Owner brief gives the order only. Option A (default): the scene opens by itself right after the popup has shown; "Next level" is not pressable until it closes. Option B: the popup has a button (e.g. "Continue") that opens the scene, and "Next level" appears after it.
+
+### OQ-317 · The exact list of key first-time scenes (IR-235) — CLOSED 28 Dec 2026
+OWNER ANSWER (28 Dec 2026): the key scenes are beats 7, 17, 25 and 30 exactly. So (a) the level 1 comic is not key, (b) beat_030 is key, (c) no new scenes are added. The text below is history.
+Owner brief: "the Monkey introduction (beat_025), the first scene for each new obstacle and each new hero or booster". Derived default: beat_007, beat_017, beat_025, beat_030 (data field `key_first_view`). Open points: (a) the level 1 comic introduces the four heroes; GDD says "skippable". Option A (default): not key. Option B: key. (b) beat_030 (the gourd handover) is the first scene about the Water gourd and dew, though they debut at 31. Option A (default): key. Option B: not key. (c) Obstacle debuts at 4, 10, 13, 19, 31, 41 and the hero boosters at 11, 23, 29, 36 have no scene, so none is flagged. Option A (default): no new scenes. Option B: the owner asks for scenes there (new beat levels).
+
+### OQ-318 · Mark every beat seen when it ends, not only key beats? (IR-237) — OPEN, AI default (provisional) in use
+IR-87 default (c) (a rules-keeper default, not GDD text) marks a beat seen when it starts. The owner brief says a quit mid-scene is "not seen". Option A (default): only key beats are marked at the end; the rest stay marked at the start. Option B: all beats are marked at the end (a quit mid-scene replays any scene; the level 1 comic's IR-127 launch rule would change too).
+
+### OQ-319 · A key after-win scene interrupted by a quit or a kill (IR-238) — CLOSED 28 Dec 2026
+OWNER ANSWER (28 Dec 2026): an interrupted level 25 scene replays at the next Play press (Option A).
+Level 25 is won, so it can't be replayed (IR-79), yet the Monkey introduction is unseen. Option A (default): the scene plays on the next Play press, before the booster choice. Option B: the scene is lost; the player never sees the Monkey introduction. Option C: it plays at the next app launch, before the home screen.
+
+### OQ-320 · Is there any way to see a scene a second time? (IR-236, IR-239) — CLOSED 28 Dec 2026
+OWNER ANSWER (28 Dec 2026, also closes the replay question OQ-310): no replay feature for now. Skip stays hidden on the first viewing of a key scene and comes back once the beat is in `seen_beats` (Option A).
+Owner: "Skip comes back from the second viewing on." Today a seen beat never plays again (IR-87) and won levels can't be replayed (IR-79), so no second viewing exists for a key scene unless the first was interrupted (and then Skip is still hidden, since it is still unseen). Option A (default): no replay; the rule is correct but only visible after a future feature. Option B: add a story replay (e.g. a gallery on the home screen), which is a new feature and needs owner scope approval.
+
+### OQ-321 · Does a fail screen ever show a scene? (IR-239) — OPEN, AI default (provisional) in use
+GDD says only that a failed attempt never plays the finale scenes. It doesn't say whether any other scene shows on a fail. Option A (default): the fail screen shows no scene. Option B: a fail on a key level shows its unseen scene.

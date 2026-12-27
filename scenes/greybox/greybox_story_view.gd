@@ -140,6 +140,11 @@ func show_panel(level: int, delivered_as: String, index: int, count: int, panel:
 	_layout()
 
 
+## IR-236: a key scene shows no Skip until it has been seen.
+func set_skip_visible(value: bool) -> void:
+	_skip.visible = value
+
+
 func hide_story() -> void:
 	visible = false
 

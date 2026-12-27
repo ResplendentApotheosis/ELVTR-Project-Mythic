@@ -405,7 +405,7 @@ func test_IR107_scene_next_at_0_lives_starts_nothing_and_shows_the_refill_offer(
 
 # ---------------------------------------------------------------- 8. level 25 and 9. level 50
 
-func test_IR107_scene_level_25_win_is_scene_then_result_screen_then_home_with_the_badge() -> void:
+func test_IR107_scene_level_25_win_is_result_screen_then_scene_then_home_with_the_badge() -> void:
 	var scene: Control = _scene()
 	var path: String = _path()
 	var s: SaveService = _home_with(scene, {"next_level": 25, "lives": 3, "seen_beats": [1, 7, 15, 17, 20]}, path)
@@ -417,9 +417,18 @@ func test_IR107_scene_level_25_win_is_scene_then_result_screen_then_home_with_th
 	scene.call("_on_queue_finished")
 	assert_not_null(scene.get("_story"), "first the level 25 scene")
 	assert_eq(int((scene.get("_story") as StoryPlayer).level()), 25)
-	assert_eq(_page(scene), "", "no pop-up over the scene")
-	scene.call("_on_story_skip")
-	assert_eq(_page(scene), "win", "then the result screen: two screens, no third")
+	# IR-234 (27 Dec 2026): the popup comes first, the scene opens by itself after it; Next level waits for the scene.
+	(scene.get("popups") as GreyboxPopups).next_button.pressed.emit()
+	assert_not_null(scene.get("_story"), "Next level is ignored while the scene is open")
+	assert_eq(_open_attempt(path), {}, "no next level started")
+	scene.call("_on_story_skip")   # IR-236: an unseen key scene has no Skip
+	assert_not_null(scene.get("_story"), "skip does nothing on an unseen key scene")
+	var taps: int = 0
+	while scene.get("_story") != null and taps < 60:
+		scene.call("_on_story_tap")
+		taps += 1
+	assert_true(s.seen_story_beats().has(25), "marked seen when the scene ends")
+	assert_eq(_page(scene), "win", "after the scene the result screen is still there: two screens, no third")
 	assert_false(_home_visible(scene))
 	((scene.get("popups") as GreyboxPopups).get("win_home_button") as Button).pressed.emit()
 	assert_true(_home_visible(scene))

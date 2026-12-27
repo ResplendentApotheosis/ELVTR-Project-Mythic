@@ -2002,3 +2002,30 @@ AnimationSteps.build (events -> steps):
 53.3 Story: `tests/story/test_story_beats_level_order_v2.gd`. godot-engineer must change `MetaRules`: remove 4 from `STORY_BEAT_LEVELS` and `STORY_AFTER_PLAY`, add 7 to both (kept sorted). `data/story/beat_004.json` may be deleted or left unused. beat_030's speaker for the Monkey panels is "Proboscis Monkey" (as in the existing file).
 
 53.4 Tutorial prompt keys after the 26 Dec 2026 move (IR-123/IR-124 table): 1, 2, 3, 4 (moss, `start`), 5, 6, 8, 10 (lantern), 11, 12, 13 (cart shrine row), 16, 17, 19 (pillar), 23, 26, 29, 31 (gourd: `start`, `after_gourd_open`), 34, 36, 38 = 21 keys. Level 7 (goo) has no block until step 4. godot-engineer: `TutorialPrompts.check` and the hard-coded level numbers in `level_session.gd` (moss hint now level 4, lantern needs-row hint 10, cart 13, pillar 19) must follow; step 4 rewrites the texts.
+
+
+## 54. Story flow after a win (IR-234 to IR-239; 27 Dec 2026) - NEW / CHANGED API (names are the tests' placeholders)
+
+Tests: `tests/story/test_story_flow_order_ir234.gd`, `test_story_flow_quit_ir238_239.gd`, `test_key_scenes_ir235_237.gd` (base: `tests/story/story_flow_base.gd`). All saves are throwaway `user://zf_*.json` files, never `user://greybox_save.json`.
+
+54.1 Data (IR-235): top-level `"key_first_view": true` in `data/story/beat_007.json`, `beat_017.json`, `beat_025.json`, `beat_030.json`; absent or false in every other file.
+
+54.2 `StoryPlayer` (src/story/story_player.gd) gets:
+- `is_key_first_view() -> bool` (the file's flag).
+- `skip_available() -> bool`: false while the beat is key AND not in the save's seen list; true otherwise.
+- `skip()`: does nothing while `skip_available()` is false (stays open, same page, marks nothing).
+- `tap()`: unchanged; a KEY beat is marked seen (`save.mark_story_beat_seen`) only when it closes (last tap, or skip once available). Constructing a player marks nothing. A non-key beat's marking stays with whoever starts the scene (IR-87).
+- `static check_data(data: Dictionary) -> Array[String]`: build-time check; a `key_first_view` that is not a boolean returns an error string containing "IR-235".
+
+54.3 `LevelSession.play_story_beat(moment)`: marks a non-key beat seen as now; for a key beat (7, 17, 25, 30) it only returns the level and marks NOTHING (the scene's end does). `story_beat_due` stays true for an unseen key beat until it has ended.
+
+54.4 NEW `StoryFlow` (src/game/story_flow.gd, `class_name StoryFlow extends RefCounted`): a pure-logic model of the screens after Play and after a win. `StoryFlow.new(save: SaveService)`. The greybox scene should route through it (or mirror it). Methods:
+- `events() -> Array[String]`, `clear_events()`. Event names: `finale_done`, `popup_shown`, `scene_started:N`, `scene_closed:N`, `celebration_shown` (level 50, right after its scene closes), `next_level_pressed`, `booster_choice_shown:N`, `board_shown:N`, `fail_screen_shown`, `home_shown`. `N` is the beat number (scene) or the level number (choice, board).
+- `press_play() -> bool`: Play for `save.next_level()` (also used by the result screen's Next, see below). First, if an after-win beat of an earlier level is won but unseen (level 25 interrupted: `next_level() > 25`, 25 not in seen_beats), its scene starts at once from page 1 (`scene_started:25`) and the booster choice waits until it closes (IR-238 test 4). Then: `before_board` scene (15) before the board; booster choice (`booster_choice_shown:N`, from level 16) waits for `confirm_booster_choice()`; the attempt opens (`save.start_attempt`) at the latest when the board is shown; `after_play` scene (7, 17, 20, 30, 35, 40, 45) plays over the board. A non-key scene is marked seen when it starts, a key one when it ends. Returns false when the save refuses.
+- `booster_choice_open() -> bool`, `confirm_booster_choice() -> bool` (emits `board_shown:N`, opens the attempt).
+- `win()`: ends the open attempt as a win (`save.end_attempt("win")`) and emits `finale_done`, `popup_shown`; then, if the level's moment is `after_win` (16, 25, 50) and its beat is unseen, the scene opens by itself (`scene_started:N`; OQ-316 default).
+- `fail()`: `end_attempt("fail")`, emits `fail_screen_shown`, never a scene. `quit_level()`: `end_attempt("quit")`, closes any open scene WITHOUT marking a key beat. `cancel_level()`: `save.cancel_attempt()`, no scene, no marking (IR-88).
+- `popup_title() -> String` ("Level won!" once `win()` ran), `scene() -> StoryPlayer` (null when none is open), `scene_skip_visible() -> bool` (== the open scene's `skip_available()`), `tap()`, `skip()` (forwarded to the scene; the flow emits `scene_closed:N` when it ends).
+- `next_level_enabled() -> bool` (false while a scene is open, and after level 50), `press_next_level() -> bool` (ignored = false and no event while a scene is open; otherwise emits `next_level_pressed` then continues like `press_play()`), `next_level_available() -> bool` (false after level 50), `home_button_enabled() -> bool` (false while the level 50 scene is open), `press_home()` (emits `home_shown`).
+
+54.5 Changed older tests (the spec contradicts them): `tests/greybox/test_level_session_story_beats_ir87.gd` and `test_level_session_story_level4_ir87.gd` (a key beat 7, 17, 25, 30 is marked when its scene ends, and the player taps through instead of Skip), `tests/greybox/test_home_view_ir107.gd` (level 25: result screen first, scene by itself after it, Next ignored during the scene, no Skip). The greybox scene must therefore show the "win" popup, then open the scene, `_on_story_skip` must do nothing for an unseen key scene, and Next must be ignored while `_story != null`.
