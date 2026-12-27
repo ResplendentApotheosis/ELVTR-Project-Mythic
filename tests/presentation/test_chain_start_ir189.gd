@@ -1,8 +1,9 @@
 # NOTE 27 Dec 2026 (IR-231 (2)): IR-189 now applies per fall STAGE, not per pass: the next chain step starts within one frame of the stage's LAST landing (see test_fall_stage_ir231.gd T4); the assertions below still hold for single-pass moves.
+# NOTE 27 Dec 2026 (IR-189 Rule, IR-169 (7)): a set-off Rocket's wait for a falling piece in its beam is a named hold, hold_rule "IR-169"; T3 and T4 allow it. The Rocket then fires within 1/60 s of the last such landing (checked in test_instant_chains_ir169.gd T8 to T12).
 # GUT tests for IR-189 (owner round 10 item 3, 24 Dec 2026): a step that depends on an earlier one starts within ONE frame of the moment its cause is complete (a cascade's next pop after the last
 # piece has landed, a set-off special's fire after its reaction, a flight after its take-off hold), and no constant wait sits between two dependent steps except the holds a rule names.
 # NEW API (tests/API_CONTRACT.md section 49.3): every step with "depends_on" >= 0 (the Orb + Orb wave excepted) also holds "cause_done" (absolute plan seconds the cause completed: a fall's last landing,
-#   a beam / blast / landing contact, the end of a named hold) and, when a named hold sits between them, "hold_rule" ("IR-01" | "IR-109" | "IR-140" | "IR-151" | "IR-183"). Every "wait" step holds "hold": true and a "hold_rule".
+#   a beam / blast / landing contact, the end of a named hold) and, when a named hold sits between them, "hold_rule" ("IR-01" | "IR-109" | "IR-140" | "IR-151" | "IR-169" | "IR-183"). Every "wait" step holds "hold": true and a "hold_rule".
 # Check: run res://tests/presentation/test_chain_start_ir189.gd.
 extends GutTest
 
@@ -11,9 +12,10 @@ const R8 := preload("res://tests/helpers/round8.gd")
 const BB := preload("res://tests/helpers/board_builder.gd")
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const PA := preload("res://tests/helpers/picture_api.gd")
+const RW := preload("res://tests/helpers/rocket_wait.gd")
 const FRAME: float = 1.0 / 60.0
 const EPS: float = 0.0005
-const NAMED: Array[String] = ["IR-01", "IR-109", "IR-140", "IR-151", "IR-183"]
+const NAMED: Array[String] = ["IR-01", "IR-109", "IR-140", "IR-151", "IR-169", "IR-183"]   # IR-169 ADDED 27 Dec 2026: a set-off Rocket's wait for a piece falling in its beam (IR-169 (7))
 
 
 ## Dependent steps that start more than one frame after their cause (or before it). Each entry: a short text. Named holds are exempt.
@@ -124,12 +126,15 @@ func test_IR189_T3_every_wait_step_in_a_plan_is_a_named_hold() -> void:
 		b.moves = 3
 		return b, dirs, cells).steps])
 	plans.append(["Crane hits Rocket", R3.play(R3.builder({"RF": [[4, 4]], "RC": [[4, 5]], "Y|": [[3, 3]]}), R3.tap_move(Vector2i(4, 4))).steps])
+	var waiting: Dictionary = RW.find("wait")
+	if not waiting.is_empty():
+		plans.append(["Rocket waits for a falling piece (" + String(waiting.label) + ")", waiting.r.steps])
 	var bad: Array[String] = []
 	for p in plans:
 		for s in p[1]:
 			if s.type == "wait" and not (bool(s.get("hold", false)) and NAMED.has(String(s.get("hold_rule", "")))):
 				bad.append("%s: a wait step of %.3f s with no named hold" % [p[0], float(s.get("duration", 0.0))])
-	assert_eq(bad, [] as Array[String], "a wait is allowed only as a named hold (IR-01, IR-109, IR-140, IR-151, IR-183)")
+	assert_eq(bad, [] as Array[String], "a wait is allowed only as a named hold (IR-01, IR-109, IR-140, IR-151, IR-169, IR-183)")
 
 
 func test_IR189_T4_two_hundred_seeded_moves_have_no_late_dependent_step_and_unchanged_events() -> void:
@@ -160,3 +165,18 @@ func test_IR189_T5_a_decoration_never_counts_as_a_cause() -> void:
 		if d >= 0:
 			assert_ne(String(r.steps[d].type), "spark", "step %d does not depend on a spark" % i)
 			assert_ne(String(r.steps[d].type), "special", "step %d does not depend on a special's growth" % i)
+
+
+func test_IR189_T6_a_rocket_wait_is_a_named_hold_and_the_fire_follows_the_last_landing() -> void:
+	var c: Dictionary = RW.find("wait")
+	assert_false(c.is_empty(), "a seeded move with a set-off Rocket waiting for a falling piece exists")
+	if c.is_empty():
+		return
+	var steps: Array = c.r.steps
+	for s in steps:
+		if String(s.type) == "wait":
+			assert_true(bool(s.get("hold", false)) and NAMED.has(String(s.get("hold_rule", ""))), "%s: any wait step is a named hold (got %s)" % [c.label, str(s.get("hold_rule", ""))])
+	var fire: Dictionary = steps[c.fire]
+	assert_true(not fire.has("hold_rule") or NAMED.has(String(fire.hold_rule)), "%s: the waiting Rocket's fire step names its hold only with a known rule" % c.label)
+	assert_eq(_late(steps), [] as Array[String], "%s: no dependent step is late outside the named holds" % c.label)
+	assert_gte(float(c.a.start), float(c.a.expected) - EPS, "%s: the fire is not before the last landing" % c.label)

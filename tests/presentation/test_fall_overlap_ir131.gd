@@ -62,6 +62,7 @@ func test_IR131_single_special_taps_have_no_dead_stretch() -> void:
 		JM.assert_events_unchanged(self, id)
 
 
+## NOTE 27 Dec 2026 (IR-224 test 14, owner decision): in Crane + Crane each slot refills from its own take-off frame; the checks below (fall start 0 to one frame after the pop start, which for a slot is the take-off, no two live pictures in a cell) hold for that too. Slot timing itself: test_fall_at_pop_ir224.gd T14.
 func test_IR131_combos_have_no_dead_stretch_and_keep_the_final_board() -> void:
 	for id in ["orb_rocket", "orb_firecracker", "orb_crane", "orb_orb", "crane_crane"]:
 		var r: Dictionary = JM.run(id)

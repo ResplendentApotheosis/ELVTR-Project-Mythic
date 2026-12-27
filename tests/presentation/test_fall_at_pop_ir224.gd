@@ -2,7 +2,7 @@
 # start falling in the frame that cell's pop starts (its dying picture is on the fade layer, IR-223), 0 <= fall start - P <= one frame (P = the latest pop start on the piece's path and destination); each cell stays without a LIVE piece for at most 0.25 s counted
 # from g(cell) (the later of its own and its lower neighbour's pop start); a longest empty time over 0.15 s prints a WARNING line and is not a failure.
 # NEW API: none beyond section 56.2 (on_fade_layer) and a plan whose fall / spawn steps start per piece at the pop start. Squash: the existing IR-147 rule, checked on the plan here.
-# Tests 12 and 13 (ADDED 27 Dec 2026, owner decision, OQ-312 (b) PROVISIONAL): a SINGLE PLAIN Crane lets the slot's column fall from its take-off frame T (within 1/60 s), not after the landing; Crane + Crane, Crane + Rocket/Firecracker and Orb + Crane keep the old fall after the landing; a Crane aimed at its own column above the slot keeps the old behaviour.
+# Tests 12, 13 and 14 (27 Dec 2026, owner decision, OQ-312 (b) PROVISIONAL): a single plain Crane, also one aimed at its own column above the slot (test 13, REPLACED), lets the slot's column fall from its take-off frame T (within 1/60 s); Crane + Crane does the same per Crane (test 14); Crane + Rocket/Firecracker and Orb + Crane keep the old fall after the landing.
 # Check: run res://tests/presentation/test_fall_at_pop_ir224.gd
 extends GutTest
 
@@ -299,8 +299,8 @@ func test_IR224_T12_OQ312b_a_single_plain_crane_lets_its_slot_column_fall_from_t
 		var gap: float = _crane_gap(r, L)
 		assert_lte(gap, FRAME + EPS, "at T the lifted copy is replaced by the flying picture in one frame: longest stretch with no Crane picture %.4f s (IR-218)" % gap)
 
-
-func test_IR224_T13_OQ312b_a_crane_aimed_at_its_own_column_above_the_slot_keeps_the_old_fall_after_the_landing() -> void:
+func test_IR224_T13_OQ312b_a_crane_aimed_at_its_own_column_above_the_slot_also_lets_the_slot_fall_from_the_take_off_frame() -> void:
+	# REPLACED 27 Dec 2026 (owner decision): the "keeps the old fall after the landing" reading is WITHDRAWN. Same board as test 12, target (4,2) in the slot's own column above the slot.
 	var c: Dictionary = _crane_case(func(t: Vector2i) -> bool: return t == Vector2i(4, 2), false)
 	assert_false(c.is_empty(), "a seed exists whose Crane lands on the plain piece (4,2), row 2 column 4 (a refill cascade after it is allowed: a Crane aimed there makes the column shift form a match for every seed)")
 	if c.is_empty():
@@ -310,37 +310,70 @@ func test_IR224_T13_OQ312b_a_crane_aimed_at_its_own_column_above_the_slot_keeps_
 	var st: Array[float] = R3.starts(r.steps)
 	var T: float = st[R3.idx(r.steps, "fire", "crane_takeoff")[0]]
 	var L: float = st[R3.idx(r.steps, "fire", "crane_landing")[0]]
-	var col: Array[Dictionary] = _column_pieces(r.steps, 4)
-	assert_gte(col.size(), 2, "column 4 falls and refills")
-	for pc in col:
-		assert_gte(float(pc.start), L - EPS, "%s does not start before the landing at %.4f (the old behaviour; start %.4f)" % [pc.what, L, float(pc.start)])
-	# the slot is held by the standing/lifted Crane until the take-off, and its pop start is the take-off frame
-	assert_almost_eq(P.pop_start(r.steps, slot), T, EPS, "the slot is empty from the take-off")
+	assert_almost_eq(P.pop_start(r.steps, slot), T, EPS, "the slot's pop start is the take-off frame T")
+	var into_slot: float = INF
+	for pc in _column_pieces(r.steps, 4):
+		if pc.to == slot and float(pc.start) >= T - EPS:
+			into_slot = minf(into_slot, float(pc.start))
+	assert_lt(into_slot, INF, "a piece falls into the slot (4,4) (the piece from (3,4))")
+	assert_gte(into_slot, T - EPS, "the piece into the slot never starts before the take-off frame T=%.4f" % T)
+	assert_lte(into_slot, T + FRAME + EPS, "it starts in the frame T or within 1/60 s after it (T=%.4f, start %.4f), not after the landing %.4f" % [T, into_slot, L])
+	assert_lte(into_slot - T, LIMIT + EPS, "the slot (4,4) is empty at most 0.25 s counted from T (got %.3f)" % (into_slot - T))
+	_report("Crane aimed above its slot", into_slot - T)
+	if PA.need(self, "board_at"):
+		var pics: Array = PA.pictures_at(r.steps, Vector2i(4, 2), L + EPS, r.before)
+		assert_gt(pics.size(), 0, "the landing's hit effect is drawn on a picture standing at the landing cell (4,2), never on an empty cell (pictures at L: %d)" % pics.size())
 	if SF.need_plan(self, "all_pictures_at"):
 		var gap: float = _crane_gap(r, L)
 		assert_lte(gap, FRAME + EPS, "no Crane gap before the flight (got %.4f s)" % gap)
 
 
-## Crane + Crane and Crane + Firecracker (a carrying Crane) keep the old behaviour: nothing falls into a slot a Crane vacated before that Crane lands. Jade Orb + Crane stays under test 11 (its slots "may wait"; a refill by another clear earlier is allowed).
-func test_IR224_T13_OQ312b_crane_crane_and_crane_firecracker_slots_still_wait_for_the_landing() -> void:
-	var runs: Dictionary = {"crane_crane": JM.run("crane_crane"), "crane_firecracker": PA.crane_firecracker()}
-	for id in runs:
-		var r: Dictionary = runs[id]
-		var st: Array[float] = R3.starts(r.steps)
-		var pieces: Array[Dictionary] = P.falling_pieces(r.steps)
-		var first_landing: Dictionary = {}   # slot -> the earliest landing of a Crane that took off from it (several Cranes of one combo can leave one slot)
-		var first_takeoff: Dictionary = {}
-		for i in range(r.steps.size()):
-			var s: Dictionary = r.steps[i]
-			if String(s.type) != "fire" or String(s.get("name", "")) != "crane_takeoff":
-				continue
-			var slot: Vector2i = s.get("from", Vector2i(-1, -1))
-			var landing: float = P._crane_landing(r.steps, st, i)
-			assert_gt(landing, st[i] + 0.3, "%s: the Crane from %s lands 0.4 s to 0.8 s after take-off" % [id, slot])
-			first_landing[slot] = minf(float(first_landing.get(slot, INF)), landing)
-			first_takeoff[slot] = minf(float(first_takeoff.get(slot, INF)), st[i])
-		for slot in first_landing:
-			for pc in pieces:
-				if (pc.path as Array).has(slot) and float(pc.start) >= float(first_takeoff[slot]) - EPS:
-					assert_gte(float(pc.start), float(first_landing[slot]) - EPS, "%s: %s into slot %s starts at %.4f, before the first Crane from it lands at %.4f (not covered by the early fall)" % [id, pc.what, slot, float(pc.start), float(first_landing[slot])])
-		assert_gt(first_landing.size(), 0, "%s: a Crane takes off" % id)
+## Crane + Crane (ADDED 27 Dec 2026, owner decision): each Crane's slot pieces start within 1/60 s of THAT Crane's take-off frame (never before it), not at the first Crane's landing or a later Crane's.
+func test_IR224_T14_crane_crane_each_slot_falls_from_its_own_take_off_frame() -> void:
+	var r: Dictionary = JM.run("crane_crane")
+	var st: Array[float] = R3.starts(r.steps)
+	var pieces: Array[Dictionary] = P.falling_pieces(r.steps)
+	var first_takeoff: Dictionary = {}
+	var landing_of: Dictionary = {}
+	for i in range(r.steps.size()):
+		var s: Dictionary = r.steps[i]
+		if String(s.type) != "fire" or String(s.get("name", "")) != "crane_takeoff":
+			continue
+		var slot: Vector2i = s.get("from", Vector2i(-1, -1))
+		if st[i] < float(first_takeoff.get(slot, INF)):
+			first_takeoff[slot] = st[i]
+			landing_of[slot] = P._crane_landing(r.steps, st, i)
+	assert_gte(first_takeoff.size(), 1, "Crane + Crane: a slot is vacated by a take-off (got %d; the three Cranes may leave one slot, the first take-off of each slot is checked)" % first_takeoff.size())
+	for slot in first_takeoff:
+		var t0: float = first_takeoff[slot]
+		var first: float = INF
+		for pc in pieces:
+			if pc.to == slot and float(pc.start) >= t0 - EPS:
+				first = minf(first, float(pc.start))
+		assert_lt(first, INF, "a piece falls into the slot %s after its Crane took off" % slot)
+		assert_lte(first, t0 + FRAME + EPS, "slot %s: the first piece starts within 1/60 s of that Crane's take-off frame %.4f (start %.4f), not at its landing %.4f" % [slot, t0, first, float(landing_of[slot])])
+		assert_lte(first - t0, LIMIT + EPS, "slot %s is empty at most 0.25 s counted from its own take-off frame" % slot)
+	JM.assert_events_unchanged(self, "crane_crane")
+
+
+## Crane + Firecracker (a carrying Crane) keeps the old behaviour (OQ-312 (c)): nothing falls through a slot the Crane vacated before the FIRST Crane from that slot lands. Jade Orb + Crane stays under test 11.
+func test_IR224_T14_crane_plus_firecracker_slots_still_wait_for_the_landing() -> void:
+	var r: Dictionary = PA.crane_firecracker()
+	var st: Array[float] = R3.starts(r.steps)
+	var pieces: Array[Dictionary] = P.falling_pieces(r.steps)
+	var first_landing: Dictionary = {}
+	var first_takeoff: Dictionary = {}
+	for i in range(r.steps.size()):
+		var s: Dictionary = r.steps[i]
+		if String(s.type) != "fire" or String(s.get("name", "")) != "crane_takeoff":
+			continue
+		var slot: Vector2i = s.get("from", Vector2i(-1, -1))
+		var landing: float = P._crane_landing(r.steps, st, i)
+		assert_gt(landing, st[i] + 0.3, "the Crane from %s lands 0.4 s to 0.8 s after take-off" % slot)
+		first_landing[slot] = minf(float(first_landing.get(slot, INF)), landing)
+		first_takeoff[slot] = minf(float(first_takeoff.get(slot, INF)), st[i])
+	for slot in first_landing:
+		for pc in pieces:
+			if (pc.path as Array).has(slot) and float(pc.start) >= float(first_takeoff[slot]) - EPS:
+				assert_gte(float(pc.start), float(first_landing[slot]) - EPS, "%s into slot %s starts at %.4f, before the Crane from it lands at %.4f (not covered by the early fall)" % [pc.what, slot, float(pc.start), float(first_landing[slot])])
+	assert_gt(first_landing.size(), 0, "a Crane takes off")

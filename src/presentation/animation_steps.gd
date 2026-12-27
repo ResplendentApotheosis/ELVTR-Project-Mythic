@@ -505,6 +505,7 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 	FallFlow.apply(steps)   # IR-231: the gravity passes of one stage are one overlapping flow
 	FallFlow.finish_slots(steps)
 	PlanTiming.settle_set_offs(steps)
+	PlanTiming.settle_rocket_waits(steps)   # IR-169 (7): a set-off Rocket waits for a piece still falling in its beam
 	PlanTiming.settle_contacts(steps)
 	_finish_waiting(steps)
 	steps.append({"type": "sync", "duration": 0.0, "grid": BoardSnapshot.piece_grid(after), "before": before})   # IR-164: PictureTimeline replays the plan from `before`
@@ -517,6 +518,8 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 	_final_cap(steps)
 	_early_top_spawns(steps)
 	_stagger_fades(steps)
+	PlanTiming.settle_rocket_waits(steps)   # IR-169 (7): the last passes may have moved a landing: the wait is read once more on the final plan
+	PlanTiming.stamp_cause_done(steps)
 	return steps
 
 
@@ -2581,12 +2584,12 @@ static func _early_refill_one(steps: Array[Dictionary], f: int, s_index: int, fi
 				else:
 					holes.append(pop_hole)
 			continue
-		if String(s.type) == "fire" and String(s.get("name", "")) == "crane_takeoff" and starts[f] - starts[j] > 0.3 and _takeoff_count(steps) == 1:   # OQ-312 (27 Dec): only a single Crane lets its slot refill at take-off; Crane + Crane, Orb + Crane keep the wait for the landing
+		if String(s.type) == "fire" and String(s.get("name", "")) == "crane_takeoff" and starts[f] - starts[j] > 0.3 and _slot_refills_early(steps):   # OQ-312 (27 Dec): a single Crane, and (OQ-313 B) each Crane of Crane + Crane, lets its slot refill at take-off; Orb + Crane, Crane + Firecracker, Crane + Rocket keep the wait for the landing
 			var known: int = -1   # one hole per cell: the latest take-off from it counts
 			for k in range(holes.size()):
 				if holes[k].cell == s.get("from", s.cell):
 					known = k
-			var hole: Dictionary = {"cell": s.get("from", s.cell), "t": starts[j] + FALL_GAP}
+			var hole: Dictionary = {"cell": s.get("from", s.cell), "t": starts[j] + FALL_GAP, "takeoff": true}
 			if known >= 0:
 				holes[known] = hole
 			else:
@@ -2600,13 +2603,15 @@ static func _early_refill_one(steps: Array[Dictionary], f: int, s_index: int, fi
 	var extra: Array[Dictionary] = []
 	for h in holes:
 		var hole: Vector2i = h.cell
-		if _clear_shows_later(steps, starts, hole, float(h.t)):
-			continue   # a later clear in this column still has pieces on screen: wait for the real fall
+		# OQ-313 (C): a later clear above the hole (a Crane aimed at its own column) keeps its piece on screen until it is cleared: only the pieces BELOW that cell drop at take-off
+		var block_row: int = _later_clear_row(steps, starts, hole, float(h.t), f)
+		if block_row < 0 and not bool(h.get("takeoff", false)) and _clear_shows_later(steps, starts, hole, float(h.t)):
+			continue   # a later clear in this column (after this fall) still has pieces on screen: wait for the real fall
 		var shifted: Array[Dictionary] = []
 		var top: int = hole.y
 		for m in entries:
 			var from: Vector2i = m["from"]
-			if from.x == hole.x and from.y < hole.y and from.y + 1 <= (m["to"] as Vector2i).y:
+			if from.x == hole.x and from.y < hole.y and from.y > block_row and from.y + 1 <= (m["to"] as Vector2i).y:
 				shifted.append({"from": from, "to": from + Vector2i(0, 1)})
 				m["from"] = from + Vector2i(0, 1)
 				top = mini(top, from.y)
@@ -2614,7 +2619,7 @@ static func _early_refill_one(steps: Array[Dictionary], f: int, s_index: int, fi
 		var pick: int = -1   # the refill piece of this column that ends lowest goes first
 		for k in range(pieces.size()):
 			var c: Vector2i = pieces[k].cell
-			if c.x == hole.x and (pick < 0 or c.y > (pieces[pick].cell as Vector2i).y):
+			if block_row < 0 and c.x == hole.x and (pick < 0 or c.y > (pieces[pick].cell as Vector2i).y):
 				pick = k
 		if shifted.is_empty() and pick < 0:
 			continue
@@ -2692,6 +2697,19 @@ static func _refill_with_wave(steps: Array[Dictionary]) -> void:
 			s["duration"] = longest + 0.2
 			s["base_duration"] = s["duration"]
 			break
+
+
+## The lowest row (largest y) of a clear in `hole`'s column, at or above it, that is still on screen after `t` (-1 when there is none): the pieces above it cannot drop yet.
+static func _later_clear_row(steps: Array[Dictionary], starts: Array[float], hole: Vector2i, t: float, before_fall: int) -> int:
+	var row: int = -1
+	for k in range(before_fall):   # a clear after the fall (a cascade) does not hold the drop back: the pieces are where the logic puts them by then
+		var s: Dictionary = steps[k]
+		if String(s.type) != "clear" or starts[k] <= t + 0.0005:
+			continue
+		for c in s.cells:
+			if (c as Vector2i).x == hole.x and (c as Vector2i).y <= hole.y:
+				row = maxi(row, (c as Vector2i).y)
+	return row
 
 
 ## True when a clear in `hole`'s column, at or above it, is still on screen after `t`.
@@ -3063,6 +3081,23 @@ static func _final_cap(steps: Array[Dictionary]) -> void:
 	for i in range(done.size()):
 		steps[i] = done[i]
 	PlanTiming.stamp_cause_done(steps)
+
+
+## OQ-312 / OQ-313 (B): true for a single plain Crane, and for Crane + Crane (the swap that makes an extra Crane) when every Crane flies empty-handed.
+static func _slot_refills_early(steps: Array[Dictionary]) -> bool:
+	var n: int = _takeoff_count(steps)
+	if n <= 1:
+		return true
+	var pair: bool = false
+	for s in steps:
+		var t: String = String(s.type)
+		if t == "convert" or t == "wave" or t == "crane_knock":
+			return false
+		if t == "special" and bool(s.get("extra", false)):
+			pair = true
+		if t == "fire" and String(s.get("name", "")) == "crane_takeoff" and String(s.get("carried", "none")) != "none":
+			return false
+	return pair
 
 
 ## How many Crane take-offs the plan holds (a single plain Crane has one; combos with Cranes have more).

@@ -76,7 +76,33 @@ static func retime_chains(steps: Array[Dictionary], hops: Array[Dictionary], rea
 				var landing: int = _landing_after(steps, off)
 				if landing >= 0 and not steps[landing].has("at"):
 					steps[landing]["at"] = c + REACT + float(steps[off].duration)   # it lands when its flight ends
+	_close_react_gap(steps, reacts, react_times)
 	return {"hops": hop_times, "reacts": react_times}
+
+
+## IR-151 / IR-189: Cranes set off by a chain fly together (`_schedule_combo` gave every flight an exact start from the end of the opener), but a hit Crane takes off
+## 0.35 s after its contact. When the combo's first flight is later than that, the whole flight block (targets, flights, landings, pops and falls pinned with them) moves
+## earlier by the smallest such slack, so the take-off follows the reaction at once and no dead stretch is left between them. Never moves a flight before its Crane's reaction ends.
+static func _close_react_gap(steps: Array[Dictionary], reacts: Array[Dictionary], react_times: Array[float]) -> void:
+	var slack: float = INF
+	var block_from: float = INF
+	for k in range(reacts.size()):
+		var off: int = int(reacts[k].takeoff)
+		if off < 0 or off >= steps.size() or not bool(steps[off].get("combo", false)) or not steps[off].has("at"):
+			continue
+		slack = minf(slack, float(steps[off].at) - (react_times[k] + REACT))
+	if slack == INF or slack <= 0.0005:
+		return
+	for s in steps:   # the block starts at the earliest combo flight or its preview
+		if String(s.type) == "fire" and (String(s.get("name", "")) == "crane_target" or String(s.get("name", "")) == "crane_takeoff") and s.has("at"):
+			block_from = minf(block_from, float(s.at))
+	if block_from == INF:
+		return
+	for s in steps:
+		if s.has("at") and float(s.at) >= block_from - 0.0005 and not bool(s.get("finale", false)):
+			for key in ABSOLUTE_KEYS:
+				if s.has(key):
+					s[key] = float(s[key]) - slack
 
 
 ## IR-171 (1): a Crane flight whose landing has a dependent step (it sets a special off, or a chain Crane hits an obstacle) is a 0.4 s link, so its arc is 0.40 s.
@@ -506,6 +532,7 @@ static func _squeezed(base: Array[Dictionary], k: float, floors: Dictionary) -> 
 			continue
 		var k_step: float = 1.0 if d <= floor_s else maxf(k, floor_s / d)
 		out.append(scaled(base[i], k_step, k))
+	settle_rocket_waits(out)   # IR-169 (7): the squeeze moved the landings and the fire by different amounts: the wait is worked out again on the squeezed plan, so the squeeze fits around it
 	return out
 
 
@@ -564,3 +591,97 @@ static func settle_contacts(steps: Array[Dictionary]) -> void:
 			for key in ABSOLUTE_KEYS:
 				if steps[k].has(key):
 					steps[k][key] = float(steps[k][key]) + delta
+
+
+# ---------------------------------------------------------------- IR-169 (7): a set-off Rocket waits for a piece still falling in its beam
+
+## A set-off Rocket (a rocket_fire step set off by a hitter, with a special_hop on its cell) fires at contact + 0.12 s, UNLESS a piece whose destination is a cell of its line is
+## falling at that moment (its fall started at or before contact + 0.12 s and lands after it): then it fires at the latest such landing. A piece that starts later, or that is
+## destined outside the line, does not count; nor do the pieces of the Rocket's own refill. Everything pinned to the plan after the fire moves by the same amount, so the chain keeps
+## its order. Never moves a fire earlier. Safe to call again (a second call changes nothing); `_squeezed` calls it so the plan's squeeze fits around the wait. Looks only.
+static func settle_rocket_waits(steps: Array[Dictionary]) -> void:
+	var order: Array[int] = []
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if String(s.type) == "fire" and String(s.get("name", "")) == "rocket_fire" and s.has("set_off_by") and s.has("at") and not bool(s.get("snap", false)):
+			order.append(i)
+	order.sort_custom(func(a: int, b: int) -> bool: return float(steps[a].at) < float(steps[b].at))
+	for i in order:
+		var starts: Array[float] = AnimationSteps.start_times(steps)
+		var s: Dictionary = steps[i]
+		var c: float = -INF   # the latest hop on the Rocket's cell that starts at or before its fire
+		for j in range(steps.size()):
+			if String(steps[j].type) == "special_hop" and steps[j].get("cell", AnimationSteps.NO_CELL) == s.cell and starts[j] <= starts[i] + 0.0005:
+				c = maxf(c, starts[j])
+		if c == -INF:
+			continue
+		var base: float = c + AnimationSteps.HOP
+		var end: float = base
+		var line: Dictionary = {}
+		for cell in s.get("cells", []):
+			line[cell] = true
+		var own: Array[int] = _moves_with(steps, i)   # the Rocket's own pop and refill: they start with the fire, so they are read as if the fire stood at `base`
+		for j in range(steps.size()):
+			if j == i or bool(steps[j].get("snap", false)):
+				continue
+			var t0: float = starts[j] + (base - starts[i]) if own.has(j) else starts[j]
+			for pc in _pieces_of(steps[j], t0):
+				if not line.has(pc.to) or pc.to == s.cell or float(pc.start) > base + 0.0005:
+					continue
+				end = maxf(end, float(pc.land))
+		var old_at: float = float(s.at)
+		var delta: float = end - old_at
+		if delta < 0.0:   # a later pass shortened a fall it was waiting for: give back the wait it added, never more
+			delta = maxf(delta, -float(s.get("wait_shift", 0.0)))
+		if absf(delta) <= 0.0005:
+			continue
+		for k in range(steps.size()):
+			if steps[k].has("at") and float(steps[k].at) >= old_at - 0.0005:
+				for key in ABSOLUTE_KEYS:
+					if steps[k].has(key):
+						steps[k][key] = float(steps[k][key]) + delta
+		s["wait_shift"] = float(s.get("wait_shift", 0.0)) + delta
+		if float(s.wait_shift) > 0.0005:
+			s["hold_rule"] = "IR-169"   # IR-189: the fire's lateness is a named hold (the Rocket stays primed in its cell)
+			s["hold"] = true
+		else:
+			s.erase("hold_rule")
+			s.erase("hold")
+
+
+## The falling pieces of one fall or spawn step that starts at `t0`: [{"to", "start", "land"}] (what the Rocket's wait reads).
+static func _pieces_of(s: Dictionary, t0: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var ft: float = float(s.get("fall_time", 0.3))
+	if String(s.type) == "fall":
+		var cd: Dictionary = s.get("column_delays", {})
+		var md: Dictionary = s.get("move_delays", {})
+		for m in s.get("moves", []):
+			var to: Vector2i = m["to"]
+			var from: Vector2i = m["from"]
+			var d: float = float(md.get(to, cd.get(from.x, 0.0)))
+			out.append({"to": to, "start": t0 + d, "land": t0 + d + ft})
+	elif String(s.type) == "spawn":
+		var cds: Dictionary = s.get("cell_delays", {})
+		var cc: Dictionary = s.get("column_delays", {})
+		for p in s.get("pieces", []):
+			if bool(p.get("held", false)):
+				continue
+			var cell: Vector2i = p.cell
+			var d2: float = float(cds.get(cell, cc.get(cell.x, 0.0)))
+			out.append({"to": cell, "start": t0 + d2, "land": t0 + d2 + ft})
+	return out
+
+
+## The steps that start with step `i` (directly or through other `with` steps): they move when it moves.
+static func _moves_with(steps: Array[Dictionary], i: int) -> Array[int]:
+	var out: Array[int] = []
+	var grew: bool = true
+	while grew:
+		grew = false
+		for j in range(steps.size()):
+			var w: int = int(steps[j].get("with", -1))
+			if w >= 0 and not out.has(j) and (w == i or out.has(w)) and not steps[j].has("at"):
+				out.append(j)
+				grew = true
+	return out

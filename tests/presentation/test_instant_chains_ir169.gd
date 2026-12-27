@@ -5,6 +5,7 @@
 # Reaction: a Rocket / Firecracker / Orb hops 0.12 s from c and fires at c + 0.12; a Crane reacts 0.20 + 0.15 s and takes off at c + 0.35 (IR-151).
 # Order and results unchanged: every case also compares the events and the finished board with a logic-only run (R3.check_events).
 # API: none new beyond the existing plan fields (special_hop.start, crane_react.start / take_off, fire step starts), no new function. API_CONTRACT.md section 47.3.
+# Tests 8 to 12 (ADDED 27 Dec 2026, IR-169 (7) option C, OQ-313 j and k): a set-off Rocket waits for a piece falling into its line (started, not landed at contact + 0.12 s) and fires within 1/60 s of the last such landing; helper tests/helpers/rocket_wait.gd.
 # Check: run the GUT suite on res://tests/presentation.
 extends GutTest
 
@@ -13,6 +14,9 @@ const R8 := preload("res://tests/helpers/round8.gd")
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const BB := preload("res://tests/helpers/board_builder.gd")
 const PA := preload("res://tests/helpers/picture_api.gd")
+const P := preload("res://tests/helpers/p2p4.gd")
+const RW := preload("res://tests/helpers/rocket_wait.gd")
+const FP := preload("res://tests/helpers/fuzz_plan.gd")
 const TOL: float = 0.015
 const EPS: float = 0.0005
 const FRAME: float = 1.0 / 60.0
@@ -131,8 +135,14 @@ func test_IR169_a_special_that_arrives_by_falling_reacts_no_earlier_than_its_fal
 	if fall < 0:
 		return
 	assert_gte(float(steps[react[0]].start), st[fall] + 0.25 - 0.01, "its contact time is its fall's landing, never earlier")
-	var fire: int = R3.idx(steps, "fire", "rocket_fire")[0]
-	assert_lt(st[fire], st[fall], "the Rocket itself fires early (at the blast contact + 0.12 s), before the Crane has landed")
+	# CHANGED 27 Dec 2026 (IR-169 (7), OQ-313 j option C): the set-off Rocket fires at contact + 0.12 s, or, when a piece destined into its line is falling at that moment, within 1/60 s of the last such landing, never before it.
+	var fires: Array[int] = RW.set_off(steps)
+	assert_eq(fires.size(), 1, "the blast sets off the row Rocket")
+	if fires.size() == 1:
+		var a: Dictionary = RW.analyze(steps, fires[0])
+		assert_true(RW.fires_on_time(a), "the Rocket fires at %.3f s; expected %.3f s (contact + 0.12 s = %.3f s; %d piece(s) falling in its line then)" % [a.start, a.expected, a.base, a.waiting.size()])
+		if not (a.waiting as Array).is_empty():
+			assert_gte(float(a.start), float(a.expected) - 0.0005, "never before the last landing in its beam")
 
 
 func test_IR169_overlapping_effects_keep_one_picture_per_cell_and_the_board_equals_the_logic_board_every_frame() -> void:
@@ -155,3 +165,110 @@ func test_IR169_overlapping_effects_keep_one_picture_per_cell_and_the_board_equa
 			if get_fail_count() > 5:
 				return
 		assert_eq(PA.first_diff(PA.flatten(PA.board_after_skip(r.steps, r.before)), PA.logic_flat(r.board)), "", "%s: Skip shows the logic board" % c.label)
+
+
+# ---------------------------------------------------------------- tests 8 to 12 (ADDED 27 Dec 2026, IR-169 (7), OQ-313 (j) option C). The boards come from a seeded search (tests/helpers/rocket_wait.gd `find`): a set-off Rocket whose line
+# has a piece that is falling (started at or before contact + 0.12 s, not landed) / already landed / not yet started. "Expected" is derived from the plan's own fall data and special_hop.
+
+## T8: a piece (a Crane or a plain piece) is still falling into the Rocket's line at contact + 0.12 s -> the fire starts within 1/60 s of its landing and not before it; events and board equal the logic-only run.
+func test_IR169_T8_a_set_off_rocket_waits_for_a_piece_still_falling_in_its_beam_and_fires_within_one_frame_of_its_landing() -> void:
+	var c: Dictionary = RW.find("wait")
+	assert_false(c.is_empty(), "a seeded move exists whose set-off Rocket has a falling piece in its line at contact + 0.12 s")
+	if c.is_empty():
+		return
+	var r: Dictionary = R3.check_events(self, c.build, c.move, "T8 " + String(c.label))
+	var fi: int = RW.set_off(r.steps)[0] if not RW.set_off(r.steps).is_empty() else -1
+	assert_gte(fi, 0, "the plan holds a set-off Rocket")
+	if fi < 0:
+		return
+	var a: Dictionary = RW.analyze(r.steps, fi)
+	assert_gt(float(a.expected), float(a.base) + 0.001, "precondition: a piece is falling in the line at contact + 0.12 s (%s)" % c.label)
+	assert_gte(float(a.start), float(a.expected) - RW.EPS, "%s: the Rocket does not fire before the last landing in its beam (fires %.4f, last landing %.4f)" % [c.label, a.start, a.expected])
+	assert_lte(float(a.start), float(a.expected) + FRAME + RW.EPS, "%s: it fires within 1/60 s of that landing (fires %.4f)" % [c.label, a.start])
+
+
+## T9: the piece in the line has already landed at contact + 0.12 s -> fires at contact + 0.12 s, no wait.
+func test_IR169_T9_a_piece_that_has_already_landed_by_contact_plus_0_12_s_does_not_delay_the_rocket() -> void:
+	var c: Dictionary = RW.find("landed")
+	assert_false(c.is_empty(), "a seeded move exists whose set-off Rocket has a piece in its line that landed before contact + 0.12 s")
+	if c.is_empty():
+		return
+	R3.check_events(self, c.build, c.move, "T9 " + String(c.label))
+	var a: Dictionary = c.a
+	assert_almost_eq(float(a.start), float(a.base), FRAME + RW.EPS, "%s: fires at contact + 0.12 s within 1/60 s (fires %.4f, contact + 0.12 s = %.4f)" % [c.label, a.start, a.base])
+	assert_gte(float(a.start), float(a.base) - RW.EPS, "%s: never before contact + 0.12 s" % c.label)
+
+
+## T10: the only falling piece is destined outside the Rocket's line, or starts to fall after contact + 0.12 s -> fires at contact + 0.12 s.
+func test_IR169_T10_a_piece_outside_the_line_or_starting_after_contact_plus_0_12_s_does_not_delay_the_rocket() -> void:
+	var c: Dictionary = RW.find("other")
+	assert_false(c.is_empty(), "a seeded move exists whose set-off Rocket has only pieces starting after contact + 0.12 s in its line")
+	if c.is_empty():
+		return
+	R3.check_events(self, c.build, c.move, "T10 " + String(c.label))
+	var a: Dictionary = c.a
+	assert_almost_eq(float(a.start), float(a.base), FRAME + RW.EPS, "%s: fires at contact + 0.12 s (fires %.4f, expected %.4f)" % [c.label, a.start, a.base])
+	assert_gte(float(a.start), float(a.base) - RW.EPS, "%s: never before contact + 0.12 s" % c.label)
+	# a piece destined outside the line never counts, even when it passes a beam cell: the Rocket (3,5)-style board of test 6 has such pieces
+	var none: Dictionary = RW.find("none")
+	if not none.is_empty():
+		assert_almost_eq(float(none.a.start), float(none.a.base), FRAME + RW.EPS, "%s: no piece falls into the line: fires at contact + 0.12 s" % none.label)
+
+
+## T11: two pieces in the line land at different times -> the fire starts within 1/60 s of the LATER landing, not at the earlier one, and not at the end of a longer fall stage.
+func test_IR169_T11_with_two_falling_pieces_in_the_beam_the_rocket_fires_at_the_later_landing_not_the_earlier_nor_the_stage_end() -> void:
+	var two: Callable = func(a: Dictionary, _r: Dictionary) -> bool:
+		var lands: Array[float] = []
+		for pc in a.waiting:
+			if not lands.has(snappedf(float(pc.land), 0.001)):
+				lands.append(snappedf(float(pc.land), 0.001))
+		lands.sort()
+		return lands.size() >= 2 and lands[lands.size() - 1] - lands[0] >= 0.03
+	var c: Dictionary = RW.find("wait", 0.0, two)
+	assert_false(c.is_empty(), "a seeded move exists whose set-off Rocket has two pieces in its line landing at least 0.03 s apart")
+	if c.is_empty():
+		return
+	R3.check_events(self, c.build, c.move, "T11 " + String(c.label))
+	var a: Dictionary = c.a
+	var earliest: float = INF
+	for pc in a.waiting:
+		earliest = minf(earliest, float(pc.land))
+	assert_gt(float(a.start), earliest + 0.02, "%s: not at the earlier landing (%.4f); fires %.4f" % [c.label, earliest, a.start])
+	assert_gte(float(a.start), float(a.expected) - RW.EPS, "%s: not before the later landing %.4f" % [c.label, a.expected])
+	assert_lte(float(a.start), float(a.expected) + FRAME + RW.EPS, "%s: within 1/60 s of the later landing" % c.label)
+	var stage_end: float = 0.0
+	for pc in _pieces(c.r.steps):
+		stage_end = maxf(stage_end, float(pc.land))
+	if stage_end > float(a.expected) + 0.05:
+		assert_lt(float(a.start), stage_end - 0.02, "%s: not at the end of the fall stage (%.4f)" % [c.label, stage_end])
+
+
+func _pieces(steps: Array) -> Array[Dictionary]:
+	return P.falling_pieces(steps)
+
+
+## T12: a wait that would take the plan over the cap -> other steps shorten first, the fire is never before the last landing, no fall, spawn or clear is snapped, no standstill over 0.4 s.
+## The longest waiting case of the seeded search (plan at least 2.0 s) stands in for an over-cap wait; the fuzz gate (test_acceptance_fuzz_ir232 test 2a) checks the two known real cases.
+func test_IR169_T12_a_long_wait_shortens_other_steps_first_and_is_never_cut_short_or_snapped() -> void:
+	var c: Dictionary = RW.find("wait", 2.0)
+	assert_false(c.is_empty(), "a seeded move with a waiting set-off Rocket and a plan of at least 2.0 s exists")
+	if c.is_empty():
+		return
+	var r: Dictionary = R3.check_events(self, c.build, c.move, "T12 " + String(c.label))
+	var a: Dictionary = c.a
+	assert_gte(float(a.start), float(a.expected) - RW.EPS, "%s: the fire is not before the last landing in its beam (fires %.4f, landing %.4f)" % [c.label, a.start, a.expected])
+	var m: Dictionary = FP.measure(r.steps, r.before, BoardSnapshot.piece_grid(r.board))
+	var cap: float = 3.0 if _has_orb_step(r.steps) else 2.5
+	assert_lte(float(m.total), cap + RW.EPS, "%s: the plan is at most %.1f s (got %.3f)" % [c.label, cap, m.total])
+	var snapped: int = 0
+	for k in ["fall", "spawn", "clear"]:
+		snapped += int((m.snap_kinds as Dictionary).get(k, 0))
+	assert_eq(snapped, 0, "%s: no fall, spawn or clear is snapped (%s)" % [c.label, str(m.snap_kinds)])
+	assert_lte(float(m.still2), 0.4 + RW.EPS, "%s: no standstill over 0.4 s (got %.3f)" % [c.label, m.still2])
+
+
+func _has_orb_step(steps: Array) -> bool:
+	for s in steps:
+		if String(s.type) == "convert" or String(s.type) == "wave":
+			return true
+	return false

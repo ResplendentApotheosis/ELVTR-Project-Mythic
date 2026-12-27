@@ -2,10 +2,12 @@
 # (tests/helpers/fuzz_plan.gd, a copy of the measure of tools/timing/clip_probe.gd; no window). A winning move is not counted (its finale may run to 6.0 s, IR-109).
 # Gate: no non-win move plans over 2.5 s (3.0 s when the plan holds a `convert` or `wave` step, OQ-313 f); no cell empty over 0.25 s from its pop start (IR-233 overlap measure); no strict standstill over 0.4 s; at most N = 17 non-win moves with a snapped fall, spawn or clear
 # (PROVISIONAL, OQ-313 d), none with 10 or more snapped steps. Each failure lists its `L<level> seed <s> move <n>` lines (first 12).
+# Test 2a (27 Dec 2026): L20 seed 3 move 11 and L25 seed 1 move 8, no exemption; the general tests T2 (empty over 0.25 s, standstill over 0.4 s) are unchanged.
 # Check: run res://tests/presentation/test_acceptance_fuzz_ir232.gd (about two minutes). API: tests/API_CONTRACT.md section 57.
 extends GutTest
 
 const FP := preload("res://tests/helpers/fuzz_plan.gd")
+const RW := preload("res://tests/helpers/rocket_wait.gd")
 const LEVELS: Array[int] = [2, 3, 6, 10, 15, 18, 20, 21, 25]
 const SEEDS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8]
 const MAX_MOVES: int = 60
@@ -132,3 +134,26 @@ func test_IR232_T6_every_move_has_the_bot_events_and_a_sync_step_with_the_logic_
 		if (m.events as Array).is_empty() or steps.is_empty() or String(steps[steps.size() - 1].type) != "sync":
 			bad.append(_tag(m))
 	assert_eq(bad.size(), 0, "every move keeps its events and ends with the sync step: " + _list(bad))
+
+
+# ---------------------------------------------------------------- 2a (NEW 27 Dec 2026, OQ-313 (j) option C; replaces the removed tests 2a to 2c, no exemption)
+func test_IR232_T2a_the_known_rocket_wait_cases_have_no_cell_empty_over_0_25_s_and_the_rocket_fires_at_the_last_landing() -> void:
+	for row in [[20, 3, 11], [25, 1, 8]]:
+		var found: bool = false
+		for m in _moves:
+			if m.level != row[0] or m.seed != row[1] or m.move != row[2]:
+				continue
+			found = true
+			var tag: String = _tag(m)
+			assert_lte(float(m.m.empty), EMPTY_LIMIT + EPS, "%s: every cleared cell is empty at most 0.25 s from its pop start, no exemption (got %.3f at %s)" % [tag, m.m.empty, str(m.m.empty_cell)])
+			var cap: float = ORB_PLAN_LIMIT if _is_orb_plan(m) else PLAN_LIMIT
+			assert_lte(float(m.m.total), cap + EPS, "%s: the plan is at most %.1f s (got %.2f)" % [tag, cap, m.m.total])
+			assert_lte(float(m.m.still2), STILL_LIMIT + EPS, "%s: no standstill over 0.4 s (got %.2f)" % [tag, m.m.still2])
+			var rockets: Array[int] = RW.set_off(m.steps)
+			assert_gt(rockets.size(), 0, "%s: the move holds a set-off Rocket" % tag)
+			for fi in rockets:
+				var a: Dictionary = RW.analyze(m.steps, fi)
+				assert_gte(float(a.start), float(a.expected) - EPS, "%s: the Rocket at %s fires at %.4f, not before the last landing in its beam (%.4f)" % [tag, m.steps[fi].cell, a.start, a.expected])
+				if not (a.waiting as Array).is_empty():
+					assert_lte(float(a.start), float(a.expected) + 1.0 / 60.0 + EPS, "%s: the Rocket at %s fires within 1/60 s of that landing (fires %.4f, landing %.4f)" % [tag, m.steps[fi].cell, a.start, a.expected])
+		assert_true(found, "L%d seed %d has a move %d" % [row[0], row[1], row[2]])
