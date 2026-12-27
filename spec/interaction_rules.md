@@ -3274,4 +3274,59 @@ Test cases (valid only when OQ-290 allows several carts):
 2. A Rocket line covering one cell of each → one piece freed in A and one in B (two separate cover events).
 3. A Crane lands on A → B unchanged.
 
+## UI fixes from the 27 Dec playtest (NEW 28 Dec 2026): IR-280 to IR-284
+
+Source of all five: `handoffs/playtest-2026-12-27.md` sections 5 and 6 (owner playtest of 27 Dec 2026). All PRESENTATION ONLY: no board, coin, goal or save value changes. Words: "Skip button" below means the cream button named `SkipButton` under the board (`scenes/greybox/greybox.gd`, `skip_button`, built by `_build_skip_button`); pressing it calls `queue.skip()`, which ends the running animation plan and shows the board as it ends (IR-109, IR-154). It is not the story scene's Skip (`greybox_story_view.gd`) and not the booster tutorial's Skip link (`SkipTutorialLink`, IR-119). Today it is switched on in `_update_skip_button` when a plan is ready and switched off only in `_on_queue_finished`, so a path that ends or replaces a plan without that call leaves it on.
+
+### IR-280 · The Skip button is on screen only while there is something to skip (NEW 28 Dec 2026; NARROWS IR-154 and IR-128 by adding the hide side; PRESENTATION ONLY)
+Rule: The Skip button is visible only while an animation plan is playing that qualifies under IR-109, IR-128 or IR-154 (finale, combo, or a plan over 1.5 s), and it is hidden in the same frame the board is settled (queue not playing, no plan running).
+Applies to: `SkipButton` on every level 1 to 50: ordinary cascades under 1.5 s (never shown), plans that end early (watchdog, Skip, a new board, home, quit), a settled board waiting for input. Not the story Skip, not `SkipTutorialLink`.
+Source: Owner playtest 27 Dec 2026 (handoff section 5 item 2: "shows under the board during ordinary cascades, and stays on a settled board"; "Show it only when there is something to skip, and hide it as soon as the board settles"); GDD › Feel and animation › Win finale ("a Skip button shows while it plays"); IR-109, IR-154.
+Test cases:
+1. Level 14, a swap whose cascade plan lasts 1.0 s (under the 1.5 s limit), start to settled → `SkipButton.visible` is false on every frame.
+2. A 2.0 s plan (over 1.5 s) → visible from the first frame of the plan; the frame after the queue reports finished → hidden; then 1 s of waiting for input → still hidden.
+3. A plan that qualifies is started, then the watchdog or a Skip press ends it → hidden at once, and not shown again until a new qualifying plan starts.
+4. Win finale: visible from its first frame to its last, hidden when the win popup (IR-284) shows.
+5. Settled board, queue idle, any level in 14, 16, 18, 25, 31, 37, 38 → `SkipButton.visible` is false for 5 s.
+
+### IR-281 · One banner or prompt bubble on screen at a time; a new one replaces the old (NEW 28 Dec 2026; EXTENDS IR-124 and IR-195; PRESENTATION ONLY)
+Rule: At most one banner (the hero prompt bubble, `PromptBubble`, the tutorial nudge text of IR-178 and the idle hint line of IR-126 all count) is visible at any moment, and showing a new one removes the old one in the same frame, so no text is drawn twice, doubled or cut.
+Applies to: every level with prompts or a nudge (11, 23, 29, 36, 26, 34, 38 and the rest of IR-124's table) and the idle hint line. Not the combo word (IR-128 area), not the goal row and not the "+5 moves" offer page.
+Source: Owner playtest 27 Dec 2026 (handoff section 5 item 3: level 29, "the Peach Toss banner shows a second banner behind it, so the text is doubled and cut"); IR-124, IR-195, IR-178.
+Test cases:
+1. Level 29, Peach Toss step shows its prompt, then a refused swap triggers the IR-178 nudge → the number of visible banners is 1 in every frame, and it shows the nudge text only.
+2. Level 29, prompt visible, then the idle hint timer fires → still 1 visible; the prompt text is not drawn under the idle line.
+3. Two prompts requested in the same frame → 1 visible, the later one; its text is whole (no truncation of the first words).
+4. A banner is replaced 10 times in a row (any level with prompts) → the count of banner nodes visible never exceeds 1 and none is left after hide.
+Open: which banner wins when two are due at once (the newer, by the owner's words) is stated; whether a prompt may be cut off by an idle line is not (OQ-350).
+
+### IR-282 · The "+5 moves" offer never shows a bare bar: every visible part has its label and button, or it is hidden (NEW 28 Dec 2026; EXTENDS IR-37; PRESENTATION ONLY)
+Rule: The continue offer (`offer` page: "Out of moves!", "+5 moves", the 300 price, coins held, the Accept and Decline buttons) is shown whole or not at all; no frame shows the offer's panel, or any part of it, without its text and its buttons.
+Applies to: the offer on every level where it appears (IR-37), including after coins have been spent in an earlier offer of the same attempt (level 38 case). A not-enough-coins state still shows the Accept and Decline buttons in whatever form IR-37 gives (the warning line is part of the page, not a bare bar).
+Source: Owner playtest 27 Dec 2026 (handoff section 5 item 4: level 38, 31:46 to 31:49, "after the player spent 300 coins, a long thin bar appears over the booster area with no visible button or text"); GDD › Meta and economy (continue costs 300 coins); IR-37.
+Test cases:
+1. Level 38 with 300 coins, the player accepts the offer (coins 300 to 0), then runs out of moves again → the offer page shows the title, "+5 moves", the price, and both buttons, each with a non-empty size and text, in every frame.
+2. Count the visible nodes of the offer page while it opens and closes (fade or slide included) → at no frame is the panel visible with a hidden button or an empty label.
+3. Offer closed (Decline or Accept) → every part of the page is hidden in the same frame; no thin bar remains over the booster bar.
+4. A booster bar tap while the offer is up does nothing and the bar is not drawn above it.
+
+### IR-283 · The pause menu hides the Sound and Music switches until audio exists (NEW 28 Dec 2026; narrows the PROVISIONAL switches noted in `greybox.gd` of 19 Dec; PRESENTATION ONLY)
+Rule: The pause menu does not show the Sound and Music switches while one constant (`AUDIO_SWITCHES_VISIBLE`, default false) is false; setting it true brings both back unchanged.
+Applies to: the pause page on every level; `popups.sound_button` and `popups.music_button`. Resume, Quit and any other pause buttons stay. The constant is one place (a single `const`), read by the pause page only.
+Source: Owner playtest 27 Dec 2026 (handoff section 5 item 5: "The game has no audio yet, so the switches do nothing. Hide them until the sound work lands"); GDD › Feel, juice and sound (the sound library is later work).
+Test cases:
+1. `AUDIO_SWITCHES_VISIBLE = false`, open the pause menu → neither switch is in the visible tree; the other pause buttons are visible and the layout has no gap where they were.
+2. Constant set to true → both switches show with their text ("Sound: on", "Music: on").
+3. Only that one constant is read: a search of `src/` and `scenes/` finds no second flag for the switches.
+
+### IR-284 · The "Level won!" popup appears after every win, and before the story scene (NEW 28 Dec 2026; EXTENDS IR-87 and IR-107; the ORDER part is OPEN, OQ-351; PRESENTATION ONLY)
+Rule: After every win on levels 1 to 50, including a win on the last move and a win that plays the finale, the win popup is shown once the finale (if any) and the win-popup's own animation are done, and the game does not go to the next level, the home screen or a story scene without it having been shown.
+Applies to: every level 1 to 50, last-move wins and finale wins in particular (levels 10 to 11, 30 to 31 and 38 to 39 in the playtest); the level 25 and 50 story scenes (order, OQ-351). Not a failed attempt (IR-37, IR-38).
+Source: Owner playtest 27 Dec 2026 (handoff section 6: "Please add a test that the popup always appears after every win"; the order was stated by the owner in the task: popup before the story scene); GDD › Level progression (a win shows the result and coins); IR-107.
+Test cases:
+1. For each level n in 1 to 50, win it on its last move (moves left 0 at the winning swap) → `_current_page()` is "win" after the finale queue is finished, and the win popup is visible before any next-level or home call.
+2. Level 10 won on a finale (leftover moves become rockets) → the popup shows after the finale ends; no level 11 board is loaded until Next level is pressed.
+3. Win with Skip pressed during the finale → the popup shows in the frame after the skip.
+4. Level 25 and level 50 wins → the popup shows; where the story scene sits relative to it is OQ-351 (the test checks only that the popup shows and the scene does not replace it).
+
 

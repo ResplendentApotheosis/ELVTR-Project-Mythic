@@ -2798,3 +2798,14 @@ Owner decision 25 Dec 2026 moved the level 4 beat to level 7 (after_play) and ga
 (a) A save that already passed level 7 with 7 unseen. Won levels can't be replayed (IR-79), so the scene never plays for it. Option A (default, in use): the scene plays only at the next attempt of level 7, so a player who has already won 7 never sees it. Option B: play it once at the next level the player starts (a catch-up), which needs a new rule and moment.
 (b) A save with 4 in the seen list: harmless, nothing reads it (no question).
 (c) `data/story/beat_004.json`. Option A (default): kept, never played, tests skip it. Option B: the owner deletes it, and the file-count test then counts every file.
+
+## UI fixes from the 27 Dec playtest (28 Dec 2026): OQ-350, OQ-351 (IR-280 to IR-284)
+
+### OQ-350 · Which banner wins when two are due at once (IR-281) — OPEN
+Handoff section 5 item 3 says only that a second banner shows "behind" the Peach Toss banner. IR-195 and OQ-280 (open) say the prompt, the nudge and the standing label may coexist. These disagree with "one at a time".
+Option A: the newest replaces the older one; the older is not shown again. Option B: priority order (prompt over nudge over idle line); a lower one waits and comes back when the higher one is gone.
+IR-281 states only "at most one, a new one replaces the old"; which kind may replace which waits for the owner.
+
+### OQ-351 · Order of the win popup and the finale story scene (IR-284) — OPEN
+GDD line 81: "Finales 25 and 50: after the level is won, on the board, after the win finale and before the win result screen". GDD row 148: "after the win (after the win finale, before the result screen)". IR-87 says the same. The task and handoff section 7 say the popup comes before the story scene ("the new order is in progress"). These disagree.
+Option A: keep the GDD (scene, then result popup) and drop the order clause from IR-284. Option B: popup first, then the scene; the owner edits GDD line 81 and row 148, and IR-87 changes. IR-284's popup-always-shows part holds under both; its order part is not tested until the owner decides.
