@@ -226,7 +226,7 @@ static func falling_pieces(steps: Array) -> Array[Dictionary]:
 				var path: Array[Vector2i] = []
 				for y in range(from.y + 1, to.y + 1):
 					path.append(Vector2i(from.x, y))
-				pieces.append({"start": st[i] + d, "land": st[i] + d + float(s.get("fall_time", 0.3)), "path": path, "what": "fall %s->%s" % [from, to], "to": to, "from": from})
+				pieces.append({"start": st[i] + d, "land": st[i] + d + float(s.get("fall_time", 0.3)), "path": path, "what": "fall %s->%s" % [from, to], "to": to, "from": from, "step": i})
 		elif s.type == "spawn":
 			var cds: Dictionary = s.get("cell_delays", {})
 			var cc: Dictionary = s.get("column_delays", {})
@@ -237,7 +237,7 @@ static func falling_pieces(steps: Array) -> Array[Dictionary]:
 				var path2: Array[Vector2i] = []
 				for y in range(0, c.y + 1):
 					path2.append(Vector2i(c.x, y))
-				pieces.append({"start": st[i] + float(cds.get(c, cc.get(c.x, 0.0))), "land": st[i] + float(cds.get(c, cc.get(c.x, 0.0))) + float(s.get("fall_time", 0.3)), "path": path2, "what": "spawn into %s" % c, "to": c})
+				pieces.append({"start": st[i] + float(cds.get(c, cc.get(c.x, 0.0))), "land": st[i] + float(cds.get(c, cc.get(c.x, 0.0))) + float(s.get("fall_time", 0.3)), "path": path2, "what": "spawn into %s" % c, "to": c, "step": i})
 	return pieces
 
 

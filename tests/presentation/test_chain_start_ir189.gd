@@ -110,7 +110,11 @@ func test_IR189_T2_a_set_off_rocket_hops_at_contact_and_fires_right_after_its_re
 	var fires: Array[int] = R3.idx(steps, "fire", "rocket_fire")
 	assert_false(fires.is_empty(), "and it fires")
 	if not fires.is_empty():
-		assert_between(st[fires[0]] - (st[hop] + 0.12), -EPS, FRAME + EPS, "its fire starts within one frame of the end of its 0.12 s reaction (no extra wait)")
+		# CHANGED 27 Dec 2026 (IR-189 test 2): c + 0.12 s with no extra wait, EXCEPT the named hold of IR-169 (7) when a beam piece earlier in logic order is still to land: then the expected time is RW.analyze(...).expected.
+		var a2: Dictionary = RW.analyze(steps, fires[0])
+		assert_between(st[fires[0]] - float(a2.expected), -EPS, FRAME + EPS, "its fire starts within one frame of the end of its reaction or of the named hold (expected %.4f, fires %.4f, hold pieces %d)" % [a2.expected, st[fires[0]], (a2.waiting as Array).size()])
+		if (a2.waiting as Array).is_empty():
+			assert_between(st[fires[0]] - (st[hop] + 0.12), -EPS, FRAME + EPS, "no hold: no extra wait after the 0.12 s reaction")
 	assert_eq(_late(steps), [] as Array[String], "every link of the move")
 
 

@@ -272,7 +272,12 @@ func _obs_state(view: Node2D) -> Dictionary:
 ## The board area of the current frame (a copy).
 func _grab(view: Node2D) -> Image:
 	var img: Image = root.get_viewport().get_texture().get_image()
-	return img.get_region(Rect2i(0, 60, img.get_width(), 560))   # the board part of the window (a probe aid; the HUD above and the boosters below are cut off)
+	var xf: Transform2D = view.get_global_transform_with_canvas()
+	var cs: float = float(view.get("cell_size")) * xf.get_scale().x
+	var bd: BoardModel = (_scene.get("session") as LevelSession).board()
+	var k: float = float(img.get_width()) / root.get_viewport().get_visible_rect().size.x
+	var r: Rect2i = Rect2i(Vector2i(int((xf.origin.x - cs * 0.2) * k), int((xf.origin.y - cs * 0.2) * k)), Vector2i(int(cs * (float(bd.width) + 0.4) * k), int(cs * (float(bd.height) + 0.4) * k)))
+	return img.get_region(r.intersection(Rect2i(0, 0, img.get_width(), img.get_height())))   # the whole board (a probe aid)
 
 
 ## Writes the grabbed frames as one contact sheet, 8 per row, each shrunk to 160 px, with the frame number in the file's neighbour .txt.

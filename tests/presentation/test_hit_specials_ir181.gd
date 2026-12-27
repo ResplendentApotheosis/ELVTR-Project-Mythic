@@ -8,6 +8,7 @@ extends GutTest
 
 const R3 := preload("res://tests/helpers/round3.gd")
 const R8 := preload("res://tests/helpers/round8.gd")
+const RW := preload("res://tests/helpers/rocket_wait.gd")
 const PA := preload("res://tests/helpers/picture_api.gd")
 const BB := preload("res://tests/helpers/board_builder.gd")
 const FRAME: float = 1.0 / 60.0
@@ -77,7 +78,11 @@ func test_IR181_T2_a_firecracker_blast_over_a_rocket_hops_it_at_contact_and_its_
 	if hop < 0 or fire < 0:
 		return
 	_check_knock(r, Vector2i(2, 2), hop, st[blast], st[fire], "Rocket in a blast")
-	assert_almost_eq(st[fire], st[blast] + 0.12, 0.02, "its beam starts c + 0.12 s")
+	# IR-169 (7): a set-off Rocket waits for every beam piece falling into its line earlier in the plan list, so the beam starts at RW's expected time (never before c + 0.12 s).
+	var a: Dictionary = RW.analyze(steps, fire)
+	assert_false((a.waiting as Array).is_empty(), "this board is a wait case: a piece falling into the beam line is unlanded at c + 0.12 s")
+	assert_gte(st[fire], st[blast] + 0.12 - 0.0005, "its beam never starts before c + 0.12 s")
+	assert_almost_eq(st[fire], float(a.expected), FRAME + 0.0005, "its beam starts at the IR-169 (7) expected time (%s waiting piece(s))" % (a.waiting as Array).size())
 
 
 func test_IR181_T3_a_crane_landing_on_a_firecracker_knocks_it_at_the_landing_then_it_fires() -> void:

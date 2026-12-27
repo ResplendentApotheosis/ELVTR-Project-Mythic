@@ -622,11 +622,11 @@ static func settle_rocket_waits(steps: Array[Dictionary]) -> void:
 			line[cell] = true
 		var own: Array[int] = _moves_with(steps, i)   # the Rocket's own pop and refill: they start with the fire, so they are read as if the fire stood at `base`
 		for j in range(steps.size()):
-			if j == i or bool(steps[j].get("snap", false)):
+			if j >= i or bool(steps[j].get("snap", false)) or own.has(j):   # only pieces earlier in plan list order than the fire count (started or not)
 				continue
-			var t0: float = starts[j] + (base - starts[i]) if own.has(j) else starts[j]
+			var t0: float = starts[j]
 			for pc in _pieces_of(steps[j], t0):
-				if not line.has(pc.to) or pc.to == s.cell or float(pc.start) > base + 0.0005:
+				if not line.has(pc.to) or pc.to == s.cell:
 					continue
 				end = maxf(end, float(pc.land))
 		var old_at: float = float(s.at)
@@ -636,7 +636,7 @@ static func settle_rocket_waits(steps: Array[Dictionary]) -> void:
 		if absf(delta) <= 0.0005:
 			continue
 		for k in range(steps.size()):
-			if steps[k].has("at") and float(steps[k].at) >= old_at - 0.0005:
+			if k >= i and steps[k].has("at") and float(steps[k].at) >= old_at - 0.0005:   # only what the fire caused (it comes after the fire in list order): a step before it, like a Crane's take-off, keeps its time
 				for key in ABSOLUTE_KEYS:
 					if steps[k].has(key):
 						steps[k][key] = float(steps[k][key]) + delta
