@@ -216,10 +216,10 @@ func test_IR98_water_name_constant_and_level_30_pages() -> void:
 
 const CENTRE: float = 540.0
 const LOOKS_RIGHT: Dictionary = {
-	"HERO_kancil": ["idle", "ready", "booster", "cheer", "surprised", "try_again"],
+	"HERO_kancil": ["idle", "ready", "booster", "cheer", "surprised", "try_again", "concern", "solemn"],
 	"HERO_binturong": ["idle", "ready", "try_again"],
 	"HERO_red_panda": ["ready"],
-	"HERO_peafowl": ["idle", "ready", "worried", "surprised", "try_again"],
+	"HERO_peafowl": ["idle", "ready", "worried", "surprised", "try_again", "concern", "solemn"],
 	"MENTOR_MONKEY": ["idle", "approving", "lecturing", "pointing"],
 }
 const LOOKS_LEFT: Dictionary = {

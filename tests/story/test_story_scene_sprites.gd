@@ -154,7 +154,7 @@ func test_beat_25_two_sprite_pages_keep_a_gap_and_share_a_scale() -> void:
 				assert_almost_eq(gap, gap0, EPS, "gap untouched when already wide enough: " + tag)
 			else:
 				assert_almost_eq(gap, view.x * 0.10, EPS, "gap exactly 10%% when reduced: " + tag)
-	assert_eq(seen, 3 * 5, "five two-sprite pages x three screen shapes")
+	assert_eq(seen, 3 * 6, "six two-sprite pages x three screen shapes")
 
 
 func test_beat_25_one_sprite_pages_are_centred_and_within_limits() -> void:
@@ -172,7 +172,7 @@ func test_beat_25_one_sprite_pages_are_centred_and_within_limits() -> void:
 			var tag: String = "%s on %s" % [keys, view]
 			assert_almost_eq(v.get_center().x, view.x / 2.0, EPS, "centred: " + tag)
 			_check_limits(keys, [v], view, tag)
-	assert_eq(seen, 3 * 7, "seven one-sprite pages x three screen shapes")
+	assert_eq(seen, 3 * 10, "ten one-sprite pages x three screen shapes")
 
 
 func _check_limits(keys: Array[String], visibles: Array, view: Vector2, tag: String) -> void:
@@ -187,7 +187,7 @@ func _check_limits(keys: Array[String], visibles: Array, view: Vector2, tag: Str
 		assert_almost_eq(v.end.y, box.position.y - 0.05 * view.y, EPS, "feet 5%% of view height above the box: %s %s" % [keys[i], tag])
 
 
-func test_monkey_is_equally_tall_on_all_five_pages() -> void:
+func test_monkey_is_equally_tall_on_all_eight_pages() -> void:
 	for view in VIEWS:
 		var heights: Array[float] = []
 		for page in _pages():
@@ -195,7 +195,7 @@ func test_monkey_is_equally_tall_on_all_five_pages() -> void:
 			if keys.size() == 1 and _is_monkey(keys[0]):
 				var rects: Array = _call("page_sprite_rects", [keys, view, _box(view)])
 				heights.append(_visible_on_screen(keys[0], rects[0]).size.y)
-		assert_eq(heights.size(), 5, "five Monkey pages")
+		assert_eq(heights.size(), 8, "eight Monkey pages")
 		for h in heights:
 			assert_almost_eq(h, heights[0], 1.0, "Monkey height on %s" % view)
 		assert_almost_eq(heights[0], float(_call("max_sprite_height", [view])), 1.0, "and it is the full max height")
