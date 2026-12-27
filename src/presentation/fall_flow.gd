@@ -235,6 +235,7 @@ static func crane_slots(steps: Array[Dictionary]) -> void:
 	var spawns: Array[int] = []
 	var squashes: Array[int] = []
 	var touched: Array[int] = []
+	var slot_top: int = 9999   # the highest row (smallest y) any step between take-off and fall touches in the slot column
 	var j: int = o + 1
 	while j < count:
 		var s: Dictionary = steps[j]
@@ -260,6 +261,7 @@ static func crane_slots(steps: Array[Dictionary]) -> void:
 			for x in _columns_of(s):
 				if not touched.has(x):
 					touched.append(x)
+			slot_top = mini(slot_top, _top_row_in(s, slot.x))
 		j += 1
 	if passes.is_empty():
 		return
@@ -275,9 +277,15 @@ static func crane_slots(steps: Array[Dictionary]) -> void:
 				if a != b and (comp.has(a) != comp.has(b)):
 					comp.append(a if not comp.has(a) else b)
 					grew = true
+	var straight_only: bool = false   # a joined column is touched by the landing: only the slot column falls early, and only the straight moves that are ready (see _straight_plan)
 	for x in comp:
 		if touched.has(x):
-			return
+			if touched.has(slot.x) and slot_top <= slot.y:   # a landing below the slot (a larger row) does not stop the pieces above it
+				return
+			straight_only = true
+	if straight_only:
+		comp = [slot.x]
+	var plan: Dictionary = _straight_plan(steps, passes, spawns, slot) if straight_only else {}
 	var fills_slot: bool = false
 	for p in passes:
 		for m in steps[p].moves:
@@ -292,8 +300,9 @@ static func crane_slots(steps: Array[Dictionary]) -> void:
 		var fall: Dictionary = steps[p]
 		var early_moves: Array = []
 		var late_moves: Array = []
-		for m in fall.moves:
-			if comp.has((m["from"] as Vector2i).x):
+		for n in range((fall.moves as Array).size()):
+			var m: Dictionary = fall.moves[n]
+			if (comp.has((m["from"] as Vector2i).x) if not straight_only else (plan.moves.get(p, []) as Array).has(n)):
 				early_moves.append(m.duplicate())
 			else:
 				late_moves.append(m)
@@ -327,7 +336,7 @@ static func crane_slots(steps: Array[Dictionary]) -> void:
 		var keep: Array = []
 		var take: Array = []
 		for p2 in s2.pieces:
-			if comp.has((p2.cell as Vector2i).x):
+			if (comp.has((p2.cell as Vector2i).x) if not straight_only else (plan.spawns.get(sp, []) as Array).has(p2.cell)):
 				take.append(p2.duplicate(true))
 			else:
 				keep.append(p2)
@@ -355,7 +364,7 @@ static func crane_slots(steps: Array[Dictionary]) -> void:
 		var q_keep: Array = []
 		var q_take: Array = []
 		for c in s3.cells:
-			if comp.has((c as Vector2i).x):
+			if (comp.has((c as Vector2i).x) if not straight_only else (plan.squash as Array).has(c)):
 				q_take.append(c)
 			else:
 				q_keep.append(c)
@@ -426,3 +435,91 @@ static func _touches_column(s: Dictionary, x: int) -> bool:
 		var r: Rect2i = s.rect
 		return x >= r.position.x and x < r.end.x
 	return false
+
+
+## The fallback of `crane_slots` when the Crane's landing touches a joined column: only the slot's own column falls early, and only the moves that can already happen at take-off:
+## a straight move whose piece is there (it started there, or an earlier early move put it there) into a cell that is empty (the slot, or a cell an early move left). A slide, a
+## move into a cell a later step fills, or a move out of a cell a later step fills keeps its place after the landing. Returns {"moves": pass -> [move index], "spawns": spawn -> [cell],
+## "squash": [cells whose last arrival is early]}.
+static func _straight_plan(steps: Array[Dictionary], passes: Array[int], spawns: Array[int], slot: Vector2i) -> Dictionary:
+	var order: Array[int] = []
+	order.append_array(passes)
+	order.append_array(spawns)
+	order.sort()
+	var state: Dictionary = {}   # cell -> "empty" | "here" (a piece stands there early) | "late" (a later step fills it); a cell not listed holds its own piece ("here")
+	state[slot] = "empty"
+	var out_moves: Dictionary = {}
+	var out_spawns: Dictionary = {}
+	var final_early: Dictionary = {}
+	for j in order:
+		var s: Dictionary = steps[j]
+		if String(s.type) == "fall":
+			var ms: Array = s.moves
+			var picked: Array = []
+			var changed: bool = true
+			while changed:
+				changed = false
+				for n in range(ms.size()):
+					if picked.has(n):
+						continue
+					var fr: Vector2i = ms[n]["from"]
+					var to: Vector2i = ms[n]["to"]
+					if fr.x == slot.x and to.x == slot.x and String(state.get(fr, "here")) == "here" and String(state.get(to, "here")) == "empty" and _path_clear(state, fr, to):
+						picked.append(n)
+						state[to] = "here"
+						state[fr] = "empty"
+						final_early[to] = true
+						changed = true
+			for n in range(ms.size()):
+				if not picked.has(n):
+					var to2: Vector2i = ms[n]["to"]
+					if to2.x == slot.x:
+						state[to2] = "late"
+						final_early[to2] = false
+			out_moves[j] = picked
+		else:
+			var cells: Array = []
+			for p in s.pieces:
+				var c: Vector2i = p.cell
+				if c.x != slot.x:
+					continue
+				if String(state.get(c, "here")) == "empty":
+					cells.append(c)
+					state[c] = "here"
+					final_early[c] = true
+				else:
+					state[c] = "late"
+					final_early[c] = false
+			out_spawns[j] = cells
+	var sq: Array = []
+	for c in final_early:
+		if bool(final_early[c]):
+			sq.append(c)
+	return {"moves": out_moves, "spawns": out_spawns, "squash": sq}
+
+
+## The smallest row of a cell `s` touches in column `x` (9999 when none).
+static func _top_row_in(s: Dictionary, x: int) -> int:
+	var top: int = 9999
+	if String(s.type) == "wait" or String(s.type) == "pop_span":
+		return top
+	for key in ["cell", "from", "to"]:
+		if s.has(key) and s[key] is Vector2i and (s[key] as Vector2i).x == x:
+			top = mini(top, (s[key] as Vector2i).y)
+	if s.has("cells"):
+		for c in s.cells:
+			if c is Vector2i and (c as Vector2i).x == x:
+				top = mini(top, (c as Vector2i).y)
+	if s.has("rect") and s.rect is Rect2i:
+		var r: Rect2i = s.rect
+		if x >= r.position.x and x < r.end.x:
+			top = mini(top, r.position.y)
+	return top
+
+
+## True when every cell between a straight move's ends (same column) is empty in `state`, so the early piece falls through nothing.
+static func _path_clear(state: Dictionary, fr: Vector2i, to: Vector2i) -> bool:
+	for y in range(mini(fr.y, to.y) + 1, maxi(fr.y, to.y)):
+		if String(state.get(Vector2i(fr.x, y), "here")) != "empty":
+			return false
+	return true

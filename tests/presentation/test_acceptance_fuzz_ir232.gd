@@ -1,6 +1,6 @@
 # GUT tests for IR-232 (NEW 27 Dec 2026, playtest B part 8): the acceptance gate on the level bot's moves. Levels 2, 3, 6, 10, 15, 18, 20, 21, 25 x seeds 1 to 8 x up to 60 moves, plan-level only
 # (tests/helpers/fuzz_plan.gd, a copy of the measure of tools/timing/clip_probe.gd; no window). A winning move is not counted (its finale may run to 6.0 s, IR-109).
-# Gate: no non-win move plans over 2.5 s; no cell empty over 0.25 s from its pop start (IR-233 overlap measure); no strict standstill over 0.4 s; at most N = 17 non-win moves with a snapped fall, spawn or clear
+# Gate: no non-win move plans over 2.5 s (3.0 s when the plan holds a `convert` or `wave` step, OQ-313 f); no cell empty over 0.25 s from its pop start (IR-233 overlap measure); no strict standstill over 0.4 s; at most N = 17 non-win moves with a snapped fall, spawn or clear
 # (PROVISIONAL, OQ-313 d), none with 10 or more snapped steps. Each failure lists its `L<level> seed <s> move <n>` lines (first 12).
 # Check: run res://tests/presentation/test_acceptance_fuzz_ir232.gd (about two minutes). API: tests/API_CONTRACT.md section 57.
 extends GutTest
@@ -10,6 +10,7 @@ const LEVELS: Array[int] = [2, 3, 6, 10, 15, 18, 20, 21, 25]
 const SEEDS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8]
 const MAX_MOVES: int = 60
 const PLAN_LIMIT: float = 2.5
+const ORB_PLAN_LIMIT: float = 3.0   # a plan holding a `convert` or `wave` step (Jade Orb combos): CHANGED 27 Dec 2026, OQ-313 f PROVISIONAL
 const STILL_LIMIT: float = 0.4
 const EMPTY_LIMIT: float = 0.25
 const MAX_SNAPPED_MOVES: int = 17   # OQ-313 (d) PROVISIONAL
@@ -43,13 +44,29 @@ func test_IR232_precondition_the_run_has_many_moves() -> void:
 	assert_gte(_moves.size(), 600, "levels 2 to 25 x 8 seeds give hundreds of moves (the diagnosis had 927; got %d)" % _moves.size())
 
 
+## True when the plan holds a `convert` or `wave` step (a Jade Orb combo): its cap is 3.0 s, any other plan's is 2.5 s (IR-232 (1), CHANGED 27 Dec 2026, OQ-313 f).
+func _is_orb_plan(m: Dictionary) -> bool:
+	for s in m.steps:
+		var ty: String = String(s.type)
+		if ty == "convert" or ty == "wave":
+			return true
+	return false
+
+
 # ---------------------------------------------------------------- 1
-func test_IR232_T1_no_non_win_move_plans_over_2_5_s() -> void:
+func test_IR232_T1_no_non_win_move_plans_over_2_5_s_or_3_0_s_for_a_convert_or_wave_plan() -> void:
 	var bad: Array[String] = []
+	var orb_plans: int = 0
 	for m in _moves:
-		if not bool(m.win) and float(m.m.total) > PLAN_LIMIT + EPS:
-			bad.append("%s %.2f s" % [_tag(m), m.m.total])
-	assert_eq(bad.size(), 0, "no non-win plan over 2.5 s: " + _list(bad))
+		if bool(m.win):
+			continue
+		var orb: bool = _is_orb_plan(m)
+		orb_plans += 1 if orb else 0
+		var limit: float = ORB_PLAN_LIMIT if orb else PLAN_LIMIT
+		if float(m.m.total) > limit + EPS:
+			bad.append("%s %.2f s (%s cap %.1f)" % [_tag(m), m.m.total, "convert/wave" if orb else "ordinary", limit])
+	print("IR-232 T1: %d non-win plans hold a convert or wave step (cap 3.0 s)" % orb_plans)
+	assert_eq(bad.size(), 0, "no non-win plan over 2.5 s, none with a convert or wave step over 3.0 s: " + _list(bad))
 
 
 # ---------------------------------------------------------------- 2

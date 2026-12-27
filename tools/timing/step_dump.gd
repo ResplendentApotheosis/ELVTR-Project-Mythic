@@ -5,6 +5,7 @@ extends SceneTree
 
 const R3 := preload("res://tests/helpers/round3.gd")
 const FS := preload("res://tests/helpers/fall_stage.gd")
+const JM := preload("res://tests/helpers/juice_moves.gd")
 
 
 func _initialize() -> void:
@@ -27,6 +28,8 @@ func _initialize() -> void:
 					b.add_content("OB02", c[0], c[1], 2)
 				return b
 			steps = R3.play(build2, R3.swap_move(Vector2i(6, 5), Vector2i(6, 4))).steps
+		"crane_crane", "orb_crane", "crane":
+			steps = JM.run(which).steps
 		"staircase":
 			steps = FS.staircase().steps
 		"serp7":

@@ -1,6 +1,6 @@
 # GUT tests for IR-231 (NEW 27 Dec 2026, playtest B part 8, cause C2): all gravity passes of one resolve stage are ONE overlapping flow. A piece of pass k+1 starts in the frame its target cell is vacated by
 # pass k (0 to 1/60 s later, never before), the stage lasts at most 0.4 s from its first start to its last landing, and a squash plays once per piece that comes to rest.
-# Seams: tests/helpers/fall_stage.gd builds plans from hand-made `fall` events (one per pass), the L6 staircase `6,2>7,3`, `6,1>7,2`, `6,0>6,1` (x,y as the timing probe prints it), a 7-pass column and a 60-pass serpentine.
+# Seams: tests/helpers/fall_stage.gd builds plans from hand-made `fall` events (one per pass), the L6 staircase `6,2>7,3`, `6,1>7,2`, `6,0>6,1` (Vector2i(x, y): x = COLUMN, y = ROW, as the timing probe prints them; in (row, column) form (2,6)>(3,7), (1,6)>(2,7), (0,6)>(1,6); IR-231 test 1 notation, OQ-313 h), a 7-pass column and a 60-pass serpentine.
 # The "vacated" test and the squeeze are PROVISIONAL (OQ-313 a, b): the tests that depend on them carry OQ313 in their name.
 # Check: run res://tests/presentation/test_fall_stage_ir231.gd. API: tests/API_CONTRACT.md section 57.
 extends GutTest

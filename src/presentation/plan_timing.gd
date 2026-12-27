@@ -58,6 +58,7 @@ static func retime_chains(steps: Array[Dictionary], hops: Array[Dictionary], rea
 			if own >= 0 and not steps[own].has("at"):
 				_drop_hold(steps, own)
 				steps[own]["at"] = c + AnimationSteps.HOP
+				steps[own]["set_off_by"] = hitter   # settle_set_offs waits for the fall between the two once the falls are timed
 				steps[own]["set_off"] = true   # the view lifts the waiting piece itself: its fire may come before the pop that lifts it
 		else:
 			var r: Dictionary = reacts[int(job.k)]
@@ -117,6 +118,30 @@ static func _sets_off(hops: Array[Dictionary], reacts: Array[Dictionary], fire: 
 		if int(r.fire) == fire:
 			return true
 	return false
+
+
+## When the last gravity pass the logic resolved between the hitter and the set-off special's own fire has landed (0.0 when there is none): the special's targets
+## are cells of the board AFTER that fall, so its fire cannot start while those pieces are still on their way.
+static func _fall_end_between(steps: Array[Dictionary], starts: Array[float], hitter: int, own: int) -> float:
+	var eff: Dictionary = {}   # the cells the special's own effect covers (its pops play with its fire step)
+	for k in range(own, steps.size()):
+		if k == own or int(steps[k].get("with", -1)) == own:
+			for c in steps[k].get("cells", []):
+				eff[c] = true
+	var end: float = 0.0
+	for i in range(hitter + 1, own):
+		var s: Dictionary = steps[i]
+		if String(s.type) == "fall" and not (s.moves as Array).is_empty():
+			for m in s.moves:
+				if eff.is_empty() or eff.has(m["from"]) or eff.has(m["to"]):
+					var to: Vector2i = m["to"]
+					var delay: float = float((s.get("move_delays", {}) as Dictionary).get(to, (s.get("column_delays", {}) as Dictionary).get(to.x, 0.0)))
+					end = maxf(end, starts[i] + delay + float(s.get("fall_time", s.duration)))
+		elif String(s.type) == "spawn" and s.has("with"):
+			for p in s.get("pieces", []):
+				if eff.is_empty() or eff.has(p.cell):
+					end = maxf(end, starts[i] + float((s.get("cell_delays", {}) as Dictionary).get(p.cell, 0.0)) + float(s.get("fall_time", s.duration)))
+	return end
 
 
 ## When the hitter (a beam, a blast or a landing) reaches `cell`; a special that arrived by falling is not touched before its fall lands.
@@ -482,3 +507,60 @@ static func _squeezed(base: Array[Dictionary], k: float, floors: Dictionary) -> 
 		var k_step: float = 1.0 if d <= floor_s else maxf(k, floor_s / d)
 		out.append(scaled(base[i], k_step, k))
 	return out
+
+
+## IR-169 + GDD row 44 ("pieces fall and refill before each waiting special fires"): a special set off by a hitter fires at its contact time, but when the logic
+## resolved a gravity pass between the hitter and the special's own fire, the fire waits until that pass has landed (its targets are cells of the board after it).
+## Call once the falls have their final times; running it again changes nothing. Looks only.
+static func settle_set_offs(steps: Array[Dictionary]) -> void:
+	var starts: Array[float] = AnimationSteps.start_times(steps)
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if String(s.type) != "fire" or not ["orb_fire", "blast"].has(String(s.get("name", ""))) or not s.has("set_off_by") or not s.has("at"):   # a set-off Rocket keeps IR-169: its beam starts at contact + 0.12 s and meets pieces as they land
+			continue
+		var hitter: int = int(s.set_off_by)
+		if hitter < 0 or hitter >= steps.size() or not ["blast", "orb_fire"].has(String(steps[hitter].get("name", ""))):
+			continue   # a beam or a Crane landing keeps IR-169 exactly: the set-off special fires at contact + 0.12 s
+		var end: float = _fall_end_between(steps, starts, hitter, i)
+		if end > float(s.at) + 0.0005:
+			s["at"] = end
+			starts = AnimationSteps.start_times(steps)
+
+
+## IR-169: a special that arrived by falling is touched only when its fall has landed. `retime_chains` works that out early; the falls are then re-timed (IR-231 shortens and overlaps
+## them), so the contact it stored can be late (or early) against the falls as they finally play. Re-reads the landing of each such fall and moves the reaction and everything pinned
+## at or after it (take-off, landing, hops, early falls) by the difference, so a Crane or Rocket reacts the frame its fall lands and nothing waits in between. Looks only.
+static func settle_contacts(steps: Array[Dictionary]) -> void:
+	var jobs: Array[int] = []
+	for i in range(steps.size()):
+		var t: String = String(steps[i].type)
+		if t == "crane_react" and int(steps[i].get("cause", -1)) >= 0 and steps[i].has("contact") and steps[i].has("hitter"):
+			jobs.append(i)
+	jobs.sort_custom(func(a: int, b: int) -> bool: return float(steps[a].contact) < float(steps[b].contact))
+	for i in jobs:
+		var s: Dictionary = steps[i]
+		var starts: Array[float] = AnimationSteps.start_times(steps)
+		var cause: int = int(s.cause)
+		var cell: Vector2i = s.cell
+		if cause >= steps.size() or String(steps[cause].type) != "fall":
+			continue
+		var land: float = -1.0
+		var f: Dictionary = steps[cause]
+		for m in f.moves:
+			if m["to"] == cell and m["from"] != cell:
+				var delay: float = float((f.get("move_delays", {}) as Dictionary).get(cell, (f.get("column_delays", {}) as Dictionary).get(cell.x, 0.0)))
+				land = starts[cause] + delay + float(f.get("fall_time", f.duration))
+		if land < 0.0:
+			continue
+		var hit: float = AnimationSteps._hit_time(steps, starts, int(s.hitter), cell)
+		var new_c: float = maxf(hit, land)
+		var delta: float = new_c - float(s.contact)
+		if absf(delta) <= 0.0005 or new_c < 0.0:
+			continue
+		var old_c: float = float(s.contact)
+		for k in range(steps.size()):
+			if not steps[k].has("at") or float(steps[k].at) < old_c - 0.0005:
+				continue
+			for key in ABSOLUTE_KEYS:
+				if steps[k].has(key):
+					steps[k][key] = float(steps[k][key]) + delta

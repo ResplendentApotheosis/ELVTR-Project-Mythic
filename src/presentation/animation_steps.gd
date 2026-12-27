@@ -504,6 +504,8 @@ static func build(events: Array[BoardEvent], before: Dictionary, after: BoardMod
 	FallFlow.crane_slots(steps)   # IR-233: the columns of a Crane's vacated slot move at the take-off
 	FallFlow.apply(steps)   # IR-231: the gravity passes of one stage are one overlapping flow
 	FallFlow.finish_slots(steps)
+	PlanTiming.settle_set_offs(steps)
+	PlanTiming.settle_contacts(steps)
 	_finish_waiting(steps)
 	steps.append({"type": "sync", "duration": 0.0, "grid": BoardSnapshot.piece_grid(after), "before": before})   # IR-164: PictureTimeline replays the plan from `before`
 	_hold_sync(steps)
@@ -2579,7 +2581,7 @@ static func _early_refill_one(steps: Array[Dictionary], f: int, s_index: int, fi
 				else:
 					holes.append(pop_hole)
 			continue
-		if String(s.type) == "fire" and String(s.get("name", "")) == "crane_takeoff" and starts[f] - starts[j] > 0.3:
+		if String(s.type) == "fire" and String(s.get("name", "")) == "crane_takeoff" and starts[f] - starts[j] > 0.3 and _takeoff_count(steps) == 1:   # OQ-312 (27 Dec): only a single Crane lets its slot refill at take-off; Crane + Crane, Orb + Crane keep the wait for the landing
 			var known: int = -1   # one hole per cell: the latest take-off from it counts
 			for k in range(holes.size()):
 				if holes[k].cell == s.get("from", s.cell):
@@ -3061,3 +3063,12 @@ static func _final_cap(steps: Array[Dictionary]) -> void:
 	for i in range(done.size()):
 		steps[i] = done[i]
 	PlanTiming.stamp_cause_done(steps)
+
+
+## How many Crane take-offs the plan holds (a single plain Crane has one; combos with Cranes have more).
+static func _takeoff_count(steps: Array[Dictionary]) -> int:
+	var n: int = 0
+	for s in steps:
+		if String(s.type) == "fire" and String(s.get("name", "")) == "crane_takeoff":
+			n += 1
+	return n

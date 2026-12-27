@@ -36,7 +36,7 @@ static func plan(passes: Array, pieces: Array, trailing: Array[BoardEvent] = [])
 	return {"steps": steps, "events": events, "before": before, "board": board, "final": final}
 
 
-## The staircase of the L6 clip: three one-piece passes `6,2>7,3`, `6,1>7,2`, `6,0>6,1` (x,y as the timing probe prints them).
+## The staircase of the L6 clip: three one-piece passes `6,2>7,3`, `6,1>7,2`, `6,0>6,1` (Vector2i(x, y), x = COLUMN, y = ROW, as the timing probe prints them; (row, column) form (2,6)>(3,7), (1,6)>(2,7), (0,6)>(1,6); OQ-313 h).
 static func staircase() -> Dictionary:
 	var passes: Array = [
 		[{"from": Vector2i(6, 2), "to": Vector2i(7, 3)}],
