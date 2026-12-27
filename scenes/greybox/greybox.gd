@@ -18,6 +18,8 @@ const LEVEL_PATH: String = "res://tests/level_loader/fixtures/level_fixture_012.
 const SAVE_PATH: String = "user://greybox_save.json"
 ## Upgrade milestones (owner decision, 26 Nov 2026): the win screen adds one line.
 const MILESTONE_LEVELS: Array[int] = [20, 50]
+## View pixels between the board's frame and the tutorial banner under it.
+const BANNER_PAD: float = 8.0
 
 @onready var board_view: Control = $BoardHost            # holds the board grid; shown and hidden as one (home screen vs level)
 @onready var board_grid: GreyboxBoardView = $BoardHost/BoardView
@@ -70,8 +72,13 @@ var prompt_hand: TutorialHand = null    # the hand a tutorial prompt points with
 var _demo_owner: TutorialHand = null   # IR-167: the hand whose swap loop the board view's demo goes with
 var skip_link: Button = null            # IR-119: "Skip" while the booster tutorial step cannot be done
 var _bubble_key: String = ""            # what the bubble shows now: a prompt id, "idle:N" or ""
-var _band_plan: Dictionary = {}         # IR-161: PromptBubble.plan() of this level screen ({} = the level has no prompts, no band reserved)
-var _band_state: bool = false   # booster_needed() as the last layout saw it; a change runs the layout again
+var _band_state: bool = false   # booster_needed() as the last banner placement saw it; a change places the banner again (the board never moves, IR-256)
+var prompt_arrow: Sprite2D = null        # IR-253: the kit's arrow picture of the tutorial pointer (the hand is prompt_hand)
+var _ptr: Dictionary = {}                # what the tutorial pointer shows now: {"key", "kind", "cells", "button", "stage"}; {} = nothing
+var _ptr_key: String = ""                # the key of the pointer that was applied, so the same pointer is not restarted
+var _step_ptr: Dictionary = {}           # what the last pointing prompt points at; kept after its banner is dismissed (stage 2) until the player acts
+var _acting: bool = false                # IR-250 stage 3: the player acted and the move is still playing
+var _manual_banner: bool = false         # IR-263: a banner shown by show_tutorial_banner (narration), not by a due prompt
 var _last_target: Dictionary = {}       # what the showing prompt points at, so a resize can place the bubble and hand again
 var _allies_played: int = 0             # pangolins whose bubble and roll were already played this attempt (IR-122)
 ## PROVISIONAL (AI, 19 Dec): sound and music switches. There are no sounds yet: they only mute the "SFX" and
@@ -199,14 +206,6 @@ func _layout() -> void:
 	var h: int = board.height if board != null else UiLayout.BOARD_CELLS
 	# owner decision 20 Dec 2026 (second round): the board is centred up-down between the goal row and the boosters
 	var rect: Rect2 = UiLayout.board_rect_between(view, hud.goal_row_bottom(), hud.booster_bar_top(), w, h)
-	_band_plan = {}
-	_band_state = booster_needed()
-	if board != null and _level_has_prompts():
-		# IR-161: the board leaves a band under it for the prompt (to the booster row, or to the bottom edge on levels 1 to 10)
-		var bottom_y: float = hud.booster_bar_top() if booster_needed() else view.y - _safe_margins().y - 16.0
-		_band_plan = PromptBubble.plan(view, hud.goal_row_bottom(), bottom_y, w, h, _band_state)
-		var side: float = float(w) * float(_band_plan.cell)
-		rect = Rect2(Vector2((view.x - side) / 2.0, float(_band_plan.board_top)), Vector2(side, float(h) * float(_band_plan.cell)))
 	board_grid.position = rect.position
 	board_grid.set_cell_size(rect.size.x / float(w))
 	var frame: Rect2 = rect.grow(UiLayout.FRAME_THICKNESS)
@@ -224,9 +223,9 @@ func _layout() -> void:
 	if home_view != null:
 		home_view.set_safe_margins(safe.x, safe.y)
 	_show_line_popup()
-	if prompt_bubble != null and prompt_bubble.visible and not _last_target.is_empty():
-		_place_prompt_bubble(_last_target)   # the board moved or resized: the bubble and hand follow
-		_point_prompt_hand(_last_target)
+	_ptr_key = ""   # the cells moved or resized: the pointer is put on them again
+	if prompt_bubble != null and prompt_bubble.visible:
+		_place_prompt_bubble(_last_target)   # the banner and hero follow; the board itself never moves for them (IR-256)
 
 
 ## IR-161: sizes the scene to `vp`, runs the layout and re-places a showing prompt (a test's way to resize the window).
@@ -255,12 +254,6 @@ func booster_needed() -> bool:
 	return target is Dictionary and String((target as Dictionary).get("kind", "")) == "button"
 
 
-## Runs the layout again when booster_needed() has changed since the last one (the board and banner move only then).
-func _sync_band_state() -> void:
-	if booster_needed() != _band_state:
-		_layout()
-
-
 ## IR-161: a touch at view point `p`, handled the way a real touch is. A touch on a booster button (even one under the banner)
 ## hides the banner and presses the button; a touch on the banner itself dismisses it. No move is spent by the touch.
 func tap_view_point(p: Vector2) -> void:
@@ -274,11 +267,11 @@ func tap_view_point(p: Vector2) -> void:
 		_hide_prompt_now()
 
 
-## Dismisses the showing prompt and hides the banner and hand at once (not a frame later).
+## Dismisses the showing prompt and hides the banner at once (not a frame later); the pointer stays until the player acts.
 func _hide_prompt_now() -> void:
 	session.dismiss_tutorial_prompt()
 	prompt_bubble.hide_line()
-	prompt_hand.stop()
+	_manual_banner = false   # the pointer stays: the hero leaves, the pointer goes on (IR-250 stage 2)
 	_bubble_key = ""
 	_last_target = {}
 
@@ -291,13 +284,6 @@ func _on_prompt_touched() -> void:
 	tap_view_point(p)
 	if not session.tutorial_prompt_showing().is_empty():
 		_hide_prompt_now()
-
-## IR-161: does this level have tutorial prompts? Then the board leaves a band for the bubble under it, so the board never moves when one shows.
-func _level_has_prompts() -> bool:
-	if session == null:
-		return false
-	return not TutorialPrompts.moments(session.level_id()).is_empty() or (prompt_bubble != null and prompt_bubble.visible)
-
 
 ## Runs _layout once at the end of this frame, however many times it is asked (the HUD strips can move
 ## several times while their containers sort themselves).
@@ -501,6 +487,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) or event is InputEventScreenTouch \
 			or (event is InputEventMouseMotion and ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0):
 		idle.touch()   # IR-110: any touch hides the hand and starts the 5 s again
+		board_grid.stop_wiggle()   # IR-257: every tile is back in place in this frame
+		_manual_banner = false
 		session.dismiss_tutorial_prompt()   # IR-124: any touch dismisses a tutorial prompt (the touch still plays as usual)
 	if _debug_key(event):
 		get_viewport().set_input_as_handled()
@@ -542,15 +530,25 @@ func _hero_click(event: InputEvent) -> bool:
 		if board != null:
 			cell = BoardInput.pixel_to_cell(board_grid.to_local(click.position), board_grid.cell_size, board.width, board.height)
 		if cell == BoardInput.NO_CELL:
+			if _stage4_pending():   # IR-254: a touch away from the target does nothing; Cancel is the button
+				return true
 			if session.line_choice_cell() != LevelSession.NO_CELL:
 				_note = "%s cancelled" % UiKit.booster_label("peach_toss")
 			else:
 				_note = ""
 			session.cancel_hero_booster()
+		elif _stage4_pending() and (session.line_choice_cell() != LevelSession.NO_CELL or cell != session.tutorial_target_cell()):
+			return true   # IR-254: only the pointed cell is accepted while the tutorial's second action waits
 		else:
 			_use_hero_booster(cell)
 		_refresh()
 	return true   # the press and its release are both used up
+
+
+## IR-254: the booster of the tutorial step is armed and its second action (the cell, then for Peach Toss the line) is still to do.
+func _stage4_pending() -> bool:
+	var pending: String = session.booster_tutorial_pending()
+	return pending != "" and session.armed_hero_booster() == pending and session.tutorial_target_cell() != LevelSession.NO_CELL
 
 
 func _use_hero_booster(cell: Vector2i) -> void:
@@ -612,6 +610,9 @@ func _play(events: Array[BoardEvent], before: Dictionary, combo_word: bool = tru
 	_combo_key = ComboCallout.word_key(ComboCallout.cascade_count(events)) if combo_word else ""
 	_note = ""
 	_done_now.clear()
+	board_grid.stop_wiggle()   # before the queue moves any picture
+	_acting = not _ptr.is_empty() or not _step_ptr.is_empty()   # IR-250 stage 3
+	_step_ptr = {}
 	idle.move_made()   # the hand goes away after a move and comes back after 5 s idle again
 	_hint_dirty = true
 	session.set_busy(true)   # no button or cell taps until the animation is done
@@ -715,6 +716,7 @@ func _use_feather_fan() -> void:
 ## A hero booster button: tap to arm (this disarms the other one), tap again to cancel.
 func _on_hero_button(booster: String) -> void:
 	_note = ""
+	session.dismiss_tutorial_prompt()   # a tap on a button is a touch: the banner goes, the next prompt may take its place (IR-263)
 	if booster == _nudge_booster:
 		_clear_booster_nudge()   # IR-178: the button was tapped: no more text or hand
 	if booster == "feather_fan":
@@ -1205,25 +1207,19 @@ func _last_attempt_was_a_quit() -> bool:
 	var log: Array = save.attempt_log()
 	return not log.is_empty() and bool((log[log.size() - 1] as Dictionary).get("quit", false))
 
-## IR-110 / IR-111: the hand shows from the first hint cell to the second while the idle clock says so (5 s with no
-## touch or move, nothing covering the board) and hides at once otherwise. Called every frame and after each refresh.
+## IR-110, IR-257: the idle hint. While the idle clock says so (5 s with no touch or move, nothing covering the board) the two tiles of the hint move wiggle in place;
+## no hand, no arrow and no copy of a piece. It stops at once otherwise. Called every frame and after each refresh.
 func _update_hand() -> void:
 	if idle.is_showing():
-		session.notify_hint_shown()   # IR-124: level 5's prompt waits for the first showing of the hint hand
-	if prompt_hand != null and prompt_hand.visible:
-		hand.stop()   # a tutorial prompt is pointing already: one hand at a time
-	elif idle.is_showing() and not hand.visible:
-		if _hint_cells.size() == 2:
-			if _hint_cells[0] == _hint_cells[1]:
-				hand.tap(BoardInput.cell_center(_hint_cells[0], board_grid.cell_size))   # a tap hint rests on its one cell
-			else:
-				var swap: Dictionary = _swap_hint_args(_hint_cells[0], _hint_cells[1])   # IR-149: the hand drags the mover while two copies trade places, in a loop
-				if not swap.is_empty():
-					hand.show_swap(swap.mover, swap.other, board_grid.cell_size, swap.looks)
-					_demo_owner = hand
-					board_grid.start_swap_demo(swap.mover, swap.other)   # IR-167: the real pieces slide
-	elif not idle.is_showing() and hand.visible:
-		hand.stop()
+		session.notify_hint_shown()   # IR-124: level 5's prompt waits for the first showing of the hint
+	if idle.is_showing() and not _hint_cells.is_empty() and not prompt_hand.visible:   # a tutorial pointer is showing: one hint at a time
+		var cells: Array[Vector2i] = []
+		for c in _hint_cells:
+			if not cells.has(c):
+				cells.append(c)
+		board_grid.start_wiggle(cells)
+	else:
+		board_grid.stop_wiggle()
 
 
 ## IR-167: the board view's swap demo goes with the hand that started it; when that hand stops, the pieces snap home.
@@ -1416,6 +1412,12 @@ func _build_prompt_views() -> void:
 	prompt_hand.swap_stopped.connect(func() -> void: _end_demo_of(prompt_hand))
 	prompt_hand.z_index = 4   # over the HUD (the hand may point at a booster button), under nothing that can be open at the same time
 	move_child(prompt_hand, popups.get_index())
+	prompt_arrow = Sprite2D.new()   # IR-253: the kit's own arrow picture; never drawn in code
+	prompt_arrow.name = "PointerArrow"
+	prompt_arrow.visible = false
+	prompt_arrow.z_index = 3
+	add_child(prompt_arrow)
+	move_child(prompt_arrow, popups.get_index())
 	skip_link = UiKit.button("Skip", true, Vector2(200, 92))
 	skip_link.name = "SkipTutorialLink"
 	skip_link.visible = false
@@ -1430,19 +1432,30 @@ func _on_skip_booster_tutorial() -> void:
 	_refresh()
 
 
-## Hides the bubble, the hand and the Skip link (a new attempt, the home screen).
+## Hides the bubble, the pointer and the Skip link (a new attempt, the home screen).
 func _clear_prompt_views() -> void:
 	if prompt_bubble == null:
 		return
 	_bubble_key = ""
 	_last_target = {}
+	_manual_banner = false
+	_step_ptr = {}
+	_acting = false
 	prompt_bubble.hide_line()
-	prompt_hand.stop()
+	_stop_pointer()
 	skip_link.visible = false
 
 
-## Every frame: shows the due tutorial prompt (or the idle hint's line), places the bubble and the hand, hides them when a pop-up or
-## story covers the board. IR-124: a prompt waits while a story, pop-up or move is up, and shows when the board next takes input.
+## The pointer goes away: the hand stops (and with it the board's swap demo) and the arrow hides.
+func _stop_pointer() -> void:
+	_ptr = {}
+	_ptr_key = ""
+	prompt_hand.stop()
+	prompt_arrow.visible = false
+
+
+## Every frame: shows the due tutorial prompt as the ONE banner (a new one replaces the old in the same frame, IR-263), keeps the pointer (IR-250), and hides both
+## when a pop-up or story covers the board. IR-124: a prompt waits while a story, pop-up or move is up, and shows when the board next takes input.
 func _update_prompt() -> void:
 	if session == null or home_view == null or prompt_bubble == null:
 		return
@@ -1457,80 +1470,276 @@ func _update_prompt() -> void:
 	if prompt.is_empty() and input != null and not queue.is_playing() and not combo_callout.is_showing():
 		prompt = session.show_tutorial_prompt()
 	idle.set_prompt_showing(not prompt.is_empty())
-	_sync_band_state()   # IR-161: a booster-needed change moves the board and banner before the bubble is placed
-	var line: Dictionary = {}
-	var key: String = ""
-	if not prompt.is_empty():
-		line = prompt
-		key = String(prompt.id)
 	skip_link.visible = session.booster_tutorial_skippable() and not covered
 	if skip_link.visible:
 		var s: Vector2 = skip_link.get_combined_minimum_size()
 		skip_link.size = s
 		skip_link.position = Vector2(size.x - s.x - 24.0, hud.booster_bar_top() - s.y - 14.0)
-	if line.is_empty() or covered:
+	_apply_pointer(_desired_pointer(prompt, covered), covered)
+	if covered or (prompt.is_empty() and not _manual_banner):
 		prompt_bubble.hide_line()
-		if _nudge_booster == "" or covered:
-			prompt_hand.stop()   # IR-178: the nudge hand on a booster button stays
 		_bubble_key = ""
 		_last_target = {}
+		_manual_banner = false
 		return
-	if key != _bubble_key:
-		_bubble_key = key
-		prompt_bubble.show_line(String(line.speaker), String(line.text))
-		var target: Dictionary = {"kind": "idle", "cells": _hint_cells, "button": ""}   # the idle hint's own hand points; only the bubble is placed
-		if not prompt.is_empty():
-			target = prompt.target
-			_point_prompt_hand(target)
-		else:
-			prompt_hand.stop()
-		_place_prompt_bubble(target)
+	if not prompt.is_empty():
+		var key: String = String(prompt.id)
+		if key != _bubble_key or not prompt_bubble.visible:   # a new prompt takes the one banner's place at once
+			_manual_banner = false
+			_bubble_key = key
+			prompt_bubble.show_line(String(prompt.speaker), String(prompt.text))
+			_place_prompt_bubble(prompt.target)
+			return
+	if booster_needed() != _band_state:
+		_place_prompt_bubble(_last_target)   # the band above the booster row changed: only the banner moves, never the board
 
 
-## The hand of a prompt (IR-111, IR-124): a swap slides between its two cells, a tap or a single cell is tapped, a button is tapped.
-## The idle hint's own hand is not used while a prompt hand shows (_update_hand), so two hands never point at the same swap.
-func _point_prompt_hand(target: Dictionary) -> void:
+## IR-263: shows a banner (narration or a prompt) through the one banner node; a banner that shows is replaced in this call.
+func show_tutorial_banner(speaker: String, text: String) -> void:
+	session.dismiss_tutorial_prompt()
+	_manual_banner = true
+	_bubble_key = "banner"
+	prompt_bubble.show_line(speaker, text)
+	_place_prompt_bubble({"kind": "none", "cells": [], "button": ""})
+
+
+# ---------------------------------------------------------------- the tutorial pointer and its stages (IR-250, IR-253, IR-254)
+
+## What the pointer should show now: {} or {"key", "kind" ("swap"|"cell"|"button"|"line"), "cells", "button", "stage" (2 or 4)}.
+## A pending booster step is read from the session each frame (so Cancel brings the pointer back to the button); other prompts leave `_step_ptr`
+## behind when their banner is dismissed, and it stays until the player's first move.
+func _desired_pointer(prompt: Dictionary, covered: bool) -> Dictionary:
+	if covered or session.board() == null:
+		return {}
+	var pending: String = session.booster_tutorial_pending()
+	if pending != "":
+		if session.armed_hero_booster() == pending:   # stage 4: the second action
+			if session.line_choice_cell() != LevelSession.NO_CELL:
+				var row: Button = popups.line_buttons.get("row") as Button
+				if row == null or not row.is_visible_in_tree() or row.get_global_rect().size.x <= 0.0:
+					return {}
+				return {"key": "line:%s" % row.get_global_rect(), "kind": "line", "cells": [session.line_choice_cell()], "button": "", "stage": 4}
+			var cell: Vector2i = session.tutorial_target_cell()
+			if cell == LevelSession.NO_CELL:
+				return {}
+			return {"key": "cell:%s%s" % [cell, _layout_sig()], "kind": "cell", "cells": [cell], "button": "", "stage": 4}
+		var r: Rect2 = hud.booster_rect(pending)
+		if r.size.x <= 0.0:
+			return {}
+		return {"key": "button:%s%s" % [pending, r], "kind": "button", "cells": [], "button": pending, "stage": 2}
+	if not _step_ptr.is_empty() and session.moves_made() != int(_step_ptr.moves):
+		_step_ptr = {}   # the player moved: stage 3
+	if not prompt.is_empty():
+		if String(prompt.moment).begins_with("after_"):
+			return {}   # stage 5: the hero closes the step; no pointer shows (IR-250) and none stays after it
+		var found: Dictionary = _pointer_of_target(prompt.target as Dictionary)
+		if not found.is_empty():
+			found.moves = session.moves_made()
+			_step_ptr = found
+	return _step_ptr
+
+
+## The pointer a prompt target asks for ({} when it points at nothing).
+func _pointer_of_target(target: Dictionary) -> Dictionary:
 	var cells: Array = target.get("cells", [])
 	match String(target.get("kind", "none")):
 		"swap":
 			if cells.size() == 2:
-				var swap: Dictionary = _swap_hint_args(cells[0], cells[1])   # IR-149: the same loop for a prompt's hand
-				if not swap.is_empty():
-					prompt_hand.show_swap(swap.mover, swap.other, board_grid.cell_size, swap.looks, board_grid.to_global(Vector2.ZERO))
-					_demo_owner = prompt_hand
-					board_grid.start_swap_demo(swap.mover, swap.other)
-				return
+				return {"key": "swap:%s%s%s" % [cells[0], cells[1], _layout_sig()], "kind": "swap", "cells": cells.duplicate(), "button": "", "stage": 2}
 		"tap", "cell", "needs_row":
 			if not cells.is_empty():
-				prompt_hand.tap(_cell_point(cells[0]) if String(target.kind) != "needs_row" else _cell_point(cells[cells.size() - 1]))
-				return
+				var cell: Vector2i = cells[cells.size() - 1] if String(target.kind) == "needs_row" else cells[0]
+				return {"key": "cell:%s%s" % [cell, _layout_sig()], "kind": "cell", "cells": [cell], "button": "", "stage": 2}
 		"button":
 			var r: Rect2 = hud.booster_rect(String(target.get("button", "")))
 			if r.size.x > 0.0:
-				prompt_hand.tap(r.get_center())
+				return {"key": "button:%s%s" % [target.button, r], "kind": "button", "cells": [], "button": String(target.button), "stage": 2}
+	return {}
+
+
+## Changes when the board moves or resizes, so the pointer is put on the cells again (and only then).
+func _layout_sig() -> String:
+	return "@%s/%s" % [board_grid.global_position, board_grid.cell_size]
+
+
+## Puts the hand and arrow on `want` ({} = nothing). The same pointer is never restarted, so its swap loop goes on while the hero leaves (IR-253).
+func _apply_pointer(want: Dictionary, covered: bool) -> void:
+	if want.is_empty():
+		_ptr = {}
+		prompt_arrow.visible = false
+		if _nudge_booster == "" or covered:   # IR-178: the nudge's hand on a booster button stays
+			prompt_hand.stop()
+			_ptr_key = ""
+		return
+	_ptr = want
+	if String(want.key) == _ptr_key and prompt_hand.visible:
+		return
+	_ptr_key = String(want.key)
+	prompt_arrow.visible = false
+	var cells: Array = want.cells
+	match String(want.kind):
+		"swap":
+			var swap: Dictionary = _swap_hint_args(cells[0], cells[1])   # IR-149: the hand drags the mover while the real pieces slide
+			if swap.is_empty():
+				prompt_hand.stop()
 				return
-	prompt_hand.stop()
+			prompt_hand.show_swap(swap.mover, swap.other, board_grid.cell_size, swap.looks, board_grid.to_global(Vector2.ZERO))
+			_demo_owner = prompt_hand
+			board_grid.start_swap_demo(swap.mover, swap.other)
+			_show_arrow(UiArt.arrow_key_for_cells(cells[0], cells[1]), (_cell_point(cells[0]) + _cell_point(cells[1])) / 2.0, board_grid.cell_size * 1.7)
+		"cell":
+			prompt_hand.tap(_cell_point(cells[0]))
+		"button":
+			prompt_hand.tap(hud.booster_rect(String(want.button)).get_center())
+		"line":
+			var rect: Rect2 = (popups.line_buttons["row"] as Button).get_global_rect()
+			_show_arrow(UiArt.arrow_key("row"), rect.get_center(), rect.size.x)
+			prompt_hand.tap(rect.get_center())
+
+
+var _arrow_key: String = ""
+
+## The kit's arrow picture centred on `centre` (view pixels), its long side `long_side` pixels.
+func _show_arrow(key: String, centre: Vector2, long_side: float) -> void:
+	var tex: Texture2D = UiArt.texture(key)
+	if tex == null:
+		return
+	_arrow_key = key
+	prompt_arrow.texture = tex
+	var s: float = long_side / maxf(tex.get_size().x, tex.get_size().y)
+	prompt_arrow.scale = Vector2(s, s)
+	prompt_arrow.global_position = centre
+	prompt_arrow.visible = true
+
+
+## IR-250: 0 = no tutorial frame, 1 = hero and banner introduce, 2 = the pointer alone, 3 = the player's move is running, 4 = the second action's pointer
+## (the banner of Peach Toss's "tap a piece" and "pick a line" lines counts here), 5 = the hero closes the step.
+func tutorial_stage() -> int:
+	if session == null or prompt_bubble == null:
+		return 0
+	if prompt_bubble.visible:
+		var moment: String = String(session.tutorial_prompt_showing().get("moment", ""))
+		if moment.begins_with("after_"):
+			return 5
+		if moment == "tap_piece" or moment == "pick_line":
+			return 4
+		return 1
+	if prompt_hand.visible and not _ptr.is_empty():
+		return int(_ptr.stage)
+	if _acting and queue.is_playing():
+		return 3
+	return 0
+
+
+## IR-253: what the pointer shows (view pixels). `instance_id` is the one pointer node (the hand), `loop_time` its seconds into the swap loop.
+func pointer_info() -> Dictionary:
+	var shows: bool = prompt_hand != null and prompt_hand.visible and not _ptr.is_empty()
+	var arrow_shows: bool = shows and prompt_arrow.visible
+	var arrow_rect: Rect2 = Rect2()
+	if arrow_shows and prompt_arrow.texture != null:
+		var sz: Vector2 = prompt_arrow.texture.get_size() * prompt_arrow.scale
+		arrow_rect = Rect2(prompt_arrow.global_position - sz / 2.0, sz)
+	var cells: Array[Vector2i] = []
+	if shows:
+		for c in _ptr.cells:
+			cells.append(Vector2i(c))
+	return {"visible": shows, "arrow_key": _arrow_key if arrow_shows else "", "arrow_rect": arrow_rect, "hand_rect": prompt_hand.hand_view_rect() if shows else Rect2(),
+		"hand_key": "UI_HAND", "cells": cells, "instance_id": prompt_hand.get_instance_id(), "loop_time": prompt_hand.loop_time() if shows else 0.0}
+
+
+## IR-253: the UiArt key of every texture a visible node of the tutorial layer holds (the hand and the kit arrow only; the banner is a PromptBubble).
+func tutorial_layer_texture_keys() -> Array[String]:
+	var out: Array[String] = []
+	if prompt_hand != null and prompt_hand.visible:
+		out.append("UI_HAND")
+	if prompt_arrow != null and prompt_arrow.visible and _arrow_key != "":
+		out.append(_arrow_key)
+	return out
+
+
+# ---------------------------------------------------------------- the banner's place (IR-251, IR-252, IR-256)
+
+## The board's cells in view pixels.
+func _board_rect() -> Rect2:
+	var board: BoardModel = session.board()
+	return Rect2(board_grid.to_global(Vector2.ZERO), Vector2(board.width, board.height) * board_grid.cell_size)
+
+
+## One cell's rectangle in view pixels.
+func _cell_rect(cell: Vector2i) -> Rect2:
+	var cs: float = board_grid.cell_size
+	return Rect2(_cell_point(cell) - Vector2(cs, cs) / 2.0, Vector2(cs, cs))
+
+
+## IR-252: the x the hero keeps away from: the mean x of the target cells, a booster button at its own x; NAN when the target has no place.
+func _target_x(target: Dictionary) -> float:
+	var cells: Array = target.get("cells", [])
+	var kind: String = String(target.get("kind", "none"))
+	if kind == "button" or (kind == "button+cell" and cells.is_empty()):
+		var r: Rect2 = hud.booster_rect(String(target.get("button", "")))
+		return r.get_center().x if r.size.x > 0.0 else NAN
+	if cells.is_empty():
+		return NAN
+	var sum: float = 0.0
+	for c in cells:
+		sum += _cell_point(c).x
+	return sum / float(cells.size())
+
+
+## IR-252: the hero stands on the side away from the target: a target in the right half puts it on the left, in the left half on the right;
+## exactly on the centre line, or no target at all: left.
+func _hero_side_for(target: Dictionary) -> String:
+	var x: float = _target_x(target)
+	if is_nan(x):
+		return "left"
+	var cx: float = _board_rect().get_center().x
+	if absf(x - cx) < 0.5:
+		return "left"
+	return "right" if x < cx else "left"
+
+
+## What the hero must not cover: the target cells, the booster button and the pointer's hand and arrow.
+func _keep_clear(target: Dictionary) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for c in target.get("cells", []):
+		out.append(_cell_rect(c))
+	var kind: String = String(target.get("kind", "none"))
+	if kind == "button" or kind == "button+cell":
+		var r: Rect2 = hud.booster_rect(String(target.get("button", "")))
+		if r.size.x > 0.0:
+			out.append(r)
+	if not _ptr.is_empty():
+		var hand_size: float = TutorialHand.SIZE
+		var points: Array[Vector2] = []
+		match String(_ptr.kind):
+			"swap", "cell":
+				for c in _ptr.cells:
+					points.append(_cell_point(c))
+			"button":
+				points.append(hud.booster_rect(String(_ptr.button)).get_center())
+		for p in points:   # the fingertip is near the picture's top-left corner, the hand reaches right and down (and dips a little)
+			out.append(Rect2(p - Vector2(0.15, 0.1) * hand_size, Vector2(hand_size * 1.15, hand_size * 1.3)))
+		if prompt_arrow.visible and prompt_arrow.texture != null:
+			var sz: Vector2 = prompt_arrow.texture.get_size() * prompt_arrow.scale
+			out.append(Rect2(prompt_arrow.global_position - sz / 2.0, sz))
+	return out
+
+
+## IR-256: the banner sits in the band under the board (to the booster row while a booster is needed, else to the bottom edge) and the hero beside it;
+## the board itself is laid out by _layout and never moves for them.
+func _place_prompt_bubble(target: Dictionary) -> void:
+	_last_target = target
+	_band_state = booster_needed()
+	var board: Rect2 = _board_rect()
+	var band_top: float = board.end.y + UiLayout.FRAME_THICKNESS + BANNER_PAD
+	var band_bottom: float = hud.booster_bar_top() if _band_state else size.y - _safe_margins().y - 16.0
+	prompt_bubble.set_viewport_size(size)
+	prompt_bubble.place_tutorial(size, board, board_grid.cell_size, band_top, band_bottom - 0.5, _hero_side_for(target), _keep_clear(target))
 
 
 ## A board cell's centre in view pixels.
 func _cell_point(cell: Vector2i) -> Vector2:
 	return board_grid.to_global(BoardInput.cell_center(cell, board_grid.cell_size))
-
-
-## IR-161: the bubble always sits in the band under the board (never on a cell). The box stays at one fixed spot whoever speaks;
-## only the hero's head may differ by a few pixels. The board layout (_layout) made the room and chose the bubble's scale.
-func _place_prompt_bubble(target: Dictionary) -> void:
-	_last_target = target
-	if _band_plan.is_empty():
-		_layout()   # a prompt on a level that had no band: make one (this places the bubble too)
-		if _band_plan.is_empty():
-			return
-	var k: float = float(_band_plan.k)
-	prompt_bubble.set_viewport_size(size)   # IR-150: the hero stands 4% of the screen height above the box
-	prompt_bubble.set_view_scale(k)
-	var tallest_box_top: float = PromptBubble.max_feet() + PromptBubble.FEET_SHARE * size.y / k + 0.1
-	var top: float = float(_band_plan.bubble_top) + k * (tallest_box_top - prompt_bubble.box_top())
-	prompt_bubble.place(size.x, size.x / 2.0, top)
 
 
 # ---------------------------------------------------------------- win screen coin count (IR-134)

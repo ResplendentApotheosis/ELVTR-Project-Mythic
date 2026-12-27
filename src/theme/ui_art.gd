@@ -74,6 +74,15 @@ static func arrow_key(line: String) -> String:
 	return String(LINE_ARROWS.get(line, ""))
 
 
+## IR-253: the arrow between two neighbouring cells: the row arrow for a horizontal pair, the column arrow for a vertical one ("" otherwise).
+static func arrow_key_for_cells(a: Vector2i, b: Vector2i) -> String:
+	if a.y == b.y and absi(a.x - b.x) == 1:
+		return "UI_ARROW_ROW"
+	if a.x == b.x and absi(a.y - b.y) == 1:
+		return "UI_ARROW_COL"
+	return ""
+
+
 ## The picture for `key`, or null for an unknown key or a missing file.
 static func texture(key: String) -> Texture2D:
 	if key == "" or not TEXTURES.has(key):

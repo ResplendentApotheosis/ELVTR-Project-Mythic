@@ -99,9 +99,7 @@ func _ready() -> void:
 		if is_visible_in_tree():
 			second_passed.emit())
 	add_child(timer)
-	_welcome = PromptBubble.new()
-	_welcome.name = "WelcomeBubble"
-	add_child(_welcome)
+	_ensure_welcome()
 	_welcome_hand = TutorialHand.new()
 	_welcome_hand.name = "WelcomeHand"
 	add_child(_welcome_hand)
@@ -388,9 +386,19 @@ func show_welcome(save: SaveService, mark: bool = true) -> void:
 
 func _show_welcome_kind(kind: String, speaker: String, text: String) -> void:
 	_welcome_kind = kind
+	_ensure_welcome()
 	_welcome.show_line(speaker, text)
 	_place_welcome.call_deferred()
 
+
+
+## IR-263: the welcome bubble exists only while the home page is up, so a level screen holds ONE PromptBubble (its own banner).
+func _ensure_welcome() -> void:
+	if _welcome != null and is_instance_valid(_welcome):
+		return
+	_welcome = PromptBubble.new()
+	_welcome.name = "WelcomeBubble"
+	add_child(_welcome)
 
 ## Sizes and places the bubble above the Play button and the hand on it (after the column has settled).
 func _place_welcome() -> void:
@@ -479,3 +487,7 @@ func _show_confirm(on: bool) -> void:
 func stop_welcome_hand() -> void:
 	if _welcome_hand != null:
 		_welcome_hand.stop()
+	if _welcome != null and is_instance_valid(_welcome):   # IR-263: the level screen holds one PromptBubble only
+		remove_child(_welcome)
+		_welcome.queue_free()
+		_welcome = null

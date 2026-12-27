@@ -166,19 +166,21 @@ func _make_sprites() -> void:
 		_sprites.remove_child(c)
 	_sprite_keys.clear()
 	_sprite_entries.clear()
+	var kept: Array = []
 	for s in _scene_sprites:
-		if not s is Dictionary:
-			continue
-		var key: String = String((s as Dictionary).get("key", ""))
-		if StoryScene.sprite_texture(key) == null:
-			continue   # a missing picture is left out, so the others keep their places
+		if s is Dictionary and StoryScene.sprite_texture(String((s as Dictionary).get("key", ""))) != null:   # a missing picture is left out, so the others keep their places
+			kept.append(s)
+	var mirrors: Array[bool] = HeroFacing.story_mirrors(kept)   # IR-260 and IR-261: each hero faces the other sprite, or the screen centre
+	for n in range(kept.size()):
+		var s: Dictionary = kept[n]
+		var key: String = String(s.get("key", ""))
 		_sprite_keys.append(key)
 		_sprite_entries.append(s)
 		var r: TextureRect = TextureRect.new()
 		r.texture = StoryScene.sprite_texture(key)
 		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		r.stretch_mode = TextureRect.STRETCH_SCALE
-		r.flip_h = bool((s as Dictionary).get("mirror", false))
+		r.flip_h = mirrors[n]
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_sprites.add_child(r)
 

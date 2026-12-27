@@ -2798,3 +2798,60 @@ Owner decision 25 Dec 2026 moved the level 4 beat to level 7 (after_play) and ga
 (a) A save that already passed level 7 with 7 unseen. Won levels can't be replayed (IR-79), so the scene never plays for it. Option A (default, in use): the scene plays only at the next attempt of level 7, so a player who has already won 7 never sees it. Option B: play it once at the next level the player starts (a catch-up), which needs a new rule and moment.
 (b) A save with 4 in the seen list: harmless, nothing reads it (no question).
 (c) `data/story/beat_004.json`. Option A (default): kept, never played, tests skip it. Option B: the owner deletes it, and the file-count test then counts every file.
+
+## Tutorial presentation, idle hint and hero facing (27 Dec 2026; IR-250 to IR-261; owner brief `handoffs/playtest-feedback-2026-12-26-b.md` part 1)
+
+### OQ-326 · What ends stage 1, and does the banner leave with the hero? (IR-250) — OPEN, provisional default in use
+Brief: "2. The hero leaves. The game's own pointer stays." IR-124: "any touch dismisses it". It doesn't say what makes the hero leave or whether the banner text stays on screen during stages 2 to 4.
+Option A (default): a touch on the banner (IR-124) or the player's first action ends stage 1; hero and banner leave together, only the pointer stays. Option B: the hero leaves after a fixed time; the banner text stays until the player acts.
+
+### OQ-327 · Hero overlap limit, centre tie and a short banner band (IR-252) — PART CLOSED 28 Dec 2026: (a) answered; (b), (c) still open with AI defaults
+Owner answer (28 Dec 2026): the hero is capped at one board column's width of overlap; banner placement stays as written in (c) default. The owner will send a mockup. (a) is FIRM in IR-252.
+Brief: the hero "may overlap the board edge in step 1" and the board must never shrink. IR-161 (2): the banner sits in the band under the board. Not said: how far the hero may overlap; which side when the target is in the middle; where the banner goes if the band is too short now that the board can't shrink.
+(a) Option A (default): at most 1 board column's width of overlap; Option B: up to half the hero's width.
+(b) Tie or no target: Option A (default): hero on the left; Option B: the side opposite the last hero.
+(c) Short band: Option A (default): banner text shrinks to its floor, then the banner may lie over the booster row even in the booster-needed state; Option B: the banner may lie over the board's bottom row (never a target cell).
+
+### OQ-328 · How strict is "the player must do it"? (IR-254) — OPEN, provisional default in use
+Brief step 4: "the arrow and hand show the target and the player must do it". IR-119 already makes the booster button the only allowed action in the forced booster step; nothing says other touches are refused for the second action.
+Option A (default): other board touches and swaps are ignored until the target is done (Cancel still works). Option B: other moves are allowed; the pointer stays, and the step ends at the first matching action.
+
+### OQ-329 · Closing line for steps with none in the file (IR-255) — OPEN, provisional default in use
+Brief step 5: "The character closes the step ('Well done')". `data/tutorial/prompts.json` has closing moments only for some levels (for example `1.after_first_match`, the `after_first_use` lines).
+Option A (default): a closing hero shows only where the file has a closing moment; nothing is invented. Option B: the owner supplies a closing line for every tutorial step (or one generic "Well done!").
+
+### OQ-330 · Arrow for a one-cell target, and the arrow's place (IR-253) — OPEN, provisional default in use
+Brief: "the existing double swap arrow … and the hand on the piece or pieces". The arrows are double-headed and fit two cells; a tap or booster target is one cell.
+Option A (default): one-cell targets show the hand only; the arrow is centred between two swap cells. Option B: one-cell targets also show `ui_arrow_row.png` or `ui_arrow_col.png` under the hand.
+
+### OQ-331 · What exactly wiggles in the idle hint (IR-257) — CLOSED 28 Dec 2026 for the conflict; the detail of which pieces wiggle stays an AI default
+Owner answer (28 Dec 2026): hints use the tile wiggle only. The GDD rows that disagree (498/503 against 492) are resolved in favour of the wiggle, and the owner will fix those GDD rows. IR-257 is firm on this. Still an AI default (not asked): both pieces shake, amplitude and period left to the engineer.
+Brief: "a wiggle or shake of the tile". GDD: "a valid swap wiggles". Not said: one tile or both, size, length, whether the hand also shows.
+Option A (default): both pieces of the move shake sideways inside their own cells until a touch or move; no hand, no arrow. Option B: only the piece IR-149 calls the mover wiggles. The amplitude and period are left to the engineer inside "never leaves its own cell".
+Also: GDD Feel table row 503 says "In the level 1 hint and every swap demo, only the two real pieces move; … they snap back" while row 492 says the idle hint wiggles. Read together: the level 1 start hint is a tutorial stage (swap demo, IR-253) and the idle hint after it is the wiggle. If the owner means the level 1 idle hint to stay a swap demo, say so.
+
+### OQ-332 · Does a tutorial level's teaching swap stay first in the idle hint? (IR-258) — OPEN, provisional default in use
+Brief: "Only moves that help a level goal." IR-111: a level with a `tutorial` block shows its `hint_cells` while that swap is legal, and IR-124 level 5's prompt waits for the first hint showing. A teaching swap (for example the Crane swap) may not hit a goal.
+Option A (default): the teaching swap is wiggled first while legal, then the goal-helping rule. Option B: the teaching swap is treated like any other move (shown only if it helps a goal); the level 5 prompt then needs a different trigger.
+
+### OQ-333 · What "helps a goal" means (IR-258) — OPEN, provisional default in use
+Schema: every goal is an obstacle goal (`{"obstacle": "OBnn", "count": n}`, plus `"fragment": true`); GDD row 62 counts a unit when an obstacle is fully gone. The built finder counts a hit or clear in the swap's first resolve.
+(a) Layer or unit: Option A (default): any hit on an unfinished goal's obstacle helps (a layer removed). Option B: only a finished unit (obstacle fully gone) helps.
+(b) How far: Option A (default): first resolve only, as built. Option B: the whole move including cascades after refills, run on a copy of the board and the random stream.
+(c) Drop items (OB11) and fragments riding them: Option A (default): only a collected item counts. Option B: a move that makes the item fall at least one row also counts.
+(d) Enablers: Option A (default): a hit on an obstacle that blocks a goal but is no goal (moss over a goal piece) does not help. Option B: it helps.
+
+### OQ-334 · Facing for other poses, other characters and single-sprite panels (IR-260, IR-261) — OPEN, provisional default in use
+The table is exact for the `idle` pose (verified by eye, see IR-261 note). The cheer poses are almost fully front with props at one side. Not covered: the Monkey, the Rat, guardians; a story panel with one hero and no board.
+(a) Option A (default): the table covers hero names only, by hero, for all poses; Option B: a table per sprite key (`HERO_<name>_<pose>`), the owner or art lead states each.
+(b) Non-table characters: Option A (default): never auto-mirrored; Option B: the owner adds them to the table.
+(c) One sprite alone: Option A (default): faces the screen centre; Option B: keeps its written `mirror`.
+(d) Override flag name: default `"auto_face": false` on a story sprite entry; the owner may rename.
+
+### OQ-335 · How hero height is measured (IR-251) — OPEN, provisional default in use
+Brief: "hero height about 0.65 of the board's height". "About" has no number; hero and board height can be read several ways.
+Option A (default): 0.65 within 0.05, hero = opaque pixel height, board = rows times cell size (no frame). Option B: hero = the sprite's whole canvas height, or board = frame height; ratio and tolerance restated by the owner.
+
+### OQ-336 · GDD has no tutorial layout rows (IR-250 to IR-256, IR-260, IR-261) — CLOSED 28 Dec 2026 (Option B)
+Owner answer (28 Dec 2026): the 26 Dec brief is the authority for tutorial layout; the owner will add tutorial layout rows to the GDD. The spec cites the brief until then. Original question follows.
+The five-step format, 0.65 height, the constant board and the facing table are decisions in the 26 Dec 2026 brief, not in the GDD. CLAUDE.md puts the GDD first. Option A: the owner adds these rows to the GDD (suggested: Feel and animation, plus Rules clarifications row 98). Option B: the owner states the brief is the authority for these presentation rules and the spec cites it.
