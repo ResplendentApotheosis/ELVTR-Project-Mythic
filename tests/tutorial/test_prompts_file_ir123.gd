@@ -134,7 +134,7 @@ func test_IR123_shipped_speakers_and_texts_of_the_fixed_lines() -> void:
 	assert_eq(lv["4"].start.speaker, "Peafowl")
 	assert_true(String(lv["4"].start.text).begins_with("Creep moss locks the pieces under it."))
 	# CHANGED 24 Dec 2026 (IR-195): the owner's text replaced "...sealed in a creep cocoon. ..." and the pending state is gone; the exact strings are checked in test_prompts_round10_ir195.gd.
-	assert_true(String(lv["26"].start.get("text", "")).begins_with("The Rat's soul fragment is sealed in a cocoon."))
+	assert_true(String(lv["26"].start.get("text", "")).begins_with("The Rat's soul fragment is lying loose."))
 	assert_false(bool(lv["26"].start.has("pending")), "no pending field")
 	var d: Dictionary = TA.shipped()
 	assert_eq(d.ally_lines, ["Thank you!", "Yay!"])

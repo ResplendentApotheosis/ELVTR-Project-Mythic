@@ -74,9 +74,9 @@ func test_IR98_beat_1_is_a_comic_of_four_panels_from_the_gdd_lines() -> void:
 
 func test_IR98_delivery_kinds_of_25_15_20_17() -> void:
 	var d25: Dictionary = _beat(25)
-	# Owner decision 20 Dec 2026: level 25 is a 12-panel story scene, not a poster (timing rules unchanged).
+	# Owner decision 20 Dec 2026: level 25 is a 16-panel story scene (12 until the 26 Dec 2026 playtest), not a poster (timing rules unchanged).
 	assert_eq(d25.get("delivered_as", ""), "scene")
-	assert_eq(_texts(d25).size(), 12)
+	assert_eq(_texts(d25).size(), 16)
 	assert_eq(_beat(15).get("delivered_as", ""), "scene")
 	assert_eq(_beat(20).get("delivered_as", ""), "scene")
 	assert_eq(_beat(17).get("delivered_as", ""), "scene")
