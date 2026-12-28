@@ -45,7 +45,9 @@ const COLLAPSE_MAX: float = 1.5
 const ROCKET_FIRE: float = 0.25   # provisional: the mark crosses the Rocket's line (IR-108: 0.15 to 0.40 s)
 const CONVERT: float = 0.25       # provisional: a Jade Orb turns its pieces into specials, all at once (IR-108: at most 0.30 s)
 const ORB_PACE: float = 0.15      # IR-108: inside a Jade Orb combo the next special starts at most this long after the one before
-const LIGHT_UP: float = 0.6       # IR-121: a lit lantern glows, sparkles and fades for about this long (0.55 to 0.65)
+const LANTERN_FADE: float = 0.12   # IR-273: a lantern fades to its lit picture in this long
+const LANTERN_FLOAT: float = 0.4    # IR-273: then the lit picture floats up and fades out in this long
+const LANTERN_RISE: float = 1.0     # IR-273: cells it rises
 const CART_FREE_SPAN: float = 0.5   # IR-214: a freed piece flies out for about this long (CartView.FREE_SECONDS)
 const CART_ROLL_SPAN: float = 0.95   # IR-214 / IR-243: the finished cart leaves in four beats in this long (CartView.ROLL_SECONDS)
 const ALLY_BUBBLE: float = 0.8    # IR-122: how long a freed pangolin's bubble stays (0.7 to 0.9)
@@ -373,7 +375,15 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 					roll_step["offset"] = CART_FREE_SPAN * 0.5
 				steps.append(roll_step)
 			"lantern_lit":
-				steps.append(_light_up_step("OB08", e))
+				var lit_step: Dictionary = _light_up_step("OB08", e)
+				var merged: int = _lantern_hit_before(steps, e.cell)
+				if merged >= 0 and not steps[merged].has("with") and not steps[merged].has("at"):
+					# IR-271: the match that took the last screen hit also lights it: one fade, old picture to `lit`, no `open` frame. It starts with the hit.
+					lit_step["merged_hit"] = merged
+					steps[merged]["lit_next"] = true   # the view leaves the lantern alone at this hit: the light-up fades it from its old picture
+					lit_step["with"] = merged
+					lit_step["offset"] = 0.0
+				steps.append(lit_step)
 			"bump":
 				# IR-144 (one knock): the dragged special lunges toward the first special it bumps (step 0), then every bumped special hops away (step 1).
 				# The event lists [L, the bumped cell]; there is never a step 2 (no carry).
@@ -670,14 +680,15 @@ static func _cart_roll_step(e: BoardEvent, board_width: int) -> Dictionary:
 		"duration": CART_ROLL_SPAN, "beats": CartView.beats(), "blocks": false, "lead": 0.0}
 
 
-## IR-121: one light-up effect over the lit lantern's whole footprint: glow, then sparkles, then a fade (about 0.6 s in all).
-## It never blocks: the next step starts when the old plain "obstacle_cleared" step would have ended (`lead`).
+## IR-273: a lit lantern fades from its last picture to `lit` in LANTERN_FADE, then that picture floats up about one cell and fades out
+## (LANTERN_FLOAT). It never blocks and is left out of the plan length (like debris): the next step starts when the old plain
+## "obstacle_cleared" step would have ended (`lead`).
 static func _light_up_step(id: String, e: BoardEvent) -> Dictionary:
 	var cells: Array[Vector2i] = e.cells.duplicate()
 	if cells.is_empty():
 		cells.append(e.cell)
-	return {"type": "light_up", "id": id, "cell": e.cell, "cells": cells, "duration": LIGHT_UP,
-		"glow": LIGHT_UP * 0.35, "sparkles": LIGHT_UP * 0.4, "fade": LIGHT_UP * 0.25, "sparkle_count": 5,
+	return {"type": "light_up", "id": id, "cell": e.cell, "cells": cells, "color": e.color, "key": ObstacleTheme.lantern_key(e.color, "lit"), "duration": LANTERN_FADE + LANTERN_FLOAT, "fade": LANTERN_FADE,
+		"float": {"start": LANTERN_FADE, "duration": LANTERN_FLOAT, "rise_cells": LANTERN_RISE, "alpha_from": 1.0, "alpha_to": 0.0},
 		"blocks": false, "lead": OBSTACLE_GONE}
 
 
@@ -1375,7 +1386,7 @@ static func still_time(steps: Array[Dictionary]) -> float:
 	var starts: Array[float] = start_times(steps)
 	var latest: float = 0.0
 	for i in range(steps.size()):
-		if String(steps[i].type) != "debris" and String(steps[i].type) != "cart_roll_off":   # IR-243: the leaving cart never holds the next swap back either
+		if String(steps[i].type) != "debris" and String(steps[i].type) != "cart_roll_off" and not _is_lantern_float(steps[i]):   # IR-243: the leaving cart never holds the next swap back either; IR-274: nor does a lantern float
 			latest = maxf(latest, starts[i] + float(steps[i].get("duration", 0.0)))
 	return latest
 
@@ -1987,6 +1998,23 @@ static func play_order(steps: Array[Dictionary]) -> Array[int]:
 	return order
 
 
+## The index of the OB08 "hit" step (last screen hit, hp 0) on `cell` that belongs to the same match as a lantern being lit, or -1.
+## The search stops at the first fall, swap, spawn or sync step, so a hit of an earlier cascade step never counts.
+static func _lantern_hit_before(steps: Array[Dictionary], cell: Vector2i) -> int:
+	for i in range(steps.size() - 1, -1, -1):
+		var ty: String = String(steps[i].type)
+		if ty == "fall" or ty == "swap" or ty == "spawn" or ty == "sync":
+			return -1
+		if ty == "hit" and String(steps[i].get("id", "")) == "OB08" and (steps[i].cell as Vector2i) == cell and int(steps[i].get("hp", 1)) <= 0:
+			return i
+	return -1
+
+
+## True for the light-up step of a lantern (OB08): its fade-and-float is left out of the plan length and the standstill (IR-274).
+static func _is_lantern_float(step: Dictionary) -> bool:
+	return String(step.get("type", "")) == "light_up" and String(step.get("id", "")) == "OB08"
+
+
 ## Total seconds of a step list: the latest end time (the plain sum when no step has "with").
 static func total_duration(steps: Array[Dictionary]) -> float:
 	var starts: Array[float] = start_times(steps)
@@ -1996,6 +2024,8 @@ static func total_duration(steps: Array[Dictionary]) -> float:
 			continue   # IR-133: flying chunks fade by themselves and never extend the move (the plan is over when its last logic step is)
 		if String(steps[i].type) == "cart_roll_off":
 			continue   # IR-243: the leaving cart rolls on past the plan's end and never extends the move
+		if _is_lantern_float(steps[i]):
+			continue   # IR-274: a lit lantern's float rises past the plan's end and never extends the move
 		latest = maxf(latest, starts[i] + float(steps[i].get("duration", 0.0)))
 	return latest
 
@@ -3117,6 +3147,9 @@ static func _stagger_fades(steps: Array[Dictionary]) -> void:
 		var i: int = int(owner_of[key])
 		var delay: float = float(fades[key]) - float(cause[key])
 		steps[i]["fade_delay"] = delay
+		for j in range(steps.size()):   # IR-271: a lantern lit by this hit fades with it
+			if String(steps[j].type) == "light_up" and int(steps[j].get("merged_hit", -1)) == i:
+				steps[j]["offset"] = delay
 
 
 ## IR-227: true when the Hoof's flat-cut top would show opaque over a board cell in frame `k` (0 to 3) of a `booster` step.

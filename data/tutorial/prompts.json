@@ -25,7 +25,7 @@
     "19": {"start": {"speaker": "Red Panda", "text": "A fallen pillar! Match next to it to grind it down, one layer at a time."}},
     "16": {"start": {"speaker": "Peafowl", "text": "Swap two specials together for a much bigger effect. Try these two!"}},
     "17": {"start": {"speaker": "Red Panda", "text": "The pangolins are wrapped in bandages. Match next to them to unwrap and free them."}},
-    "10": {"start": {"speaker": "Binturong", "text": "Paper-screen lanterns: first open the screen with any match beside it, then match its colour to light it."}},
+    "10": {"start": {"speaker": "Binturong", "text": "The creep has drained the colour from these lanterns. Clear it, then light each one with its own colour."}},
     "23": {
       "unlock": {"speaker": "Binturong", "target": "button+cell", "text": "This is my Tail Slam! Tap the button, then tap a spot to smash a 3x3 block. Try it!"},
       "after_first_use": {"speaker": "Binturong", "target": "none", "text": "Boom! You have 2 more free tries. Use it when you are stuck."}

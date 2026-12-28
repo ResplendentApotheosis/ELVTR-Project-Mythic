@@ -6,6 +6,7 @@
 extends GutTest
 
 const NA := preload("res://tests/helpers/new_api.gd")
+const LV2 := preload("res://tests/helpers/lantern_v2.gd")
 const AF := preload("res://tests/helpers/art_files.gd")
 const BB := preload("res://tests/helpers/board_builder.gd")
 const OT: String = "res://src/theme/obstacle_theme.gd"
@@ -13,15 +14,10 @@ const LETTER: Dictionary = {"R": "r", "B": "b", "G": "g", "Y": "y"}
 const CELL: Rect2 = Rect2(0, 0, 64, 64)
 
 
-func _key(hp: int, color: String) -> String:
-	var info: Dictionary = {}
-	for m in NA.script(OT).get_script_method_list():
-		if String(m.name) == "lantern_key":
-			info = m
-	if info.is_empty() or (info.args as Array).size() < 2:
-		fail_test("missing API: ObstacleTheme.lantern_key(screen_hp, color) (tests/API_CONTRACT.md section 51)")
-		return "<missing>"
-	return String(NA.script(OT).call("lantern_key", hp, color))
+# CHANGED 28 Dec 2026 (IR-270, IR-275, OQ-360 option A): tests 1 to 3 of IR-204 are SUPERSEDED. T1 and T2 moved to tests/theme/test_lantern_v2_ir270.gd (16 keys, new
+# lantern_key(colour, stage)); T3 and T3b stay (they still hold under IR-270 when hp_start is absent or equal to hp); T4 and T5 stay, T5 uses the new signature.
+func _key(color: String, stage: String) -> String:
+	return LV2.key(self, color, stage)
 
 
 func _keys(content: Dictionary) -> Array:
@@ -29,22 +25,6 @@ func _keys(content: Dictionary) -> Array:
 		fail_test("missing API: ObstacleTheme.content_keys (tests/API_CONTRACT.md section 51)")
 		return ["<missing>"]
 	return NA.script(OT).call("content_keys", content, CELL) as Array
-
-
-func test_IR204_T1_lantern_key_for_every_hp_and_colour() -> void:
-	for color in LETTER:
-		for hp in [3, 2]:
-			assert_eq(_key(hp, color), "OB08_%s_closed" % LETTER[color])
-		assert_eq(_key(1, color), "OB08_%s_torn" % LETTER[color])
-		assert_eq(_key(0, color), "OB08_%s_open" % LETTER[color])
-
-
-func test_IR204_T2_the_twelve_keys_and_files() -> void:
-	for l in ["r", "b", "g", "y"]:
-		for state in ["closed", "torn", "open"]:
-			var key: String = "OB08_%s_%s" % [l, state]
-			AF.check_key(self, key, "res://assets/board/obstacle_ob08_%s_%s.png" % [l, state])
-			assert_true(ObstacleTheme.has_art(key), "has_art %s (run --import once so the new files are imported)" % key)
 
 
 func test_IR204_T3_a_red_lantern_is_closed_then_torn_then_open() -> void:
@@ -78,9 +58,9 @@ func test_IR204_T4_two_colours_draw_two_keys_and_the_picture_is_deterministic() 
 
 
 func test_IR204_T5_an_unknown_colour_gives_empty_key_no_error() -> void:
-	assert_eq(_key(2, "P"), "")
-	assert_eq(_key(1, ""), "")
-	assert_eq(_key(0, "red"), "", "level words are mapped to letters by the loader; the theme takes the letter only")
+	assert_eq(_key("P", "closed"), "")
+	assert_eq(_key("", "torn"), "")
+	assert_eq(_key("red", "open"), "", "level words are mapped to letters by the loader; the theme takes the letter only")
 
 
 func test_IR204_T6_goal_icon_uses_the_first_lanterns_colour_closed() -> void:

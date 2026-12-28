@@ -1024,10 +1024,14 @@ static func obstacle_pictures_at(steps: Array, t: float, obstacles_before: Dicti
 	jobs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.at) < float(b.at) or (float(a.at) == float(b.at) and int(a.i) < int(b.i)))
 	var state: Dictionary = {"underlay": (obstacles_before.underlay as Dictionary).duplicate(true), "overlay": (obstacles_before.overlay as Dictionary).duplicate(true), "content": (obstacles_before.content as Dictionary).duplicate(true)}
 	var records: Dictionary = {}   # "<layer>@<cell>" -> {rec, start}
+	var lantern_fades: Dictionary = {}   # cell -> {from, to, start, pop}: the lantern pictures cross-fading (IR-271, IR-272)
 	for job in jobs:
 		if float(job.at) > t + EPS:
 			break
 		var step: Dictionary = typed[int(job.i)]
+		if _is_lantern_step(step):
+			_lantern_job(typed, step, int(job.i), float(job.at), state, lantern_fades)
+			continue
 		if String(step.type) == "hit":
 			var rec: Dictionary = ObstacleFade.record(state, step) if float(step.get("duration", 0.0)) > 0.0 else {}
 			var e: Dictionary = ObstacleFade.entry_at(state, String(step.get("layer", "")), step.cell)
@@ -1047,10 +1051,121 @@ static func obstacle_pictures_at(steps: Array, t: float, obstacles_before: Dicti
 		for key in group:
 			var cell: Vector2i = key
 			var tag: String = "%s@%s" % [layer, cell]
+			if layer == "content" and lantern_fades.has(cell) and t < float(lantern_fades[cell].start) + ObstacleFade.DURATION:
+				continue   # the cross-fade below draws this lantern
 			if records.has(tag):
 				for p in ObstacleFade.shown(records[tag].rec, t, float(records[tag].start)):
 					out.append({"cell": cell, "key": p.key, "alpha": p.alpha, "scale": p.scale, "role": p.role})
 				continue
+			if layer == "content" and String(group[key].get("id", "")) == "OB08":   # a lantern at rest: its layers (the blend is two half pictures)
+				for p in _lantern_layers_of(group[key]):
+					out.append({"cell": cell, "key": p.key, "alpha": p.alpha, "scale": 1.0, "role": "only"})
+				continue
 			for p in ObstacleFade.pictures(layer, cell, group[key]):
 				out.append({"cell": cell, "key": p.key, "alpha": 1.0, "scale": 1.0, "role": "only"})
+	for cell in lantern_fades:   # IR-272: lantern pictures cross-fading over ObstacleFade.DURATION
+		if t >= float(lantern_fades[cell].start) + ObstacleFade.DURATION:
+			continue
+		for p in lantern_fade_shown(lantern_fades[cell], t):
+			out.append({"cell": cell, "key": p.key, "alpha": p.alpha, "scale": p.scale, "role": p.role})
 	return out
+
+
+# ---------------------------------------------------------------- IR-270 to IR-274: lantern pictures and the float
+
+## True for the steps that change a lantern's picture: an OB08 hit and an OB08 light-up.
+static func _is_lantern_step(step: Dictionary) -> bool:
+	return String(step.get("id", "")) == "OB08" and (String(step.get("type", "")) == "hit" or String(step.get("type", "")) == "light_up")
+
+
+## The pictures [{key, alpha}] a content copy entry of a lantern draws now.
+static func _lantern_layers_of(entry: Dictionary) -> Array[Dictionary]:
+	var hp: int = int(entry.get("hp", 1))
+	return ObstacleTheme.lantern_layers(String(entry.get("color", "")), int(entry.get("hp_start", hp)), hp + 1)
+
+
+## One job of the obstacle timeline for a lantern step: starts its cross-fade record (or lets a merged hit pass: its light-up fades the picture to `lit`)
+## and applies the step to `state`.
+static func _lantern_job(typed: Array[Dictionary], step: Dictionary, index: int, at: float, state: Dictionary, fades: Dictionary) -> void:
+	var cell: Vector2i = step.cell
+	var found: Dictionary = ObstacleFade.entry_at(state, "content", cell)
+	if String(step.type) == "hit":
+		for other in typed:   # a hit that a light-up of the same move takes over: the light-up does the whole fade
+			if String(other.type) == "light_up" and int(other.get("merged_hit", -1)) == index:
+				return
+		if found.is_empty():
+			return
+		var from: Array[Dictionary] = _lantern_layers_of(found.entry)
+		BoardSnapshot.apply_step(state, step)
+		var after: Dictionary = ObstacleFade.entry_at(state, "content", cell)
+		var to: Array[Dictionary] = _lantern_layers_of(after.entry) if not after.is_empty() else from
+		if float(step.get("duration", 0.0)) > 0.0 and from != to:
+			fades[found.cell] = {"from": from, "to": to, "start": at, "pop": true}
+		else:
+			fades.erase(found.cell)
+		return
+	# the light-up: old picture to `lit`, then the lantern leaves the copy (its float is lantern_floats_at)
+	if not found.is_empty():
+		var colour: String = String(found.entry.get("color", ""))
+		var lit: Array[Dictionary] = []
+		if ObstacleTheme.lantern_key(colour, "lit") != "":
+			lit.append({"key": ObstacleTheme.lantern_key(colour, "lit"), "alpha": 1.0})
+		fades[found.cell] = {"from": _lantern_layers_of(found.entry), "to": lit, "start": at, "pop": false}
+	BoardSnapshot.apply_step(state, step)
+
+
+## The pictures [{key, alpha, scale, role}] of one lantern cross-fade at plan time t: old to 0, new in, shared ones move between their alphas.
+static func lantern_fade_shown(fade: Dictionary, t: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var k: float = clampf((t - float(fade.start)) / ObstacleFade.DURATION, 0.0, 1.0)
+	var scale: float = ObstacleFade.scale_at(t, float(fade.start)) if bool(fade.pop) else 1.0
+	var keys: Array[String] = []
+	var from: Dictionary = {}
+	var to: Dictionary = {}
+	for p in fade.from:
+		from[String(p.key)] = float(p.alpha)
+		keys.append(String(p.key))
+	for p in fade.to:
+		to[String(p.key)] = float(p.alpha)
+		if not keys.has(String(p.key)):
+			keys.append(String(p.key))
+	for key in keys:
+		var a0: float = float(from.get(key, 0.0))
+		var a1: float = float(to.get(key, 0.0))
+		var alpha: float = lerpf(a0, a1, k)
+		if alpha <= 0.0001:
+			continue
+		var role: String = "only"
+		if a1 > a0:
+			role = "new"
+		elif a1 < a0:
+			role = "old"
+		out.append({"key": key, "alpha": alpha, "scale": scale, "role": role})
+	return out
+
+
+## The lit lanterns' floating pictures at plan time t: [{cell, key, alpha, scale 1.0, rise_cells}], from the end of the lantern's fade to the end of its
+## light-up step (IR-273). The float is not part of the plan length (IR-274): after the plan ends it still shows, and it is gone `duration` after its start.
+static func lantern_floats_at(steps: Array, t: float) -> Array[Dictionary]:
+	var typed: Array[Dictionary] = []
+	for s in steps:
+		typed.append(s)
+	var starts: Array[float] = AnimationSteps.start_times(typed)
+	var out: Array[Dictionary] = []
+	for i in range(typed.size()):
+		var s: Dictionary = typed[i]
+		if String(s.get("type", "")) != "light_up" or String(s.get("id", "")) != "OB08" or not s.has("float"):
+			continue
+		var fl: Dictionary = s.float
+		var begin: float = starts[i] + float(fl.start)
+		var length: float = float(fl.duration)
+		if t < begin - EPS or t >= begin + length:
+			continue
+		var p: float = clampf((t - begin) / length, 0.0, 1.0)
+		out.append({"cell": s.cell, "key": String(s.get("key", "")), "alpha": lerpf(float(fl.alpha_from), float(fl.alpha_to), p), "scale": 1.0, "rise_cells": p * float(fl.rise_cells)})
+	return out
+
+
+## Skip and the 3.0 s snap show the finished board: no lantern floats are left (IR-274).
+static func lantern_floats_after_skip(_steps: Array) -> Array:
+	return []

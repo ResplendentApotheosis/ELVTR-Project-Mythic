@@ -33,6 +33,11 @@ const KEYS: Dictionary = {
 	"OB08_y_closed": "res://assets/board/obstacle_ob08_y_closed.png",
 	"OB08_y_torn": "res://assets/board/obstacle_ob08_y_torn.png",
 	"OB08_y_open": "res://assets/board/obstacle_ob08_y_open.png",
+	# CHANGED 28 Dec 2026 (IR-275): the four `lit` pictures (16 in all; details in tests/theme/test_lantern_v2_ir270.gd).
+	"OB08_r_lit": "res://assets/board/obstacle_ob08_r_lit.png",
+	"OB08_b_lit": "res://assets/board/obstacle_ob08_b_lit.png",
+	"OB08_g_lit": "res://assets/board/obstacle_ob08_g_lit.png",
+	"OB08_y_lit": "res://assets/board/obstacle_ob08_y_lit.png",
 	"OB12_2": "res://assets/board/obstacle_ob12_2.png",
 	"OB12_1": "res://assets/board/obstacle_ob12_1.png",
 	"FRAGMENT": "res://assets/board/item_soul_fragment.png",
