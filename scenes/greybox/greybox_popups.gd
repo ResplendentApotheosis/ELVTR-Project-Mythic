@@ -6,12 +6,14 @@
 class_name GreyboxPopups
 extends Control
 
+const AUDIO_SWITCHES_VISIBLE: bool = false   # IR-283: pause page Sound and Music switches (hidden for now)
 const PANEL_WIDTH: float = 820.0
 const PRE_ITEMS: Array[String] = ["rocket", "crane", "firecracker"]
 const PRE_LOOKS: Dictionary = {"rocket": "rocket_row", "crane": "crane", "firecracker": "firecracker"}
 const PRE_TILE: float = 190.0
 const LINE_BUTTON: float = 120.0
 
+var audio_switches_override: int = -1   # test seam: -1 = use the const, 0 = hide, 1 = show
 var _dim: ColorRect
 var _panel: PanelContainer
 var _pages: Dictionary = {}   # pop-up name -> its VBoxContainer inside the panel
@@ -94,6 +96,10 @@ func show_page(page: String) -> void:
 		(_pages[key] as Control).visible = key == page
 	_panel.visible = _pages.has(page)
 	_dim.visible = _pages.has(page)
+	if page == "pause":
+		var show: bool = AUDIO_SWITCHES_VISIBLE if audio_switches_override < 0 else audio_switches_override == 1
+		sound_button.visible = show
+		music_button.visible = show
 
 
 func current_page() -> String:

@@ -329,6 +329,8 @@ func _safe_margins() -> Vector2:
 ## pop-ups and story. It opens no attempt and writes nothing to the save. Also the way back after a win, a
 ## quit or a failed attempt, and what "Wait" and "Home" do.
 func show_home(mark_welcome: bool = true) -> void:
+	if skip_button != null:
+		skip_button.visible = false   # IR-280
 	_story = null
 	_after_story = Callable()
 	story_view.hide_story()
@@ -1252,6 +1254,8 @@ func _process(delta: float) -> void:
 	if session == null or home_view == null:
 		return
 	_update_prompt()
+	if skip_button != null and skip_button.visible and not queue.is_playing():
+		skip_button.visible = false   # IR-280: never on without a plan (abort_playback sends no finished)
 	_run_tally(delta)
 	_run_booster_nudge(delta)
 	if input == null:
@@ -1469,7 +1473,8 @@ func _update_prompt() -> void:
 		var s: Vector2 = skip_link.get_combined_minimum_size()
 		skip_link.size = s
 		skip_link.position = Vector2(size.x - s.x - 24.0, hud.booster_bar_top() - s.y - 14.0)
-	if line.is_empty() or covered:
+	var nudge_up: bool = booster_nudge != null and booster_nudge.visible   # IR-281: one banner at a time, the newest wins
+	if line.is_empty() or covered or nudge_up:
 		prompt_bubble.hide_line()
 		if _nudge_booster == "" or covered:
 			prompt_hand.stop()   # IR-178: the nudge hand on a booster button stays
@@ -1628,6 +1633,8 @@ func booster_nudge_left() -> float:
 func _show_booster_nudge(booster: String) -> void:
 	booster_nudge.text = "Tap the %s first!" % UiKit.booster_label(booster)
 	booster_nudge.visible = true
+	prompt_bubble.hide_line()   # IR-281: the nudge replaces the bubble
+	_bubble_key = ""
 	_nudge_left = 2.0
 	_nudge_booster = booster
 	_place_booster_nudge()

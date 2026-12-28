@@ -2929,3 +2929,13 @@ Trigger: the owner approved P4 and gave the announcement-pop instruction. The GD
 (f) **Peach Toss: where the peach starts and how the 4 frames map onto the flight** (IR-229 (1), (2)). Plan: "a peach flies along the chosen line (0.25 s) at the Rocket's beam times"; IR-133's beam is 9 cells in 0.35 s, so the two numbers differ (0.25 s against 0.35 s). The GDD gives neither. Default in use: one peach from the line's first cell (reading order) to its last, one cell per 0.039 s (0.35 s for 9 cells), `peach_3` for at most two rendered frames mid-flight. Option B: two peaches from the tapped cell outward in both directions, each at the same pace, 0.25 s.
 (g) **Feather Fan sweep direction and frame 4** (IR-230 (1), (2)). Plan: "a feather wave sweeps the board diagonally in 0.3 s"; art note: "scale them to the board width for the row or column sweep". Default in use: top row to bottom row in 0.3 s, `fan_4` moving with the front. Option B: diagonal from the top-left corner (frames scaled to the diagonal).
 Blocks: nothing is blocked; tests of IR-226 to IR-230 use the defaults and are marked PROVISIONAL.
+## UI fixes from the 27 Dec playtest (28 Dec 2026): OQ-350, OQ-351 (IR-280 to IR-284)
+
+### OQ-350 · Which banner wins when two are due at once (IR-281) — OPEN
+Handoff section 5 item 3 says only that a second banner shows "behind" the Peach Toss banner. IR-195 and OQ-280 (open) say the prompt, the nudge and the standing label may coexist. These disagree with "one at a time".
+Option A: the newest replaces the older one; the older is not shown again. Option B: priority order (prompt over nudge over idle line); a lower one waits and comes back when the higher one is gone.
+IR-281 states only "at most one, a new one replaces the old"; which kind may replace which waits for the owner.
+
+### OQ-351 · Order of the win popup and the finale story scene (IR-284) — OPEN
+GDD line 81: "Finales 25 and 50: after the level is won, on the board, after the win finale and before the win result screen". GDD row 148: "after the win (after the win finale, before the result screen)". IR-87 says the same. The task and handoff section 7 say the popup comes before the story scene ("the new order is in progress"). These disagree.
+Option A: keep the GDD (scene, then result popup) and drop the order clause from IR-284. Option B: popup first, then the scene; the owner edits GDD line 81 and row 148, and IR-87 changes. IR-284's popup-always-shows part holds under both; its order part is not tested until the owner decides.

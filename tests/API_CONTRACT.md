@@ -2136,3 +2136,23 @@ Logic events are unchanged: every plan test calls `R3.check_events` (events, boa
 60.3 Cart leaves (IR-243), `tests/presentation/test_cart_leaves_ir243.gd`. NEW API: `cart_roll_off` step `beats` (settle, tip, roll, fade; start relative to the step; last ends within `duration`), `duration` <= 1.0, `blocks` false; `CartView.roll_frame(footprint, board_rect, roll_to, t) -> {rect, center_x, rotation, wheel_rotation, alpha}`; `AnimationSteps.still_time` ignores `cart_roll_off`.
 
 60.4 Debris (IR-244), `tests/presentation/test_debris_caps_ir244.gd`. NEW constants in `AnimationSteps`: `DEBRIS_BURST_CAP` 12, `DEBRIS_SECOND_CAP` 150, `DEBRIS_LIFE_MAX` 0.5, `DEBRIS_MOVE_BUDGET` 36. Each `debris` step is one burst; particle `life` <= 0.5; a move's total <= 36; any 1.0 s window <= 150; a tile that breaks alone gets 1 to 12. `test_beams_debris_ir133.gd` life test now reads 0.05 to 0.5 s (was 0.4 to 0.8 s).
+
+## 54. UI fixes from the 27 Dec 2026 playtest (IR-280 to IR-284; presentation only; OQ-350 Option A, OQ-351 Option B)
+
+54.1 Test helper `tests/helpers/ui_fixes.gd`: writes a throwaway level file (`user://zf_uifix_level_*.json`: fixture 012 with one OB07 goal and chosen id / moves) and a throwaway save (`user://zf_uifix_*.json`), opens the real greybox scene through the existing seam `GreyboxScene.play_next(path)` ("a path = that file is used for the level"), freezes the board and primes the 3-match swap (3,5)<->(3,4). Never touches `user://greybox_save.json`.
+
+54.2 IR-280 Skip button (`tests/greybox/test_skip_button_ir280.gd`). NO new API. Invariant on every frame: `GreyboxScene.skip_button.visible` implies `GreyboxScene.queue.is_playing()`, and it is false for a plan of at most 1.5 s. Today the button stays on after `AnimationQueue.abort_playback()` (the outer watchdog; no `finished` is sent) and when `show_home()` is called while a plan plays. godot-engineer: hide it on every path that ends or replaces a plan (e.g. refresh it each frame from `queue.is_playing()` and `needs_skip(queue.current_plan)`, hide in `show_home`).
+
+54.3 IR-281 One banner (`tests/greybox/test_one_banner_ir281.gd`). NO new API. Banners = `GreyboxScene.prompt_bubble` (PromptBubble) and `GreyboxScene.booster_nudge` (Label). At most one is `visible` in any frame; `_show_booster_nudge(booster)` hides the prompt bubble in the same call (newest replaces older, OQ-350 A); two nudge calls in one frame leave the later text `"Tap the <Booster> first!"` whole; `_clear_booster_nudge()` plus `_clear_prompt_views()` leave none. Private methods `_show_booster_nudge`, `_clear_booster_nudge`, `_clear_prompt_views` keep their names (the IR-178 tests already call them).
+
+54.4 IR-282 Offer whole (`tests/greybox/test_offer_whole_ir282.gd`). NO new API. Reads `GreyboxScene.popups` (`_panel`, `_pages`, `accept_button`, `decline_button`, `offer_price`, `offer_held`, `offer_warning`). In every frame the panel is hidden, or the offer page is up with "Out of moves!", "+5 moves", the price row, the held row, and both buttons visible with a size and text. These tests PASS today in headless mode (the owner's bar was not reproduced there); they guard against it coming back. The "bare bar" detector `_bare_bars` flags a visible thin (60 px) wide (300 px) control with no text or children near the booster bar.
+
+54.5 IR-283 Pause switches (`tests/greybox/test_pause_audio_switches_ir283.gd`). NEW:
+```
+GreyboxPopups.AUDIO_SWITCHES_VISIBLE: bool = false     the ONE const (no other flag for the switches in src/ or scenes/); read only by the pause page
+GreyboxPopups.audio_switches_override: int = -1         test seam, an instance var: -1 = use the const, 0 = hide, 1 = show; read each time show_page("pause") runs
+GreyboxPopups.show_page("pause")                        with switches hidden: sound_button and music_button are `visible = false` (no gap: the page's combined minimum height is two switch rows shorter);
+                                                        shown: their text is "Sound: on" / "Music: on" (the scene still sets it in _refresh)
+```
+
+54.6 IR-284 Win popup (`tests/greybox/test_win_popup_ir284.gd`). NO new API. After a win, once `queue.is_playing()` is false: `_current_page() == "win"`, `popups.current_page() == "win"`, `home_view.visible == false`, `_story == null`, `_celebrating == false`, the session still holds the won level. OQ-351 B: on levels 16, 25 and 50 (`MetaRules.story_moment == "after_win"`) the win popup shows FIRST; `_on_queue_finished` must no longer open the story first. WHEN the scene then plays (after Next level, or after the popup) is not tested. The Next level button loads level n+1 only when pressed. Today T4 fails on levels 16, 25 and 50 (page is "story").
