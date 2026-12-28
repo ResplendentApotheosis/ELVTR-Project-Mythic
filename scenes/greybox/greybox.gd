@@ -411,6 +411,7 @@ func _show_board() -> void:
 	FxPool.prepare()   # IR-165: every effect and effect picture is made before the first move, so nothing loads while a move plays
 	board_grid.setup(board)
 	board_grid.warm_draw.call_deferred()   # first-use hitches are paid here, not in the first move
+	ObstacleTheme.cart_bars_texture.call_deferred()   # the cart's bars picture is built pixel by pixel on first use (about 195,000 pixels in GDScript): paid at level start, once per run, not when the first cart opens (unmeasured)
 	board.debug_trace = session.debug_enabled   # IR-115: debug builds record how a Crane picks its landing cell
 	_trace_seen = board.crane_trace.size()
 	_show_background()

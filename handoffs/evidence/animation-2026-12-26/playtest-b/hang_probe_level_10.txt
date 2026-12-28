@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 616.56 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5070 Laptop GPU
+
+[f1 2.1s] HITCH frame took 0.32 s at stage boot 
+[f1 2.2s] LEVEL 10 start
+[f1450 26.4s] level 10 ended, state won after 11 moves, 24221 ms
+[f1450 26.4s] run#1 level 10: nodes 420 orphans 406 objects 3585 resources 225 static_mem 101.4 MB tex_mem 80.0 MB process 16.75 ms tweens 127
+run#1 level 10: nodes 420 orphans 406 objects 3585 resources 225 static_mem 101.4 MB tex_mem 80.0 MB process 16.75 ms tweens 127
+DONE

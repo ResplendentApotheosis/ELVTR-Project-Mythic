@@ -111,7 +111,13 @@ func test_IR187_T2_the_other_pieces_glide_in_0_15_s_without_a_pop_and_go_at_t0_p
 	var clear: Dictionary = r.steps[p[0]]
 	var special_cell: Vector2i = R10.made_cell(r.events)
 	assert_eq(clear.get("glide_to", Vector2i(-9, -9)), special_cell, "the clear step glides to the special's cell")
-	assert_false(clear.has("scale_keys"), "no pop to 120%, no shrink")
+	assert_false(clear.has("scale_keys"), "no pop to 120% (CHANGED 27 Dec 2026: the shrink of the last 0.05 s is the `glide_fade` key, not scale_keys)")
+	var fade: Dictionary = clear.get("glide_fade", {})
+	assert_false(fade.is_empty(), "the clear step holds `glide_fade` (IR-187 (3), OQ313)")
+	assert_almost_eq(float(fade.get("start", -1.0)), 0.10, EPS, "the fade starts at 0.10 s of the glide (the last 0.05 s)")
+	assert_almost_eq(float(fade.get("duration", -1.0)), 0.05, EPS, "and lasts 0.05 s")
+	assert_almost_eq(float(fade.get("scale_to", -1.0)), 0.6, EPS, "scale 1.0 to 0.6")
+	assert_almost_eq(float(fade.get("alpha_to", -1.0)), 0.0, EPS, "alpha 1 to 0")
 	assert_almost_eq(float(clear.duration), 0.15, EPS, "removed at t0 + 0.15 s")
 	var glide: Array = clear.get("glide_cells", [])
 	var want: Array = []
@@ -236,6 +242,7 @@ func test_IR187_T5_orb_combos_grow_each_converted_special_from_its_own_landing()
 		assert_true((s as Dictionary).has("grow"), "Crane + Crane: the extra Crane grows")
 
 
+# CHANGED 26 Dec 2026 (OQ-304, IR-217): in a real move no beam can reach a special made in the same move; this test is a hand-built plan (grow_scale_cut) for the view only and stays valid unchanged.
 func test_IR187_T6_a_hit_inside_the_growth_ends_it_in_that_frame() -> void:
 	if not R3.need(self, "grow_scale_cut"):
 		return
@@ -318,13 +325,13 @@ func test_IR187_T9_on_the_screen_the_rocket_grows_0_4_to_1_0_the_others_glide_an
 			assert_between(p.y, 0.999, 1.031, "after 0.5 s the pulse stays within 1.00 to 1.03")
 	assert_lte(peak, 1.04 + 0.005, "the largest scale is at most 1.04 (got %.3f)" % peak)
 	assert_eq(after_peak_rise, 0, "no wobble in the growth")
-	# gliders: the three other R pictures keep scale 1.0 while they move to the special's cell and are gone after 0.15 s
+	# gliders (CHANGED 26 Dec 2026, IR-223 (2)): the three other R pictures are DYING pictures, read from the group dying_pictures (frame.dying), scale 1.0 while they move to the special's cell, gone after 0.15 s
 	var glide_ids: Dictionary = {}
 	for f in rec.frames:
 		if float(f.t) < t_a - 0.001:
 			continue
-		for id in f.pics:
-			var pic: Dictionary = f.pics[id]
+		for id in f.dying:
+			var pic: Dictionary = f.dying[id]
 			if String(pic.kind) == "plain" and String(pic.color) == "R" and bool(pic.visible):
 				glide_ids[id] = true
 	var min_dist: Dictionary = {}
@@ -333,8 +340,8 @@ func test_IR187_T9_on_the_screen_the_rocket_grows_0_4_to_1_0_the_others_glide_an
 		if float(f.t) > t_a + 0.14:
 			break
 		for id in glide_ids:
-			if f.pics.has(id):
-				var pic2: Dictionary = f.pics[id]
+			if f.dying.has(id):
+				var pic2: Dictionary = f.dying[id]
 				min_dist[id] = minf(float(min_dist.get(id, 9999.0)), (pic2.pos as Vector2).distance_to(centre))
 				max_scale[id] = maxf(float(max_scale.get(id, 0.0)), float(pic2.scale))
 	var arrived: int = 0
@@ -343,12 +350,54 @@ func test_IR187_T9_on_the_screen_the_rocket_grows_0_4_to_1_0_the_others_glide_an
 			arrived += 1
 		assert_lte(float(max_scale[id]), 1.001, "a gliding piece never pops above 1.0")
 	assert_gte(arrived, 3, "the three other pieces reach the special's cell")
+	# CHANGED 27 Dec 2026 (IR-187 (3b), OQ-313 i, frame tolerance): a glider is freed only in the first rendered frame at or after t0 + 0.15 s (on the linear fade its alpha there is at most 0.05 and its scale at most 0.7,
+	# so a freeing frame at or after t0 + 0.15 s is never above either); the last rendered frame before has alpha at most 0.34 (one 1/60 s frame of the 0.05 s fade). No 0.05 bound on that last frame.
+	var last_seen: Dictionary = {}
+	var last_idx: Dictionary = {}
+	for k in range(rec.frames.size()):
+		var f: Dictionary = rec.frames[k]
+		var rel_t: float = float(f.t) - t_a
+		for id in glide_ids:
+			if f.dying.has(id) and bool(f.dying[id].visible):
+				last_seen[id] = f.dying[id]
+				last_idx[id] = k
+				if rel_t >= 0.0 and rel_t <= 0.09:
+					assert_almost_eq(float(f.dying[id].scale), 1.0, 0.002, "a glider keeps scale 1.0 until the last 0.05 s (t0 + %.3f)" % rel_t)
+					assert_almost_eq(float(f.dying[id].alpha), 1.0, 0.002, "and alpha 1 (t0 + %.3f)" % rel_t)
+	for id in last_seen:
+		var k2: int = int(last_idx[id])
+		var seen_t: float = float(rec.frames[k2].t)
+		assert_lte(float(last_seen[id].alpha), 0.34 + 1e-4, "the last rendered frame of a glider has alpha at most 0.34 (got %.3f)" % float(last_seen[id].alpha))
+		assert_lt(seen_t, t_a + 0.15 + 1e-4, "the last frame showing the glider is before t0 + 0.15 s (t0 + %.4f)" % (seen_t - t_a))
+		if k2 + 1 < rec.frames.size():
+			var free_t: float = float(rec.frames[k2 + 1].t)
+			assert_gte(free_t, t_a + 0.15 - 1e-4, "the glider is freed in the first frame at or after t0 + 0.15 s, never earlier (freed at t0 + %.4f)" % (free_t - t_a))
+			var alpha_free: float = clampf(1.0 - (free_t - t_a - 0.10) / 0.05, 0.0, 1.0)
+			var scale_free: float = 1.0 - 0.4 * (1.0 - alpha_free)
+			assert_lte(alpha_free, 0.05 + 1e-4, "nothing is freed above alpha 0.05 (fade value in the freeing frame %.3f)" % alpha_free)
+			assert_lte(scale_free, 0.7 + 1e-4, "nor above scale 0.7 (%.3f)" % scale_free)
 	for f in rec.frames:
 		if float(f.t) < t_a + 0.15 + 0.045:
 			continue
-		for id in glide_ids:
-			if f.pics.has(id) and bool(f.pics[id].visible):
-				var pic3: Dictionary = f.pics[id]
-				assert_gt((pic3.pos as Vector2).distance_to(centre), view.cell_size * 0.4, "a glider is gone from the special's cell after t0 + 0.15 s")
+		var left: int = 0
+		for id in f.dying:
+			if String(f.dying[id].kind) == "plain" and String(f.dying[id].color) == "R" and bool(f.dying[id].visible):
+				left += 1
+		assert_eq(left, 0, "t=%.3f: the dying_pictures group holds no glider after t0 + 0.15 s" % float(f.t))
+	# the gliding pictures sit below every live piece and the special is above them (the fade layer lies under the live layer)
+	var checked_order: int = 0
+	for f in rec.frames:
+		if float(f.t) > t_a + 0.14:
+			break
+		for gid in f.dying:
+			var g: Dictionary = f.dying[gid]
+			if String(g.kind) != "plain" or not bool(g.visible):
+				continue
+			for lid in f.pics:
+				var l: Dictionary = f.pics[lid]
+				if bool(l.visible) and String(l.kind).begins_with("rocket") and (l.pos as Vector2).distance_to(centre) < 1.0:
+					checked_order += 1
+					assert_true(int(g.z) < int(l.z) or (int(g.z) == int(l.z) and int(g.index) < int(l.index)), "t=%.3f: a glider is drawn below the special" % float(f.t))
+	assert_gt(checked_order, 0, "some frame shows a glider and the special together")
 	if node != null and is_instance_valid(node):
 		assert_lte(MotionRegistry.active_count(node, &"scale"), 1, "one tween per property")

@@ -196,3 +196,88 @@ Not needed (already in `assets/`): `crane_fly_a/b/c`, `crane_fly_hit`, `fx_spark
 ### Finding 15 tally (level 30, 6 batches of 40 bot runs, 34 Crane take-offs)
 
 Rocket line reach (row or column Rocket, chain row 04): 21. The take-off of another Crane covering its own cell (a Crane that was hit just before, then its landing or take-off clears the same cell): 5. Player swap or tap: 5. Firecracker blast (chain row 04): 2. Rocket + Firecracker combo line: 1. Crane bump (row 225): 0 (the bot never pulls). So two Cranes in one Rocket's line, as in clip 15, is the common case; "the second one flew" is almost certainly a Rocket line (or a combo line) crossing it.
+
+## 7. P1 (specials) built, 26 Dec 2026: status and before/after
+
+Built against IR-218 to IR-221 (OQ-306 provisional defaults). Events from `MatchResolver` are identical (the tests use `R3.check_events`). Files: `src/presentation/animation_steps.gd`, `picture_timeline.gd`, `fx_pool.gd`, `scenes/greybox/greybox_board_view.gd`, `piece_tile.gd`. Probe: `tools/timing/p1_probe.gd` (`-- removals`, `-- board <crane_orb|rocket_orb|firecracker_rocket> [t]`).
+
+| Case (tool case) | Before | After |
+|---|---|---|
+| Crane swapped, merge in the same move (`rocket_crane_in`, `orb_hit_crane`) | no Crane picture for 0.60 s (emptied at the swap end 0.12 s, take-off picture at 0.87 s) | 0 s gap: from 0.12 s the Crane stands as a lifted copy half a cell up (wings open), the flying picture replaces it in the take-off frame, landing pop 1.0 to 1.35 to 0 |
+| Made special falling into the Crane's cell (`orb_hit_crane`) | Orb hidden under the Crane, then removed by `_remove_tile` at take-off | Orb is drawn on top (z 2 over the lifted copy z 1) the whole time, never removed by the take-off |
+| Plain Orb tap (`orb_tap`), 9 targets | balls planned, none drawn; one 0.15 s white flash on all targets; flight 0.25 s, spread 0.20 s, first launch at 0 | 0.15 s pulse with glow, one ball per target (drawn), flight 0.22 s, spread 0.15 s, each target pops at its own landing, Orb dissolves after the last landing. First launch 0.15 s, last landing 0.15 + 0.15 + 0.22 = 0.52 s from the tap, 0.37 s from the first launch (limit 0.4 s) |
+| Orb + Orb | Orbs popped at the start of the wave | both Orbs glow, wait lifted and dissolve when the last wave pop starts |
+| Orb + special (rocket, firecracker, crane) | no glow, first motion at the swap end | swapped Orb glows from the first slide frame; 0.04 s arm (inside IR-170's 0.05 s); partner special stays until its own fire |
+
+Pictures: `fx_orb_glow` is still missing. A code-drawn placeholder is used (two tinted jade circles that pulse, plus a small turn). Nothing was added to `assets/`.
+
+Real-window frame strips (throwaway save): `screenshots/2026-12-26/p1_rocket_crane.png` (the Crane is on screen in every frame), `screenshots/2026-12-26/p1_orb_firecracker.png` (jade halo on the Orb from the slide on).
+
+Level 17 hitch (about 140 ms, owner report): cause found, not a rules issue. The freed pangolin (`AllyFx.start`) loads `PANGOLIN_freed` and `PANGOLIN_BALL` with `load()` the first time one is freed, in the middle of the move. Fix: `FxPool.prepare()` now loads both pictures with the other effect pictures. Unverified on a device (the headless run cannot time a GPU upload).
+
+Old tests that now conflict (not edited):
+- `tests/presentation/test_orb_projectiles_ir139.gd` asserts a 0.25 s ball flight (IR-219 replaces it with 0.22 s).
+- `tests/presentation/test_fall_start_ir188.gd` "Orb tap": a refill starts 0.1 s after its cell is gone (limit 1 frame). It cannot be met together with IR-219 (5): two targets in one column land 0.1 s apart, so the cells between them can only refill once the later one is gone. Before, a column's targets popped together. Needs a rules decision (IR-188 or IR-219).
+
+## 8. P2 (fall and refill), P3 (obstacle cross-fades), P4 (hero boosters) built
+
+Regenerate: `"$GODOT_BIN" --headless --path . -s res://tools/timing/p2_probe.gd -- <case>`; real-window strips: `tools/timing/scene_probe.gd -- <case> - shots` (PNGs in screenshots/2026-12-26/, not committed).
+
+| Case | Before | After |
+|---|---|---|
+| Plain 3-match, fall start | 0.14 s after pop start (0.017 s after pop end) | at the pop start; empty time 0.00 s (plan), under 0.25 s on screen |
+| Column Rocket, cells empty on screen | 0.32 to 0.42 s | under 0.30 s |
+| Crane + Crane, cell (4,4) empty | 0.87 s | 0.217 s |
+| Rocket + Firecracker, own cell empty | 0.35 s | 0.175 s |
+| Orb tap, idle | 0.22 s | 0 |
+| Cascade step added time | 0.43 s | 0.29 s |
+| Tail Slam | no booster step, cells empty up to 0.30 s | announcement 0.30 s, contact 0.40 s, pops 0.02 s apart, plan end 0.82 s, longest empty 0.02 s |
+| Hoof / Tail booster step | none | 0.65 s |
+| Peach (9 cells, 0.35 s flight) | none | about 0.86 s |
+| Fan | none | 0.83 s (sweep 0.3 s) |
+| Obstacle hits (multi_hit) | serial 0.1 s hit steps, about 1.1 s | non-blocking, at each cell's contact |
+| Obstacle picture change | hard swap | cross-fade 0.12 s, stagger 0.03 s, peak scale 1.08; Skip snaps it |
+
+Notes: PlanTiming now snaps a step that cannot finish at its own start (not always at 3.0 s). Nested booster times are not scaled by compression (matters only above 3 s). Provisional (OQ-309 b, e): frame-4 fade, shockwave tint, Tail scale, debris.
+
+## 9. Playtest B, Phase A: diagnosis of the video clips (27 Dec 2026, nothing fixed)
+
+**Which phases are merged where.** P1 (specials, commit 5a549b8), IR-217 (6a5b1b8) and P2, P3, P4 (fall/refill at pop start, obstacle cross-fades, hero boosters, IR-218 to IR-230, commit adf528e) are ONLY on branch `rules/made-special-ir217` (pushed, not merged). `git merge-base --is-ancestor adf528e origin/main` says no; `origin/main` has none of them. So a video recorded from main shows the pre-P1 to P4 animation; this diagnosis was done on the branch `fix/animation-playtest-b`, which has all four, and the findings below still happen there.
+
+**Tools (new, read-only for the game, throwaway saves).** `tools/timing/clip_probe.gd` (headless: bot moves with a fixed seed through the real `LevelSession`, plan from `AnimationSteps.build`, measures plan total, standstill, empty time from pop start, snapped steps, falls; `-- <level> <seed range> <max moves> <all|fuzz|focus> [move]`, level 0 = hand-built `orb_orb`). `tools/timing/clip_view.gd` (real 540x960 window: every frame reads live and dying pictures and obstacle pictures; `-- <level> <moves> <seed>`; the real board seed is random, so those runs are samples, not exact replays). Raw logs: `handoffs/evidence/animation-2026-12-26/playtest-b/` (`fuzz_level_N.txt` = 8 seeds x up to 60 moves for levels 2, 3, 6, 10, 15, 18, 20, 21, 25: 927 moves; `clip_view_level_N.txt` = 104 real-window moves; `hang_probe_level_N.txt` = 9 levels x 25 moves; `flicker_run_level3.txt`). Reproduce one line: the line starts with `L<level> seed <s> move <n>`; run `clip_probe.gd -- <level> <s>-<s> <n> focus <n>` for its full step timeline.
+
+**The owner's clips cannot be replayed exactly** (the video board is not saved, the bot plays differently). Each row is reproduced by TYPE: same level, same moves-left slot, 8 seeds. "Plan" = seconds of the built plan; "empty" = longest time a cell had no live tile, counted from its pop start (acceptance 0.25 s); "hit time" = seconds of obstacle hit steps that block the plan.
+
+| Clip | Level / left | Reproduced? | Numbers (8 seeds, same slot) | Cause |
+|---|---|---|---|---|
+| 2:17 cascades slow | 2 / 21 | yes, by type | plan 1.2 to 3.4 s (median about 2.4), hit time up to 1.1 s, empty up to 0.98 s, 1 of 8 snapped | C1, C2 |
+| 3:19 peach + 4-row, fans flicker | 3 / 19 | partly: slow yes, flicker only as a number | non-win plans 1.1 to 3.2 s, empty up to 0.52 s, hit time up to 0.7 s; real window level 3 `flicker_run`: move 4.89 % return share (target 1 %; the steady slide on the same tool scores 2.12 %, so the baseline is noisy too) | C1, C4 (made special replaces its piece at once) |
+| 3:59 large combination | 3 / 7 | slot unreachable (bot wins by move 8 of 26); by type: L3 seed 2 move 8, 19 Rocket fires | plan 5.93 s: the win finale (IR-109 allows 6 s) | none: the Orb part is fine, the finale is by design |
+| 5:28 several blasts, empty board | 6 / 24 | yes | 3 of 8 plans at 2.9 s or more, up to 15 fall steps in one move, empty up to 0.58 s (non-win), 3 of 8 snapped. L6 seed 2 move 3: no obstacle hits at all, yet 11 fall steps: four passes of one piece each (`6,2>7,3`, `6,1>7,2`, `6,0>6,1`), 0.19 s each, one after the other, 2.89 s | C2 |
+| 10:04 blue fan over the lander after Orb + Orb | 10 / 17 | NO: bot wins level 10 in 13 moves, never reaches the slot. Hand-built Orb + Orb with a bramble at (7,1) (`clip_probe -- 0 1 0 orb_orb`) | wave 0.16 to 1.14 s, first fall 1.24 s, then 8 one-pass falls one after the other to 2.82 s, 2 snapped steps. No dying/live overlap in the plan (overlap count 0). The picture overlap itself (fan over lander) is NOT reproduced | C2 (the overlap: unverified) |
+| 13:50 flicker, hang at 13:53, abrupt tiles 13:54 | 15 / 19 | yes, by type | worst of 8: plan 3.00 s, 63 fall steps, 30 cells empty over 0.25 s, worst empty 2.43 s, 3 of 8 snapped (up to 53 snapped steps in a move). Real window L15 move 10: wall 3.03 s, 9 full-size tiles appear at 2.94 s | C1, C2, C3 |
+| 16:40 and 16:52, hang, pangolin flicker | 18 / 24 | slow and abrupt yes; pangolin flicker no (its picture is not in a measured group) | real window L18 move 1: 7 obstacle clears, 7 falls in series, nothing moves on the board for 0.78 s, empty 1.82 s, tiles appear at 2.98 s (the snap). Plan-only: plan 1.2 s, empty up to 0.97 s | C1, C2, C3 |
+| 19:08 jerky cascade and replacement | 20 / 10 | yes (2 seeds reach the slot) | plan up to 2.33 s, hit time 0.6 s, empty 0.68 s, strict standstill 0.50 s | C1, C2 |
+| 19:33, 19:35, 19:38 wobble, jerky new tiles | 21 / 25 | partly | 2 of 8 plans 3.43 s, up to 24 fall steps, hit time 1.1 s, empty 0.70 s. A squash (landing wobble, 0.08 s) follows EVERY pass, so a staircase of 7 passes wobbles 7 times: likely the wobble, not checked on screen | C1, C2, C4 |
+| 20:00 pillar falling (loved) | 21 / 18 | one seed reaches it: plan 1.95 s, no break | reference: keep this behaviour | none |
+| 25:19, 25:35 hangs, then abrupt tiles | 25 / 25 and 22 | yes | 5 of 8 plans at 2.9 s or more (max 3.23 s) in each slot, 5 of 8 with snapped steps, up to 46 fall steps, empty up to 2.39 s and 0.86 s | C1, C2, C3 |
+
+**Whole fuzz (927 bot moves, levels 2 to 25).** Empty over 0.25 s from pop start: 715 moves; over 0.5 s: 544; over 1.0 s: 151. Moves where an obstacle hit step blocks the plan: 723 (hit time 0.4 s or more: 404). Plan over 3.0 s: 156, of which 71 are win finales and 85 are not (max 3.57 s: the cap in IR-171 is not kept). Moves with snapped steps: 257 (245 not wins); 72 of them have 10 or more steps snapped (the move plays until 3 s, then the rest jumps). Standstill over 0.4 s counting every step: 7 moves; counting only moving pieces (strict, obstacle fades do not count): 139 moves over 0.4 s, 317 over 0.25 s. Dying picture sharing a cell with a moving tile is allowed since IR-223 and is not counted as a fault. Real window (104 moves, 9 levels): nothing moving for over 0.4 s in 23 moves, over 0.25 s in 46; hard appearance of a full-size tile inside the board in 39 moves (nearly all at 2.8 to 3.05 s into the move = the snap); obstacle picture hard swaps 4 (all at 3.03 s, e.g. CART_tied to CART_open: the snap; every other obstacle change cross-faded, 0 swaps); frames over 40 ms: 6 of 104 (worst 99 ms, cause not found). `hang_probe` (9 levels x 25 moves, real window): no HANG and no SLOW move; only the 0.3 s first frame at boot. So the "hangs" are plan structure, not a stuck game.
+
+**Causes, ranked by clips explained.**
+
+- **C1. Obstacle hits next to a match are serial, blocking steps (explains 8 clips).** IR-222 says hit and cleared effects start with the cause and block nothing. `_time_hits` (animation_steps.gd line 2358) only finds a cause when the obstacle's cell is in a clear step's cell list or is struck by a beam, blast or landing. A bramble (OB02) or moss hit by a NEIGHBOURING match is in no clear list, so `_cause_time` returns -1 and the step stays a plain blocking step: hit 0.1 s, cleared 0.1 s, one after the other, each ending before the next step starts. Proof (L15 seed 3 move 8): clear at 0.12 s; hits at 0.24, 0.34, 0.44, 0.54 s; first fall at 0.74 s; cells empty 0.63 s. L2 seed 3 move 5: 5 brambles, 1.0 s of hit steps, plan 2.65 s, last fall lands at 1.27 s, the board then stands still to 2.65 s. 723 of 927 moves have such steps.
+- **C2. Gravity passes are serial steps, one per pass (explains 8 clips).** Where an obstacle forces pieces to slide sideways, the resolver emits one `fall` event per pass; each becomes a step of 0.19 to 0.25 s that waits for the one before, each followed by a squash. A staircase of 1-piece passes (L6 seed 2 move 3: passes of 1 piece at 1.01, 1.20, 1.39 s) or 4 to 60 passes (L15 seed 4 move 10: 63) turns a one-second fall into 2 to 3 s. Pieces in other columns wait too. The empty time for such cells is 0.5 to 3 s. IR-189 (next step when the fall has landed) is read per pass; IR-224 only frees the FIRST fall.
+- **C3. The 3 s cap snaps the end of the move (explains 5 clips).** `PlanTiming.compress` squeezes to the step floors, then turns what still ends after 3.0 s into instant snaps. With C1 and C2 filling the budget, 245 of 856 non-win moves snap steps (mostly `fall`/`spawn`), so the owner sees a still board (0.7 to 1.8 s), then 7 to 10 percent of the screen changes in one frame: new tiles appear full size at 2.8 to 3.05 s (clip_view: 39 of 104 moves). This is the owner's 13:50/13:53/13:54 sequence: it is built into the rule (IR-171), not a bug in the code. 85 non-win plans still run over 3.0 s because floors keep them long.
+- **C4. A made special replaces its piece at once (explains 3 clips).** `_play_special` calls `_remove_tile(cell)` then adds the special at 0.4 scale (grow) or 0.3 scale (pop-in); the gliding pieces end at full size and vanish when they arrive (clip_view: 5 full-size pictures vanish in one frame at the special's cell, 392 such vanishes in 104 moves). 79 non-win moves have a made special with no grow at all (`_grow_with_clear` returns when the clear has delays, a `with`, no scale_keys, or skip_pop: cascade and effect clears), so it pops in from 0.3.
+- **C5. Not a fault:** win finales run to 6 s by IR-109 (71 moves).
+
+**Not reproduced / unverified.** Pixel flicker of fans and the pangolin (no per-picture reading of the ally; the only number is flicker_run 4.89 % on level 3, against a 2.12 % steady baseline); the blue fan over the lander at 10:04; the 1.8 s still frame at 13:50 (the real-window standstill for pieces was 0.6 to 0.87 s; obstacles fade meanwhile; 1.8 s needs a board I could not get: I saw empty up to 2.9 s and plans of 3 s, same family); exact boards of every clip; frame spikes (6 of 104 over 40 ms, worst 99 ms); anything on a device. The "empty" number is strict (a live tile within 0.75 cell): a plain 3-high vertical match fills its lowest cell at about 0.25 s by arithmetic (fall 0.25 s plus 0.025 s per cell), so the 0.25 s limit is met only when the test counts a tile overlapping the cell, as IR-180 does; read "over 0.5 s" (544 moves) as the clear failure.
+
+**What the rules-keeper would need to change for the fixes (text only; no rule is changed here).**
+
+1. IR-222: say that a hit or cleared effect whose cell holds no popping piece (neighbour hit by a match, moss, bramble, dew) starts at the pop start of the clear that caused it and blocks nothing; add a test with a bramble beside a 3-match (no blocking hit step, first fall within 1 frame of the pop).
+2. IR-189 / IR-131 / IR-224: define a "fall stage" as ALL passes of one resolve stage and require them to play as one flow: a pass-k+1 piece starts when its target cell is vacated by pass k (at most 1 frame), the stage lasts at most 0.4 s (IR-171 link cap) and a squash plays once per landing, not per pass. Today every pass waits for the one before.
+3. IR-171: an owner decision. Today a plan over 3.0 s snaps. Options: (a) keep the cap but forbid snapping any `fall`/`spawn`/`clear` (squeeze below floors instead, or let a non-finale move run over); (b) cap stays and C1 and C2 are fixed so the snap is rare (no non-win plan over 2.5 s on levels 2 to 25). Needs the owner.
+4. IR-187 / IR-140: "no pop-in" for EVERY made special (cascade and effect clears too), and the gliding pieces fade into it instead of vanishing at full size.
+5. IR-180 / IR-222 to 230: write down how "empty" is measured (tile overlapping the cell, or a tile centre within a distance), because 0.25 s is at the edge for a plain 3-high fall.

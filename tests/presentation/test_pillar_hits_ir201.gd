@@ -7,6 +7,8 @@
 #     "burst": {"art": "fx_break_rock", "cell": top-left cell, "cells": every cell of the footprint}; exactly one burst per hit step.
 #   the "obstacle_cleared" step of an OB06 carries "collapse": Array of >= 2 pieces {"index": 0.., "start": float, "end": float}, index 0 = the top block (left block of a
 #     sideways pillar); start and end never decrease with the index, start of the last > start of the first; all inside 1.5 s of the step's start; the step does not block.
+# CHANGED 26 Dec 2026 (IR-225): "no frame after that step starts shows the previous stage" is now read at the END of the 0.12 s cross-fade (plus the block stagger). The snapshot checks below (T3, T4b) walk the
+# logical stage and are unchanged; the drawn fade is tested in tests/presentation/test_obstacle_fade_ir225.gd. The collapse of the last hit is not cross-faded.
 # Check: run res://tests/presentation/test_pillar_hits_ir201.gd.
 extends GutTest
 
@@ -134,7 +136,7 @@ func test_IR201_T3_the_last_hit_collapses_top_block_first_and_leaves_no_column()
 			BoardSnapshot.apply_step(obstacles, s)
 		else:
 			BoardSnapshot.apply_step(obstacles, s)
-	assert_eq(before_collapse, ["OB06_cap_crumbling"], "the frame before the collapse shows crumbling, never the fresh picture")
+	assert_eq(before_collapse, ["OB06_cap_crumbling"], "the snapshot before the collapse shows crumbling, never the fresh picture (IR-225: read at the end of the fade)")
 	assert_false((obstacles.content as Dictionary).has(Vector2i(4, 0)), "after the collapse the snapshot has no OB06")
 	assert_eq(obstacles.content.size(), 0)
 
@@ -171,7 +173,7 @@ func test_IR201_T4_two_hits_in_one_move_never_skip_crumbling() -> void:
 		assert_true((steps[gone_i] as Dictionary).has("collapse"))
 
 
-func test_IR201_T4b_two_hits_walk_the_snapshot_cracked_then_crumbling_no_stale_picture() -> void:
+func test_IR201_T4b_two_hits_walk_the_snapshot_cracked_then_crumbling_no_stale_picture_at_the_end_of_each_fade() -> void:
 	if not NA.has_fn(OT, "content_keys"):
 		fail_test("missing API: ObstacleTheme.content_keys (tests/API_CONTRACT.md section 51)")
 		return

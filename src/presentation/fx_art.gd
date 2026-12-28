@@ -11,6 +11,11 @@ const SMALL_PX: float = 128.0      # under this size the _128 picture is used
 const KINDS: Dictionary = {
 	&"orb_ball": "fx_orb_ball", &"spark": "fx_spark", &"dust_puff": "fx_dust_puff",
 	&"rocket_flame": "fx_rocket_flame", &"firecracker_burst": "fx_firecracker_burst", &"wing_swish": "fx_wing_swish",
+	&"orb_glow": "fx_orb_glow", &"shockwave": "fx_shockwave",   # IR-219, IR-227: neutral white pictures, tinted in code
+	&"hoof_1": "fx_hoof_1", &"hoof_2": "fx_hoof_2", &"hoof_3": "fx_hoof_3", &"hoof_4": "fx_hoof_4",   # IR-226 to IR-230: the four frames of each hero booster
+	&"tail_1": "fx_tail_1", &"tail_2": "fx_tail_2", &"tail_3": "fx_tail_3", &"tail_4": "fx_tail_4",
+	&"peach_1": "fx_peach_1", &"peach_2": "fx_peach_2", &"peach_3": "fx_peach_3", &"peach_4": "fx_peach_4",
+	&"fan_1": "fx_fan_1", &"fan_2": "fx_fan_2", &"fan_3": "fx_fan_3", &"fan_4": "fx_fan_4",
 }
 
 # PROVISIONAL (AI, 22 Dec 2026): which breaking picture goes with which obstacle (the spec only says wood shards for a bramble).

@@ -8,6 +8,7 @@ extends RefCounted
 
 ## Call at the start of a swap, tap, settle, finale or booster.
 static func begin(board: BoardModel) -> void:
+	board.clear_made_marks()   # IR-217: a new move starts, so specials the last move made are ordinary now
 	if board.goal_tracker != null:
 		board.goal_tracker.begin_call()
 

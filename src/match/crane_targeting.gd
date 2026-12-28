@@ -210,7 +210,7 @@ static func _piece_cells(board: BoardModel, exclude: Array[Vector2i]) -> Array[V
 		for x in range(board.width):
 			var c: Vector2i = Vector2i(x, y)
 			var kind: String = board.get_kind(x, y)
-			if kind != "" and kind != "drop" and not exclude.has(c):
+			if kind != "" and kind != "drop" and not exclude.has(c) and not board.is_made(x, y):   # IR-217 (4)
 				pieces.append(c)
 	return pieces
 

@@ -135,6 +135,34 @@ func get_processed_tween_count() -> int:
 	return get_processed_tweens().size() if has_method("get_processed_tweens") else 0
 
 
+var _prev_tick_ms: int = 0
+var _miss_seen: int = 0
+var _load_seen: int = 0
+
+
+## Which plan steps ran during the frame that just ended (types with counts, and the level's move number), plus pool misses and first-use loads since the last frame.
+func _running_note() -> String:
+	var queue: AnimationQueue = _scene.get("queue") as AnimationQueue
+	var out: String = "moves %d" % _moves
+	if queue != null and queue.is_playing() and not queue.current_plan.is_empty():
+		var plan: Array[Dictionary] = queue.current_plan
+		var starts: Array[float] = AnimationSteps.start_times(plan)
+		var t1: float = float(Time.get_ticks_msec() - int(queue.get("_started_ms"))) / 1000.0
+		var t0: float = float(_prev_tick_ms - int(queue.get("_started_ms"))) / 1000.0
+		var counts: Dictionary = {}
+		for i in range(plan.size()):
+			var d: float = float(plan[i].get("duration", 0.0))
+			if starts[i] <= t1 and starts[i] + d >= t0:
+				var key: String = String(plan[i].type)
+				if plan[i].has("name"):
+					key += ":" + String(plan[i].name)
+				counts[key] = int(counts.get(key, 0)) + 1
+		out += " plan_t=%.2f steps=%s" % [t1, str(counts)]
+	if FxPool.pool_misses != _miss_seen or FxPool.runtime_loads != _load_seen:
+		out += " POOL_MISS+%d (%s) LOAD+%d" % [FxPool.pool_misses - _miss_seen, str(FxPool.misses_by_kind), FxPool.runtime_loads - _load_seen]
+	return out
+
+
 func _tick() -> void:
 	_frame += 1
 	if _mode.begins_with("objs") and _frame % 60 == 0:
@@ -142,8 +170,13 @@ func _tick() -> void:
 	var now: int = Time.get_ticks_usec()
 	var dt: float = float(now - _last_us) / 1000000.0
 	_last_us = now
+	if dt > 0.05 and dt <= 0.3:
+		_log("SLOW frame %.0f ms at stage %s %s %s" % [dt * 1000.0, _stage, _watch_note, _running_note()])
 	if dt > 0.3:
-		_log("HITCH frame took %.2f s at stage %s %s" % [dt, _stage, _watch_note])
+		_log("HITCH frame took %.2f s at stage %s %s %s" % [dt, _stage, _watch_note, _running_note()])
+	_prev_tick_ms = Time.get_ticks_msec()
+	_miss_seen = FxPool.pool_misses
+	_load_seen = FxPool.runtime_loads
 	if _wait_frames > 0:
 		_wait_frames -= 1
 		return
@@ -264,14 +297,25 @@ func _tick() -> void:
 			_moves += 1
 			_stage = "playing_move"
 			return
-		var move: Dictionary = LevelBot.choose_move(sess.attempt, _rng)
+		var move: Dictionary = {}
+		if _mode.begins_with("force_") and _moves % 3 == 0 and _forced_for != _moves:
+			_forced_for = _moves
+			move = _force_move(sess)
+			if not move.is_empty():
+				_log("forced %s move (move %d)" % [_mode, _moves + 1])
+		if move.is_empty():
+			move = LevelBot.choose_move(sess.attempt, _rng)
 		if move.is_empty():
 			_log("bot found no move")
 			_next_level()
 			return
 		_moves += 1
 		_move_start_ms = Time.get_ticks_msec()
+		var do_t0: int = Time.get_ticks_usec()
 		_scene.call("_do", move)
+		var do_ms: float = float(Time.get_ticks_usec() - do_t0) / 1000.0
+		if do_ms > 30.0:
+			_log("SLOW _do %.0f ms (logic resolve + HUD + queue start) move %d" % [do_ms, _moves])
 		if queue.is_playing():
 			_stage = "playing_move"
 
@@ -380,3 +424,30 @@ func _monkey(sess: LevelSession) -> void:
 	else:
 		var board2: BoardModel = sess.board()
 		_scene.call("_use_hero_booster", Vector2i(_rng.randi_range(0, board2.width - 1), _rng.randi_range(0, board2.height - 1)))
+
+
+var _forced_for: int = -1
+const FG := preload("res://tests/helpers/frame_gate.gd")
+
+
+## Modes force_crane (Orb swapped with a Crane: the crane fill), force_rocket (a Row Rocket tapped: the sideways rocket). Puts the pieces on the live board and redraws it.
+func _force_move(sess: LevelSession) -> Dictionary:
+	var board: BoardModel = sess.board()
+	var move: Dictionary = {}
+	if _mode == "force_crane":
+		var cells: Array[Vector2i] = FG._free_pair(board)
+		if cells.is_empty():
+			return {}
+		board.set_piece(cells[0].x, cells[0].y, "orb", "")
+		board.set_piece(cells[1].x, cells[1].y, "crane", "")
+		move = {"action": "swap", "from": cells[0], "to": cells[1]}
+	elif _mode == "force_rocket":
+		var c: Vector2i = FG._free_cell(board)
+		if c == Vector2i(-1, -1):
+			return {}
+		board.set_piece(c.x, c.y, "rocket_row", "")
+		move = {"action": "tap", "cell": c}
+	if not move.is_empty():
+		_scene.get("board_grid").call("setup", board)
+		_wait_frames = 10
+	return move

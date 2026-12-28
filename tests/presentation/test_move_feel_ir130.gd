@@ -1,5 +1,5 @@
 # GUT tests for IR-130 (juice pass): swap <= 0.15 s, pop <= 0.12 s, the fall starts at once (gaps <= 0.05 s), eases in,
-# ends with a small landing squash and lasts 0.25 to 0.35 s; a plain move <= 1.0 s; a cascade step 0.3 to 0.45 s.
+# ends with a small landing squash and lasts 0.25 to 0.35 s; a plain move <= 1.0 s; a cascade step 0.25 to 0.40 s (CHANGED 26 Dec 2026, OQ-310).
 # Presentation only; every test also checks the events equal a logic-only run.
 # New API (tests/API_CONTRACT.md, section 40.3): fall step "ease" = "in"; AnimationSteps.fall_ease(t); a "squash" step;
 # optional "column_delays" on fall steps.
@@ -119,7 +119,7 @@ func test_IR130_one_cascade_step_adds_0_3_to_0_45_seconds() -> void:
 			continue
 		tested += 1
 		var extra: float = JM.total(c.steps) - JM.total(p.steps)
-		assert_between(extra, 0.30 - EPS, 0.45 + EPS, "seed %d: the cascade step adds 0.3 to 0.45 s" % seed_value)
+		assert_between(extra, 0.25 - EPS, 0.40 + EPS, "seed %d: the cascade step adds 0.25 to 0.40 s (OQ-310)" % seed_value)
 		assert_lte(JM.total(c.steps), 1.5 + EPS, "swap to still at most 1.5 s")
 		assert_lte(JM.longest_idle(c.steps), 0.05 + EPS, "no step gap above 0.05 s")
 		var st: Array[float] = AnimationSteps.start_times(c.steps)

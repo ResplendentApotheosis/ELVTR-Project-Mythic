@@ -148,3 +148,11 @@ static func tween_curve(name: String) -> Dictionary:
 			return {"trans": Tween.TRANS_ELASTIC, "ease": Tween.EASE_OUT}
 		_:   # "in" and "quad_in": slow start, fast end
 			return {"trans": Tween.TRANS_QUAD, "ease": Tween.EASE_IN}
+
+
+## IR-224: how far (0..1) a falling piece has come after `share` (0..1) of its fall time. A gentle ease-in (the exponent 1.2 sits between a constant speed and a quad ease-in): it still
+## covers less in the first half than in the second (GDD "accelerating"), but it is already moving in the first frames, so a piece that starts with the pop is close to the cell while its dying picture is still fading.
+const FALL_EXPONENT: float = 1.2
+
+static func fall_progress(share: float) -> float:
+	return pow(clampf(share, 0.0, 1.0), FALL_EXPONENT)

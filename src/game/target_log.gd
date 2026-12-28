@@ -5,6 +5,7 @@ class_name TargetLog
 extends RefCounted
 
 const TOP_ROWS: int = 3   # "top" = rows 0 to 2
+const CHUNK_CHARS: int = 3500   # under Android's log line limit (about 4000)
 
 
 ## The log lines for the fires in `events`. `board` is the board AFTER the move (read only).
@@ -52,11 +53,21 @@ static func lines_for(board: BoardModel, events: Array[BoardEvent], level_id: in
 	return out
 
 
-## Prints each line (one print call per line) and returns them.
+## Prints the lines and returns them. Speed: every print call is slow (about 15 ms each on a console), so the lines go out in a few
+## joined blocks of at most CHUNK_CHARS characters (whole lines only); the text is the same, one line per line.
 static func write(board: BoardModel, events: Array[BoardEvent], level_id: int, move_no: int) -> Array[String]:
 	var lines: Array[String] = lines_for(board, events, level_id, move_no)
+	var block: PackedStringArray = PackedStringArray()
+	var size: int = 0
 	for l in lines:
-		print(l)
+		if size > 0 and size + l.length() > CHUNK_CHARS:
+			print("\n".join(block))
+			block = PackedStringArray()
+			size = 0
+		block.append(l)
+		size += l.length() + 1
+	if not block.is_empty():
+		print("\n".join(block))
 	return lines
 
 

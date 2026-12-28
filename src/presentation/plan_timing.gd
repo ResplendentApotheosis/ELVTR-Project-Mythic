@@ -6,15 +6,16 @@ class_name PlanTiming
 extends RefCounted
 
 const LINK_CAP: float = 0.4       # IR-171 (1): a chain step lasts at most this long, start to start
+const FALL_FLOOR: float = 0.12    # the shortest a gravity pass may last once the plan is squeezed (STEP_FLOORS default)
 const MOVE_CAP: float = 3.0       # IR-171 (2): the whole move
 const REACT: float = 0.35         # IR-151: a hit Crane hops 0.20 s and flaps 0.15 s, then takes off
 const FIRE_NAMES: Array[String] = ["rocket_fire", "blast", "orb_fire"]
 ## Step fields that are seconds and scale with the step.
-const TIME_KEYS: Array[String] = ["duration", "at", "appear_at", "contact", "lead", "offset", "start", "fall_time", "base_duration", "travel", "swell", "blast_at", "hop_time",
-	"flap_time", "take_off", "trail", "grow_time", "delay_max", "pop", "glow", "sparkles", "fade", "visible_from", "visible_until"]
+const TIME_KEYS: Array[String] = ["duration", "place_time", "at", "appear_at", "contact", "lead", "offset", "start", "fall_time", "base_duration", "travel", "swell", "blast_at", "hop_time",
+	"flap_time", "take_off", "trail", "grow_time", "delay_max", "pop", "glow", "sparkles", "fade", "visible_from", "visible_until", "stage_f"]
 ## Fields whose values are lists or maps of seconds.
 const TIME_LISTS: Array[String] = ["delays", "pop_delays"]
-const TIME_MAPS: Array[String] = ["cell_delays", "column_delays"]
+const TIME_MAPS: Array[String] = ["cell_delays", "column_delays", "move_delays"]
 ## Fields that are absolute plan times (they follow the plan's squeeze, never a step's own floor).
 const ABSOLUTE_KEYS: Array[String] = ["at", "appear_at", "contact", "start", "take_off", "visible_from", "visible_until", "blast_at"]
 
@@ -24,16 +25,6 @@ const ABSOLUTE_KEYS: Array[String] = ["at", "appear_at", "contact", "start", "ta
 ## For every special hit by a moving special (`hops` for Rockets, Firecrackers and Orbs, `reacts` for Cranes): works out the contact time and
 ## starts the special's own fire (or take-off) from it, with no hold. Returns {"hops": [contact...], "reacts": [contact...]} (parallel to the lists).
 static func retime_chains(steps: Array[Dictionary], hops: Array[Dictionary], reacts: Array[Dictionary]) -> Dictionary:
-	for s in steps:   # the win finale is re-timed by hand (IR-109): its plan keeps the old start times
-		if String(s.type) == "special" and bool(s.get("finale", false)):
-			var old: Array[float] = AnimationSteps.start_times(steps)
-			var out_h: Array[float] = []
-			var out_r: Array[float] = []
-			for h in hops:
-				out_h.append(AnimationSteps._hit_time(steps, old, int(h.fire), h.cell))
-			for r in reacts:
-				out_r.append(AnimationSteps._hit_time(steps, old, int(r.fire), r.cell))
-			return {"hops": out_h, "reacts": out_r}
 	_shorten_flights(steps, hops, reacts)
 	var jobs: Array[Dictionary] = []
 	for k in range(hops.size()):
@@ -57,6 +48,7 @@ static func retime_chains(steps: Array[Dictionary], hops: Array[Dictionary], rea
 			if own >= 0 and not steps[own].has("at"):
 				_drop_hold(steps, own)
 				steps[own]["at"] = c + AnimationSteps.HOP
+				steps[own]["set_off_by"] = hitter   # settle_set_offs waits for the fall between the two once the falls are timed
 				steps[own]["set_off"] = true   # the view lifts the waiting piece itself: its fire may come before the pop that lifts it
 		else:
 			var r: Dictionary = reacts[int(job.k)]
@@ -74,7 +66,33 @@ static func retime_chains(steps: Array[Dictionary], hops: Array[Dictionary], rea
 				var landing: int = _landing_after(steps, off)
 				if landing >= 0 and not steps[landing].has("at"):
 					steps[landing]["at"] = c + REACT + float(steps[off].duration)   # it lands when its flight ends
+	_close_react_gap(steps, reacts, react_times)
 	return {"hops": hop_times, "reacts": react_times}
+
+
+## IR-151 / IR-189: Cranes set off by a chain fly together (`_schedule_combo` gave every flight an exact start from the end of the opener), but a hit Crane takes off
+## 0.35 s after its contact. When the combo's first flight is later than that, the whole flight block (targets, flights, landings, pops and falls pinned with them) moves
+## earlier by the smallest such slack, so the take-off follows the reaction at once and no dead stretch is left between them. Never moves a flight before its Crane's reaction ends.
+static func _close_react_gap(steps: Array[Dictionary], reacts: Array[Dictionary], react_times: Array[float]) -> void:
+	var slack: float = INF
+	var block_from: float = INF
+	for k in range(reacts.size()):
+		var off: int = int(reacts[k].takeoff)
+		if off < 0 or off >= steps.size() or not bool(steps[off].get("combo", false)) or not steps[off].has("at"):
+			continue
+		slack = minf(slack, float(steps[off].at) - (react_times[k] + REACT))
+	if slack == INF or slack <= 0.0005:
+		return
+	for s in steps:   # the block starts at the earliest combo flight or its preview
+		if String(s.type) == "fire" and (String(s.get("name", "")) == "crane_target" or String(s.get("name", "")) == "crane_takeoff") and s.has("at"):
+			block_from = minf(block_from, float(s.at))
+	if block_from == INF:
+		return
+	for s in steps:
+		if s.has("at") and float(s.at) >= block_from - 0.0005 and not bool(s.get("finale", false)):
+			for key in ABSOLUTE_KEYS:
+				if s.has(key):
+					s[key] = float(s[key]) - slack
 
 
 ## IR-171 (1): a Crane flight whose landing has a dependent step (it sets a special off, or a chain Crane hits an obstacle) is a 0.4 s link, so its arc is 0.40 s.
@@ -116,6 +134,30 @@ static func _sets_off(hops: Array[Dictionary], reacts: Array[Dictionary], fire: 
 		if int(r.fire) == fire:
 			return true
 	return false
+
+
+## When the last gravity pass the logic resolved between the hitter and the set-off special's own fire has landed (0.0 when there is none): the special's targets
+## are cells of the board AFTER that fall, so its fire cannot start while those pieces are still on their way.
+static func _fall_end_between(steps: Array[Dictionary], starts: Array[float], hitter: int, own: int) -> float:
+	var eff: Dictionary = {}   # the cells the special's own effect covers (its pops play with its fire step)
+	for k in range(own, steps.size()):
+		if k == own or int(steps[k].get("with", -1)) == own:
+			for c in steps[k].get("cells", []):
+				eff[c] = true
+	var end: float = 0.0
+	for i in range(hitter + 1, own):
+		var s: Dictionary = steps[i]
+		if String(s.type) == "fall" and not (s.moves as Array).is_empty():
+			for m in s.moves:
+				if eff.is_empty() or eff.has(m["from"]) or eff.has(m["to"]):
+					var to: Vector2i = m["to"]
+					var delay: float = float((s.get("move_delays", {}) as Dictionary).get(to, (s.get("column_delays", {}) as Dictionary).get(to.x, 0.0)))
+					end = maxf(end, starts[i] + delay + float(s.get("fall_time", s.duration)))
+		elif String(s.type) == "spawn" and s.has("with"):
+			for p in s.get("pieces", []):
+				if eff.is_empty() or eff.has(p.cell):
+					end = maxf(end, starts[i] + float((s.get("cell_delays", {}) as Dictionary).get(p.cell, 0.0)) + float(s.get("fall_time", s.duration)))
+	return end
 
 
 ## When the hitter (a beam, a blast or a landing) reaches `cell`; a special that arrived by falling is not touched before its fall lands.
@@ -298,6 +340,8 @@ static func cap_links(steps: Array[Dictionary], floors: Dictionary) -> void:
 				continue
 			var f: float = LINK_CAP / link
 			for p in _group(steps, j):   # a fall and its spawn shorten together
+				if steps[p].has("stage_f"):
+					continue   # a fall stage is squeezed as one (IR-231), never step by step
 				var d: float = float(steps[p].get("duration", 0.0))
 				if d <= 0.0:
 					continue
@@ -368,20 +412,29 @@ static func scaled(step: Dictionary, k: float, k_at: float) -> Dictionary:
 
 
 ## IR-171 (2) to (4): a plan over `cap` seconds has every length and start offset squeezed by cap / T, except steps already at their floor;
-## what still cannot finish by `cap` becomes an instant snap at `cap`, in plan order (nothing dropped or merged).
+## when the floors keep it longer, the steps above their floors are squeezed harder (the largest factor that fits).
 static func compress(steps: Array[Dictionary], cap: float, floors: Dictionary) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+	var base: Array[Dictionary] = []
 	for s in steps:
-		out.append(s.duplicate(true))
-	var total: float = AnimationSteps.still_time(out)
+		base.append(s.duplicate(true))
+	var total: float = AnimationSteps.still_time(base)
 	if total <= cap + 0.0001:
-		return out
+		return base
 	var k: float = cap / total
-	for i in range(out.size()):
-		var d: float = float(out[i].get("duration", 0.0))
-		var floor_s: float = floor_of(out[i], floors)
-		var k_step: float = 1.0 if d <= floor_s else maxf(k, floor_s / d)
-		out[i] = scaled(out[i], k_step, k)
+	var out: Array[Dictionary] = _squeezed(base, k, floors)
+	if AnimationSteps.still_time(out) > cap + 0.0001:
+		# the floors keep the plan longer than cap / T promised: squeeze the steps above their floors harder (the largest factor that fits), so a snap is the last resort
+		var low: float = 0.0
+		var high: float = k
+		var tight: Array[Dictionary] = _squeezed(base, 0.0, floors)
+		if AnimationSteps.still_time(tight) <= cap + 0.0001:
+			for _n in range(14):
+				var mid: float = (low + high) * 0.5
+				if AnimationSteps.still_time(_squeezed(base, mid, floors)) <= cap + 0.0001:
+					low = mid
+				else:
+					high = mid
+			out = _squeezed(base, low, floors)
 	# floors may keep the plan too long: whatever ends after the cap is applied at the cap, in plan order
 	for _round in range(out.size() + 1):
 		var starts: Array[float] = AnimationSteps.start_times(out)
@@ -394,7 +447,7 @@ static func compress(steps: Array[Dictionary], cap: float, floors: Dictionary) -
 				if not bool(out[i].get("blocks", true)) and starts[i] < cap - 0.0001 and d > 0.0:
 					out[i] = scaled(out[i], (cap - starts[i]) / d, 1.0)   # an effect that holds nothing back is cut short, not snapped
 				else:
-					out[i] = snap(out[i], cap)
+					out[i] = snap(out[i], minf(cap, maxf(starts[i], 0.0)))   # IR-171: at its own start when that is before the cap (no dead stretch before the snap)
 				snapped_any = true
 				break   # later steps may now start earlier or later: look again from the top
 		if not snapped_any:
@@ -440,3 +493,185 @@ static func stamp_cause_done(steps: Array[Dictionary]) -> void:
 		if i > 0 and String(steps[i - 1].type) == "wait" and bool(steps[i - 1].get("hold", false)) and starts[i] - done > 1.0 / 60.0:
 			steps[i]["hold_rule"] = String(steps[i - 1].get("hold_rule", ""))
 			steps[i]["hold"] = true   # IR-165: a step that names a hold says it holds
+
+
+## IR-231 / IR-171: one step of a fall stage squeezed by `k`: its start offset and every delay shrink by `k`, its fall time too but never under FALL_FLOOR,
+## and its duration gives back the part of the fall time the floor kept. All the steps of a stage get the same `k`, so their order and overlap stay.
+static func _squeeze_stage(step: Dictionary, k: float) -> Dictionary:
+	var f0: float = float(step.stage_f)
+	var s: Dictionary = scaled(step, k, k)
+	var new_ft: float = maxf(minf(f0, FALL_FLOOR), f0 * k)
+	var back: float = new_ft - f0 * k
+	for key in ["duration", "base_duration"]:
+		if s.has(key):
+			s[key] = float(s[key]) + back
+	if s.has("fall_time"):
+		s["fall_time"] = new_ft
+	s["stage_f"] = new_ft
+	return s
+
+
+## Every step of `base` squeezed by `k` (a copy): a fall stage as one, the others down to their floors.
+static func _squeezed(base: Array[Dictionary], k: float, floors: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in range(base.size()):
+		var d: float = float(base[i].get("duration", 0.0))
+		var floor_s: float = floor_of(base[i], floors)
+		if base[i].has("stage_f"):   # IR-231: a fall stage is squeezed as one: its starts and delays shrink with the plan, each pass keeps its fall time down to the floor
+			out.append(_squeeze_stage(base[i], k))
+			continue
+		var k_step: float = 1.0 if d <= floor_s else maxf(k, floor_s / d)
+		out.append(scaled(base[i], k_step, k))
+	settle_rocket_waits(out)   # IR-169 (7): the squeeze moved the landings and the fire by different amounts: the wait is worked out again on the squeezed plan, so the squeeze fits around it
+	return out
+
+
+## IR-169 + GDD row 44 ("pieces fall and refill before each waiting special fires"): a special set off by a hitter fires at its contact time, but when the logic
+## resolved a gravity pass between the hitter and the special's own fire, the fire waits until that pass has landed (its targets are cells of the board after it).
+## Call once the falls have their final times; running it again changes nothing. Looks only.
+static func settle_set_offs(steps: Array[Dictionary]) -> void:
+	var starts: Array[float] = AnimationSteps.start_times(steps)
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if String(s.type) != "fire" or not ["orb_fire", "blast"].has(String(s.get("name", ""))) or not s.has("set_off_by") or not s.has("at"):   # a set-off Rocket keeps IR-169: its beam starts at contact + 0.12 s and meets pieces as they land
+			continue
+		var hitter: int = int(s.set_off_by)
+		if hitter < 0 or hitter >= steps.size() or not ["blast", "orb_fire"].has(String(steps[hitter].get("name", ""))):
+			continue   # a beam or a Crane landing keeps IR-169 exactly: the set-off special fires at contact + 0.12 s
+		var end: float = _fall_end_between(steps, starts, hitter, i)
+		if end > float(s.at) + 0.0005:
+			s["at"] = end
+			starts = AnimationSteps.start_times(steps)
+
+
+## IR-169: a special that arrived by falling is touched only when its fall has landed. `retime_chains` works that out early; the falls are then re-timed (IR-231 shortens and overlaps
+## them), so the contact it stored can be late (or early) against the falls as they finally play. Re-reads the landing of each such fall and moves the reaction and everything pinned
+## at or after it (take-off, landing, hops, early falls) by the difference, so a Crane or Rocket reacts the frame its fall lands and nothing waits in between. Looks only.
+static func settle_contacts(steps: Array[Dictionary]) -> void:
+	var jobs: Array[int] = []
+	for i in range(steps.size()):
+		var t: String = String(steps[i].type)
+		if t == "crane_react" and int(steps[i].get("cause", -1)) >= 0 and steps[i].has("contact") and steps[i].has("hitter"):
+			jobs.append(i)
+	jobs.sort_custom(func(a: int, b: int) -> bool: return float(steps[a].contact) < float(steps[b].contact))
+	for i in jobs:
+		var s: Dictionary = steps[i]
+		var starts: Array[float] = AnimationSteps.start_times(steps)
+		var cause: int = int(s.cause)
+		var cell: Vector2i = s.cell
+		if cause >= steps.size() or String(steps[cause].type) != "fall":
+			continue
+		var land: float = -1.0
+		var f: Dictionary = steps[cause]
+		for m in f.moves:
+			if m["to"] == cell and m["from"] != cell:
+				var delay: float = float((f.get("move_delays", {}) as Dictionary).get(cell, (f.get("column_delays", {}) as Dictionary).get(cell.x, 0.0)))
+				land = starts[cause] + delay + float(f.get("fall_time", f.duration))
+		if land < 0.0:
+			continue
+		var hit: float = AnimationSteps._hit_time(steps, starts, int(s.hitter), cell)
+		var new_c: float = maxf(hit, land)
+		var delta: float = new_c - float(s.contact)
+		if absf(delta) <= 0.0005 or new_c < 0.0:
+			continue
+		var old_c: float = float(s.contact)
+		for k in range(steps.size()):
+			if not steps[k].has("at") or float(steps[k].at) < old_c - 0.0005:
+				continue
+			for key in ABSOLUTE_KEYS:
+				if steps[k].has(key):
+					steps[k][key] = float(steps[k][key]) + delta
+
+
+# ---------------------------------------------------------------- IR-169 (7): a set-off Rocket waits for a piece still falling in its beam
+
+## A set-off Rocket (a rocket_fire step set off by a hitter, with a special_hop on its cell) fires at contact + 0.12 s, UNLESS a piece whose destination is a cell of its line is
+## falling at that moment (its fall started at or before contact + 0.12 s and lands after it): then it fires at the latest such landing. A piece that starts later, or that is
+## destined outside the line, does not count; nor do the pieces of the Rocket's own refill. Everything pinned to the plan after the fire moves by the same amount, so the chain keeps
+## its order. Never moves a fire earlier. Safe to call again (a second call changes nothing); `_squeezed` calls it so the plan's squeeze fits around the wait. Looks only.
+static func settle_rocket_waits(steps: Array[Dictionary]) -> void:
+	var order: Array[int] = []
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if String(s.type) == "fire" and String(s.get("name", "")) == "rocket_fire" and s.has("set_off_by") and s.has("at") and not bool(s.get("snap", false)):
+			order.append(i)
+	order.sort_custom(func(a: int, b: int) -> bool: return float(steps[a].at) < float(steps[b].at))
+	for i in order:
+		var starts: Array[float] = AnimationSteps.start_times(steps)
+		var s: Dictionary = steps[i]
+		var c: float = -INF   # the latest hop on the Rocket's cell that starts at or before its fire
+		for j in range(steps.size()):
+			if String(steps[j].type) == "special_hop" and steps[j].get("cell", AnimationSteps.NO_CELL) == s.cell and starts[j] <= starts[i] + 0.0005:
+				c = maxf(c, starts[j])
+		if c == -INF:
+			continue
+		var base: float = c + AnimationSteps.HOP
+		var end: float = base
+		var line: Dictionary = {}
+		for cell in s.get("cells", []):
+			line[cell] = true
+		var own: Array[int] = _moves_with(steps, i)   # the Rocket's own pop and refill: they start with the fire, so they are read as if the fire stood at `base`
+		for j in range(steps.size()):
+			if j >= i or bool(steps[j].get("snap", false)) or own.has(j):   # only pieces earlier in plan list order than the fire count (started or not)
+				continue
+			var t0: float = starts[j]
+			for pc in _pieces_of(steps[j], t0):
+				if not line.has(pc.to) or pc.to == s.cell:
+					continue
+				end = maxf(end, float(pc.land))
+		var old_at: float = float(s.at)
+		var delta: float = end - old_at
+		if delta < 0.0:   # a later pass shortened a fall it was waiting for: give back the wait it added, never more
+			delta = maxf(delta, -float(s.get("wait_shift", 0.0)))
+		if absf(delta) <= 0.0005:
+			continue
+		for k in range(steps.size()):
+			if k >= i and steps[k].has("at") and float(steps[k].at) >= old_at - 0.0005:   # only what the fire caused (it comes after the fire in list order): a step before it, like a Crane's take-off, keeps its time
+				for key in ABSOLUTE_KEYS:
+					if steps[k].has(key):
+						steps[k][key] = float(steps[k][key]) + delta
+		s["wait_shift"] = float(s.get("wait_shift", 0.0)) + delta
+		if float(s.wait_shift) > 0.0005:
+			s["hold_rule"] = "IR-169"   # IR-189: the fire's lateness is a named hold (the Rocket stays primed in its cell)
+			s["hold"] = true
+		else:
+			s.erase("hold_rule")
+			s.erase("hold")
+
+
+## The falling pieces of one fall or spawn step that starts at `t0`: [{"to", "start", "land"}] (what the Rocket's wait reads).
+static func _pieces_of(s: Dictionary, t0: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var ft: float = float(s.get("fall_time", 0.3))
+	if String(s.type) == "fall":
+		var cd: Dictionary = s.get("column_delays", {})
+		var md: Dictionary = s.get("move_delays", {})
+		for m in s.get("moves", []):
+			var to: Vector2i = m["to"]
+			var from: Vector2i = m["from"]
+			var d: float = float(md.get(to, cd.get(from.x, 0.0)))
+			out.append({"to": to, "start": t0 + d, "land": t0 + d + ft})
+	elif String(s.type) == "spawn":
+		var cds: Dictionary = s.get("cell_delays", {})
+		var cc: Dictionary = s.get("column_delays", {})
+		for p in s.get("pieces", []):
+			if bool(p.get("held", false)):
+				continue
+			var cell: Vector2i = p.cell
+			var d2: float = float(cds.get(cell, cc.get(cell.x, 0.0)))
+			out.append({"to": cell, "start": t0 + d2, "land": t0 + d2 + ft})
+	return out
+
+
+## The steps that start with step `i` (directly or through other `with` steps): they move when it moves.
+static func _moves_with(steps: Array[Dictionary], i: int) -> Array[int]:
+	var out: Array[int] = []
+	var grew: bool = true
+	while grew:
+		grew = false
+		for j in range(steps.size()):
+			var w: int = int(steps[j].get("with", -1))
+			if w >= 0 and not out.has(j) and (w == i or out.has(w)) and not steps[j].has("at"):
+				out.append(j)
+				grew = true
+	return out
