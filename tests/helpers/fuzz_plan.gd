@@ -47,8 +47,8 @@ static func run(level: int, seed_value: int, max_moves: int) -> Array[Dictionary
 	return out
 
 
-## One move's plan numbers: total, still (every step), still2 (strict: only moving pieces and effects), snaps (+ snap_kinds), empty (longest empty time from a pop start, IR-233 overlap), empty_n, falls.
-static func measure(steps: Array[Dictionary], before: Dictionary, after: Dictionary) -> Dictionary:
+## (min_start >= 0: only cells whose pop starts at or after it count, IR-242 4.) One move's plan numbers: total, still (every step), still2 (strict: only moving pieces and effects), snaps (+ snap_kinds), empty (longest empty time from a pop start, IR-233 overlap), empty_n, falls.
+static func measure(steps: Array[Dictionary], before: Dictionary, after: Dictionary, min_start: float = -1.0) -> Dictionary:
 	var starts: Array[float] = AnimationSteps.start_times(steps)
 	var total: float = AnimationSteps.total_duration(steps)
 	var ivs: Array = []
@@ -128,11 +128,11 @@ static func measure(steps: Array[Dictionary], before: Dictionary, after: Diction
 				prev = j
 		if prev >= 0 and spawn_start[k] > fall_end[prev] + 0.0001:
 			serial = maxf(serial, spawn_start[k] - fall_end[prev])
-	var cell: Dictionary = _cells(steps, starts, before, total, after)
+	var cell: Dictionary = _cells(steps, starts, before, total, after, min_start)
 	return {"snaps": snaps, "snap_kinds": snap_kinds, "falls": falls, "unanch": unanch, "hitblk": hitblk, "lagmax": lagmax, "holes": cell.holes, "detail": cell.detail, "still2": still2, "still2_at": still2_at, "hitwait": hitwait, "total": total, "still": still, "still_at": still_at, "serial": serial, "popins": popins, "empty": cell.empty, "empty_cell": cell.empty_cell, "empty_n": cell.empty_n, "overlap": cell.overlap}
 
 
-static func _cells(steps: Array[Dictionary], starts: Array[float], before: Dictionary, total: float, after: Dictionary) -> Dictionary:
+static func _cells(steps: Array[Dictionary], starts: Array[float], before: Dictionary, total: float, after: Dictionary, min_start: float = -1.0) -> Dictionary:
 	var tracks: Array[Dictionary] = []
 	var at_cell: Dictionary = {}
 	for cell in before:
@@ -213,6 +213,8 @@ static func _cells(steps: Array[Dictionary], starts: Array[float], before: Dicti
 	var detail: PackedStringArray = []
 	for v in vacated:
 		var c3: Vector2i = v.cell
+		if float(v.start) < min_start - 0.0001:
+			continue   # IR-242: cells cleared by finale Rockets 1 to N-1 are exempt (min_start = the last Rocket's fire start)
 		if not after.has(c3):
 			holes += 1
 			continue   # the model holds no piece there at the end (a hole by design): not an animation gap

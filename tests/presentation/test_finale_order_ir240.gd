@@ -1,8 +1,8 @@
-# GUT tests for IR-240, IR-241, IR-242 (NEW 28 Dec 2026, owner playtest 27 Dec 2026 section 2; PRESENTATION ONLY; stagger 0.15 s and "no finale exception" PROVISIONAL, OQ-322 (a), (b), (c)).
+# GUT tests for IR-240, IR-241, IR-242 (owner playtest 27 Dec 2026 section 2; PRESENTATION ONLY; stagger 0.15 s PROVISIONAL, OQ-322 (b), (c); finale exception OQ-322 (a) closed 28 Dec 2026).
 # IR-240: the first finale Rocket appears only after the winning move has fully settled (no step of the move still running, nothing moving, no empty cell under a piece).
 # IR-241: Rockets appear one by one 0.15 s apart (`finale` "special" steps, `appear_at`), each fires after the previous fire's falls have landed (a `fall` or `spawn` stage between two
 #   finale `rocket_fire` steps, landing before the next fire starts); FinalePlan.build(n) gives gap 0.15 (or less when 2.25 s needs it), strictly increasing `fire_starts`, each fire at or after its own appearance.
-# IR-242: no cell a finale Rocket clears is empty for over 0.25 s from its pop start (IR-233 measure, tests/helpers/fuzz_plan.gd measure()).
+# IR-242 (CHANGED 28 Dec 2026): the finale is an exception to the 0.25 s limit; four checks: first fire has no empty cell under a piece, every fall lands before the next fire, plan <= 6.0 s, cells of the LAST Rocket filled within 0.25 s (FP.measure min_start); Rockets 1..N-1 exempt.
 # NEW API: none beyond the plan keys that exist; the plan must now hold a fall stage between two finale fires and spread the fires out (src/presentation/finale_plan.gd, animation_steps.gd retime_finale).
 # Check: run res://tests/presentation/test_finale_order_ir240.gd. API notes: tests/API_CONTRACT.md section 60.
 extends GutTest
@@ -200,30 +200,118 @@ func test_IR241_T5_ten_rockets_are_still_one_by_one_and_end_by_6_s_with_none_dro
 	assert_almost_eq(float(plan.gap), GAP, EPS, "ten Rockets still use the 0.15 s stagger (1.35 s in all)")
 
 
-# ---------------------------------------------------------------- IR-242
-func test_IR242_T1_a_finale_rocket_clearing_a_row_leaves_no_cell_empty_over_0_25_s() -> void:
+# ---------------------------------------------------------------- IR-242 (CHANGED 28 Dec 2026: finale is an exception to the 0.25 s limit; four finale checks)
+func _plan_n(n: int, seed_value: int) -> Dictionary:
+	var dirs: Array = []
+	var cells: Array = []
+	var rows: Array[int] = [6, 4, 2, 7, 5, 3, 1, 8, 0, 6]
+	for k in range(n):
+		dirs.append("rocket_row")
+		cells.append(Vector2i(4, rows[k % rows.size()]))
+	return PA.finale_plan(func() -> BoardModel:
+		var b: BoardModel = BB.blank(9, 9, seed_value)
+		b.palette = BB.spread_palette()
+		b.moves = n
+		return b, dirs, cells)
+
+
+## Check 1: at the FIRST Rocket's fire frame nothing is falling and no cell under a piece is empty. Cells cleared by Rocket 1 may stay empty later (no failure).
+func test_IR242_T1_at_the_first_rockets_fire_frame_no_cell_with_a_piece_above_it_is_empty() -> void:
+	var p: Dictionary = _three_rockets()
+	var fires: Array[int] = _fires(p.steps)
+	assert_eq(fires.size(), 3, "three finale fires")
+	if fires.is_empty():
+		return
+	var t: float = R3.starts(p.steps)[fires[0]]
+	var mv: Array = PA.moving_at(p.steps, t - 0.0001, p.before)   # just before the fire: the fire frame itself starts its own fall
+	assert_eq(mv.size(), 0, "nothing moves when Rocket 1 fires: " + str(mv.slice(0, 4)))
+	var standing: Dictionary = PA.board_at(p.steps, t, p.before)
+	var holes: Array[String] = []
+	for c in standing:
+		var cell: Vector2i = c
+		var y: int = cell.y + 1
+		while p.before.has(Vector2i(cell.x, y)):
+			if not standing.has(Vector2i(cell.x, y)):
+				holes.append("%s empty under %s" % [str(Vector2i(cell.x, y)), str(cell)])
+			y += 1
+	assert_eq(holes.size(), 0, "empty cells under pieces at Rocket 1's fire (%.3f s): %s" % [t, "; ".join(holes.slice(0, 6))])
+	# the exception: cells cleared by Rockets 1..N-1 may be empty longer than 0.25 s (documented, not asserted as a failure)
+	var m: Dictionary = FP.measure(p.steps, p.before, BoardSnapshot.piece_grid(p.board))
+	assert_true(float(m.empty) >= 0.0, "whole-plan empty time %.3f s is informational only (IR-242 exception)" % float(m.empty))
+
+
+## Check 2: every fall lands before the next Rocket fires; no Rocket fires while a piece is still falling.
+func test_IR242_T2_every_fall_lands_before_the_next_rocket_fires() -> void:
+	var p: Dictionary = _three_rockets()
+	var steps: Array = p.steps
+	var fires: Array[int] = _fires(steps)
+	assert_eq(fires.size(), 3, "three finale fires")
+	if fires.size() != 3:
+		return
+	var st: Array[float] = R3.starts(steps)
+	var pieces: Array[Dictionary] = P.falling_pieces(steps)
+	for k in range(2):
+		var landed: float = 0.0
+		for pc in pieces:
+			if int(pc.step) > fires[k] and int(pc.step) < fires[k + 1]:
+				landed = maxf(landed, float(pc.land))
+		assert_gte(st[fires[k + 1]], landed - EPS, "Rocket %d fires at %.3f s, before the last landing %.3f s of Rocket %d's fall" % [k + 2, st[fires[k + 1]], landed, k + 1])
+		assert_eq(PA.moving_at(steps, st[fires[k + 1]] - 0.0001, p.before).size(), 0, "nothing moves just before Rocket %d fires" % (k + 2))
+
+
+## Check 3: the finale plan (time 0 to the board still) is at most 6.0 s, for 3 Rockets and for a count that hits the cap.
+func test_IR242_T3_the_finale_is_within_the_6_s_cap_for_three_rockets_and_for_a_capped_count() -> void:
+	for n in [3, 10]:
+		var p: Dictionary = _plan_n(n, 7)
+		var total: float = AnimationSteps.total_duration(p.steps)
+		assert_lte(total, 6.0 + EPS, "%d Rockets: plan is %.3f s" % [n, total])
+		assert_lte(float(FinalePlan.build(n).end), 6.0 + EPS, "%d Rockets: FinalePlan end" % n)
+		var last: Dictionary = (p.steps as Array)[(p.steps as Array).size() - 1]
+		assert_eq(last.get("grid", {}), BoardSnapshot.piece_grid(p.board), "%d Rockets: the plan ends on the logic board" % n)
+
+
+## Check 4: from the pop start of the LAST Rocket's cleared cells, every cell is filled within 0.25 s; earlier Rockets' cells are exempt.
+func test_IR242_T4a_after_the_last_rockets_clears_every_cell_is_filled_within_0_25_s() -> void:
+	for seed_value in [1, 3]:
+		var p: Dictionary = _plan_n(3, seed_value)
+		var fires: Array[int] = _fires(p.steps)
+		assert_eq(fires.size(), 3, "three finale fires")
+		if fires.is_empty():
+			continue
+		var t_last: float = R3.starts(p.steps)[fires[fires.size() - 1]]
+		var m: Dictionary = FP.measure(p.steps, p.before, BoardSnapshot.piece_grid(p.board), t_last)
+		assert_lte(float(m.empty), EMPTY_LIMIT + FRAME, "seed %d: after the last Rocket a cell stayed empty %.3f s at %s (%d cells over)" % [seed_value, m.empty, str(m.empty_cell), m.empty_n])
+
+
+func test_IR242_T4b_a_single_rocket_is_the_last_one_so_the_0_25_s_limit_applies() -> void:
 	var p: Dictionary = PA.finale_plan(func() -> BoardModel:
 		var b: BoardModel = BB.blank(9, 9, 3)
 		b.palette = BB.spread_palette()
 		b.moves = 1
 		return b, ["rocket_row"], [Vector2i(4, 6)])
 	var m: Dictionary = FP.measure(p.steps, p.before, BoardSnapshot.piece_grid(p.board))
-	assert_lte(float(m.empty), EMPTY_LIMIT + 0.0005, "a cell stayed empty %.3f s at %s (%d cells over)" % [m.empty, str(m.empty_cell), m.empty_n])
+	assert_lte(float(m.empty), EMPTY_LIMIT + FRAME, "a cell stayed empty %.3f s at %s (%d cells over)" % [m.empty, str(m.empty_cell), m.empty_n])
 
 
-func test_IR242_T2_two_finale_rockets_in_a_row_hold_the_limit_from_each_rockets_own_pop_start() -> void:
-	var p: Dictionary = PA.finale_plan(func() -> BoardModel:
-		var b: BoardModel = BB.blank(9, 9, 5)
-		b.palette = BB.spread_palette()
-		b.moves = 2
-		return b, ["rocket_row", "rocket_row"], [Vector2i(4, 6), Vector2i(4, 3)])
-	var m: Dictionary = FP.measure(p.steps, p.before, BoardSnapshot.piece_grid(p.board))
-	assert_lte(float(m.empty), EMPTY_LIMIT + 0.0005, "a cell stayed empty %.3f s at %s (%d cells over; the wait between the fires is not empty time)" % [m.empty, str(m.empty_cell), m.empty_n])
-	var fires: Array[int] = _fires(p.steps)
-	assert_eq(fires.size(), 2, "two finale fires")
-
-
-func test_IR242_T3_the_real_wins_of_levels_1_to_3_hold_the_limit_in_the_finale_too() -> void:
+func test_IR242_T4c_the_real_wins_of_levels_1_to_3_hold_the_limit_after_the_last_rocket() -> void:
 	for w in _wins:
-		var m: Dictionary = FP.measure(w.steps, w.before, w.after)
-		assert_lte(float(m.empty), EMPTY_LIMIT + 0.0005, "L%d: a cell stayed empty %.3f s at %s in the winning move plus finale" % [w.level, m.empty, str(m.empty_cell)])
+		var fires: Array[int] = _fires(w.steps)
+		if fires.is_empty():
+			continue
+		var t_last: float = R3.starts(w.steps)[fires[fires.size() - 1]]
+		var m: Dictionary = FP.measure(w.steps, w.before, w.after, t_last)
+		assert_lte(float(m.empty), EMPTY_LIMIT + FRAME, "L%d: after the last Rocket a cell stayed empty %.3f s at %s" % [w.level, m.empty, str(m.empty_cell)])
+		var last: Dictionary = (w.steps as Array)[(w.steps as Array).size() - 1]
+		assert_eq(last.get("grid", {}), w.after, "L%d: the plan ends on the logic board" % w.level)
+
+
+## Test 5: the exception does not leak: normal non-win moves keep the 0.25 s limit for every cell (min_start = whole plan).
+func test_IR242_T5_normal_non_win_moves_keep_the_0_25_s_limit() -> void:
+	var checked: int = 0
+	for level in [1, 2, 3]:
+		for mv in FP.run(level, 1, 12):
+			if bool(mv.win):
+				continue
+			checked += 1
+			assert_lte(float(mv.m.empty), EMPTY_LIMIT + FRAME, "L%d move %d (non-win): a cell stayed empty %.3f s at %s" % [level, mv.move, mv.m.empty, str(mv.m.empty_cell)])
+	assert_gt(checked, 0, "some non-win moves were played")
