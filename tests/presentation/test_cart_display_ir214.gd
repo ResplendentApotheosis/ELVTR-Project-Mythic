@@ -47,8 +47,9 @@ func _index_of(steps: Array, type: String) -> int:
 
 # ---------------------------------------------------------------- 1 pictures
 
+# CHANGED 28 Dec 2026 (IR-248): the keys point at the wheel-less body pictures, same 640x640 canvas.
 func test_IR214_T1_both_cart_pictures_exist_and_are_640_square() -> void:
-	for pair in [["CART_tied", "res://assets/board/obstacle_cart_tied.png"], ["CART_open", "res://assets/board/obstacle_cart_open.png"]]:
+	for pair in [["CART_tied", "res://assets/board/obstacle_cart_body_tied.png"], ["CART_open", "res://assets/board/obstacle_cart_body_open.png"]]:
 		assert_true(ObstacleTheme.TEXTURES.has(pair[0]), "TEXTURES has %s" % pair[0])
 		assert_eq(String(ObstacleTheme.TEXTURES.get(pair[0], "")), pair[1])
 		assert_true(FileAccess.file_exists(pair[1]), "%s exists" % pair[1])

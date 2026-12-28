@@ -66,8 +66,8 @@ const TEXTURES: Dictionary = {
 	"OB06_base_crumbling": "res://assets/board/obstacle_ob06_base_crumbling.png",
 	"OB05": "res://assets/board/obstacle_ob05.png",   # the old shrine picture: a cart no longer draws it (kept for the file list)
 	# harvest cart (IR-214): 640 px pictures whose middle 512 px is the 2 x 2 footprint (see CartView.draw_rect)
-	"CART_tied": "res://assets/board/obstacle_cart_tied.png",
-	"CART_open": "res://assets/board/obstacle_cart_open.png",
+	"CART_tied": "res://assets/board/obstacle_cart_body_tied.png",
+	"CART_open": "res://assets/board/obstacle_cart_body_open.png",
 	# mummified creature / cocoon, by layers left
 	"OB07_3": "res://assets/board/obstacle_ob07_3.png",
 	"OB07_2": "res://assets/board/obstacle_ob07_2.png",
@@ -406,6 +406,7 @@ static func draw_overlay(canvas: CanvasItem, rect: Rect2, id: String, hp: int, f
 ## the middle rope cross while any piece is tied. `content.shake` ({slot: pixels sideways}, set by the view while a tap shakes
 ## the pieces) moves tied pieces. A cart without "slots" is drawn as an open cart.
 static func draw_cart(canvas: CanvasItem, footprint: Rect2, content: Dictionary) -> void:
+	draw_wheels(canvas, CartView.wheel_layout(CartView.draw_rect(footprint)), Transform2D.IDENTITY)   # behind the body, standing still
 	_draw_art(canvas, "CART_open", CartView.draw_rect(footprint), false)
 	var slots: Array = content.get("slots", []) as Array
 	var shake: Dictionary = content.get("shake", {}) as Dictionary
@@ -429,6 +430,20 @@ static func draw_cart(canvas: CanvasItem, footprint: Rect2, content: Dictionary)
 			_draw_cart_part(canvas, bars, footprint, CartView.SLOT_BARS[i])
 	if any:
 		_draw_cart_part(canvas, bars, footprint, CartView.KNOT)
+
+
+## IR-249: draws wheel poses (CartView.wheel_layout). The squash is applied after the turn: matrix = base * move+squash * turn+size.
+## `base` moves the whole set (the roll-off's tilt).
+static func draw_wheels(canvas: CanvasItem, poses: Array[Dictionary], base: Transform2D) -> void:
+	var tex: Texture2D = load(CartView.WHEEL_TEXTURE) as Texture2D
+	if tex == null:
+		return
+	for p in poses:
+		var squash: Transform2D = Transform2D(float(p.parent_rotation), p.parent_scale as Vector2, 0.0, p.center as Vector2)
+		var turn: Transform2D = Transform2D(float(p.child_rotation), p.child_scale as Vector2, 0.0, Vector2.ZERO)
+		canvas.draw_set_transform_matrix(base * squash * turn)
+		canvas.draw_texture_rect(tex, Rect2(-tex.get_size() / 2.0, tex.get_size()), false)
+	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## The part `part` (pixels of the 640 px picture) of `texture` drawn exactly over the same part of the cart's picture.
