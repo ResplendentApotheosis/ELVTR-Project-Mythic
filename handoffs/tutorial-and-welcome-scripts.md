@@ -44,7 +44,7 @@ Obstacle names are the GDD names. In playtest the owner called the Lantern shrin
 | 22 | At the start | Binturong | Paper-screen lanterns: first open the screen with any match beside it, then match its colour to light it. |
 | 23 | When Tail Slam unlocks (button lit; the first move must be one) | Binturong | This is my Tail Slam! Tap the button, then tap a spot to smash a 3x3 block. Try it! |
 | 23 | After the first use | Binturong | Boom! You have 2 more free tries. Use it when you are stuck. |
-| 26 | At the start | Monkey | The Rat's soul fragment is sealed in a cocoon. Match next to it to break the cocoon, then bring it to the bottom row. |
+| 26 | At the start | Monkey | The Rat's soul fragment is lying loose. Bring it to the bottom row to collect it. |
 | 29 | When Peach Toss unlocks (step 1, pointing at the button; the first move must be one) | Red Panda | This is my Peach Toss! It clears a whole line. Tap the button first. |
 | 29 | Step 2, pointing at a piece | Red Panda | Now tap any piece. |
 | 29 | Step 3, pointing at the four arrows | Red Panda | Pick a line: across, up and down, or a diagonal. The arrows show where it goes. |
@@ -129,12 +129,10 @@ Owner decision, 25 Dec 2026: every new element gets a guided tutorial. A hero in
 2. Red Panda: "See the cracks? Keep matching beside it. The last hit shatters it!" Player keeps matching until the pillar crumbles.
 3. Red Panda: "It crumbled! The path is open."
 
-**Level 26: Soul fragment (Monkey)**: the Monkey explains it when the level starts, then guides the first clear.
+**Level 26: Soul fragment (Monkey)**: the Monkey explains it when the level starts, then the player brings the loose fragment down.
 
-1. Monkey: "This glowing fragment is a piece of the Rat's soul. Gather them all and a guardian can wake."
-2. Monkey: "It is sealed in a cocoon. Match next to the cocoon to break it." Player makes one match next to it.
-3. Monkey: "Now bring the fragment down to the bottom row to save it." Player brings it down.
-4. Monkey: "One piece of the soul is safe!"
+1. Monkey: "This glowing fragment is a piece of the Rat's soul. It is lying loose, so bring it down to the bottom row to collect it." Player brings it down.
+2. Monkey: "One piece of the Rat's soul is safe! Gather them all and a guardian can wake."
 
 **Level 31: Water gourd and Healing dew (Binturong)**: the first use of the gourds the Monkey gave at level 30.
 

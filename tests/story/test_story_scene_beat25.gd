@@ -28,7 +28,7 @@ func _panels() -> Array:
 func test_beat_25_shape() -> void:
 	var d: Dictionary = _beat()
 	assert_eq(d.get("delivered_as", ""), "scene")
-	assert_eq(_panels().size(), 16)  # 16 panels since the 26 Dec 2026 playtest (four Rat panels added, part 7)
+	assert_eq(_panels().size(), 14)  # 14 panels since the owner edit of 28 Dec 2026 (Rat no longer named in beat 25)
 	assert_eq(String(d.get("background", "")), "BG_21_30_decayed")
 	assert_true(CharacterArt.has_art(String(d.get("background", ""))), "background has art")
 
@@ -53,15 +53,15 @@ func test_beat_25_darken_only_on_pages_1_and_2() -> void:
 			assert_false(p.has("darken"), "page %d has no darken" % (i + 1))
 
 
-func test_beat_25_right_facing_sprites_on_the_right_are_mirrored_on_pages_2_5_7_and_15() -> void:
-	# Facing rule (IR-98): page 2 Peafowl worried (right), page 5 Binturong idle (right), page 7 Peafowl idle (right), page 15 Monkey idle (right) at x=780.
+func test_beat_25_right_facing_sprites_on_the_right_are_mirrored_on_pages_2_5_7_and_14() -> void:
+	# Facing rule (IR-98): page 2 Peafowl worried (right), page 5 Binturong idle (right), page 7 Peafowl idle (right), page 14 Monkey idle (right) at x=780.
 	var ps: Array = _panels()
 	var mirrored: Array = []
 	for i in ps.size():
 		for s in ps[i].get("sprites", []):
 			if bool(s.get("mirror", false)):
 				mirrored.append(i + 1)
-	assert_eq(mirrored, [2, 5, 7, 15])
+	assert_eq(mirrored, [2, 5, 7, 14])
 
 
 func test_beat_25_first_and_last_lines() -> void:
@@ -70,8 +70,8 @@ func test_beat_25_first_and_last_lines() -> void:
 	assert_eq(first.get("speaker", ""), "Red Panda")
 	assert_true(String(first.get("words", "")).begins_with("The Jade Temple... but it's so quiet."))
 	var last: Dictionary = StoryLine.panel_line(ps[ps.size() - 1])
-	assert_eq(last.get("speaker", ""), "Proboscis Monkey")
-	assert_true(String(last.get("words", "")).begins_with("Wonderful. The Rat's first fragment"))
+	assert_eq(last.get("speaker", ""), "Kancil")
+	assert_true(String(last.get("words", "")).begins_with("Then we will gather them, one by one,"))
 	assert_true(String(StoryLine.panel_line(ps[11]).get("words", "")).begins_with("But a soul can be gathered again,"), "page 12 is the old last page")
 	assert_false(String(last.get("words", "")).begins_with("\""), "no quotes")
 

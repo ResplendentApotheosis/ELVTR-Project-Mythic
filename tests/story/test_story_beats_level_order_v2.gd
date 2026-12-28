@@ -63,7 +63,7 @@ func test_beat_030_original_panels_stay_in_order() -> void:
 	var original: Array = [
 		"If the guardians are stone, who will save the forest now?",
 		"We will. The four of us will wake the guardians ourselves.",
-		"Then I shall guide you. Look, here is one of the Rat's soul fragments already. He must have been nearby!",
+		"Then I shall guide you. Look, here is one of the Rat's soul fragments already. The Rat must have been nearby!",
 		"Thank you, Master Monkey! We will use it well."]
 	var at: int = -1
 	for t in original:
