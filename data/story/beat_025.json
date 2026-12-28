@@ -97,16 +97,9 @@
     {
       "speaker": "Proboscis Monkey",
       "sprites": [
-        {"key": "MENTOR_MONKEY_idle", "x": 540}
-      ],
-      "text": "The Rat fell first. Her soul broke into fragments, and the fragments are scattered across the forest."
-    },
-    {
-      "speaker": "Proboscis Monkey",
-      "sprites": [
         {"key": "MENTOR_MONKEY_pointing", "x": 540}
       ],
-      "text": "Some lie loose on the ground. Others cling to whatever is near, so look closely at the creatures you meet."
+      "text": "Their souls lie scattered across the forest. Some are loose on the ground; others cling to whatever is near, so look closely at the creatures you meet."
     },
     {
       "speaker": "Kancil",
@@ -115,13 +108,6 @@
         {"key": "MENTOR_MONKEY_idle", "x": 780, "mirror": true}
       ],
       "text": "Then we will gather them, one by one, and bring our friends back."
-    },
-    {
-      "speaker": "Proboscis Monkey",
-      "sprites": [
-        {"key": "MENTOR_MONKEY_approving", "x": 540}
-      ],
-      "text": "Wonderful. The Rat's first fragment is close by. Let me show you how to find it."
     }
   ]
 }
