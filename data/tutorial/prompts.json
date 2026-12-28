@@ -42,7 +42,7 @@
       "unlock": {"speaker": "Peafowl", "target": "button", "text": "This is my Feather Fan! Tap it to shuffle the whole board when you are stuck."},
       "after_first_use": {"speaker": "Peafowl", "target": "none", "text": "A fresh board! You have 2 more free tries."}
     },
-    "38": {"start": {"speaker": "Monkey", "target": "cell", "text": "This soul fragment is clinging to a host piece. Bring the piece to the bottom row to collect it."}}
+    "38": {"start": {"speaker": "Monkey", "target": "cell", "text": "This soul fragment is clinging to a piece. Bring that piece to the bottom row to collect it."}}
   },
   "ally_lines": ["Thank you!", "Yay!"],
   "idle_hints": [

@@ -24,10 +24,10 @@ const TEXTS: Dictionary = {
 	"29.after_first_use": ["Red Panda", "Whoosh! You have 2 more free tries."],
 	"36.unlock": ["Peafowl", "This is my Feather Fan! Tap it to shuffle the whole board when you are stuck."],
 	"36.after_first_use": ["Peafowl", "A fresh board! You have 2 more free tries."],
-	# Levels 26 and 38 wording is provisional until the art chat sends the final text; owner approved the reword on 26 Dec 2026.
+	# Level 38 wording is the owner's FINAL text (28 Dec 2026); owner approved the reword on 26 Dec 2026.
 	"26.start": ["Monkey", "The Rat's soul fragment is lying loose. Bring it to the bottom row to collect it."],
 	"34.start": ["Red Panda", "A lost hatchling! Clear the pieces under it. Bring it to the bottom row to save it."],
-	"38.start": ["Monkey", "This soul fragment is clinging to a host piece. Bring the piece to the bottom row to collect it."],
+	"38.start": ["Monkey", "This soul fragment is clinging to a piece. Bring that piece to the bottom row to collect it."],
 	"11.after_first_tap": ["Kancil", "Use this whenever you are stuck!"],
 }
 

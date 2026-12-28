@@ -1,5 +1,5 @@
 # Playtest 26 Dec 2026 parts 4, 6, 7: concern/solemn hero poses resolve, report of remaining "worried" story panels,
-# level 26 and 38 fragment prompts, beat 25 has 16 panels that advance, note on the Rat in beat 30.
+# level 26 and 38 fragment prompts, beat 25 has 14 panels that advance, note on the Rat in beat 30.
 # Pure logic. Check: run the GUT suite; this file is tests/story/test_story_poses_fragments_26dec.gd.
 extends GutTest
 
@@ -72,10 +72,10 @@ func test_report_remaining_worried_story_panels() -> void:
 
 # ---- (3) tutorial prompts for levels 26 and 38
 
-func test_level_38_prompt_says_clinging_to_a_host() -> void:
+func test_level_38_prompt_says_clinging_to_a_piece() -> void:
 	var t: String = String(TutorialPrompts.prompt(38, "start").get("text", ""))
 	assert_ne(t, "", "level 38 start prompt exists")
-	assert_string_contains(t, "clinging to a host")
+	assert_eq(t, "This soul fragment is clinging to a piece. Bring that piece to the bottom row to collect it.")
 	assert_false(t.contains("riding on a piece"), "old wording gone: " + t)
 
 
@@ -90,11 +90,11 @@ func test_changed_prompts_still_pass_the_prompt_file_check() -> void:
 	assert_eq(TutorialPrompts.check_file("res://data/tutorial/prompts.json"), [] as Array[String])
 
 
-# ---- (4) beat 25: 16 panels that all advance (text fit is covered for every beat by test_story_lines_fit.gd)
+# ---- (4) beat 25: 14 panels that all advance (text fit is covered for every beat by test_story_lines_fit.gd)
 
-func test_beat_25_has_16_panels_that_each_advance_and_close_on_the_last() -> void:
+func test_beat_25_has_14_panels_that_each_advance_and_close_on_the_last() -> void:
 	var ps: Array = _panels("beat_025.json")
-	assert_eq(ps.size(), 16)
+	assert_eq(ps.size(), 14)
 	for i in ps.size():
 		var line: Dictionary = StoryLine.panel_line(ps[i] as Dictionary)
 		assert_ne(String(line.get("words", "")).strip_edges(), "", "panel %d has text" % (i + 1))
@@ -103,24 +103,24 @@ func test_beat_25_has_16_panels_that_each_advance_and_close_on_the_last() -> voi
 	var file: String = "user://zf_poses_%d.json" % Time.get_ticks_usec()
 	var save := SaveService.new(file, Callable(self, "_now"))
 	var p: StoryPlayer = StoryPlayer.new(25, save)
-	assert_eq(p.panel_count(), 16)
-	for i in 15:
+	assert_eq(p.panel_count(), 14)
+	for i in 13:
 		p.tap()
 		assert_true(p.is_open(), "still open after tap %d" % (i + 1))
 		assert_eq(p.current_index(), i + 1)
 	p.tap()
-	assert_false(p.is_open(), "the 16th tap closes")
+	assert_false(p.is_open(), "the 14th tap closes")
 	for f in [file, file + ".tmp", file + ".bak"]:
 		if FileAccess.file_exists(f):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
 
 
-func test_beat_25_names_the_rat_and_the_two_kinds_of_fragment() -> void:
+func test_beat_25_explains_scattered_souls_loose_or_clinging_without_naming_the_rat() -> void:
 	var all: String = ""
 	for p in _panels("beat_025.json"):
 		all += " " + String((p as Dictionary).get("text", ""))
-	assert_string_contains(all, "Rat")
-	assert_string_contains(all.to_lower(), "fragment")
+	assert_false(all.contains("Rat"), "owner edit 28 Dec: the Rat is not named in beat 25 (Rat Nibble etc aside)")
+	assert_string_contains(all.to_lower(), "soul")
 	assert_string_contains(all.to_lower(), "loose")
 	assert_string_contains(all.to_lower(), "cling")
 
@@ -134,7 +134,7 @@ func test_report_beat_30_rat_mentions() -> void:
 		var t: String = String((ps[i] as Dictionary).get("text", ""))
 		if t.contains("Rat"):
 			hits.append("panel %d: %s" % [i + 1, t])
-	gut.p("BEAT 30 RAT NOTE: %d panel(s) mention the Rat (beat 25 introduces her in panels 13 to 16)." % hits.size())
+	gut.p("BEAT 30 RAT NOTE: %d panel(s) mention the Rat (beat 25 does not name her, see beat 25 as edited 28 Dec)." % hits.size())
 	for h in hits:
 		gut.p("  " + h)
 	pass_test("report only")
