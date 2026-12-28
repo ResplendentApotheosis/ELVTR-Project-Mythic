@@ -26,9 +26,9 @@ static func level_file(id: int, moves: int, creature: Vector2i) -> String:
 	return path
 
 
-## Opens the greybox screen on a throwaway level `id` and starts it (every booster unlocked and past its tutorial, no story beat seen unless
+## Opens the greybox screen on a throwaway level `id` and starts it (every booster unlocked and past its tutorial, only the key-scene beats 7, 17, 25, 30 seen by default (so play_next does not replay a won level's scene) unless
 ## `seen_beats` says so). Returns {"scene", "paths": Array[String] to delete with cleanup()}.
-static func open(test: GutTest, id: int, moves: int, creature: Vector2i, extra: Dictionary = {}, seen_beats: Array = []) -> Dictionary:
+static func open(test: GutTest, id: int, moves: int, creature: Vector2i, extra: Dictionary = {}, seen_beats: Array = [7, 17, 25, 30]) -> Dictionary:
 	var level_path: String = level_file(id, moves, creature)
 	var scene: Control = (load(SCENE) as PackedScene).instantiate() as Control
 	var save_path: String = "user://zf_uifix_%d.json" % Time.get_ticks_usec()
@@ -61,7 +61,9 @@ static func open(test: GutTest, id: int, moves: int, creature: Vector2i, extra: 
 
 ## Freezes the board (unique fillers, no auto shuffle) and primes the 3-match swap SWAP_FROM <-> SWAP_TO (R R R in row 4; touches NEAR, not FAR).
 static func prime(scene: Control) -> void:
-	var b: BoardModel = (scene.get("session") as LevelSession).board()
+	var b: BoardModel = (scene.get("session") as LevelSession).board() if scene.get("session") != null else null
+	if b == null:   # a replayed key scene is still open: the board is built after it closes
+		return
 	for y in range(b.height):
 		for x in range(b.width):
 			if b.is_playable(x, y) and b.get_content(x, y) == null:

@@ -1,5 +1,5 @@
 # GUT tests for IR-284 (owner playtest 27 Dec 2026, "add a test that the popup always appears after every win"; OQ-351 Option B: the
-# "Level won!" popup comes BEFORE the level 25 / 50 story scene, owner decision 28 Dec 2026 in OQ-314): after every win on levels 1 to 50
+# "Level won!" popup comes BEFORE the level 25 / 50 story scene (OQ-351 B, now IR-234 order: popup, then the scene opens by itself and covers it), owner decision 28 Dec 2026 in OQ-314): after every win on levels 1 to 50
 # (last-move win, finale win, win with Skip pressed) the win popup is the page on screen once the queue is done, and the game has not gone
 # to the next level, home or a story scene. Uses throwaway level files (one creature goal, a primed 3-match) and throwaway saves.
 # No new API. Reads GreyboxScene._current_page(), .popups, .home_view, ._story, ._celebrating, .session.
@@ -29,10 +29,16 @@ func _open(id: int, moves: int, beats_seen: bool = true) -> Control:
 	_paths.append_array(o.paths)
 	var scene: Control = o.scene
 	var guard: int = 0
-	while scene.get("_story") != null and guard < 5:   # the level 1 launch comic is not what these tests are about
-		scene.call("_on_story_skip")
+	while scene.get("_story") != null and guard < 30:   # a launch comic / replayed key scene is not what these tests are about
+		if (scene.get("_story") as StoryPlayer).skip_available():
+			scene.call("_on_story_skip")
+		else:
+			scene.call("_on_story_tap")   # an unseen key scene has no Skip (IR-236): tap through
 		guard += 1
 	await get_tree().process_frame
+	if bool(scene.get("_choosing")):
+		scene.call("_on_pre_start")
+		await get_tree().process_frame
 	UF.prime(scene)
 	return scene
 
@@ -107,13 +113,33 @@ func test_IR284_T3_a_win_with_skip_pressed_during_the_finale_shows_the_popup_in_
 	assert_false(UF.skip_button(scene).visible, "Skip is gone")
 
 
-func test_IR284_T4_levels_16_25_and_50_show_the_popup_first_and_the_scene_does_not_replace_it() -> void:
+func test_IR284_T4_levels_16_25_and_50_show_the_popup_first_then_the_scene_opens_by_itself_and_covers_it() -> void:
 	for id in [16, 25, 50]:
 		var scene: Control = await _open(id, 1, false)
 		UF.swap(scene)
 		await UF.settle(self, scene, 10.0)
 		for i in range(5):
 			await get_tree().process_frame
-		assert_eq(_win_problems(scene, id), [] as Array[String], "level %d: the win popup is on screen, the story scene is not (OQ-351 B)" % id)
+		# IR-234: the popup came first (the level is WON, nothing else loaded), then the scene opened by itself and covers it
+		var session: LevelSession = scene.get("session")
+		assert_eq(session.state, LevelSession.WON, "level %d: won" % id)
+		assert_eq(session.level_id(), id, "level %d: no other level loaded" % id)
+		assert_ne(scene.get("_story"), null, "level %d: the scene opened by itself after the popup" % id)
+		assert_eq(scene.call("_current_page"), "story", "level %d: the scene covers the popup" % id)
+		scene.call("_on_next_level")   # Next level is ignored while the scene is on screen
+		await get_tree().process_frame
+		assert_ne(scene.get("_story"), null, "level %d: Next ignored during the scene" % id)
+		assert_eq((scene.get("session") as LevelSession).level_id(), id, "level %d: Next did not load another level" % id)
+		var guard: int = 0
+		while scene.get("_story") != null and guard < 40:
+			scene.call("_on_story_tap")
+			guard += 1
+		var wait: int = 0
+		while bool(scene.get("_celebrating")) and wait < 600:   # level 50: the celebration ends the scene
+			await get_tree().process_frame
+			wait += 1
+		for i in range(3):
+			await get_tree().process_frame
+		assert_eq(_win_problems(scene, id), [] as Array[String], "level %d: after the scene the win popup is the page again" % id)
 		scene.queue_free()
 		await get_tree().process_frame
