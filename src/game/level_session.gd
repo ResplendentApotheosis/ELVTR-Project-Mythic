@@ -430,10 +430,10 @@ func story_beat_due(moment: String) -> int:
 	return level
 
 
-## If a beat is due at `moment`, marks it seen and returns its level (the scene then shows it); else 0.
+## If a beat is due at `moment`, marks it seen (not a key beat, IR-237) and returns its level (the scene then shows it); else 0.
 func play_story_beat(moment: String) -> int:
 	var level: int = story_beat_due(moment)
-	if level > 0:
+	if level > 0 and not StoryPlayer.new(level, _save).is_key_first_view():   # a key beat is marked when its scene ends (IR-237)
 		_save.mark_story_beat_seen(level)
 	return level
 
