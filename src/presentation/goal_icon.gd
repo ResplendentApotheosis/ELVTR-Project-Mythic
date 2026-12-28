@@ -33,7 +33,7 @@ static func key_for(id: String, is_fragment: bool, lantern_color: String = "") -
 	if id == "OB06":
 		return "OB06" if not ObstacleTheme.pillar_plan(Rect2(0, 0, 1, 2), 2).is_empty() else ""
 	if id == "OB08":   # a lantern goal shows the closed lantern in the colour of the level's first lantern (OQ-300)
-		var lantern: String = ObstacleTheme.lantern_key(2, lantern_color)
+		var lantern: String = ObstacleTheme.lantern_key(lantern_color, "closed")
 		return lantern if ObstacleTheme.has_art(lantern) else ""
 	var key: String = String(KEYS.get(id, id))
 	if ObstacleTheme.has_art(key):

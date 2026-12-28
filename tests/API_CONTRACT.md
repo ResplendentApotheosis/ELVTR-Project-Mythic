@@ -2156,3 +2156,24 @@ GreyboxPopups.show_page("pause")                        with switches hidden: so
 ```
 
 54.6 IR-284 Win popup (`tests/greybox/test_win_popup_ir284.gd`). NO new API. After a win, once `queue.is_playing()` is false: `_current_page() == "win"`, `popups.current_page() == "win"`, `home_view.visible == false`, `_story == null`, `_celebrating == false`, the session still holds the won level. OQ-351 B: on levels 16, 25 and 50 (`MetaRules.story_moment == "after_win"`) the win popup shows FIRST; `_on_queue_finished` must no longer open the story first. WHEN the scene then plays (after Next level, or after the popup) is not tested. The Next level button loads level n+1 only when pressed. Today T4 fails on levels 16, 25 and 50 (page is "story").
+## 61. Lantern v2 pictures and float-away: IR-270 to IR-277 (NEW 28 Dec 2026; OQ-360 to OQ-363 defaults A are PROVISIONAL) - presentation and text only, assumed API
+
+Supersedes tests 1 to 3 of IR-204 (OQ-360 A) and the lantern part of IR-121 (OQ-361 a A). Tests: `tests/theme/test_lantern_v2_ir270.gd` (IR-270, IR-275), `tests/presentation/test_lantern_v2_plan_ir271.gd` (IR-271, 272, 273),
+`tests/presentation/test_lantern_v2_float_ir274.gd` (IR-274, 276), `tests/presentation/test_lantern_text_ir277.gd`; helper `tests/helpers/lantern_v2.gd`. Changed old tests: `test_lantern_keys_ir204.gd` (T1, T2 removed, T5 on the new signature),
+`test_board_art_keys.gd` (+4 `lit` keys), `test_board_art.gd` (key regex gets `lit`), `test_light_up_ir121.gd` (lantern test 2 reads the new light-up). Needs `--import` once for the 4 `lit` pictures.
+Not tested here: IR-277 tests 3 and 4 (IR-123/IR-124 tests cover once-per-level and the 140 limit); IR-274 test 2 (a swap during the float needs the scene: view test, left to the playtest).
+
+61.1 Theme (IR-270, IR-275). H = hits still needed = `hp + 1` while the lantern is on the board. Start hp = `content.hp_start` (already in `BoardSnapshot.obstacle_grid`; a dictionary without it means `hp_start = hp`).
+- `ObstacleTheme.lantern_stage(start_hp: int, h: int) -> String`: `"closed"` for h >= 4, h == 3 with start_hp < 3; `"blend"` for h == 3 with start_hp == 3; `"torn"` h 2; `"open"` h 1; `"lit"` h 0.
+- `ObstacleTheme.lantern_key(colour: String, stage: String) -> String` (NEW signature, was `(screen_hp: int, color: String)`): `"OB08_" + letter + "_" + stage` for letters r, b, g, y (lower case) and stages closed, torn, open, lit; `""` for any other colour. `TEXTURES` gains the four `OB08_<c>_lit` keys.
+- `ObstacleTheme.lantern_layers(colour, start_hp, h) -> Array[Dictionary]` of `{"key": String, "alpha": float}`: one entry (alpha 1.0) normally, two entries (`closed` 0.5, `torn` 0.5) in the blend.
+- `ObstacleTheme.content_keys(content, rect)` for an OB08 entry uses `hp` and `hp_start`: returns the layer keys (two keys in the blend, one otherwise).
+
+61.2 Plan (IR-271 to IR-274, IR-276).
+- The `light_up` step with `id` OB08: `{"type": "light_up", "id": "OB08", "cell": Vector2i, "duration": 0.47..0.57, "fade": 0.12, "float": {"start": 0.12, "duration": 0.35..0.45, "rise_cells": 0.9..1.1, "alpha_from": 1.0, "alpha_to": 0.0}, "blocks": false}`; it has no `glow` or `sparkles` key. The shrine's `light_up` is gone already (carts).
+- `AnimationSteps.total_duration` and `still_time` ignore this step (like `debris`), so the float may outlast the plan by up to 0.52 s (OQ-361 b A). The float is not movement for the 0.4 s standstill (`FuzzPlan.measure.still2`, OQ-361 c A).
+- `PictureTimeline.obstacle_pictures_at(steps, t, obstacles_before)` lists lantern pictures `{"cell", "key", "alpha", "scale", "role"}`: a hit changes picture over 0.12 s from the hit step's start plus its `fade_delay` (old 1 to 0, new 0 to 1; a blend target ends with closed 0.5 and torn 0.5; out of the blend closed goes to 0 and torn to 1); a lantern that is lit fades old to `OB08_<c>_lit` over 0.12 s (no `open` frame when a match takes the last screen hit and lights it); after the fade the obstacle list holds no OB08 picture for that cell. Scale never above 1.08 and exactly 1.0 at rest.
+- `PictureTimeline.lantern_floats_at(steps, t) -> Array[Dictionary]` of `{"cell", "key": "OB08_<c>_lit", "alpha", "scale": 1.0, "rise_cells"}` between `light_up` start + 0.12 and its end; empty after that. `PictureTimeline.lantern_floats_after_skip(steps) -> Array` is always empty (Skip and the 3.0 s snap remove floats).
+- Hit steps of two lanterns in one match start 0.03 s apart in reading order (IR-225 stagger); the first `fall` of a move starts at the same time with or without a lantern.
+
+61.3 Text (IR-277). `data/tutorial/prompts.json` level `"10"` `start` text is exactly "The creep has drained the colour from these lanterns. Clear it, then light each one with its own colour." (speaker Binturong). No level text contains "tear" or "open the screen" (case-insensitive).

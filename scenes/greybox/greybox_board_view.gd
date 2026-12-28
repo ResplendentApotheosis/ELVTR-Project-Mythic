@@ -29,6 +29,7 @@ var _landing_fx: Array = []          # IR-218: Cranes that have landed and are p
 var _glow_time: float = 0.0        # seconds the view has run, for the fragment glow pulse
 var _opened_gourds: Dictionary = {}   # cell -> true: gourds opened this move, no longer drawn (cleared on sync)
 var _fades: Array[Dictionary] = []   # IR-225: running obstacle cross-fades {rec, start (real seconds)}
+var _lantern_fades: Dictionary = {}   # IR-272: lantern cell -> {from, to, start (real seconds), pop}: lantern pictures cross-fading (drawn as one picture per layer)
 var _shake_home: Vector2 = Vector2.ZERO   # where the view rests while a shake moves it
 var _shake_tween: Tween = null
 var _gate: ShakeGate = ShakeGate.new()   # IR-166: one shake at a time, only for the finale and Orb + Orb
@@ -336,6 +337,7 @@ func sync_to_board() -> void:
 			_add_tile(cell, look)
 	_obstacles = BoardSnapshot.obstacle_grid(board)
 	_fades.clear()
+	_lantern_fades.clear()
 	_opened_gourds.clear()
 	queue_redraw()
 	_overlay_layer.queue_redraw()
@@ -385,6 +387,7 @@ func warm_draw() -> void:
 ## Skip (IR-109): ends every effect and tween at once, so nothing keeps playing after the board is shown as it ends.
 func cancel_effects() -> void:
 	_fades.clear()
+	_lantern_fades.clear()
 	_redraw_all()
 	_kill_pending()
 	_clear_waiting_effects()
@@ -576,8 +579,11 @@ func play_step(step: Dictionary) -> void:
 		"fire":
 			_play_fire(step, d)
 		"hit":
-			_start_fade(step)
-			BoardSnapshot.apply_step(_obstacles, step)
+			if String(step.get("id", "")) == "OB08" and String(step.get("layer", "")) == "content":
+				_lantern_hit(step)   # IR-272: a lantern's pictures cross-fade; a hit that its light-up takes over leaves the copy alone
+			else:
+				_start_fade(step)
+				BoardSnapshot.apply_step(_obstacles, step)
 			_flash([step.cell], d)
 			_redraw_all()
 			if step.has("burst"):
@@ -621,9 +627,11 @@ func play_step(step: Dictionary) -> void:
 		"sync":
 			var running: Array[Dictionary] = []   # IR-225: a cross-fade still running when the plan ends finishes on its own
 			running.assign(_fades)
+			var running_lanterns: Dictionary = _lantern_fades.duplicate()
 			BoardSnapshot.apply_step(_obstacles, step, board)
 			sync_to_board()
 			_fades.assign(running)
+			_lantern_fades = running_lanterns
 			if step.has("moves"):
 				moves_shown.emit(int(step.moves))
 		_:
@@ -637,24 +645,67 @@ func _redraw_all() -> void:
 		_overlay_layer.queue_redraw()
 
 
-## IR-121: a lit lantern glows, sparkles and fades over its whole footprint, once. The view keeps a copy of the lantern's picture
-## for the effect, then drops it from its obstacle copy at once (as the model did). Never blocks: the next step starts on its own.
+## IR-271/273: a lit lantern fades from its picture to `lit` over 0.12 s, then a copy of the lit picture floats up about one cell and fades out
+## (LightUpFx). The model already removed the lantern, so the view drops it from its obstacle copy at once; the fade is drawn from `_lantern_fades`.
+## Never blocks: the next step starts on its own.
 func _play_light_up(step: Dictionary) -> void:
 	var cell: Vector2i = step.cell
 	var key: Variant = BoardSnapshot.content_key_at(_obstacles, cell)
-	var content: Dictionary = {}
 	var footprint: Rect2 = Rect2(Vector2(cell) * cell_size, Vector2(cell_size, cell_size))
 	if key != null:
-		content = (_obstacles.content[key] as Dictionary).duplicate()
+		var content: Dictionary = _obstacles.content[key] as Dictionary
+		var lit: String = ObstacleTheme.lantern_key(String(content.get("color", "")), "lit")
+		var hp: int = int(content.get("hp", 0))
+		if lit != "" and float(step.get("duration", 0.0)) > 0.0:
+			_lantern_fades[key] = {"from": ObstacleTheme.lantern_layers(String(content.get("color", "")), int(content.get("hp_start", hp)), hp + 1),
+				"to": [{"key": lit, "alpha": 1.0}], "start": _now(), "pop": false}
 		var rect: Rect2i = content.rect
 		footprint = Rect2(Vector2(rect.position) * cell_size, Vector2(rect.size) * cell_size)
 	BoardSnapshot.apply_step(_obstacles, step)
 	_redraw_all()
-	if _fx_layer == null:
+	if _fx_layer == null or float(step.get("duration", 0.0)) <= 0.0 or not step.has("float"):
 		return
 	var fx: LightUpFx = LightUpFx.new()
 	_fx_layer.add_child(fx)
-	fx.start(footprint, content, float(step.get("glow", 0.2)), float(step.get("sparkles", 0.2)), float(step.get("fade", 0.2)), int(step.get("sparkle_count", 5)))
+	fx.start(footprint.grow(-3.0), String(step.get("key", "")), step.float as Dictionary, cell_size)
+
+
+## IR-272: a lantern hit. The old layers fade out and the new ones in over 0.12 s (the blend is two half-strength pictures); the cell pops to 1.08.
+## A hit that the same move's light-up takes over (`lit_next`) leaves the copy as it is, so no `open` picture ever shows.
+func _lantern_hit(step: Dictionary) -> void:
+	if bool(step.get("lit_next", false)):
+		return
+	var key: Variant = BoardSnapshot.content_key_at(_obstacles, step.cell)
+	if key == null:
+		BoardSnapshot.apply_step(_obstacles, step)
+		return
+	var content: Dictionary = _obstacles.content[key] as Dictionary
+	var from: Array[Dictionary] = _lantern_layers(content)
+	BoardSnapshot.apply_step(_obstacles, step)
+	var after: Variant = BoardSnapshot.content_key_at(_obstacles, step.cell)
+	if after == null or float(step.get("duration", 0.0)) <= 0.0:
+		_lantern_fades.erase(key)
+		return
+	var to: Array[Dictionary] = _lantern_layers(_obstacles.content[after] as Dictionary)
+	if from == to:
+		return
+	_lantern_fades[after] = {"from": from, "to": to, "start": _now() + float(step.get("fade_delay", 0.0)), "pop": true}
+	_redraw_all()
+
+
+func _lantern_layers(content: Dictionary) -> Array[Dictionary]:
+	var hp: int = int(content.get("hp", 1))
+	return ObstacleTheme.lantern_layers(String(content.get("color", "")), int(content.get("hp_start", hp)), hp + 1)
+
+
+## Draws every running lantern cross-fade (a lit lantern is already gone from the copy, so this is what shows it).
+func _draw_lantern_fades(canvas: CanvasItem) -> void:
+	for cell in _lantern_fades:
+		var fade: Dictionary = _lantern_fades[cell]
+		var r: Rect2 = _cell_rect(cell).grow(-3.0)
+		var pivot: Vector2 = r.get_center()
+		for p in PictureTimeline.lantern_fade_shown(fade, _now()):
+			ObstacleTheme.draw_faded(canvas, String(p.key), r, false, float(p.alpha), float(p.scale), pivot)
 
 
 ## IR-174: the pangolin's "Thank you!" bubble is ONE Label made once for the view and reused (text set, shown, hidden).
@@ -1680,6 +1731,8 @@ func _draw() -> void:
 		var r: Rect2 = Rect2(Vector2(rect.position) * cell_size, Vector2(rect.size) * cell_size).grow(-3.0)
 		if _cart_wobble.has(key):
 			c = _shaken(c, _cart_wobble[key] as Dictionary)   # IR-214: a copy with each shaking piece's sideways push
+		if _lantern_fades.has(key):
+			continue   # drawn by _draw_lantern_fades below
 		var c_fade: Dictionary = _fade_of("content", key)
 		if c_fade.is_empty():
 			ObstacleTheme.draw_content(self, r, c, font, ObstacleTheme.fragment_pulse(_glow_time))
@@ -1687,6 +1740,8 @@ func _draw() -> void:
 			_draw_fade(self, c_fade, 3.0)
 			if bool(c.get("fragment", false)) and ObstacleTheme.has_art(ObstacleTheme.fragment_key()):
 				ObstacleTheme.draw_fragment_badge(self, r, ObstacleTheme.fragment_pulse(_glow_time))
+	_draw_lantern_fades(self)
+
 
 
 ## Overlays (moss over a piece) and the selected cell, drawn above the pieces.
@@ -2202,12 +2257,15 @@ func _start_fade(step: Dictionary) -> void:
 
 ## Ends finished fades and redraws while any runs.
 func _run_fades() -> void:
-	if _fades.is_empty():
+	if _fades.is_empty() and _lantern_fades.is_empty():
 		return
 	var now: float = _now()
 	for i in range(_fades.size() - 1, -1, -1):
 		if now >= float(_fades[i].start) + ObstacleFade.length(_fades[i].rec) + 0.0001:
 			_fades.remove_at(i)
+	for cell in _lantern_fades.keys():
+		if now >= float(_lantern_fades[cell].start) + ObstacleFade.DURATION + 0.0001:
+			_lantern_fades.erase(cell)
 	_redraw_all()
 
 
@@ -2233,6 +2291,14 @@ func obstacle_pictures() -> Array[Dictionary]:
 	for layer in ["underlay", "content", "overlay"]:
 		var group: Dictionary = _obstacles.get(layer, {})
 		for key in group:
+			if layer == "content" and _lantern_fades.has(key):
+				for p in PictureTimeline.lantern_fade_shown(_lantern_fades[key], _now()):
+					out.append({"cell": key, "key": p.key, "alpha": p.alpha, "scale": p.scale, "role": p.role})
+				continue
+			if layer == "content" and String(group[key].get("id", "")) == "OB08":
+				for p in _lantern_layers(group[key]):
+					out.append({"cell": key, "key": p.key, "alpha": p.alpha, "scale": 1.0, "role": "only"})
+				continue
 			var fade: Dictionary = _fade_of(layer, key)
 			if not fade.is_empty():
 				for p in ObstacleFade.shown(fade.rec, _now(), float(fade.start)):
@@ -2240,6 +2306,10 @@ func obstacle_pictures() -> Array[Dictionary]:
 				continue
 			for p in ObstacleFade.pictures(layer, key, group[key]):
 				out.append({"cell": key, "key": p.key, "alpha": 1.0, "scale": 1.0, "role": "only"})
+	for cell in _lantern_fades:   # a lit lantern is gone from the copy but still fading
+		if not _obstacles.content.has(cell):
+			for p in PictureTimeline.lantern_fade_shown(_lantern_fades[cell], _now()):
+				out.append({"cell": cell, "key": p.key, "alpha": p.alpha, "scale": p.scale, "role": p.role})
 	return out
 
 

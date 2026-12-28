@@ -66,10 +66,10 @@ func test_IR121_the_fall_after_the_light_up_starts_at_the_same_time_as_without_t
 		return
 	assert_almost_eq(t_with[fall_with], t_without[fall_without], EPS, "the fall waits for nothing the effect adds")
 	var up: int = _index_of(with_fx, "light_up")
-	assert_lt(t_with[fall_with], t_with[up] + 0.55, "it starts while the effect is still playing (they overlap)")
+	assert_lt(t_with[fall_with], t_with[up] + 0.52, "it starts while the effect is still playing (they overlap)")
 
 
-func test_IR121_paper_screen_lantern_lit_by_a_match_of_its_colour_plays_the_same_effect() -> void:
+func test_IR121_paper_screen_lantern_lit_by_a_match_of_its_colour_plays_the_float_effect_of_IR273() -> void:
 	var board: BoardModel = BB.blank()
 	board.palette = BB.spread_palette()
 	BB.add_lantern(board, 4, 4, 0, "R")
@@ -86,7 +86,9 @@ func test_IR121_paper_screen_lantern_lit_by_a_match_of_its_colour_plays_the_same
 	if ups.size() == 1:
 		assert_eq(ups[0].cell, Vector2i(4, 4))
 		assert_eq(String(ups[0].id), "OB08")
-		_check_effect(ups[0])
+		# CHANGED 28 Dec 2026 (IR-273, OQ-361 a): a lantern no longer glows and sparkles; it fades to lit and floats. Details: tests/presentation/test_lantern_v2_plan_ir271.gd.
+		assert_between(float(ups[0].duration), 0.47, 0.57 + EPS, "fade 0.12 s + float about 0.4 s")
+		assert_false(bool(ups[0].blocks), "never blocks the next step")
 
 
 func test_IR121_a_hit_that_does_not_light_makes_no_light_up() -> void:

@@ -2785,6 +2785,29 @@ Handoff section 28: "add a water burst when it opens (the cork and splash are in
 ### OQ-300 · The goal icon of a lantern goal (IR-204) — ANSWERED (owner, 25 Dec 2026; Human): default accepted
 `goal_icon.gd` shows `OB08_closed` for an OB08 goal; that key goes (IR-205). With four colours there is no single lantern picture. Default: the icon uses the colour of the first OB08 object in the level file, state closed. Option: a neutral grey lantern icon, or one small icon per colour present.
 
+### OQ-360 · Lantern v2: what happens to the 12-picture rule IR-204 and its three tests (IR-270, IR-275) — OPEN (28 Dec 2026)
+IR-204 says: "closed while its screen has 2 or 3 hits, torn when it has 1, open when the screen is gone" and "12 keys". The art handoff says: 16 pictures, a `lit` stage, and level 40 hp-3 lanterns start on `closed` and go through a 50 percent blend; so screen hp 3 and screen hp 2 no longer give the same picture. Both are the owner's, so no GDD edit is needed, but the two texts disagree.
+Option A (default in use): IR-270 and IR-275 replace IR-204's table and its tests 1 to 3 (IR-204 carries a "superseded" note; IR-204 tests 4 and 5 and IR-205 stand). Option B: the rules-keeper rewrites IR-204 in place and retires IR-270's table.
+Blocks: test-engineer should rewrite `lantern_key` tests (12 keys, hp to state) against IR-270 and IR-275.
+
+### OQ-361 · The lit float against IR-121's 0.6 s effect and against the 2.5 s and 3.0 s move caps (IR-273, IR-274, IR-121, IR-232) — OPEN (28 Dec 2026)
+(a) **Replace or add.** IR-121 says a lit paper-screen lantern plays a glow, sparkles and a fade of "about 0.6 s". The handoff gives a new lit picture with a glow halo that floats up and fades (0.12 s + about 0.4 s). Option A (default in use): the float replaces IR-121's procedural effect for lanterns. Option B: both play, glow and sparkles on the cell, the float on top (about 0.6 s, longer than the float).
+(b) **Move length.** IR-232 says "no move that does not win plans over 2.5 s on levels 2 to 25" (level 10 is in its fuzz set); IR-171: a move at most 3.0 s. A lantern lit in the last 0.52 s of a plan, with the float counted, can push a plan from, say, 2.2 s to 2.7 s. The handoff says "outside the 0.4 s chain-step limit like the booster icon pop, and the whole move still stays within 3 s" but does not say how the float counts for 2.5 s. Option A (default in use): the float is not part of the plan length (the plan ends when pieces and obstacles are still), so IR-232's numbers do not change, and the float may outlast the plan by up to 0.52 s. Option B: the float counts: a plan with a float must fit 2.5 s (or 3.0 s with the float), so a lit step late in a move would be shortened or the float cut short.
+(c) **Standstill.** IR-232 (3) says obstacle cross-fades and idle pulses do not count as movement but effect pictures that move do. Option A (default in use): the float does not fill a standstill (strict reading). Option B: it counts as movement.
+Blocks: IR-273 (7) and IR-274 (2), (4) are provisional on these.
+
+### OQ-362 · Where the level 10 line goes and what happens to the old teaching sentence (IR-277) — OPEN (28 Dec 2026)
+Current text, `data/tutorial/prompts.json`, level 10, moment `start`, Binturong: "Paper-screen lanterns: first open the screen with any match beside it, then match its colour to light it." It is the only level 10 text; level 10 has no story scene (beat levels are 1, 7, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50). The handoff gives one new line (story or hint) and says any prompt with "tear" or "open the screen" becomes "bring the colour back". One slot cannot hold both.
+Option A (default in use): the `start` text becomes the owner's line "The creep has drained the colour from these lanterns. Clear it, then light each one with its own colour." The old teaching sentence is gone (the line itself says clear, then light with its colour).
+Option B: `start` keeps the teaching sentence with the wording change, "Paper-screen lanterns: first bring the colour back with any match beside it, then match its colour to light it.", and the owner's line becomes a second moment (a new `10.hint` or a one-page scene), which needs a new IR-124 row and the owner's say on when it shows.
+Blocks: the exact prompt text test of IR-277 (test 1).
+
+### OQ-363 · Small readings in the lantern v2 pictures (IR-270, IR-272) — OPEN, provisional defaults in use (28 Dec 2026)
+(a) **How the blend is drawn.** The handoff says "a 50 percent cross-fade of `closed` into `torn`" and does not say whether it is held. Default in use: held, `closed` at alpha 0.5 under `torn` at alpha 0.5 while H = 3 of a screen-hp-3 lantern, reached by the 0.12 s cross-fade. Option: a third picture is drawn for it (needs art).
+(b) **Node count.** IR-173 and IR-204 say one picture node per lantern. Default in use: two nodes in the blend state, one otherwise. Option: one node with a shader that mixes the two pictures.
+(c) **Stage depends on starting hp.** A screen-hp-3 lantern at H = 3 shows the blend but a screen-hp-2 lantern at H = 3 shows `closed`. Default in use: as the handoff says (the table depends on the starting hp). Option: the same picture for the same H, and the level 40 lanterns skip the blend (not what the handoff says).
+Blocks: nothing; tests use the defaults and are marked PROVISIONAL.
+
 ### OQ-301 · "Keep the hidden-colour rules" (IR-204, IR-205) — ANSWERED (owner, 25 Dec 2026; Human): default accepted
 The owner's brief says to keep "the hidden-colour rules otherwise". The rules-keeper finds no GDD or spec rule that hides a lantern's colour: IR-74 gives the colour from the start, and row 501 says the lantern is drawn in its colour in all three states. Default: IR-74 is unchanged and the colour is always visible. Option: the colour shows only once the screen is open (then the closed and torn pictures would need a neutral version, which does not exist among the 12).
 
