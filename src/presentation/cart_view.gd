@@ -95,7 +95,6 @@ const BEATS: Array[Dictionary] = [
 ]
 const SETTLE_DROP: float = 0.05        # the settle's dip and bounce, as a share of the footprint's height
 const TIP_RADIANS: float = 0.14        # about 8 degrees, tipped back against the direction of travel
-const WHEEL_RADIUS_SHARE: float = 0.19   # the wheel's radius as a share of the footprint's width (turns the wheels: distance / radius)
 
 
 ## The beats as fresh Dictionaries (the step owns its copy).
@@ -132,9 +131,48 @@ static func roll_frame(footprint: Rect2, board_rect: Rect2, roll_to: String, t: 
 	var k_settle: float = clampf((t - float(settle.start)) / float(settle.duration), 0.0, 1.0)
 	var drop: float = sin(k_settle * PI) * SETTLE_DROP * footprint.size.y * (1.0 - 0.4 * k_settle)   # one dip and bounce
 	var travelled: float = absf(x - start_x)
-	var wheel: float = dir * travelled / maxf(footprint.size.x * WHEEL_RADIUS_SHARE, 1.0)
+	var wheel: float = dir * travelled / (WHEEL_RADIUS_PX * box.size.x / 640.0)
 	var alpha: float = 1.0 - k_fade
 	if t >= ROLL_SECONDS - 0.0001:
 		alpha = 0.0
 	var rect: Rect2 = Rect2(Vector2(x - half, box.position.y + drop), box.size)
 	return {"rect": rect, "center_x": x, "rotation": rotation, "wheel_rotation": wheel, "alpha": alpha}
+
+
+# ---------------------------------------------------------------- the wheels (IR-248, IR-249) and the dust
+
+const WHEEL_TEXTURE: String = "res://assets/board/cart_wheel.png"   # one wheel, face-on, 384 px
+const DUST_TEXTURE: String = "res://assets/fx/fx_dust_puff.png"
+const BODY_DRAW_ORDER: int = 10        # the body's draw order; the wheels (order 0) are drawn first, so they sit behind it
+const WHEEL_CENTERS: Array[Vector2] = [Vector2(63.0, 316.0), Vector2(577.0, 316.0)]   # on the 640 px picture
+const WHEEL_RADIUS_PX: float = 96.0    # the wheel's radius on the 640 px picture; the turn is distance / (96 * k)
+const WHEEL_SQUASH: float = 86.0 / 192.0   # side-on look: the parent node's x scale, applied after the child's turn
+
+
+## The two wheels (left, right) for a cart picture drawn in `picture_rect`. Each is a parent node (holds the squash) with a child
+## sprite (holds the turn): {side, center, parent_scale, parent_rotation, child_scale, child_rotation, radius, draw_order, texture}.
+static func wheel_layout(picture_rect: Rect2, spin: float = 0.0) -> Array[Dictionary]:
+	var k: float = picture_rect.size.x / 640.0
+	var out: Array[Dictionary] = []
+	for i in range(2):
+		out.append({"side": "left" if i == 0 else "right", "center": picture_rect.position + WHEEL_CENTERS[i] * k,
+			"parent_scale": Vector2(WHEEL_SQUASH, 1.0), "parent_rotation": 0.0, "child_scale": Vector2(0.5 * k, 0.5 * k),
+			"child_rotation": spin, "radius": WHEEL_RADIUS_PX * k, "draw_order": 0, "texture": WHEEL_TEXTURE})
+	return out
+
+
+## The wheels `t` seconds into the roll-off: the layout on the rolling picture, turned by its wheel rotation.
+static func wheel_poses(footprint: Rect2, board_rect: Rect2, roll_to: String, t: float) -> Array[Dictionary]:
+	var f: Dictionary = roll_frame(footprint, board_rect, roll_to, t)
+	return wheel_layout(f.rect as Rect2, float(f.wheel_rotation))
+
+
+## Dust at each wheel's base, only in the roll beat. Never blocks input.
+static func dust_puffs(footprint: Rect2, board_rect: Rect2, roll_to: String, t: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var roll: Dictionary = BEATS[2]
+	if t < float(roll.start) or t > float(roll.start) + float(roll.duration):
+		return out
+	for w in wheel_poses(footprint, board_rect, roll_to, t):
+		out.append({"texture": DUST_TEXTURE, "center": (w.center as Vector2) + Vector2(0.0, float(w.radius)), "blocks": false})
+	return out

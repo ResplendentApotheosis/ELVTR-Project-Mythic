@@ -2876,6 +2876,12 @@ Trigger: the owner approved P2 (fall and refill) and P3 (obstacle cross-fades). 
 (d) **Reading of "the old picture is not stale"** (IR-225 (7)). IR-164 and IR-201 say no frame after a hit shows the previous picture; the owner's P3 asks for both on screen for 0.12 s. Option A (default in use): the fading old picture is allowed until s + 0.12 s (plus its stagger). Option B: the old picture must be gone from the step's start and only the new one fades in (no cross-fade; contradicts P3).
 Blocks: nothing is blocked; tests use the defaults and are marked PROVISIONAL.
 
+### OQ-364 · Cart wheels: dust puffs and what "rim speed" means (IR-249) — OPEN (28 Dec 2026)
+The handoff `handoffs/cart-wheel.md` says dust "can be used" at the base of each wheel and that the rim moves "at the same speed as the cart", but gives no puff size, count or radius.
+(a) **Dust puffs during the roll-off.** Default in use: yes, one `fx_dust_puff.png` puff at the base of each wheel during beat 3, picture only, never blocks input. Option B: no dust.
+(b) **Wheel radius for the rim speed.** Default in use: half the drawn height, 96 px on the 640 picture. Option B: the on-screen average of the squashed width and height (about 0.72 of that), which turns the wheel faster.
+Blocks: nothing; IR-249 tests 4 and 5 use the defaults.
+
 ### OQ-325 · Frame-time gate: which levels and moves, and what "moving" means (IR-246, IR-247, IR-245) — OPEN (28 Dec 2026)
 Owner did not answer on 28 Dec 2026; recommendations below are AI defaults.
 (a) **The level and move list** (section 1). Default in use: the handoff's exact list (finale levels 1, 2, 3, 9, 12, 14, 23, 24, 28, 29, 35, 38; play inputs 2@6, 10@29, 14@12, 15@24, 16@26, 20@8, 22@24, 34@22, 36@14, 39@5), written into IR-246. Option B: a fixed fuzz set as IR-232 (levels 2, 3, 6, 10, 15, 18, 20, 21, 25 plus 22 and 39).

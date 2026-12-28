@@ -69,25 +69,28 @@ func _draw_roll(_k: float) -> void:
 	modulate.a = float(f.alpha)
 	var tex: Texture2D = ObstacleTheme.art_texture("CART_open")
 	var rect: Rect2 = f.rect
-	draw_set_transform(rect.get_center(), float(f.rotation), Vector2.ONE)
+	var about: Vector2 = rect.get_center()
+	# the whole cart tilts round the picture's middle; the wheels go first (behind the body) and really turn
+	var tilt: Transform2D = Transform2D(0.0, about) * Transform2D(float(f.rotation), Vector2.ZERO) * Transform2D(0.0, -about)
+	ObstacleTheme.draw_wheels(self, CartView.wheel_layout(rect, float(f.wheel_rotation)), tilt)
+	draw_set_transform(about, float(f.rotation), Vector2.ONE)
 	if tex != null:
 		draw_texture_rect(tex, Rect2(-rect.size * 0.5, rect.size), false)
-		_draw_wheels(rect.size, float(f.wheel_rotation))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_dust()
 
 
-## The wheels are baked into the picture (edge on, left and right middle): a few dark tread marks slide round them so they look like they turn.
-## A separate wheel picture from the art chat would let them really spin.
-func _draw_wheels(size: Vector2, turn: float) -> void:
-	var k: float = size.x / 640.0
-	for side in [0, 1]:
-		var cx: float = (46.0 if side == 0 else 594.0) - 320.0
-		for m in range(3):
-			var phase: float = fposmod(turn / TAU + float(m) / 3.0, 1.0)
-			var y: float = (315.0 + cos(phase * PI) * 84.0) - 320.0   # a mark rises round the wheel and goes behind it
-			var w: float = sin(phase * PI)
-			if w > 0.1:
-				draw_rect(Rect2(Vector2(cx - 12.0, y - 2.0 * w) * k, Vector2(24.0, 4.0 * w) * k), Color(0.2, 0.15, 0.12, 0.8))
+## Dust at the wheel bases while the cart rolls: puffs that grow and fade. Looks only; never blocks input.
+func _draw_dust() -> void:
+	var rb: Dictionary = CartView.beats()[2]
+	var local: float = clampf((_time - float(rb.start)) / float(rb.duration), 0.0, 1.0)
+	for d in CartView.dust_puffs(_footprint, _board, _roll_to, _time):
+		var tex: Texture2D = load(String(d.texture)) as Texture2D
+		if tex == null:
+			continue
+		var px: float = _cell * (0.5 + 0.5 * local)
+		var c: Vector2 = d.center
+		draw_texture_rect(tex, Rect2(c - Vector2(px, px) * 0.5, Vector2(px, px)), false, Color(1, 1, 1, 0.7 * (1.0 - local * 0.6)))
 
 
 func _draw_free(k: float) -> void:
