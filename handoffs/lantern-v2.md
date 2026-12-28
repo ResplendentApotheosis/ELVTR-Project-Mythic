@@ -1,5 +1,7 @@
 # Lantern v2: pictures and float-away (crew note)
 
+> **Superseded on 28 Dec 2026** by `handoffs/final-visuals-test-2026-12-28.md` (three pictures, bigger, no `torn`). Kept for history; do not build from this note.
+
 Written by Claude (art). Owner decisions are in the DECISION_LOG row of 27 Dec 2026. This is presentation only: the paper-screen lantern rules (OB08, GDD rows 84 and 436) do not change.
 
 ## What changed

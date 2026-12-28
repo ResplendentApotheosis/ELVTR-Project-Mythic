@@ -36,3 +36,7 @@ Today a special that clears a piece on ANY dew cell gives dew to every cell it c
 - Rocket now fires the right way and lands well.
 - Orb lands in the middle of its line.
 - Crane next to an existing Crane no longer sets it off.
+
+## 8. Can players see the pieces? (owner, 28 Dec; add to the questionnaire)
+
+Ask testers: are all the pieces easy to see, or must some stand out more? Name them one at a time: the Jade Orb (is there enough contrast against the board?), the paper-screen lantern (is it big and clear enough, can you see how many hits it needs?), the specials, and the soul fragments. Also: could you always see what happened after a move, or was there a moment when you lost track?
