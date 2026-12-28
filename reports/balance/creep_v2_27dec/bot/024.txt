@@ -1,0 +1,4 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+level 24 (medium): 498/500 wins (99.6%), avg moves left on win 11.76, avg goal progress on fail 0.90 -> res://reports/balance/creep_v2_27dec/bot/level_024_bot.json
+bump setting: soft

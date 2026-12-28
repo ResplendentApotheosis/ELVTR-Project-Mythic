@@ -18,12 +18,12 @@
   ],
   "underlay": [
     "........",
+    "..1111..",
     "........",
     "........",
     "........",
     "........",
-    "........",
-    "........",
+    "..1111..",
     "........"
   ],
   "objects": [
@@ -44,8 +44,9 @@
   "fixed_tiles": [],
   "spawn": {"drop_items": null, "generators": null},
   "goals": [
-    {"obstacle": "OB05", "count": 1}
+    {"obstacle": "OB05", "count": 1},
+    {"obstacle": "OB10", "count": 8}
   ],
   "story_beat": null,
-  "designer_notes": "Ring around a centre target: an 8x8 board with the four corners trimmed (60 playable cells) holds one 2x2 lantern shrine (hp 2, needs 2 blue + 2 yellow) at (3..4, 3..4), fenced by a ring of 12 brambles (4 corners hp 1, 8 sides hp 2). The player must open the ring on the sides to feed the shrine. Plan goal OB05 x1 kept as the only goal; the brambles are the familiar partner but not a goal (the ring gates the shrine, so they have to be cleared anyway). Blocked 16 of 60 cells (27%). Relief after hard level 15; pre-level boosters unlock here. Moves 28 = plan. Step 3 check (order v2): the 2x2 cart has no hp and needs total 4; layout kept; any-two-specials tutorial level."
+  "designer_notes": "[creep v2] Level 16 is not an obstacle debut (plan CSV new_obstacle is blank; it is the any-two-specials tutorial and the pangolin-in-goo story level), so 8 one-layer goo cells were added outside the ring (rows 1 and 6, x 2-5) as a second goal; the ring and cart are unchanged. Older note follows. Ring around a centre target: an 8x8 board with the four corners trimmed (60 playable cells) holds one 2x2 lantern shrine (hp 2, needs 2 blue + 2 yellow) at (3..4, 3..4), fenced by a ring of 12 brambles (4 corners hp 1, 8 sides hp 2). The player must open the ring on the sides to feed the shrine. Plan goal OB05 x1 kept as the only goal; the brambles are the familiar partner but not a goal (the ring gates the shrine, so they have to be cleared anyway). Blocked 16 of 60 cells (27%). Relief after hard level 15; pre-level boosters unlock here. Moves 28 = plan. Step 3 check (order v2): the 2x2 cart has no hp and needs total 4; layout kept; any-two-specials tutorial level."
 }
