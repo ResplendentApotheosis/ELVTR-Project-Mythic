@@ -52,12 +52,13 @@ Creep (goo and moss) is too rare before level 25 and pangolins and lanterns are 
 
 ## 6. Soul fragments (level 26 and 38, tutorial text and GDD wording)
 - First fragment (level 26) is **loose**: it lies in the cocoon area on its own and must be brought to the bottom row. Today's level 26 prompt says it is "sealed in a cocoon"; keep it standalone, not hosted.
-- Hosted fragments (riding on a pangolin or another piece) come later. At level 38 the Monkey introduces them. The owner asked why it is called "riding on a piece" when it looks standalone: reword the level 38 prompt to say the fragment is **clinging to a host**, for example "This soul fragment is clinging to a piece. Bring the piece to the bottom row to collect it." Claude will send final wording; do not change the rules.
-- The new `beat_025` lines already say fragments are loose or cling to something.
+- Hosted fragments (riding on a pangolin or another piece) come later. At level 38 the Monkey introduces them. The owner asked why it is called "riding on a piece" when it looks standalone: the level 38 prompt now reads "This soul fragment is clinging to a piece. Bring that piece to the bottom row to collect it." (merged wording, 27 Dec 2026). Do not change the rules.
+- The new `beat_025` panel already says souls are loose or cling to something.
 
 ## 7. `beat_025` and `beat_030`
-- `beat_025` already had the Monkey introduction (12 panels) but it never named the Rat or soul fragments, and level 26's prompt then names the Rat. Four panels added at the end: the Rat fell first, fragments are loose or cling to hosts, Kancil's reply, the Monkey's lead-in. Check that all 16 panels advance and the text fits the banner.
-- `beat_030` (8 panels, after the earlier cut of the old Monkey line) should be re-read once part 7 is merged, in case the Rat is now introduced twice.
+- `beat_025` already had the Monkey introduction (12 panels) but it never named the Rat or soul fragments, and level 26's prompt then names the Rat. Three panels were added at the end (revised 27 Dec 2026): one Monkey panel (the guardians' souls lie scattered, some loose, some clinging to whatever is near), Kancil's reply, and no lead-in panel, so the scene ends on Kancil's line. The scene has 14 panels. Check that all 14 advance and the text fits the banner. The Rat is deliberately not named in this scene; the first mention stays at level 26's prompt.
+- `beat_030` panel 7 now reads "The Rat must have been nearby!" (was "He must have been nearby!").
+- **Rat wording rule (owner, 27 Dec 2026):** always write "the Rat" and never a pronoun (he, she, her, him) for the Rat, in story, tutorial and GDD text. Add a test that scans `data/story/*.json` and `data/tutorial/prompts.json` for a pronoun in the same line as "Rat".
 
 ## 8. Animation: freezes, flicker and jerk (video clips)
 The owner says cascades are slower than before and still hang at random, and tiles are replaced abruptly. The video was recorded on the latest build (the one the owner was asked to test), so **assume P2 and P3 may be only partly in**; please say which animation phases are merged.

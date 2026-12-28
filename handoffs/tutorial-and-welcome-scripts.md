@@ -52,7 +52,7 @@ Obstacle names are the GDD names. In playtest the owner called the Lantern shrin
 | 34 | At the start | Red Panda | A lost hatchling! Clear the pieces under it. Bring it to the bottom row to save it. |
 | 36 | When Feather Fan unlocks (pointing at the button; the first move must be one) | Peafowl | This is my Feather Fan! Tap it to shuffle the whole board when you are stuck. |
 | 36 | After the first use | Peafowl | A fresh board! You have 2 more free tries. |
-| 38 | At the start | Monkey | This soul fragment is riding on a piece. Bring it to the bottom row to collect it. |
+| 38 | At the start | Monkey | This soul fragment is clinging to a piece. Bring that piece to the bottom row to collect it. |
 
 (The "2 more free tries" lines count the first use as one of the 3 free tries. Levels 26, 34 and 38 are prompts only, with no forced action (owner, 24 Dec 2026). Hoof Tap unlocks on level 11. Which special each level teaches follows the level files: Rocket 2 and 4, Firecracker 3, Paper Crane 5, Jade Orb 6, Rocket + Rocket 8, Rocket + Firecracker 12.)
 
@@ -148,9 +148,9 @@ Owner decision, 25 Dec 2026: every new element gets a guided tutorial. A hero in
 2. Red Panda: "Bring it to the bottom row to save it." Player brings it down.
 3. Red Panda: "Safe and sound!"
 
-**Level 38: Riding fragment (Monkey)**
+**Level 38: Clinging fragment (Monkey)**
 
-1. Monkey: "This soul fragment is riding on a piece. Bring it down to the bottom row to collect it." Player brings it down.
+1. Monkey: "This soul fragment is clinging to a piece. Bring that piece down to the bottom row to collect it." Player brings it down.
 2. Monkey: "Another piece of the Rat's soul is safe!"
 
 **Specials, combos and hero boosters** keep their own levels and the prompts in section 2: Rocket 2, Firecracker 3, Paper Crane 5, Jade Orb 6, Rocket + Rocket 8, Hoof Tap 11, Rocket + Firecracker 12, any two specials 16, Tail Slam 23, Peach Toss 29, Feather Fan 36. None of these shares a level with an obstacle debut.
