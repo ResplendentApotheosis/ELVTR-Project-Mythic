@@ -129,12 +129,10 @@ Owner decision, 25 Dec 2026: every new element gets a guided tutorial. A hero in
 2. Red Panda: "See the cracks? Keep matching beside it. The last hit shatters it!" Player keeps matching until the pillar crumbles.
 3. Red Panda: "It crumbled! The path is open."
 
-**Level 26: Soul fragment (Monkey)**: the Monkey explains it when the level starts, then guides the first clear.
+**Level 26: Soul fragment (Monkey)**: the Monkey explains it when the level starts, then the player brings the loose fragment down.
 
-1. Monkey: "This glowing fragment is a piece of the Rat's soul. Gather them all and a guardian can wake."
-2. Monkey: "It is sealed in a cocoon. Match next to the cocoon to break it." Player makes one match next to it.
-3. Monkey: "Now bring the fragment down to the bottom row to save it." Player brings it down.
-4. Monkey: "One piece of the soul is safe!"
+1. Monkey: "This glowing fragment is a piece of the Rat's soul. It is lying loose, so bring it down to the bottom row to collect it." Player brings it down.
+2. Monkey: "One piece of the Rat's soul is safe! Gather them all and a guardian can wake."
 
 **Level 31: Water gourd and Healing dew (Binturong)**: the first use of the gourds the Monkey gave at level 30.
 
