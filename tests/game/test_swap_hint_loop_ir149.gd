@@ -207,7 +207,12 @@ func test_IR149_a_touch_removes_the_hand_and_the_copies_at_once() -> void:
 
 func test_IR149_the_scene_shows_every_swap_hint_with_the_swap_loop() -> void:
 	var source: String = FileAccess.get_file_as_string("res://scenes/greybox/greybox.gd")
-	assert_gte(source.count(".show_swap("), 2, "the idle hint and the first_move prompt both call show_swap")
+	# CHANGED 28 Dec 2026 (IR-257): the idle hint is a tile wiggle; only the tutorial prompt (first_move) still calls show_swap / start_swap_demo.
+	assert_gte(source.count(".show_swap("), 1, "the first_move prompt calls show_swap")
+	var hand_fn: int = source.find("func _update_hand()")
+	var hand_end: int = source.find("\nfunc ", hand_fn + 10)
+	var hand_src: String = source.substr(hand_fn, hand_end - hand_fn)
+	assert_false(hand_src.contains("show_swap(") or hand_src.contains("start_swap_demo("), "IR-257: the idle hint (_update_hand) runs no swap loop and no swap demo")
 	assert_false(source.contains("hand.point(BoardInput.cell_center(_hint_cells[0]"), "the old point() slide is not used for the idle hint")
 
 

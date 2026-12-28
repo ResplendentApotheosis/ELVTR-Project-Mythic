@@ -228,6 +228,7 @@ func test_IR167_the_hand_adds_no_picture_copies_and_the_scene_starts_the_demo_on
 	hand.stop()
 	assert_eq(parent.get_child_count(), before)
 	var source: String = FileAccess.get_file_as_string("res://scenes/greybox/greybox.gd")
-	assert_gte(source.count("start_swap_demo("), 2, "the idle hint and the first_move prompt both start the demo on the board view")
+	# IR-257 (27 Dec 2026): the idle hint is a wiggle and no longer starts a demo; only the first_move prompt does.
+	assert_gte(source.count("start_swap_demo("), 1, "the first_move prompt starts the demo on the board view (the idle hint no longer does, IR-257)")
 	var hand_src: String = FileAccess.get_file_as_string("res://scenes/greybox/tutorial_hand.gd")
 	assert_false(hand_src.contains("GreyboxPieceTile.new()"), "the hand no longer builds piece copies")

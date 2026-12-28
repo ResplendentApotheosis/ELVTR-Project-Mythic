@@ -568,7 +568,7 @@ func _prompt_target(moment: String) -> Dictionary:
 		target.kind = "button"
 		target.button = booster_tutorial_pending()
 		return target
-	if moment == "tap_piece":   # a piece near the middle of the board (all four lines pass through it)
+	if moment == "tap_piece":   # a piece high on the board (all four lines pass through it)
 		return _cell_target(target, _middle_piece())
 	if moment == "pick_line":
 		target.kind = "lines"
@@ -605,9 +605,22 @@ func _prompt_target(moment: String) -> Dictionary:
 
 
 
-## The plain piece nearest the board's middle (then top-most, then left-most); NO_CELL when none.
+## IR-254: the piece the pointer shows for the booster tutorial step (Hoof Tap, Tail Slam, Peach Toss): the plain piece nearest the board's middle; NO_CELL when there is none.
+func tutorial_target_cell() -> Vector2i:
+	if attempt == null or attempt.board == null:
+		return NO_CELL
+	return _middle_piece()
+
+
+## How many moves in this attempt did something (the tutorial pointer goes when it grows).
+func moves_made() -> int:
+	return _moves_made
+
+
+## The plain piece nearest the spot a third of the way in from the top-left corner (then top-most, then left-most); NO_CELL when none. It is high on the board so the
+## banner and hero under it stay clear (IR-252); on a 9x9 board it is (3, 3), and the Tail Slam block and all four Peach Toss lines still fit.
 func _middle_piece() -> Vector2i:
-	var mid: Vector2 = Vector2(attempt.board.width - 1, attempt.board.height - 1) / 2.0
+	var mid: Vector2 = Vector2(attempt.board.width, attempt.board.height) / 3.0
 	var best: Vector2i = NO_CELL
 	var best_d: float = INF
 	for y in range(attempt.board.height):

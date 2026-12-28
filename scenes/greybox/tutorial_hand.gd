@@ -143,3 +143,15 @@ func _apply_loop() -> void:
 	var p: Dictionary = swap_preview(_mover, _other, _cell_px, _loop_time)
 	position = _origin + (p.hand as Vector2)
 
+
+
+## IR-253: seconds into the swap loop (0 when no swap loop runs), so a test can see the loop was not restarted.
+func loop_time() -> float:
+	return fposmod(_loop_time, loop_length()) if _swapping else 0.0
+
+
+## The hand picture's rectangle in view pixels (the fingertip offset included).
+func hand_view_rect() -> Rect2:
+	if texture == null:
+		return Rect2()
+	return Rect2(global_position + offset, texture.get_size())

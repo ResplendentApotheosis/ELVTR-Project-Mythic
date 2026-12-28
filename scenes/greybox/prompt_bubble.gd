@@ -1,9 +1,10 @@
 # A hero's speech bubble (IR-123, IR-124, IR-126, IR-127): the hero's portrait from CharacterArt, a name ribbon in the colour the
 # story scenes use for that speaker, and the words. Looks only: the words come from TutorialPrompts, the timing from LevelSession.
-# The hero stands ABOVE the box, feet 4% of the screen height clear of it (IR-150). A touch on the bubble sends `touched` (the scene then dismisses the prompt); a touch anywhere else passes through.
-# IR-161: in a level the bubble sits in a fixed band UNDER the board (it never covers a cell). plan() works out the board size and the bubble's scale so both fit;
-# box_rect / ribbon_rect / portrait_view_rect / prompt_rect speak in view pixels (the scale included).
-# Check: run tests/greybox/test_prompt_band_ir161.gd; F5 the greybox scene, F2, Reset progress: level 1 shows Red Panda's bubble under the board; touch it and it goes.
+# Two layouts. CLASSIC (home page welcome): the hero stands ABOVE the box, feet 4% of the screen height clear of it (IR-150); place() puts it.
+# TUTORIAL (the level screen, IR-251, IR-252, IR-256, IR-260): the banner (ribbon plus box) sits in the band under the board and the hero is drawn
+# at about 0.65 of the board's height on the side away from the target, facing the board; place_tutorial() puts both. The board never moves for it.
+# box_rect / ribbon_rect / hero_rect / prompt_rect speak in view pixels (the scale included). A touch on the banner sends `touched`; elsewhere passes through.
+# Check: run tests/greybox/test_tutorial_hero_ir251_252.gd and test_prompt_band_ir161.gd; F5 the greybox scene, F2, Reset progress: level 1 shows the banner under the board.
 class_name PromptBubble
 extends Control
 
@@ -11,18 +12,24 @@ signal touched
 var last_touch: Vector2 = Vector2.ZERO   # where the touch that sent `touched` landed (view pixels), so the scene can pass it on to a booster button under the banner
 
 const MAX_WIDTH: float = 980.0
-const HEIGHT: float = 250.0   # the dialogue box itself; the hero stands above it (see total_height)
-const FEET_SHARE: float = 0.04   # IR-150: the hero's feet are this share of the viewport height above the box
-const PORTRAIT: float = 315.0   # the hero is drawn this big, standing over the box's left edge
+const HEIGHT: float = 250.0   # the dialogue box itself
+const FEET_SHARE: float = 0.04   # IR-150 (classic layout): the hero's feet are this share of the viewport height above the box
+const PORTRAIT: float = 315.0   # classic layout: the hero is drawn this big, standing over the box's left edge
 const TEXT_LEFT: float = 244.0   # the words start here (the hero stands above the box, not beside the text)
 const TEXT_SIZE: int = 34
 const MIN_TEXT_SIZE: int = 18   # IR-161: a long line shrinks the words down to this before it would spill out of the box
 const NAME_SIZE: int = 32
 const NAME_OUTLINE: Color = Color("2E1A0A")
 const RIBBON_GREEN: Color = Color("38A36B")
-const BOARD_FLOOR: float = 0.75   # IR-161: on a short phone the board shrinks to this share of its normal size first ...
-const BUBBLE_FLOOR: float = 0.6   # ... then the bubble to this share of its normal scale, then both together
-const BAND_PAD: float = 8.0       # view pixels between the board frame and the bubble
+const RIBBON_WIDTH: float = 330.0
+const RIBBON_HEIGHT: float = RIBBON_WIDTH * 183.0 / 528.0
+const HERO_RATIO: float = 0.65        # IR-251: the hero's opaque height as a share of the board's height
+const HERO_FLOOR: float = 0.30        # the hero shrinks (never below this share) only to keep a target or the pointer in view
+const HERO_GAP: float = 4.0           # view pixels between the hero's feet and the banner's top
+# IR-252 says the hero may cover at most ONE board column sideways. With the shipped hero pictures (about 0.8 as wide as tall) that cannot hold together
+# with 0.65 of the board's height on a phone (see the report). false = the height rule wins and the hero stands flush to the screen edge;
+# true = the column rule wins and the hero is made smaller.
+const HERO_CAP_ONE_COLUMN: bool = false
 const PORTRAITS: Dictionary = {
 	"Kancil": "HERO_kancil_idle", "Binturong": "HERO_binturong_idle", "Red Panda": "HERO_red_panda_idle",
 	"Peafowl": "HERO_peafowl_idle", "Monkey": "MENTOR_MONKEY_idle",
@@ -37,11 +44,14 @@ var _text: Label
 var _speaker: String = ""
 var _viewport: Vector2 = Vector2(1080.0, 1920.0)   # IR-150: the screen the bubble is drawn in (set_viewport_size)
 var _box_top: float = 0.0
-var _k: float = 1.0   # IR-161: the whole bubble is drawn at this scale (1.0 = normal)
+var _k: float = 1.0   # the whole bubble is drawn at this scale (1.0 = normal)
 var _font_size: int = TEXT_SIZE
+var _tutorial: bool = false            # TUTORIAL layout (place_tutorial was called)
+var _hero_side: String = "left"        # "left" or "right" of the board's centre line
+var _hero_mirrored: bool = false
+var _hero_rect: Rect2 = Rect2()        # the opaque pixels of the hero as drawn, in view pixels
 
-static var _feet_cache: Dictionary = {}   # portrait key -> {"row": lowest opaque pixel row, "w", "h"}
-static var _max_feet_cache: float = -1.0
+static var _opaque_cache: Dictionary = {}   # portrait key -> {"x0", "y0", "x1", "y1" (the opaque box, inclusive), "w", "h"}
 
 
 func _ready() -> void:
@@ -89,7 +99,7 @@ static func ribbon_colour(speaker: String) -> Color:
 	return StoryLine.ribbon_tint(speaker)
 
 
-## Shows `speaker` saying `text`. Place it with place() as well.
+## Shows `speaker` saying `text`. Place it with place() or place_tutorial() as well.
 func show_line(speaker: String, text: String) -> void:
 	_speaker = speaker
 	_name.text = speaker
@@ -108,19 +118,25 @@ func show_line(speaker: String, text: String) -> void:
 func hide_line() -> void:
 	visible = false
 	_speaker = ""
+	_hero_rect = Rect2()
 
 
 func speaker() -> String:
 	return _speaker
 
 
-## Tells the bubble which screen it is drawn in (IR-150): the hero stands 4% of that screen's height above the box. Call before show_line / place.
+## The words on the banner now.
+func shown_text() -> String:
+	return _text.text if _text != null else ""
+
+
+## Tells the bubble which screen it is drawn in (IR-150): in the classic layout the hero stands 4% of that screen's height above the box. Call before show_line / place.
 func set_viewport_size(new_size: Vector2) -> void:
 	_viewport = new_size
 	_layout()
 
 
-## IR-161: draws the whole bubble at scale `k` (1.0 = normal). Call before place().
+## Classic layout: draws the whole bubble at scale `k` (1.0 = normal). Call before place().
 func set_view_scale(k: float) -> void:
 	_k = clampf(k, 0.02, 1.0)
 	scale = Vector2(_k, _k)
@@ -131,47 +147,51 @@ func view_scale() -> float:
 	return _k
 
 
-## The portrait picture's rectangle, in bubble pixels (the picture is drawn keep-aspect, centred in it).
+## The portrait picture's rectangle, in bubble pixels (the picture is drawn keep-aspect, centred in it). Classic layout.
 func portrait_rect() -> Rect2:
 	return Rect2(0.0, 0.0, PORTRAIT, PORTRAIT)
 
 
-## Where the dialogue box's top edge is (bubble pixels, border included): under the hero's feet and the required gap.
+## Where the dialogue box's top edge is (bubble pixels, border included): under the hero's feet and the required gap (classic), or under the ribbon's top half (tutorial).
 func box_top() -> float:
 	return _box_top
 
 
-## The bubble's whole height: the hero, the gap, then the box. Place it with this, not with HEIGHT.
+## The bubble's whole height in bubble pixels: classic = the hero, the gap, then the box; tutorial = the ribbon's top half, then the box.
 func total_height() -> float:
 	return _box_top + HEIGHT
 
 
-## The lowest opaque pixel row of a portrait (cached): {"row", "w", "h"}, or {} when it has no picture.
-static func _feet_of(key: String) -> Dictionary:
-	if _feet_cache.has(key):
-		return _feet_cache[key] as Dictionary
+## The opaque box of a portrait (cached): {"x0", "y0", "x1", "y1" (inclusive), "w", "h"}, or {} when it has no picture.
+static func _opaque_of(key: String) -> Dictionary:
+	if _opaque_cache.has(key):
+		return _opaque_cache[key] as Dictionary
 	var tex: Texture2D = CharacterArt.texture(key)
 	var out: Dictionary = {}
 	if tex != null:
 		var img: Image = tex.get_image()
 		if img != null:
-			var row: int = 0
-			var found: bool = false
-			for y in range(img.get_height() - 1, -1, -1):
+			var x0: int = img.get_width()
+			var y0: int = img.get_height()
+			var x1: int = -1
+			var y1: int = -1
+			for y in range(img.get_height()):
 				for x in range(img.get_width()):
 					if img.get_pixel(x, y).a > 0.1:
-						row = y
-						found = true
-						break
-				if found:
-					break
-			out = {"row": row, "w": img.get_width(), "h": img.get_height()}
-	_feet_cache[key] = out
+						x0 = mini(x0, x)
+						x1 = maxi(x1, x)
+						y0 = mini(y0, y)
+						y1 = maxi(y1, y)
+			if x1 >= 0:
+				out = {"x0": x0, "y0": y0, "x1": x1, "y1": y1, "w": img.get_width(), "h": img.get_height()}
+	_opaque_cache[key] = out
 	return out
 
 
-## Puts the bubble centred on `center_x`, its top edge (the hero's head) at `top`, for a view that is `view_width` wide.
+## Classic layout: puts the bubble centred on `center_x`, its top edge (the hero's head) at `top`, for a view that is `view_width` wide.
 func place(view_width: float, center_x: float, top: float) -> void:
+	_tutorial = false
+	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var w: float = minf(view_width / _k - 48.0, MAX_WIDTH)
 	var w_view: float = w * _k
 	_compute_box_top()
@@ -180,9 +200,17 @@ func place(view_width: float, center_x: float, top: float) -> void:
 	_layout()
 
 
-## The box starts below the hero's lowest opaque pixel plus the gap (4% of the viewport height, in VIEW pixels, so it is bigger here when the bubble is scaled down).
+## The box starts below the hero's lowest opaque pixel plus the gap (classic: 4% of the viewport height, in VIEW pixels, so it is bigger here when the bubble is scaled down).
 func _compute_box_top() -> void:
-	_box_top = _feet_bottom(portrait_key(_speaker)) + FEET_SHARE * _viewport.y / _k + 0.1
+	if _tutorial:
+		_box_top = RIBBON_HEIGHT / 2.0
+		return
+	var opaque: Dictionary = _opaque_of(portrait_key(_speaker))
+	var feet: float = PORTRAIT
+	if not opaque.is_empty():
+		var k: float = minf(PORTRAIT / float(opaque.w), PORTRAIT / float(opaque.h))
+		feet = (PORTRAIT - float(opaque.h) * k) / 2.0 + float(int(opaque.y1) + 1) * k
+	_box_top = feet + FEET_SHARE * _viewport.y / _k + 0.1
 
 
 func _layout() -> void:
@@ -192,16 +220,17 @@ func _layout() -> void:
 	size.y = total_height()
 	_panel.position = Vector2(0.0, _box_top)
 	_panel.size = Vector2(size.x, HEIGHT)
-	_portrait.position = portrait_rect().position
-	_portrait.size = portrait_rect().size
+	if not _tutorial:
+		_portrait.position = portrait_rect().position
+		_portrait.size = portrait_rect().size
+		_portrait.flip_h = false
 	var left: float = TEXT_LEFT
 	_text.position = Vector2(left, _box_top + 52.0)
 	var text_w: float = size.x - left - 36.0
 	_text.custom_minimum_size = Vector2(maxf(text_w, 1.0), 0.0)
 	_text.size = Vector2(maxf(text_w, 1.0), HEIGHT - 76.0)
 	_fit_text(text_w)
-	var ribbon_w: float = 330.0
-	var ribbon_size: Vector2 = Vector2(ribbon_w, ribbon_w * 183.0 / 528.0)
+	var ribbon_size: Vector2 = Vector2(RIBBON_WIDTH, RIBBON_HEIGHT)
 	_ribbon.texture = UiKit.resized("UI_RIBBON", Vector2i(roundi(ribbon_size.x), roundi(ribbon_size.y)))
 	_ribbon.position = Vector2(left - 6.0, _box_top - ribbon_size.y / 2.0)
 	_ribbon.size = ribbon_size
@@ -218,7 +247,88 @@ func _on_input(event: InputEvent) -> void:
 		touched.emit()
 
 
-# ---------------------------------------------------------------- IR-161: the words, the view-pixel rects and the band
+# ---------------------------------------------------------------- IR-251, IR-252, IR-256, IR-260: the tutorial layout
+
+## Lays the bubble out as a tutorial banner. `board` = the cells' rectangle and `cell` one cell's width, `band_top` / `band_bottom` = the room for the banner
+## under the board (view pixels), `side` = "left" or "right" of the board's centre line (where the hero stands), `keep_clear` = rectangles the hero must not cover.
+## The banner gets the biggest scale that fits the band (so it never lies over the board); the hero is HERO_RATIO of the board's height unless that would cover a rectangle of `keep_clear`.
+func place_tutorial(view: Vector2, board: Rect2, cell: float, band_top: float, band_bottom: float, side: String, keep_clear: Array[Rect2] = []) -> void:
+	_tutorial = true
+	_viewport = view
+	_hero_side = side
+	_hero_mirrored = HeroFacing.tutorial_mirror(_speaker, side)
+	var base: float = clampf(minf(view.x / UiLayout.DESIGN_SIZE.x, view.y / UiLayout.DESIGN_SIZE.y), 0.05, 1.0)
+	var room: float = maxf(band_bottom - band_top, 1.0)
+	_k = clampf(room / (RIBBON_HEIGHT / 2.0 + HEIGHT), 0.05, base)
+	scale = Vector2(_k, _k)
+	_compute_box_top()
+	var w: float = minf(view.x / _k - 48.0, MAX_WIDTH)
+	size = Vector2(w, total_height())
+	position = Vector2(clampf((view.x - w * _k) / 2.0, 0.0, maxf(view.x - w * _k, 0.0)), band_top)
+	_layout()
+	_place_hero(view, board, cell, keep_clear)
+
+
+func _place_hero(view: Vector2, board: Rect2, cell: float, keep_clear: Array[Rect2]) -> void:
+	_hero_rect = Rect2()
+	var opaque: Dictionary = _opaque_of(portrait_key(_speaker))
+	if opaque.is_empty() or _portrait.texture == null:
+		_portrait.visible = false
+		return
+	_portrait.visible = true
+	_portrait.stretch_mode = TextureRect.STRETCH_SCALE
+	_portrait.flip_h = _hero_mirrored
+	var ow: float = float(int(opaque.x1) - int(opaque.x0) + 1)
+	var oh: float = float(int(opaque.y1) - int(opaque.y0) + 1)
+	var feet_y: float = position.y - HERO_GAP
+	var s: float = HERO_RATIO * board.size.y / oh
+	if HERO_CAP_ONE_COLUMN:   # the hero may cover one column of the board and the strip beside it
+		var strip: float = (board.position.x if _hero_side == "left" else view.x - board.end.x) + cell
+		s = minf(s, strip / ow)
+	s = minf(s, minf(feet_y / oh, view.x / ow))   # the whole hero stays inside the screen
+	var floor_s: float = HERO_FLOOR * board.size.y / oh
+	var rect: Rect2 = _hero_rect_at(s, ow, oh, feet_y, view.x)
+	while s > floor_s and _hits_any(rect, keep_clear):
+		s *= 0.95
+		rect = _hero_rect_at(s, ow, oh, feet_y, view.x)
+	_hero_rect = rect
+	# the picture (the whole canvas) is drawn so that its opaque box lands on _hero_rect
+	var opaque_left: float = float(int(opaque.x0)) * s
+	if _hero_mirrored:
+		opaque_left = float(int(opaque.w) - 1 - int(opaque.x1)) * s
+	var origin: Vector2 = Vector2(rect.position.x - opaque_left, rect.position.y - float(int(opaque.y0)) * s)
+	_portrait.position = (origin - position) / _k
+	_portrait.size = Vector2(float(opaque.w) * s, float(opaque.h) * s) / _k
+
+
+func _hero_rect_at(s: float, ow: float, oh: float, feet_y: float, view_width: float) -> Rect2:
+	var x: float = 0.0 if _hero_side == "left" else view_width - ow * s
+	return Rect2(x, feet_y - oh * s, ow * s, oh * s)
+
+
+func _hits_any(rect: Rect2, list: Array[Rect2]) -> bool:
+	for r in list:
+		if r.size.x > 0.0 and r.intersects(rect):
+			return true
+	return false
+
+
+## The hero's opaque pixels as drawn, in view pixels (Rect2() while no tutorial hero shows).
+func hero_rect() -> Rect2:
+	return _hero_rect if _tutorial else portrait_view_rect()
+
+
+## "left" or "right": the side of the board's centre line the hero stands on (IR-252).
+func hero_side() -> String:
+	return _hero_side
+
+
+## True when the hero picture is drawn mirrored (IR-260); it only changes between two prompts.
+func hero_mirrored() -> bool:
+	return _hero_mirrored
+
+
+# ---------------------------------------------------------------- IR-161: the words and the view-pixel rects
 
 ## The height the words need at `font_size` when wrapped to `width`.
 func _words_height(width: float, font_size: int) -> float:
@@ -261,14 +371,17 @@ func ribbon_rect() -> Rect2:
 	return _view_rect(Rect2(_ribbon.position, _ribbon.size))
 
 
-## The portrait picture's rectangle, in view pixels.
+## The hero picture's rectangle, in view pixels: the opaque pixels in the tutorial layout, the whole picture box in the classic one.
 func portrait_view_rect() -> Rect2:
+	if _tutorial:
+		return _hero_rect
 	return _view_rect(portrait_rect())
 
 
-## The box, ribbon and portrait together (the tail is not in it).
+## The banner (box and ribbon), plus the classic layout's portrait. The tutorial hero is not in it (it may overlap the board's edge, IR-252).
 func prompt_rect() -> Rect2:
-	return box_rect().merge(ribbon_rect()).merge(portrait_view_rect())
+	var banner: Rect2 = box_rect().merge(ribbon_rect())
+	return banner if _tutorial else banner.merge(portrait_view_rect())
 
 
 ## The tail (a thin pointer into the board, OQ-248 c). This bubble draws none, so the size is zero.
@@ -281,63 +394,3 @@ static func band_rect(viewport: Vector2, board_rect: Rect2, booster_top: float) 
 	var top: float = clampf(board_rect.end.y, 0.0, viewport.y)
 	var bottom: float = clampf(booster_top, top, viewport.y)
 	return Rect2(0.0, top, viewport.x, bottom - top)
-
-
-## The portrait's lowest opaque pixel, in bubble pixels, for one portrait key.
-static func _feet_bottom(key: String) -> float:
-	var feet: Dictionary = _feet_of(key)
-	if feet.is_empty():
-		return PORTRAIT
-	var k: float = minf(PORTRAIT / float(feet.w), PORTRAIT / float(feet.h))
-	return (PORTRAIT - float(feet.h) * k) / 2.0 + float(int(feet.row) + 1) * k
-
-
-## The lowest foot of any hero, in bubble pixels (so the band is the same whoever speaks).
-static func max_feet() -> float:
-	if _max_feet_cache < 0.0:
-		var worst: float = 0.0
-		for key in PORTRAITS.values():
-			worst = maxf(worst, _feet_bottom(String(key)))
-		_max_feet_cache = worst
-	return _max_feet_cache
-
-
-## How tall the bubble is in view pixels at scale `k` for the tallest hero: the hero, the 4% gap, then the box.
-static func band_height(viewport: Vector2, k: float) -> float:
-	return k * (max_feet() + 0.1 + HEIGHT) + FEET_SHARE * viewport.y
-
-
-## Works out a level screen that holds the board AND the prompt band (IR-161). `top_y` / `bottom_y` are the room between the goal row and the
-## booster row (or the bottom edge). Short screen: the board shrinks first (to BOARD_FLOOR), then the bubble (to BUBBLE_FLOOR), then both together.
-## Returns {"cell": cell size, "board_top": y of the first cell row, "k": bubble scale, "bubble_top": y of the tallest bubble's top}.
-static func plan(view: Vector2, top_y: float, bottom_y: float, width: int, height: int, board_first: bool = true) -> Dictionary:
-	var cell0: float = UiLayout.board_rect(view, width, height).size.x / float(maxi(width, 1))
-	var frame2: float = 2.0 * UiLayout.FRAME_THICKNESS
-	var k0: float = clampf(minf(view.x / UiLayout.DESIGN_SIZE.x, view.y / UiLayout.DESIGN_SIZE.y), 0.05, 1.0)
-	var room: float = bottom_y - top_y - 12.0
-	var a: float = max_feet() + 0.1 + HEIGHT
-	var left: float = room - frame2 - BAND_PAD - FEET_SHARE * view.y   # what the cells and the bubble's scaled body share
-	var h: float = float(maxi(height, 1))
-	var cell: float = cell0
-	var k: float = k0
-	if h * cell + k * a > left:
-		if board_first:   # the booster row is needed: the board shrinks first, then the bubble
-			cell = clampf((left - k * a) / h, cell0 * BOARD_FLOOR, cell0)
-			if h * cell + k * a > left:
-				k = clampf((left - h * cell) / a, k0 * BUBBLE_FLOOR, k0)
-		else:   # IR-161 relaxed: the board stays full size while the bubble can still shrink (to its floor), then the board
-			k = clampf((left - h * cell) / a, k0 * BUBBLE_FLOOR, k0)
-			if h * cell + k * a > left:
-				cell = clampf((left - k * a) / h, cell0 * BOARD_FLOOR, cell0)
-		if h * cell + k * a > left:
-			var f: float = clampf(left / (h * cell + k * a), 0.05, 1.0)
-			cell *= f
-			k *= f
-	var total: float = h * cell + frame2 + BAND_PAD + band_height(view, k)
-	var frame_top: float = top_y + 6.0 + maxf(room - total, 0.0) / 2.0
-	return {
-		"cell": cell,
-		"board_top": frame_top + UiLayout.FRAME_THICKNESS,
-		"k": k,
-		"bubble_top": frame_top + h * cell + frame2 + BAND_PAD,
-	}

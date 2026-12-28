@@ -102,6 +102,7 @@ func _process(delta: float) -> void:
 	_shake_armed()
 	_run_bubble(delta)
 	swap_demo_tick(delta)
+	wiggle_tick(delta)
 
 
 ## IR-166: a special lying still breathes between 100% and 103% (a slow, smooth wave); every other picture on a still board stays
@@ -255,6 +256,8 @@ func _end_move(tile: GreyboxPieceTile, tween_id: int) -> void:
 
 ## Shows a new board from scratch (start or retry).
 func setup(new_board: BoardModel) -> void:
+	_wiggle_cells = []   # the old pictures are freed below
+	_wiggle_time = 0.0
 	_demo_running = false   # the old pictures are freed below; nothing to put back
 	hide_line_preview()
 	board = new_board
@@ -266,6 +269,8 @@ func setup(new_board: BoardModel) -> void:
 
 ## Shows no board at all (e.g. while another level's story card plays before its board is built).
 func clear() -> void:
+	_wiggle_cells = []
+	_wiggle_time = 0.0
 	_demo_running = false
 	_bubble_left = 0.0
 	if _bubble_label != null:
@@ -308,6 +313,7 @@ func board_pixel_size() -> Vector2:
 func sync_to_board() -> void:
 	if board == null:
 		return
+	stop_wiggle()
 	stop_swap_demo()
 	_kill_pending()
 	_clear_waiting_effects()
@@ -498,6 +504,65 @@ func _place_demo() -> void:
 		_demo_nodes[0].position = ca.lerp(cb, share)
 	if is_instance_valid(_demo_nodes[1]):
 		_demo_nodes[1].position = cb.lerp(ca, share)
+
+
+# ---------------------------------------------------------------- the idle hint wiggle (IR-257)
+# The hint is a small shake of the hint move's pieces, in place: no piece changes cell and no copy is drawn. It runs in short bursts
+# until stop_wiggle() puts every picture back exactly. Looks only; the model is never touched.
+
+const WIGGLE_BURST: float = 0.7    # seconds of shaking, then a rest
+const WIGGLE_LOOP: float = 1.5
+const WIGGLE_TURN: float = 0.14    # radians, the most a picture turns
+const WIGGLE_SHIFT: float = 0.05   # share of a cell the picture slides sideways (far under half a cell)
+const WIGGLE_BEATS: float = 3.0    # shakes per burst
+
+var _wiggle_cells: Array[Vector2i] = []
+var _wiggle_time: float = 0.0
+
+
+## Starts the wiggle on these cells (one cell for a tap hint). The same cells again leave the running wiggle alone.
+func start_wiggle(cells: Array[Vector2i]) -> void:
+	var wanted: Array[Vector2i] = []
+	for c in cells:
+		if not wanted.has(c) and _tiles.has(c):
+			wanted.append(c)
+	if wanted == _wiggle_cells:
+		return
+	stop_wiggle()
+	_wiggle_cells = wanted
+	_wiggle_time = 0.0
+
+
+## The cells that wiggle now ([] when none).
+func wiggle_cells() -> Array[Vector2i]:
+	return _wiggle_cells
+
+
+func wiggle_tick(delta: float) -> void:
+	if _wiggle_cells.is_empty():
+		return
+	_wiggle_time = fposmod(_wiggle_time + delta, WIGGLE_LOOP)
+	var phase: float = 0.0
+	if _wiggle_time < WIGGLE_BURST:
+		var share: float = _wiggle_time / WIGGLE_BURST
+		phase = sin(TAU * WIGGLE_BEATS * share) * sin(PI * share)   # a shake that grows and fades
+	for c in _wiggle_cells:
+		var tile: GreyboxPieceTile = _tiles.get(c) as GreyboxPieceTile
+		if tile == null or tile.is_moving():
+			continue
+		tile.position = _center(c) + Vector2(phase * WIGGLE_SHIFT * cell_size, 0.0)
+		tile.rotation = phase * WIGGLE_TURN
+
+
+## Every wiggling picture goes back to its cell's rest place and angle in this frame. Safe to call when nothing wiggles.
+func stop_wiggle() -> void:
+	for c in _wiggle_cells:
+		var tile: GreyboxPieceTile = _tiles.get(c) as GreyboxPieceTile
+		if tile != null and is_instance_valid(tile) and not tile.is_moving():
+			tile.position = _center(c)
+			tile.rotation = 0.0
+	_wiggle_cells = []
+	_wiggle_time = 0.0
 
 
 ## How many piece pictures the view holds (never changes during a demo: no copy, no extra node).

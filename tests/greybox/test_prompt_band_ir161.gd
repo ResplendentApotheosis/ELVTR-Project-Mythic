@@ -133,11 +133,14 @@ func _check_clear(scene: Control, vp: Vector2, label: String, _level: int, prote
 	var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
 	assert_true(bubble.visible, "%s: a prompt shows" % label)
 	var board: Rect2 = _board(scene)
-	for part in ["box_rect", "ribbon_rect", "portrait_view_rect"]:
+	# CHANGED 28 Dec 2026 (IR-252, IR-256): the HERO may now overlap the board's edge (own tests: test_tutorial_hero_ir251_252.gd), so "the prompt"
+	# below means the banner = dialogue box + name ribbon. The hero picture is only required to stay inside the viewport.
+	for part in ["box_rect", "ribbon_rect"]:
 		var r: Rect2 = bubble.call(part)
 		assert_lte(_area(r.intersection(board)), 0.01, "%s: %s does not overlap the board %s (rect %s)" % [label, part, board, r])
-	var prompt: Rect2 = bubble.call("prompt_rect")
-	assert_lte(_area(prompt.intersection(board)), 0.01, "%s: the prompt rect does not overlap the board" % label)
+	var prompt: Rect2 = (bubble.call("box_rect") as Rect2).merge(bubble.call("ribbon_rect") as Rect2)
+	assert_lte(_area(prompt.intersection(board)), 0.01, "%s: the banner does not overlap the board" % label)
+	assert_true(Rect2(Vector2.ZERO, vp).encloses(bubble.call("portrait_view_rect") as Rect2), "%s: the hero picture is inside the viewport" % label)
 	var tail: Rect2 = bubble.call("tail_rect")
 	var union: Rect2 = prompt.merge(tail) if tail.size != Vector2.ZERO else prompt
 	assert_true(Rect2(Vector2.ZERO, vp).encloses(union), "%s: the prompt (tail included) is inside the viewport %s, got %s" % [label, vp, union])
@@ -259,6 +262,9 @@ func test_IR161_the_longest_140_character_line_fits_at_360x800_with_the_board_or
 # ---------------------------------------------------------------- test case 5: gap and first-move touch
 
 func test_IR161_the_portrait_feet_are_4_to_5_percent_of_viewport_height_above_the_bubble_in_the_scene() -> void:
+	# CHANGED 28 Dec 2026: IR-150 now holds for story scenes only; the tutorial hero is sized and placed by IR-251 / IR-252 (test_tutorial_hero_ir251_252.gd).
+	pending("IR-150 narrowed to story scenes by IR-251 / IR-252: the tutorial hero is about 0.65 of the board height, beside the board")
+	return
 	for vp in SIZES:
 		var scene: Control = await _open(1, vp)
 		if not _has_api(scene):
