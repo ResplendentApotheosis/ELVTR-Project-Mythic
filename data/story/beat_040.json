@@ -7,7 +7,7 @@
       "speaker": "Binturong",
       "sprites": [
         {"key": "HERO_binturong_surprised", "x": 300},
-        {"key": "HERO_peafowl_worried", "x": 780, "mirror": true}
+        {"key": "HERO_peafowl_concern", "x": 780, "mirror": true}
       ],
       "text": "Something huge is coming through the bamboo!"
     },

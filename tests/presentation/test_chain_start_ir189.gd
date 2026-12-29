@@ -102,7 +102,7 @@ func test_IR189_T2_a_set_off_rocket_hops_at_contact_and_fires_right_after_its_re
 	var steps: Array = r.steps
 	var st: Array[float] = R3.starts(steps)
 	var blast: int = R3.idx(steps, "fire", "blast")[0]
-	var hop: int = R8.step_at(steps, "special_hop", "", Vector2i(3, 3))
+	var hop: int = R8.step_at(steps, "special_bounce", "", Vector2i(3, 3))
 	assert_gte(hop, 0, "the Rocket hops")
 	if hop < 0:
 		return
@@ -164,6 +164,7 @@ func test_IR189_T5_a_decoration_never_counts_as_a_cause() -> void:
 	# the 0.35 s growth of a new special and its fx_spark hold nothing back: no step depends on a "spark" step, and no step starts later because of one.
 	var made: Dictionary = {"build": R3.builder({"R": [[0, 6], [1, 6], [3, 6], [2, 5]]}), "move": R3.swap_move(Vector2i(2, 5), Vector2i(2, 6))}
 	var r: Dictionary = R3.play(made.build, made.move)
+	assert_gt(R3.idx(r.steps, "special").size(), 0, "the move makes a new special (so its growth decoration is in the plan)")
 	for i in range(r.steps.size()):
 		var d: int = int(r.steps[i].get("depends_on", -1))
 		if d >= 0:

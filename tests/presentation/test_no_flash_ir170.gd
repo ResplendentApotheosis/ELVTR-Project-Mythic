@@ -78,7 +78,7 @@ func test_IR170_every_combo_has_no_flash_and_its_first_motion_within_0_05_s_of_t
 func test_IR170_the_reaction_hop_and_the_pop_in_are_not_flashes_and_still_exist() -> void:
 	var blast: Dictionary = R3.check_events(self, R3.builder({"RF": [[4, 4]], "RC": [[5, 5]], "Y|": [[3, 3]]}), R3.tap_move(Vector2i(4, 4)), "blast over a Crane and a Rocket")
 	assert_false(R3.idx(blast.steps, "crane_react").is_empty(), "the Crane's hop and flap (IR-151) are still planned")
-	assert_false(R3.idx(blast.steps, "special_hop").is_empty(), "the Rocket's hop (IR-142) is still planned")
+	assert_false(R3.idx(blast.steps, "special_bounce").is_empty(), "the Rocket's hop (IR-142) is still planned")
 	var orb: Dictionary = _play("Orb + Rocket", "O", "Y-")
 	var popped: int = 0
 	for s in orb.steps:

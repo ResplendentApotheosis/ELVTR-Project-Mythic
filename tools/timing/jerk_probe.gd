@@ -12,7 +12,7 @@ const COLORS: Array[String] = ["R", "Y", "B", "G"]
 const GAP_LIMIT: float = 0.05
 const MOVES: Array[String] = ["swap_plain", "cascade", "rocket", "firecracker", "crane", "orb_rocket", "orb_firecracker", "orb_crane", "orb_orb", "crane_crane"]
 # types whose picture moves from their start (the rest are bookkeeping)
-const MOVING: Array[String] = ["swap", "invalid_swap", "wave", "special", "convert", "fall", "spawn", "spin", "special_hop", "crane_react",
+const MOVING: Array[String] = ["swap", "invalid_swap", "wave", "special", "convert", "fall", "spawn", "spin", "special_bounce", "crane_react",
 	"crane_knock", "crane_thud", "pop_in", "hit", "collect", "shuffle", "light_up", "ally_free", "dew_given", "gourd_opened", "debris", "finale_intro"]
 
 var _mode: String = "plans"

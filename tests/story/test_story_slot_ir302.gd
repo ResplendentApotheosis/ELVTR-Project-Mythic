@@ -42,13 +42,13 @@ func test_IR302_2_level_16_scenes_wait_for_the_finale_and_the_popup() -> void:
 		return
 	enter_board(f)
 	f.clear_events()
-	f.win()
+	win_then_next(f)
 	var ev: Array = f.events()
-	assert_eq(ev.slice(0, 3), ["finale_done", "popup_shown", "scene_started:16"])
+	assert_eq(ev.slice(0, 4), ["finale_done", "popup_shown", "next_level_pressed", "scene_started:16"])
 	tap_through(f)
 	var all: Array = f.events()
 	assert_lt(all.find("scene_closed:16"), all.find("scene_started:17"), "16 closes before 17 starts")
-	assert_lt(all.find("scene_closed:17"), all.find("next_level_pressed") if all.has("next_level_pressed") else 99999)
+	assert_lt(all.find("next_level_pressed"), all.find("scene_closed:17"), "Next level comes first, then both scenes (IR-321)")
 	assert_false(all.has("board_shown:17"), "no board before Next level")
 
 
@@ -99,7 +99,7 @@ func test_IR236_5_key_scene_7_after_level_6s_popup_has_no_skip_and_scene_15_afte
 	if f == null:
 		return
 	enter_board(f)
-	f.win()
+	win_then_next(f)
 	assert_eq(scene_level(f), 7)
 	assert_false(f.scene_skip_visible(), "7 on its first viewing: no Skip")
 	save.debug_set({"next_level": 14, "lives": 5, "coins": 500, "seen_beats": seen_before(14)})
@@ -107,7 +107,7 @@ func test_IR236_5_key_scene_7_after_level_6s_popup_has_no_skip_and_scene_15_afte
 	if g == null:
 		return
 	enter_board(g)
-	g.win()
+	win_then_next(g)
 	assert_eq(scene_level(g), 15)
 	assert_true(g.scene_skip_visible(), "15 is not key: Skip")
 
@@ -119,7 +119,7 @@ func test_IR237_2_level_19_won_scene_20_is_in_seen_beats_as_soon_as_it_starts() 
 		return
 	enter_board(f)
 	assert_false(is_seen(20))
-	f.win()
+	win_then_next(f)
 	assert_not_null(f.scene())
 	assert_eq(scene_level(f), 20)
 	assert_true(is_seen(20), "a non-key beat is marked when its scene starts (IR-237)")

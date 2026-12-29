@@ -89,7 +89,50 @@ const FADE_Z: int = -1   # IR-223: z of every picture on the fade layer (live pi
 ## {id, kind, color, cell (cell units, fractional while moving), layer ("standing" | "waiting" | "moving" | "flying" | "fading"), scale, alpha, state, z, hidden, visible, home (Vector2i)}.
 ## `id` is one per object and stays the same while it moves, lifts, falls or pops. A swapped Crane is "waiting" (lifted) from the end of its slide until its take-off.
 static func all_pictures_at(steps: Array, t: float, before: Dictionary = {}) -> Array[Dictionary]:
-	return _all_pictures(_snapshot(_model(steps, before), t), t)
+	var out: Array[Dictionary] = _all_pictures(_snapshot(_model(steps, before), t), t)
+	_apply_bounces(steps, out, t)
+	_apply_whirls(steps, out, t)
+	return out
+
+
+## IR-331: a touched special's picture sits off its cell along the bounce direction while its special_bounce plays. The picture on that cell of the same kind (a standing or
+## waiting one, never a fading or hidden one) is moved; every other picture stays. A Crane is skipped: its lifted copy is carried by its own flight (IR-151).
+static func _apply_bounces(steps: Array, pics: Array[Dictionary], t: float) -> void:
+	for s in steps:
+		if String(s.type) != "special_bounce" or String(s.get("kind", "")) == "crane":
+			continue
+		var local: float = t - float(s.get("start", s.get("at", 0.0)))
+		if local <= 0.0 or local >= float(s.out) + float(s.back):
+			continue
+		var off: float = JuiceCurves.bounce_offset(local, float(s.distance), float(s.get("overshoot", 0.0)), float(s.out), float(s.back))
+		for p in pics:
+			if p.home == s.cell and p.kind == String(s.kind) and not bool(p.hidden) and ["standing", "waiting"].has(String(p.layer)):
+				p["cell"] = Vector2(p.cell) + Vector2(s.dir) * off
+				if String(p.layer) == "waiting":
+					p["layer"] = "moving"   # a bouncing waiting special is on the move for these 0.35 s (a waiting special otherwise holds still, IR-166)
+				break
+
+
+## IR-332: while an orb_whirl plays, the two Orb pictures circle the midpoint of their cells (3 full rounds, steady angle) and everything else stays put.
+static func _apply_whirls(steps: Array, pics: Array[Dictionary], t: float) -> void:
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if String(s.type) != "orb_whirl":
+			continue
+		var typed: Array[Dictionary] = []
+		typed.assign(steps)
+		var start: float = float(AnimationSteps.start_times(typed)[i])
+		var local: float = t - start
+		if local <= 0.0 or local >= float(s.duration):
+			continue
+		var cells: Array = s.cells
+		for k in range(2):
+			for p in pics:
+				if p.home == cells[k] and p.kind == "orb" and not bool(p.hidden) and ["standing", "waiting"].has(String(p.layer)):
+					p["cell"] = AnimationSteps.whirl_pos(cells[k], cells[1 - k], local, float(s.duration), int(s.rounds))
+					if String(p.layer) == "waiting":
+						p["layer"] = "moving"
+					break
 
 
 static func _pic_dict(id: Variant, look: Dictionary, cell: Vector2, home: Vector2i, layer: String, scale: float, z: int, hidden: bool, snap: Dictionary, t: float, fade: bool = false) -> Dictionary:

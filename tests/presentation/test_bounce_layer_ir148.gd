@@ -3,7 +3,7 @@
 # and the board view uses the plan's curves. NEW API (tests/API_CONTRACT.md section 42.10):
 #   AnimationSteps.without_bounce(steps: Array[Dictionary]) -> Array[Dictionary]
 #       the same plan with "ease" (swap, invalid_swap), "scale_ease" (spawn), "overshoot", "scale_keys", "land", the spawn growth fields (scale_from, scale_to, scale_ease, grow_time) and the
-#       "special_hop", "crane_react" and "crane_thud" STEPS removed; every other field and every start time stays (a fall's "ease" goes back to "in";
+#       "special_bounce", "crane_react" and "crane_thud" STEPS removed; every other field and every start time stays (a fall's "ease" goes back to "in";
 #       "crane_knock" steps become the old "wait" steps)
 #   AnimationSteps.tween_curve(name: String) -> Dictionary {"trans": Tween.TransitionType, "ease": Tween.EaseType}
 #       "back" -> TRANS_BACK + EASE_OUT, "in" -> TRANS_QUAD + EASE_IN, "quad_in" -> TRANS_QUAD + EASE_IN, "bounce" -> TRANS_BOUNCE + EASE_OUT,
@@ -32,7 +32,7 @@ func test_IR148_every_timing_table_plan_ends_at_the_same_time_with_and_without_b
 		if plain.is_empty():
 			return
 		assert_almost_eq(JM.total(r.steps), JM.total(plain), EPS, "%s: bounce adds no time" % id)
-		var removed: int = R3.without_types(r.steps, ["special_hop", "crane_react", "crane_thud"]).size()
+		var removed: int = R3.without_types(r.steps, ["special_bounce", "crane_react", "crane_thud"]).size()
 		assert_eq(plain.size(), removed, "%s: only hops, Crane reactions and thuds are removed; every other step stays" % id)
 
 
@@ -77,7 +77,7 @@ func test_IR148_without_bounce_strips_the_swap_curve_but_keeps_from_and_to() -> 
 	for s in plain:
 		assert_false(s.has("scale_keys"), "no pop keys left")
 		assert_false(s.has("land"), "no landing bounce left")
-		assert_ne(String(s.type), "special_hop", "no hop left")
+		assert_ne(String(s.type), "special_bounce", "no hop left")
 	for s in JM.of_type(plain, "fall"):
 		assert_eq(s.get("ease", ""), "in", "a fall keeps its old ease-in")
 
@@ -134,7 +134,7 @@ func test_IR148_without_bounce_strips_the_round_4_layers_and_keeps_every_other_s
 			assert_ne(String(s.type), "crane_react", "%s: no reaction left" % c[0])
 			assert_false(s.has("grow_time"), "%s: no spawn growth left" % c[0])
 			assert_false(s.has("scale_from"), "%s: no spawn growth left" % c[0])
-		var kept: Array[Dictionary] = R3.without_types(r.steps, ["special_hop", "crane_react", "crane_thud"])
+		var kept: Array[Dictionary] = R3.without_types(r.steps, ["special_bounce", "crane_react", "crane_thud"])
 		var st_with: Array[float] = R3.starts(kept)
 		var st_without: Array[float] = R3.starts(plain)
 		for i in range(mini(kept.size(), plain.size())):

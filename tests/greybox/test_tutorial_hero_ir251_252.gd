@@ -1,11 +1,9 @@
-# GUT tests for IR-251 (hero height 0.52 of the board height, 0.48 to 0.56, CHANGED 29 Dec 2026), IR-252 (hero side away from the target, overlap at most ONE board column at 412x915 and 538x802 and 390x844, 540x960, 820x1180,
-# never over the target, pointer or banner; the banner may lie over the bottom board rows but never over a booster button, a target cell, the pointer or the hero), IR-255 (closing line, same hero rules) in stages 1 and 5.
-# NEW API (tests/API_CONTRACT.md section 54.2), all in view pixels:
-#   PromptBubble.hero_rect() -> Rect2        the hero's OPAQUE pixels' rectangle as drawn (scaled, mirrored), not the transparent canvas
-#   PromptBubble.hero_side() -> String       "left" or "right": the side of the board's centre line the hero stands on
-#   PromptBubble.shown_text() -> String      the words on the banner now
-#   GreyboxScene.pointer_info() -> Dictionary  (section 54.1)
-# Check: run this file; it fails today (the hero is about 0.33 of the board height and sits over the dialogue box).
+# GUT tests for IR-325 (29 Dec 2026, OWNER DECISION, REPLACES IR-251 and IR-252; the file keeps its old name): the tutorial hero comes out at the start of the level on the side OPPOSITE the move,
+# may cover board cells (no one-column cap, no placement above the board, the banner may cover it) but never a cell of the move (swapped cells, tapped cell, booster target, Peach Toss pop-up and
+# line arrows), and is drawn at 0.80 x ORIGINAL_HERO_SCALE for every hero (the opaque height / board height stays 0.52 +- 0.04 = 0.80 x 0.65). IR-255 (closing line) uses the same checks in stage 5.
+# Checked at 412x915 and 538x802 (primary) plus the three other sizes. WITHDRAWN here: the old one-column cap test, "the banner never covers the hero", "the hero stands above the board".
+# NEW API (tests/API_CONTRACT_b.md section L): PromptBubble.ORIGINAL_HERO_SCALE, PromptBubble.hero_scale() -> float; existing: hero_rect(), hero_side(), shown_text(), pointer_info().
+# Check: run this file with -gselect=test_tutorial_hero_ir251_252.
 extends "res://tests/helpers/tutorial_view_base.gd"
 
 const HEROES: Array[String] = ["Kancil", "Binturong", "Red Panda", "Peafowl", "Monkey"]
@@ -35,7 +33,28 @@ func _expected_side(scene: Control) -> String:
 	return "right" if x < cx else "left"
 
 
-## Every check of stage 1 / stage 5 on the banner that shows now.
+## IR-325: every rectangle of "the move" on screen now: the target cells, the pointer's helping-swap cells, and for Peach Toss the pop-up and its line arrows.
+func _move_rects(scene: Control) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for c in prompt_target(scene).get("cells", []):
+		out.append(cell_rect(scene, c))
+	for c in pointer(scene).get("cells", []):
+		out.append(cell_rect(scene, c))
+	var session: LevelSession = scene.get("session") as LevelSession
+	if session.line_choice_cell() != LevelSession.NO_CELL:
+		var popups: GreyboxPopups = scene.get("popups") as GreyboxPopups
+		out.append(popups.line_popup.get_global_rect())
+		for line in popups.line_buttons:
+			out.append((popups.line_buttons[line] as Control).get_global_rect())
+	return out
+
+
+## The constants the contract asks for (API_CONTRACT_b.md section L): PromptBubble.ORIGINAL_HERO_SCALE; PromptBubble.hero_scale() -> float; no HERO_ABOVE_BOARD.
+func _bubble_consts() -> Dictionary:
+	return (load("res://scenes/greybox/prompt_bubble.gd") as GDScript).get_script_constant_map()
+
+
+## Every check of stage 1 / stage 5 on the banner that shows now (IR-325, IR-326 test 2).
 func _check_hero(scene: Control, vp: Vector2, label: String) -> void:
 	var bubble: PromptBubble = _bubble(scene)
 	assert_true(bubble.visible, "%s: a banner shows" % label)
@@ -44,42 +63,33 @@ func _check_hero(scene: Control, vp: Vector2, label: String) -> void:
 	var board: Rect2 = board_rect(scene)
 	var hero: Rect2 = bubble.call("hero_rect")
 	assert_gt(hero.size.y, 0.0, "%s: the hero has an opaque rectangle" % label)
-	# IR-251
 	var ratio: float = hero.size.y / board.size.y
 	print("hero_ratio %s value=%.3f overlap_px=%.1f column_px=%.1f" % [label, ratio, maxf(hero.intersection(board).size.x, 0.0), cell_px(scene)])
-	assert_gte(ratio, 0.48 - 0.0001, "%s: hero height / board height = %.3f is at least 0.48 (IR-251, 29 Dec 2026; the old 0.65 is withdrawn)" % [label, ratio])
-	assert_lte(ratio, 0.56 + 0.0001, "%s: hero height / board height = %.3f is at most 0.56" % [label, ratio])
+	assert_almost_eq(ratio, 0.52, 0.04 + 0.0001, "%s: opaque hero height / board height = %.3f is 0.52 +- 0.04 (IR-325: 80 percent of the 0.65 original)" % [label, ratio])
 	assert_true(Rect2(Vector2.ZERO, vp).grow(0.5).encloses(hero), "%s: the hero's opaque rectangle %s is inside the viewport %s" % [label, hero, vp])
-	# IR-252 side
-	assert_eq(String(bubble.call("hero_side")), _expected_side(scene), "%s: the hero stands on the side away from the target (prompt %s)" % [label, showing_id(scene)])
+	# IR-325 side: opposite the move; exactly on the centre line or no target: left
+	assert_eq(String(bubble.call("hero_side")), _expected_side(scene), "%s: the hero stands on the side opposite the move (prompt %s)" % [label, showing_id(scene)])
 	var side_by_x: String = "left" if hero.get_center().x < board.get_center().x else "right"
 	assert_eq(side_by_x, String(bubble.call("hero_side")), "%s: hero_side agrees with where the picture is drawn" % label)
-	# IR-252 overlap (FIRM, owner 28 Dec; checked at 412x915 and 538x802 and the three other sizes, 29 Dec 2026): the hero covers at most ONE board column sideways
-	var overlap_w: float = maxf(hero.intersection(board).size.x, 0.0)
-	assert_lte(overlap_w, cell_px(scene) + 0.5, "%s: the hero covers %.1f px of the board's width, at most one column (%.1f px)" % [label, overlap_w, cell_px(scene)])
-	# the banner (box + ribbon) may lie over the BOTTOM board rows (29 Dec 2026) but never over a target cell, the hero or a booster button
-	var box: Rect2 = bubble.call("box_rect")
-	var ribbon: Rect2 = bubble.call("ribbon_rect")
-	var banner: Rect2 = box.merge(ribbon)
-	assert_lte(area(banner.intersection(hero)), 0.01, "%s: the banner does not cover the hero" % label)
-	for r in booster_rects(scene):
-		assert_lte(area(banner.intersection(r)), 0.01, "%s: the banner does not cover a booster button %s" % [label, r])
-	# never over a target cell or the pointer
-	var target: Dictionary = prompt_target(scene)
-	for c in target.get("cells", []):
-		assert_lte(area(hero.intersection(cell_rect(scene, c))), 0.01, "%s: the hero does not cover target cell %s" % [label, c])
-		assert_lte(area(banner.intersection(cell_rect(scene, c))), 0.01, "%s: the banner does not cover target cell %s" % [label, c])
-	var kind: String = String(target.get("kind", "none"))
+	# IR-325 test 5: the hero is not placed above the board (the old 0.52-above-the-board design is removed)
+	assert_gte(hero.position.y, board.position.y - 0.5, "%s: the hero's top %.1f is not above the board's top %.1f (no placement above the board)" % [label, hero.position.y, board.position.y])
+	# IR-325 / IR-326 test 2: never over a cell of the move; any other cell, the banner over the hero or a booster is NOT a failure
+	var banner: Rect2 = (bubble.call("box_rect") as Rect2).merge(bubble.call("ribbon_rect") as Rect2)
+	for r in _move_rects(scene):
+		assert_lte(area(hero.intersection(r)), 0.01, "%s: the hero does not cover the move rect %s" % [label, r])
+		assert_lte(area(banner.intersection(r)), 0.01, "%s: the banner does not cover the move rect %s" % [label, r])
+	var kind: String = String(prompt_target(scene).get("kind", "none"))
 	if kind == "button" or kind == "button+cell":
-		var br: Rect2 = (scene.get("hud") as GreyboxHud).booster_rect(String(target.get("button", "")))
+		var br: Rect2 = (scene.get("hud") as GreyboxHud).booster_rect(String(prompt_target(scene).get("button", "")))
 		if br.size.x > 0.0:
-			assert_lte(area(hero.intersection(br)), 0.01, "%s: the hero does not cover the booster button" % label)
-	var p: Dictionary = pointer(scene)
-	if bool(p.get("visible", false)):
-		for key in ["arrow_rect", "hand_rect"]:
-			var r: Rect2 = p.get(key, Rect2())
-			assert_lte(area(hero.intersection(r)), 0.01, "%s: the hero does not cover the pointer's %s" % [label, key])
-			assert_lte(area(banner.intersection(r)), 0.01, "%s: the banner does not cover the pointer's %s" % [label, key])
+			assert_lte(area(hero.intersection(br)), 0.01, "%s: the hero does not cover the booster button of the move" % label)
+	# IR-325 test 4: the drawn scale is 0.80 of the original, within 1 percent, for every hero
+	var consts: Dictionary = _bubble_consts()
+	if not consts.has("ORIGINAL_HERO_SCALE") or not bubble.has_method("hero_scale"):
+		fail_test("missing API: PromptBubble.ORIGINAL_HERO_SCALE and PromptBubble.hero_scale() (API_CONTRACT_b.md section L)")
+	else:
+		assert_almost_eq(float(bubble.call("hero_scale")), 0.80 * float(consts.ORIGINAL_HERO_SCALE), 0.80 * float(consts.ORIGINAL_HERO_SCALE) * 0.01, "%s: hero scale is 0.80 x ORIGINAL_HERO_SCALE" % label)
+	assert_false(consts.has("HERO_ABOVE_BOARD"), "the constant HERO_ABOVE_BOARD (the old design) does not exist")
 
 
 func _pass_to_prompt(scene: Control, id: String) -> bool:
@@ -185,19 +195,6 @@ func test_IR251_the_monkey_at_level_26_has_the_same_height_ratio() -> void:
 		_check_hero(scene, SIZES5[i], "26.start (Monkey) at %s" % SIZES5_NAMES[i])
 
 
-func test_IR252_the_hero_overlap_of_the_board_is_at_most_one_column_at_the_primary_sizes_and_the_other_three() -> void:
-	# CHANGED 29 Dec 2026: no more pending. Heroes of levels 1, 11, 23, 29, 36 and the Monkey (26) at all five sizes, the cap measured sideways.
-	for level in [1, 11, 23, 29, 36, 26]:
-		for i in range(SIZES5.size()):
-			var scene: Control = await open_live(level, SIZES5[i])
-			await frames(scene, 20)
-			if not _has_hero_api(scene):
-				return
-			var hero: Rect2 = _bubble(scene).call("hero_rect")
-			var overlap_w: float = maxf(hero.intersection(board_rect(scene)).size.x, 0.0)
-			assert_lte(overlap_w, cell_px(scene) + 0.5, "level %d at %s: hero overlap %.1f px is at most one column %.1f px" % [level, SIZES5_NAMES[i], overlap_w, cell_px(scene)])
-
-
 ## IR-251 test 5: every tutorial hero in every tutorial uses the same factor: at 540x960 each is 0.52 +- 0.04, no tutorial keeps a larger hero.
 func test_IR251_5_every_hero_of_every_tutorial_level_uses_the_same_factor_at_540x960() -> void:
 	var vp: Vector2 = SIZES5[3]
@@ -285,3 +282,44 @@ func test_IR255_a_step_with_no_after_moment_shows_no_closing_frame() -> void:
 	await frames(scene, 90)
 	assert_eq(showing_id(scene), "", "no closing prompt shows on a level whose file has no after_* moment")
 	assert_false(_bubble(scene).visible, "no banner")
+
+
+# ---------------------------------------------------------------- IR-325 additions (29 Dec 2026)
+
+func test_IR325_first_banner_of_levels_1_2_3_6_at_the_primary_sizes_and_390x844() -> void:
+	for level in [1, 2, 3, 6]:
+		for i in range(3):
+			var scene: Control = await open_live(level, SIZES5[i])
+			await frames(scene, 20)
+			if showing_id(scene) == "":
+				fail_test("level %d at %s: no banner shows" % [level, SIZES5_NAMES[i]])
+				continue
+			_check_hero(scene, SIZES5[i], "level %d %s at %s" % [level, showing_id(scene), SIZES5_NAMES[i]])
+
+
+func test_IR325_level_29_pick_line_the_hero_never_covers_the_popup_or_its_line_arrows() -> void:
+	for i in range(3):
+		var scene: Control = await open_level(29, SIZES5[i], ["29.unlock"], boosters_for(29, false))
+		scene.call("_on_hero_button", "peach_toss")
+		assert_true(await until(scene, func() -> bool: return showing_id(scene) == "29.tap_piece"), "29.tap_piece shows")
+		var cell: Vector2i = (prompt_target(scene).get("cells", [Vector2i(3, 3)]) as Array)[0]
+		await tap_cell(scene, cell)
+		assert_true(await until(scene, func() -> bool: return showing_id(scene) == "29.pick_line"), "29.pick_line shows")
+		await frames(scene, 20)
+		assert_gt(_move_rects(scene).size(), 4, "the move includes the pop-up and its four line arrows")
+		_check_hero(scene, SIZES5[i], "29.pick_line at %s" % SIZES5_NAMES[i])
+
+
+func test_IR325_4_one_scale_for_the_four_heroes_and_the_monkey() -> void:
+	var scales: Dictionary = {}
+	for level in [11, 23, 29, 36, 26, 1]:
+		var scene: Control = await open_live(level, SIZES5[0])
+		await frames(scene, 20)
+		if not _has_hero_api(scene) or not _bubble(scene).has_method("hero_scale"):
+			fail_test("missing API: PromptBubble.hero_scale() (API_CONTRACT_b.md section L)")
+			return
+		scales["%s (level %d)" % [_bubble(scene).speaker(), level]] = float(_bubble(scene).call("hero_scale"))
+	var first: float = float(scales.values()[0])
+	for k in scales:
+		assert_almost_eq(float(scales[k]), first, first * 0.001, "%s: the same hero scale as the others: %s" % [k, scales])
+	assert_true(scales.keys().any(func(k: String) -> bool: return k.begins_with("Monkey")), "the Monkey was measured")

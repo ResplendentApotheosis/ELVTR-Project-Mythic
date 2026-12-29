@@ -1,7 +1,7 @@
 # GUT tests for IR-181 (owner round 9 item 6, 23 Dec 2026; reading PROVISIONAL, OQ-264): a special in a blast's path is knocked away at the moment of contact and then flies; it never sits,
 # gets hit, and then flies. Reading in use: the existing reaction (hop of IR-142 / hop-and-flap of IR-151) IS the knock; what must not exist is a still frame on the cell, a clear / pop / flash on it,
 # or a start later than contact. PRESENTATION ONLY: R3.check_events in every case (events, board, hits, goals, coins equal the logic-only run).
-# NEW API (tests/API_CONTRACT.md section 48.6): the "special_hop" and "crane_react" steps of a SET-OFF special carry "knock": true and "contact": <absolute contact time c>
+# NEW API (tests/API_CONTRACT.md section 48.6): the "special_bounce" and "crane_react" steps of a SET-OFF special carry "knock": true and "contact": <absolute contact time c>
 #   (= the step's "start", within 1/60 s of IR-169's contact time); no step of type "clear" / "pop" / "hit_flash" / "flash" lists that special's cell unless in its "lifted" list.
 # Check: run res://tests/presentation/test_hit_specials_ir181.gd.
 extends GutTest
@@ -73,7 +73,7 @@ func test_IR181_T2_a_firecracker_blast_over_a_rocket_hops_it_at_contact_and_its_
 	var steps: Array = r.steps
 	var st: Array[float] = R3.starts(steps)
 	var blast: int = R3.idx(steps, "fire", "blast")[0]
-	var hop: int = R8.step_at(steps, "special_hop", "", Vector2i(2, 2))
+	var hop: int = R8.step_at(steps, "special_bounce", "", Vector2i(2, 2))
 	var fire: int = R8.step_at(steps, "fire", "rocket_fire", Vector2i(2, 2))
 	assert_true(hop >= 0 and fire >= 0, "hop and beam exist")
 	if hop < 0 or fire < 0:
@@ -97,7 +97,7 @@ func test_IR181_T3_a_crane_landing_on_a_firecracker_knocks_it_at_the_landing_the
 	var steps: Array = r.steps
 	var st: Array[float] = R3.starts(steps)
 	var landing: Array[int] = R3.idx(steps, "fire", "crane_landing")
-	var hop: int = R8.step_at(steps, "special_hop", "", Vector2i(3, 3))
+	var hop: int = R8.step_at(steps, "special_bounce", "", Vector2i(3, 3))
 	var blast: int = R8.step_at(steps, "fire", "blast", Vector2i(3, 3))
 	assert_true(not landing.is_empty() and hop >= 0 and blast >= 0, "landing, hop and blast exist")
 	if landing.is_empty() or hop < 0 or blast < 0:
@@ -107,7 +107,7 @@ func test_IR181_T3_a_crane_landing_on_a_firecracker_knocks_it_at_the_landing_the
 
 func test_IR181_T4_a_fragment_or_drop_item_in_the_path_is_not_knocked_it_stays() -> void:
 	var r: Dictionary = R3.check_events(self, R3.builder({"R-": [[0, 4]], "Q": [[5, 4]]}), R3.tap_move(Vector2i(0, 4)), "Rocket beam over a fragment")
-	assert_eq(R3.idx(r.steps, "special_hop").size(), 0, "a fragment is never set off, so it does not hop")
+	assert_eq(R3.idx(r.steps, "special_bounce").size(), 0, "a fragment is never set off, so it does not hop")
 	assert_eq(R3.idx(r.steps, "crane_react").size(), 0)
 	var t: float = 0.0
 	var end: float = PA.plan_end(r.steps)

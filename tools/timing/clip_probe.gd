@@ -10,7 +10,7 @@ const STILL_LIMIT: float = 0.4
 const EMPTY_LIMIT: float = 0.25
 const SAMPLE: float = 0.01
 const IDLE_TYPES: Array[String] = ["wait", "sync", "pop_span", "outcome"]
-const STRICT: Array[String] = ["swap", "clear", "fall", "spawn", "fire", "special", "convert", "wave", "crane_react", "crane_knock", "crane_thud", "special_hop", "shuffle", "collect", "spin", "pop_in", "invalid_swap"]
+const STRICT: Array[String] = ["swap", "clear", "fall", "spawn", "fire", "special", "convert", "wave", "crane_react", "crane_knock", "crane_thud", "special_bounce", "orb_whirl", "shuffle", "collect", "spin", "pop_in", "invalid_swap"]
 
 var _mode: String = "fuzz"
 var _stats: Dictionary = {"moves": 0, "still": 0, "empty": 0, "serial": 0, "over3": 0, "still2": 0}

@@ -640,8 +640,10 @@ func play_step(step: Dictionary) -> void:
 			_play_spawn(step, float(step.get("fall_time", d)))
 		"spin":
 			_play_spin(step)
-		"special_hop":
-			_hop_tile(step.cell, float(step.rise), float(step.scale), float(step.duration))
+		"orb_whirl":
+			_play_orb_whirl(step)
+		"special_bounce":
+			_bounce_tile(step)
 		"crane_react":
 			_react_crane(step)
 		"crane_knock":
@@ -1545,8 +1547,11 @@ func _play_convert(step: Dictionary) -> void:
 
 ## Takes the piece at `cell` out of the falling tiles into the waiting layer, unchanged (a new plain piece when there is none).
 func _lift_plain(cell: Vector2i) -> GreyboxPieceTile:
+	if not _tiles.has(cell) and _ghosts.has(cell) and is_instance_valid(_ghosts[cell]):
+		return _ghosts[cell] as GreyboxPieceTile   # IR-334: the clear step already lifted this piece: keep its real picture (it used to be replaced by a grey "?")
 	if not _tiles.has(cell):
-		_add_tile(cell, {"kind": "plain", "color": "?", "item": ""})
+		push_warning("convert: no piece on %s to convert" % cell)
+		_add_tile(cell, {"kind": "plain", "color": "R", "item": ""})
 	var t: GreyboxPieceTile = _tiles[cell]
 	_tiles.erase(cell)
 	_release_ghost(cell)
@@ -1618,20 +1623,51 @@ func _tile_anywhere(cell: Vector2i) -> Variant:
 	return _ghosts.get(cell)
 
 
-## IR-142: a hit special hops up (about a third of a cell, 115%) with a back ease and waits lifted.
-func _hop_tile(cell: Vector2i, rise: float, scale_to: float, d: float) -> void:
-	var tile: Variant = _tile_anywhere(cell)
+## IR-332: the two Orbs of an Orb + Orb circle the midpoint of their cells for three rounds (steady angle, glowing, nothing else moves). One tween per Orb, claimed on the position
+## so Skip or a restart ends it; at the end each Orb stands exactly on its cell again.
+func _play_orb_whirl(step: Dictionary) -> void:
+	var cells: Array = step.cells
+	var d: float = float(step.duration)
+	var rounds: int = int(step.rounds)
+	for k in range(2):
+		var cell: Vector2i = cells[k]
+		var tile: Variant = _tile_anywhere(cell)
+		if tile == null:
+			continue
+		var t: GreyboxPieceTile = tile
+		var from: Vector2i = cell
+		var other: Vector2i = cells[1 - k]
+		var home: Vector2 = t.position
+		MotionRegistry.end_all(t)
+		t.set_glow(true)
+		var tw: Tween = t.create_tween()
+		MotionRegistry.claim(t, &"position", tw)
+		tw.tween_method(func(share: float) -> void: _whirl_to(t, from, other, share, d, rounds), 0.0, 1.0, d)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(t):
+				t.position = home)
+
+
+## IR-331: a touched special (Rocket, Firecracker, Orb, Crane) bounces away from the source like a real object: out `distance` of a cell in `out` s, back in `back` s with one
+## small overshoot, then rests where it was. No flash, no tint. The tile's own position is the base, so a lifted Crane copy bounces from where it hovers.
+func _bounce_tile(step: Dictionary) -> void:
+	var tile: Variant = _tile_anywhere(step.cell)
 	if tile == null:
 		return
 	var t: GreyboxPieceTile = tile
 	if t.is_moving():
-		return   # IR-176: a piece that is falling or sliding is never hopped (its tween would be killed and it would stop off its cell)
-	var curve: Dictionary = AnimationSteps.tween_curve("back")
-	var tw: Tween = t.create_tween().set_parallel(true)
+		return   # IR-176: a piece that is falling or sliding is never bounced (its tween would be killed and it would stop off its cell)
+	var base: Vector2 = t.position
+	var dir: Vector2 = Vector2(step.dir)
+	var dist: float = float(step.distance) * cell_size
+	var over: float = float(step.get("overshoot", 0.0)) * cell_size
+	var out_t: float = float(step.out)
+	var back_t: float = float(step.back)
+	var tw: Tween = t.create_tween()
 	MotionRegistry.claim(t, &"position", tw)
-	MotionRegistry.claim(t, &"scale", tw)
-	tw.tween_property(t, "position:y", _center(cell).y - rise * cell_size, d).set_trans(curve.trans).set_ease(curve.ease)
-	tw.tween_property(t, "scale", Vector2.ONE * scale_to, d).set_trans(curve.trans).set_ease(curve.ease)
+	tw.tween_property(t, "position", base + dir * dist, out_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(t, "position", base - dir * over, back_t * 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(t, "position", base, back_t * 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 
@@ -1643,18 +1679,13 @@ func _react_crane(step: Dictionary) -> void:
 		return
 	var t: GreyboxPieceTile = tile
 	if t.is_moving():
-		return   # IR-176: see _hop_tile
-	var curve: Dictionary = AnimationSteps.tween_curve(String(step.hop_ease))
+		return   # IR-176: see _bounce_tile
 	var hop: float = float(step.hop_time)
 	var flap: float = float(step.flap_time)
-	var px: float = float(step.hop_px) * cell_size / UiLayout.CELL_SIZE
-	var base: float = _center(cell).y
 	var keys: Array = step.flap_scale
 	var tw: Tween = t.create_tween()
-	MotionRegistry.claim(t, &"position", tw)
 	MotionRegistry.claim(t, &"scale", tw)
-	tw.tween_property(t, "position:y", base - px, hop * 0.5).set_trans(curve.trans).set_ease(curve.ease)
-	tw.tween_property(t, "position:y", base, hop * 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_interval(hop)   # IR-331: the hop is now the bounce of the special_bounce step (position); this step only flaps
 	tw.tween_property(t, "scale:x", float(keys[1]), flap * 0.5)
 	tw.tween_property(t, "scale:x", float(keys[2]), flap * 0.5)
 	# round 5: the wings-flung-wide picture shows for the hop and the flap, then the Crane is itself again
@@ -2503,3 +2534,9 @@ func release_cart_rolls() -> void:
 	for n in _roll_layer.get_children():
 		if n is CartFx:
 			(n as CartFx).let_go()
+
+
+## IR-332: puts one whirling Orb where it is `share` of the way through the whirl.
+func _whirl_to(t: GreyboxPieceTile, from: Vector2i, other: Vector2i, share: float, d: float, rounds: int) -> void:
+	if is_instance_valid(t):
+		t.position = _center(Vector2i.ZERO) + AnimationSteps.whirl_pos(from, other, share * d, d, rounds) * cell_size

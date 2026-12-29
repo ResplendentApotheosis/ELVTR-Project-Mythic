@@ -7,7 +7,7 @@
 #   OWNER ROUND 5 (OQ-243 (b) ANSWERED): the hop and flap are NEVER played faster: hop_time 0.2 and flap_time 0.15 always, take_off >= start + 0.35 s
 #   (the take-off is the later of the Crane's list turn and the hit start + 0.35 s); set-off Cranes have no 0.10 s upper bound on take-off gaps;
 #   the plan is at most 3.0 s (CHANGED 23 Dec 2026, IR-171: the 5.0 s hard maximum is gone, 3.0 s is the one cap); later reactions may overlap earlier ones
-# A hit Crane gets NO "special_hop" (IR-142). Check: run the GUT suite on res://tests/presentation.
+# A hit Crane gets a "special_bounce" (IR-331, it replaced IR-142 special_hop) and then reacts as IR-151. Check: run the GUT suite on res://tests/presentation.
 extends GutTest
 
 const R3 := preload("res://tests/helpers/round3.gd")
@@ -75,7 +75,12 @@ func test_IR151_a_rocket_line_over_a_crane_makes_it_hop_flap_and_fly_a_0_5_s_arc
 	var ri: int = _react_at(r.steps, Vector2i(6, 4))
 	assert_gte(ri, 0, "a crane_react at (6,4)")
 	assert_eq(_reacts(r.steps).size(), 1, "one reaction per set-off Crane (IR-45)")
-	assert_eq(R3.idx(r.steps, "special_hop").size(), 0, "no special_hop: a Crane follows IR-151, not IR-142")
+	assert_eq(R3.idx(r.steps, "special_hop").size(), 0, "the old 0.3-cell hop no longer exists (IR-331)")
+	var cb: Array[int] = R3.idx(r.steps, "special_bounce")   # IR-331: a Crane hit by a beam bounces away from it, then reacts as IR-151
+	assert_eq(cb.size(), 1, "one special_bounce for the one touched Crane")
+	if cb.size() == 1:
+		assert_eq(r.steps[cb[0]].cell, Vector2i(6, 4), "the bounce is on the Crane")
+		assert_eq(String(r.steps[cb[0]].kind), "crane", "of kind crane")
 	if ri < 0:
 		return
 	var st: Array[float] = R3.starts(r.steps)
@@ -111,8 +116,8 @@ func test_IR151_with_time_to_spare_the_crane_flies_exactly_0_5_s_and_the_reactio
 	assert_gte(off, 0)
 	if off >= 0:
 		assert_almost_eq(float(r.steps[off].duration), P.s(0.5), 0.01, "the flight lasts 0.5 s x PACE_FACTOR = 0.575 s (no cap shortens it here)")
-	var hops: int = R3.idx(r.steps, "special_hop").size()
-	assert_eq(hops, 1, "the Firecracker hops (IR-142), the Crane does not")
+	var hops: int = R3.idx(r.steps, "special_bounce").size()   # IR-331: the beam touches the Firecracker and the Crane
+	assert_eq(hops, 2, "the Firecracker and the Crane each bounce once (IR-331)")
 
 
 func test_IR151_a_firecracker_blast_over_two_cranes_gives_two_reactions_at_the_blast_start() -> void:

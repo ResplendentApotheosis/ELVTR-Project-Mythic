@@ -1,5 +1,5 @@
 # The order of screens after Play and after a win (IR-234 to IR-239), as plain logic with an event list.
-# After a win: finale, "Level won!" popup, every due scene of that win in beat order (IR-234, IR-302), then "Next level".
+# After a win (IR-320 to IR-323): finale, "Level won!" popup (no scene), then the player taps "Next level" (level 50: "See the ending") and only then every due scene plays in beat order.
 # Key scenes (7, 17, 25, 30) have no Skip and count as seen only when they end. An unseen scene of an earlier win replays at the next Play (OQ-367 c).
 # Check: tests/story/test_story_flow_order_ir234.gd and test_story_flow_quit_ir238_239.gd.
 class_name StoryFlow
@@ -8,7 +8,7 @@ extends RefCounted
 var _save: SaveService
 var _events: Array[String] = []
 var _scene: StoryPlayer = null
-var _then: String = ""          # what happens when the open scene closes: "play" (Play catch-up), "win_next" (more scenes of this win) or ""
+var _then: String = ""          # what happens when the open scene closes: "play" (Play catch-up), or ""
 var _level: int = 0             # the level being played (or just won)
 var _won: bool = false          # win() ran and no new Play has started since
 var _choice_open: bool = false
@@ -80,6 +80,19 @@ func press_next_level() -> bool:
 	return press_play()
 
 
+## IR-323: level 50 has no Next level; its popup carries "See the ending" while scene 50 is still to come.
+func see_the_ending_available() -> bool:
+	return _won and _level >= MetaRules.LAST_LEVEL and _scene == null and _save.should_play_story_beat(MetaRules.LAST_LEVEL)
+
+
+## "See the ending" pressed: starts the level 50 scene; the celebration follows when it closes.
+func press_see_the_ending() -> bool:
+	if not see_the_ending_available():
+		return false
+	_events.append("see_the_ending_pressed")
+	return _start_scene(MetaRules.LAST_LEVEL, "")
+
+
 func next_level_available() -> bool:
 	return not (_won and _level >= MetaRules.LAST_LEVEL)
 
@@ -111,14 +124,6 @@ func win() -> void:
 	_won = true
 	_events.append("finale_done")
 	_events.append("popup_shown")
-	_start_next_of_win(0)
-
-
-## Opens the first due scene of this win whose number is above `after_beat` (level 16 holds 16, then 17).
-func _start_next_of_win(after_beat: int) -> void:
-	for beat in MetaRules.story_beats_after_win(_level):
-		if beat > after_beat and _save.should_play_story_beat(beat) and _start_scene(beat, "win_next"):
-			return
 
 
 func fail() -> void:
@@ -178,8 +183,6 @@ func _check_closed() -> void:
 	if then == "play":
 		if not _start_catch_up():
 			_play_main()
-	elif then == "win_next":
-		_start_next_of_win(beat)
 
 
 # ---------------------------------------------------------------- the steps of Play

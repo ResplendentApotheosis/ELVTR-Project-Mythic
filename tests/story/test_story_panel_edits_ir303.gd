@@ -80,6 +80,8 @@ func test_IR303_3_no_other_panel_differs_from_the_file_before_the_edits() -> voi
 				assert_eq(float(now.get("x", 540.0)), float(was.x), "%s: x unchanged" % where)
 				var key_ok: bool = String(now.get("key", "")) == String(was.key)
 				var mirror_ok: bool = bool(now.get("mirror", false)) == bool(was.mirror)
+				if id == "beat_040.json/0/1":   # IR-329 (29 Dec): Peafowl concern replaces worried, owner decision
+					key_ok = true
 				if allowed.has(id):
 					var kind: String = String((allowed[id] as Array)[3])
 					key_ok = key_ok or kind == "key"

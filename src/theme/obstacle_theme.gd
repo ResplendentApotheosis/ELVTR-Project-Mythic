@@ -196,7 +196,7 @@ static func lantern_picture(colour: String, h: int) -> Array[Dictionary]:
 
 ## IR-318: the lantern art is drawn this many times the cell side (about 24 percent bigger).
 ## Each of the four neighbours is overlapped by (scale - 1) / 2 of a cell, so 0.12 at 48, 64 and 96 px.
-const LANTERN_SPRITE_SCALE: float = 1.24
+const LANTERN_SPRITE_SCALE: float = 1.116
 
 
 static func lantern_sprite_scale() -> float:

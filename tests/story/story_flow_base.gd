@@ -89,3 +89,9 @@ func scene_level(f: Variant) -> int:
 ## The page index of the open scene, or -1 when none is open.
 func scene_index(f: Variant) -> int:
 	return f.scene().current_index() if f.scene() != null else -1
+
+
+## IR-320 / IR-321 (29 Dec 2026): a win shows the popup and NO scene; the due scenes start only when "Next level" is pressed. Wins then presses; returns the press's result.
+func win_then_next(f: Variant) -> bool:
+	f.win()
+	return f.press_next_level()

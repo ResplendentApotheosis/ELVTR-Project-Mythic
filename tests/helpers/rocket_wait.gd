@@ -20,7 +20,7 @@ static func set_off(steps: Array) -> Array[int]:
 	var st: Array[float] = R3.starts(steps)
 	var out: Array[int] = []
 	for i in R3.idx(steps, "fire", "rocket_fire"):
-		var h: int = R8.step_at(steps, "special_hop", "", steps[i].cell)
+		var h: int = R8.step_at(steps, "special_bounce", "", steps[i].cell)
 		if h >= 0 and st[i] >= st[h] + HOP - EPS:   # a hop that ends before the fire: a real set-off (a combo or a swap-made fire has no such gap)
 			out.append(i)
 	return out
@@ -36,7 +36,7 @@ static func analyze(steps: Array, fire_i: int) -> Dictionary:
 	var s: Dictionary = steps[fire_i]
 	var c: float = -INF   # the latest hop on the Rocket's cell that starts at or before its fire
 	for j in range(steps.size()):
-		if steps[j].type == "special_hop" and steps[j].get("cell", Vector2i(-9, -9)) == s.cell and st[j] <= st[fire_i] + EPS:
+		if steps[j].type == "special_bounce" and steps[j].get("cell", Vector2i(-9, -9)) == s.cell and st[j] <= st[fire_i] + EPS:
 			c = maxf(c, st[j])
 	if c == -INF:
 		c = st[fire_i] - HOP

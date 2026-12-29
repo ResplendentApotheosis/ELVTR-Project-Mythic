@@ -47,7 +47,7 @@ func _initialize() -> void:
 				if fill >= 0 and pop_i >= 0:
 					for i in range(m.steps.size()):
 						var s3: Dictionary = m.steps[i]
-						if st[i] >= ps - 0.001 and st[i] < st[fill] - 0.001 and not ["debris", "hit", "squash", "pop_span", "crane_thud", "obstacle_cleared", "special_hop", "crane_react"].has(String(s3.type)):
+						if st[i] >= ps - 0.001 and st[i] < st[fill] - 0.001 and not ["debris", "hit", "squash", "pop_span", "crane_thud", "obstacle_cleared", "special_bounce", "crane_react"].has(String(s3.type)):
 							between.append("%s%s@%.2f" % [String(s3.type).substr(0, 5), ("/" + String(s3.get("name", "")).substr(0, 6)) if s3.has("name") else "", st[i]])
 				print("L%d s%d m%d %.2f %s | %s | fill#%d%s@%.2f | %s" % [level, seed_value, m.move, float(m.m.empty), str(cell), why, fill, (" " + String(m.steps[fill].type) + (" at" if m.steps[fill].has("at") else "") + (" with=" + str(m.steps[fill].with) if m.steps[fill].has("with") else "")) if fill >= 0 else "", st[fill] if fill >= 0 else -1.0, " ".join(between)])
 	print("TOTAL over ", bad)

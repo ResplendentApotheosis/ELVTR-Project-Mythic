@@ -54,6 +54,8 @@ var story_view: GreyboxStoryView = null   # the dialogue box and comic picture o
 var _story: StoryPlayer = null         # the story beat on screen (null = none)
 var _after_story: Callable = Callable()   # what to do when the story closes (e.g. build the board for level 1 / 15)
 var _paused: bool = false              # the pause pop-up is open
+const FINAL_LEVEL: int = 50
+const SEE_THE_ENDING: String = "See the ending"   # PROVISIONAL label (OQ-381 a)
 var _celebrating: bool = false         # the level 50 celebration is playing (the result screen waits)
 var _tally_t: float = -1.0              # IR-134: seconds the win screen coin count has run (-1 = not counting)
 var skip_button: Button = null         # the win finale's Skip button (IR-109), built in _ready
@@ -1082,6 +1084,9 @@ func _on_buy_lives() -> void:
 func _on_next_level() -> void:
 	if _story != null:   # IR-234: Next level waits for the scene to close
 		return
+	if session.state == LevelSession.WON and session.story_beat_due("after_win") > 0:
+		_play_win_scenes()   # IR-321: every due scene first (16 then 17), then play_next()
+		return
 	play_next()
 
 
@@ -1233,9 +1238,7 @@ func _on_queue_finished() -> void:
 	watchdog.end_lock()
 	_refresh()
 	_show_combo_word()
-	# Levels 25 and 50: the scene plays after the win finale, before the win result screen (IR-87); after 50 the
-	# celebration plays first (PROVISIONAL placeholder).
-	_play_win_scenes()
+	# IR-320: nothing opens here. The Level won! pop-up shows (the refresh above) and waits for the Next level tap.
 
 
 ## IR-234: every scene due after this win (level 16: 16, then 17), one after the other, before "Next level" works.
@@ -1243,6 +1246,8 @@ func _play_win_scenes() -> void:
 	var beat: int = session.play_story_beat("after_win")
 	if beat > 0:
 		_show_story(beat, _celebrate if StoryScene.celebration_after(beat) else _play_win_scenes)
+	elif session.state == LevelSession.WON and _story == null and not _celebrating and session.level_id() < FINAL_LEVEL:
+		play_next()   # the last scene closed: booster choice (level 16 on), then the board
 	else:
 		_refresh()
 
@@ -1394,6 +1399,9 @@ func _fill_win() -> void:
 	popups.next_button.text = String(texts.button)
 	popups.win_milestone.visible = MILESTONE_LEVELS.has(level)
 	popups.next_button.visible = FileAccess.file_exists(LevelLoader.level_path(level + 1))
+	if level == FINAL_LEVEL:   # IR-323: level 50 has no Next level; its button starts the scene and the celebration
+		popups.next_button.text = SEE_THE_ENDING
+		popups.next_button.visible = session.story_beat_due("after_win") > 0
 	popups.play_again_button.visible = session.debug_enabled
 
 
@@ -1597,6 +1605,7 @@ func _update_prompt() -> void:
 		var s: Vector2 = skip_link.get_combined_minimum_size()
 		skip_link.size = s
 		skip_link.position = Vector2(size.x - s.x - 24.0, hud.booster_bar_top() - s.y - 14.0)
+		_move_skip_link_over_banner()
 	var nudge_up: bool = booster_nudge != null and booster_nudge.visible   # IR-281: one banner at a time, the newest wins
 	_apply_pointer(_desired_pointer(prompt, covered), covered)
 	if covered or nudge_up or (prompt.is_empty() and not _manual_banner):
@@ -1866,12 +1875,10 @@ func _place_prompt_bubble(target: Dictionary) -> void:
 	_last_target = target
 	_band_state = booster_needed()
 	var board: Rect2 = _board_rect()
-	var band_top: float = board.end.y + UiLayout.FRAME_THICKNESS + BANNER_PAD
-	var band_bottom: float = minf(hud.booster_bar_top(), size.y - _safe_margins().y)   # IR-300: never over a booster button, locked ones included
-	if skip_link != null and skip_link.visible:
-		band_bottom = minf(band_bottom, skip_link.position.y - 6.0)   # the Skip link sits above the booster row: the banner ends above it
+	var banner_bottom: float = size.y - _safe_margins().y - BANNER_PAD   # IR-326: the same bottom edge in every banner
 	prompt_bubble.set_viewport_size(size)
-	prompt_bubble.place_tutorial(size, board, board_grid.cell_size, band_top, band_bottom - 0.5, _hero_side_for(target), _keep_clear(target))
+	prompt_bubble.place_tutorial(size, board, banner_bottom, _hero_side_for(target), _keep_clear(target), _move_rects(target))
+	_move_skip_link_over_banner()
 
 
 ## A board cell's centre in view pixels.
@@ -2017,3 +2024,24 @@ func _run_booster_nudge(delta: float) -> void:
 			booster_nudge.visible = false
 		else:
 			_place_booster_nudge()
+
+
+## IR-326: the banner stands at the bottom and may cover the booster row, so the Skip link of a forced booster step sits just above the banner instead (it must stay pressable).
+func _move_skip_link_over_banner() -> void:
+	if skip_link == null or not skip_link.visible or prompt_bubble == null or not prompt_bubble.visible:
+		return
+	skip_link.position.y = prompt_bubble.position.y - skip_link.size.y - 6.0
+
+
+## The cells of the demonstrated move in view pixels (target cells, pointer cells, the Peach Toss pop-up and its arrows): the banner never covers these (IR-326).
+func _move_rects(target: Dictionary) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for c in target.get("cells", []):
+		out.append(_cell_rect(c))
+	for c in _ptr.get("cells", []):
+		out.append(_cell_rect(c))
+	if popups != null and popups.line_popup != null and popups.line_popup.is_visible_in_tree():
+		out.append(popups.line_popup.get_global_rect())
+		for line in popups.line_buttons:
+			out.append((popups.line_buttons[line] as Control).get_global_rect())
+	return out

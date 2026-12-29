@@ -1,7 +1,6 @@
-# Where things go in a full-screen story scene (level 25; owner decisions 20 Dec 2026, second round): sprite
-# centres (24% / 76% on a phone, 19% / 81% on an iPad, the middle for one sprite), one shared sprite scale from
-# each picture's visible (non-see-through) part, feet 5% of the view height above the box, and the comic nudge.
-# Pure maths, no nodes. Check: run tests/story/test_story_scene_sprites.gd; in the grey box win level 25.
+# Where things go in a full-screen story scene (IR-328): sprite centres (24% / 76% on a phone, 19% / 81% on an iPad, the middle for one sprite), one fixed scale for all heroes
+# (the Monkey 1.4 times that, each villain, Pangolin and Guardian its own), feet 5% of the view height above the box, and the comic nudge.
+# Pure maths, no nodes. Check: run tests/story/test_story_scale_ir328.gd and test_story_scene_sprites.gd; in the grey box play a story scene.
 class_name StoryScene
 extends RefCounted
 
@@ -12,10 +11,8 @@ const IPAD_PAIR: Array[float] = [0.19, 0.81]    # ... and on an iPad-shaped view
 const PHONE_HEIGHT: float = 0.30      # tallest visible sprite = 30% of the view height (phone)
 const IPAD_HEIGHT: float = 0.34       # ... 34% on an iPad-shaped view
 const WIDTH_SHARE: float = 0.36       # widest visible sprite = 36% of the view width (the Monkey is exempt)
-const MIN_GAP_SHARE: float = 0.10     # two sprites: at least 10% of the view width between their visible parts
 const FEET_SHARE: float = 0.05        # feet (bottom of the visible part) sit 5% of the view height above the box
 const MONKEY_PREFIX: String = "MENTOR_MONKEY_"   # the Monkey is scaled by height only
-const HEIGHT_ONLY: Array[String] = ["PANGOLIN_freed"]   # also scaled by height only (a wide picture, drawn at the normal height)
 
 static var _visible: Dictionary = {}  # key -> Rect2i, each picture measured once
 
@@ -80,43 +77,48 @@ static func visible_rect(key: String) -> Rect2i:
 	return r
 
 
-## One scale shared by every sprite of a page: the smallest of each sprite's own scale (visible height up to
-## max_sprite_height, and visible width up to max_sprite_width except for the Monkey). With two sprites the scale is
-## made smaller, if needed, so their visible parts stay at least 10% of the view width apart.
-static func sprite_scale(keys: Array[String], view: Vector2) -> float:
-	var s: float = INF
-	for key in keys:
-		var r: Rect2i = visible_rect(key)
-		if r.size.x <= 0 or r.size.y <= 0:
-			continue
-		var own: float = max_sprite_height(view) / float(r.size.y)
-		if not key.begins_with(MONKEY_PREFIX) and not HEIGHT_ONLY.has(key):
-			own = minf(own, max_sprite_width(view) / float(r.size.x))
-		s = minf(s, own)
-	if s == INF:
-		return 1.0
-	if keys.size() == 2:
-		var centres: Array[float] = pair_centres(view)
-		var widths: float = float(visible_rect(keys[0]).size.x + visible_rect(keys[1]).size.x)
-		var room: float = (centres[1] - centres[0]) - view.x * MIN_GAP_SHARE   # what the two half-widths may use
-		if widths > 0.0 and widths * s / 2.0 > room:
-			s = maxf(room, 0.0) * 2.0 / widths
-	return s
+## One fixed scale for every hero picture of every story page (IR-328), in screen pixels per picture pixel of the 512 px canvas (the visible part is NOT used).
+## PROVISIONAL (AI, 29 Dec 2026): 0.85 makes the tallest hero pose 403 px and the widest 423 px in the 1080 x 1920 design view; the owner may change this one number.
+const HERO_STORY_SCALE: float = 0.85
+const MONKEY_STORY_RATIO: float = 1.4   # the Proboscis Monkey is drawn 1.4 times a hero (never above 1.5, IR-328)
+const DESIGN_VIEW: Vector2 = Vector2(1080.0, 1920.0)
+const EDGE_MARGIN_SHARE: float = 0.015  # a picture's visible part keeps this share of the view width clear of the left and right edge
+## One fixed scale for each villain, Pangolin, Guardian and board picture used in a scene (screen px per picture px, design view); the same on every page and beat.
+const STORY_SCALE_BY_KEY: Dictionary = {
+	"VILLAIN_STONE_GOLEM": 1.15, "VILLAIN_CREEP_WRAITH": 1.15,
+	"GUARDIAN_rat_cracked": 0.9, "GUARDIAN_rat_restored": 0.9,
+	"PANGOLIN_freed": 1.4, "STORY_SLEEPING_PANGOLIN": 0.85,
+	"FRAGMENT": 2.0,   # a 256 px picture; the scene entry's "scale": 0.5 makes it about the size of a fist held by the Monkey
+}
+
+
+## The drawn scale of picture `key` on a page: heroes HERO_STORY_SCALE, the Monkey 1.4 times that, a keyed picture its table entry. A view smaller than the design view scales all of them alike.
+static func key_scale(key: String, view: Vector2) -> float:
+	var shrink: float = clampf(minf(view.x / DESIGN_VIEW.x, view.y / DESIGN_VIEW.y), 0.1, 1.0)
+	if STORY_SCALE_BY_KEY.has(key):
+		return float(STORY_SCALE_BY_KEY[key]) * shrink
+	if key.begins_with(MONKEY_PREFIX):
+		return HERO_STORY_SCALE * MONKEY_STORY_RATIO * shrink
+	return HERO_STORY_SCALE * shrink
 
 
 ## Where each sprite's whole picture (its canvas) is drawn, in the order of `keys`, drawn the normal way round:
-## its visible part centred on its x centre (pair_centres, or single_centre for one sprite) with the bottom of
-## the visible part 5% of the view height above `box`. A mirrored sprite uses mirrored_rect() on top of this.
+## its own fixed scale, its visible part centred on its x centre (pair_centres, or single_centre for one sprite) but kept on screen,
+## with the bottom of the visible part 5% of the view height above `box` (the feet of every character stand on that one line).
+## A mirrored sprite uses mirrored_rect() on top of this.
 static func page_sprite_rects(keys: Array[String], view: Vector2, box: Rect2) -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	var s: float = sprite_scale(keys, view)
 	var centres: Array[float] = pair_centres(view)
 	var feet_y: float = box.position.y - FEET_SHARE * view.y
+	var margin: float = EDGE_MARGIN_SHARE * view.x
 	for i in keys.size():
+		var s: float = key_scale(keys[i], view)
 		var cx: float = centres[i] if keys.size() == 2 else single_centre(view)
 		var tex: Texture2D = sprite_texture(keys[i])
 		var canvas: Vector2 = Vector2(tex.get_size()) if tex != null else Vector2(CANVAS, CANVAS)
 		var vis: Rect2i = visible_rect(keys[i])
+		var half: float = float(vis.size.x) * s / 2.0
+		cx = clampf(cx, margin + half, maxf(view.x - margin - half, margin + half))   # a wide picture (the Monkey) moves in rather than being cut
 		var vis_centre_x: float = (vis.position.x + vis.size.x / 2.0) * s
 		var vis_bottom: float = float(vis.end.y) * s
 		out.append(Rect2(Vector2(cx - vis_centre_x, feet_y - vis_bottom), canvas * s))

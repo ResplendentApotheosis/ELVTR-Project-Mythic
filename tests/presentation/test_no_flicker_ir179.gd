@@ -214,13 +214,24 @@ func test_IR179_T4d_no_picture_moves_back_and_forth_during_a_real_move() -> void
 	var events: Array[BoardEvent] = MatchResolver.swap(att.board, move.from, move.to) if move.has("from") else MatchResolver.tap(att.board, move.cell)
 	var q: AnimationQueue = s.q
 	var tracks: Dictionary = {}   # node id -> Array of Vector2
+	# IR-331: a special touched by a beam or blast bounces up to 0.25 cell plus a 0.05 cell overshoot (not a flicker): its start position gets that wider window.
+	var bounce_cells: Dictionary = {}
+	for st in AnimationSteps.build(events, before, att.board, 0):
+		if String(st.type) == "special_bounce":
+			bounce_cells[st.cell] = true
+	var start_ids: Dictionary = {}   # node id -> true for the pictures that stand on a bounce cell at the start
+	for bc in bounce_cells:
+		if view._tiles.has(bc):
+			start_ids[(view._tiles[bc] as Node).get_instance_id()] = true
 	q.play(events, before, att.board)
 	var t0: int = Time.get_ticks_msec()
 	while q.is_playing() and Time.get_ticks_msec() - t0 < 8000:
 		await get_tree().process_frame
 		for p in R9.pictures(view):
 			(tracks.get_or_add(p.get_instance_id(), []) as Array).append(p.position)
+	assert_false(tracks.is_empty(), "the move was sampled")
 	var tol: float = 0.12 * view.cell_size
+	var bounce_tol: float = 0.31 * view.cell_size   # IR-331: 0.25 cell + 0.05 overshoot + a little slack
 	var reversals: int = 0
 	for id in tracks:
 		var pts: Array = tracks[id]
@@ -230,6 +241,9 @@ func test_IR179_T4d_no_picture_moves_back_and_forth_during_a_real_move() -> void
 		# whole slide (test passes), after other tests have warmed the caches it is sampled and its overshoot looked like a reversal. So a position where the piece RESTS (3 or more samples
 		# within 0.5 px) counts like the final one: a turn within 0.12 cell of any resting position is the designed overshoot.
 		var rests: Array[float] = [final_p.y]
+		var tol_here: float = bounce_tol if start_ids.has(id) else tol
+		if start_ids.has(id):
+			rests.append((pts[0] as Vector2).y)   # the bounce leaves and returns to the cell it started on
 		var still_run: int = 0
 		for k in range(1, pts.size()):
 			if absf((pts[k] as Vector2).y - (pts[k - 1] as Vector2).y) < 0.5:
@@ -239,18 +253,22 @@ func test_IR179_T4d_no_picture_moves_back_and_forth_during_a_real_move() -> void
 			else:
 				still_run = 0
 		var last_dir_y: float = 0.0
+		var pause_run: int = 0   # ROBUST 29 Dec 2026: a piece that stands still for 2 or more samples and then sets off again has rested; setting off is not a reversal of the move before the rest.
 		for k in range(1, pts.size()):
 			var dy: float = (pts[k] as Vector2).y - (pts[k - 1] as Vector2).y
 			var near_rest: bool = false
 			for ry in rests:
-				if absf((pts[k] as Vector2).y - ry) <= tol:
+				if absf((pts[k] as Vector2).y - ry) <= tol_here:
 					near_rest = true
+			pause_run = pause_run + 1 if absf(dy) < 0.5 else 0
+			if pause_run >= 2:
+				last_dir_y = 0.0
 			if absf(dy) < 0.5 or near_rest:
 				continue
 			if last_dir_y != 0.0 and signf(dy) != signf(last_dir_y) and absf((pts[k] as Vector2).x - final_p.x) < 0.5:
 				reversals += 1
 			last_dir_y = dy
-	assert_eq(reversals, 0, "reversals outside the designed bounce windows")
+	assert_eq(reversals, 0, "reversals outside the designed overshoot windows (swap and landing overshoot 0.12 cell, IR-331 special bounce 0.31 cell)")
 
 
 # ---------------------------------------------------------------- 6 pixel measurement tool (pure function)

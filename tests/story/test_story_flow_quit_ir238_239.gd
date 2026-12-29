@@ -12,7 +12,7 @@ func test_IR238_1_level_6_won_scene_7_open_on_page_2_app_closed_stays_unseen_and
 		return
 	enter_board(f)
 	var lives: int = save.lives()
-	f.win()
+	win_then_next(f)
 	assert_not_null(f.scene(), "scene 7 opens after the popup")
 	assert_eq(scene_level(f), 7)
 	assert_false(f.scene_skip_visible(), "7 is a key scene: no Skip on its first viewing")
@@ -39,7 +39,7 @@ func test_IR238_2_level_25_scene_killed_mid_way_stays_unseen_and_costs_nothing()
 		return
 	enter_board(f)
 	var lives: int = save.lives()
-	f.win()
+	win_then_next(f)
 	tap_through_pages(f, 2)   # on page 3
 	assert_eq(f.scene().current_index(), 2)
 	var f2: Variant = kill_and_reopen()
@@ -56,7 +56,7 @@ func test_IR238_3_level_19_won_scene_20_not_key_open_app_closed_is_seen_and_the_
 	if f == null:
 		return
 	enter_board(f)
-	f.win()
+	win_then_next(f)
 	assert_not_null(f.scene())
 	assert_eq(scene_level(f), 20)
 	assert_true(f.scene_skip_visible(), "20 is not key: Skip shows on the first viewing")
@@ -75,7 +75,7 @@ func test_IR238_4_next_play_press_replays_the_interrupted_level_25_scene_before_
 	if f == null:
 		return
 	enter_board(f)
-	f.win()
+	win_then_next(f)
 	tap_through_pages(f, 2)
 	var f2: Variant = kill_and_reopen()
 	if f2 == null:
@@ -136,8 +136,8 @@ func test_IR239_1_level_25_fail_shows_no_scene_then_the_second_attempt_won_plays
 	assert_false(is_seen(25))
 	enter_board(f)
 	f.clear_events()
-	f.win()
-	assert_eq(f.events(), ["finale_done", "popup_shown", "scene_started:25"])
+	win_then_next(f)
+	assert_eq(f.events(), ["finale_done", "popup_shown", "next_level_pressed", "scene_started:25"])
 	tap_through(f)
 	assert_true(is_seen(25))
 

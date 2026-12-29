@@ -159,3 +159,16 @@ const FALL_EXPONENT: float = 1.2
 
 static func fall_progress(share: float) -> float:
 	return pow(clampf(share, 0.0, 1.0), FALL_EXPONENT)
+
+
+## IR-331: how far (in cells, along the push direction) a touched special sits from its resting cell `t` seconds after the contact. Out to `distance` in `out` s (ease-out),
+## back in `back` s: down through the resting cell to `-overshoot` (one overshoot), then home. Exactly 0 before 0 and from out + back on.
+static func bounce_offset(t: float, distance: float, overshoot: float, out: float, back: float) -> float:
+	if t <= 0.0 or t >= out + back:
+		return 0.0
+	if t < out:
+		return distance * sin(t / out * PI * 0.5)
+	var u: float = (t - out) / back
+	if u < 0.7:
+		return lerpf(distance, -overshoot, 0.5 - 0.5 * cos(u / 0.7 * PI))
+	return lerpf(-overshoot, 0.0, 0.5 - 0.5 * cos((u - 0.7) / 0.3 * PI))

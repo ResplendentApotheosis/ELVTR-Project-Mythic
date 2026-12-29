@@ -40,7 +40,7 @@ func test_IR169_a_rocket_beam_sets_off_the_next_rocket_at_contact_and_it_fires_a
 	var steps: Array = r.steps
 	var fires: Array[int] = R3.idx(steps, "fire", "rocket_fire")
 	assert_eq(fires.size(), 2, "two beams")
-	var hop: int = R8.step_at(steps, "special_hop", "", Vector2i(3, 4))
+	var hop: int = R8.step_at(steps, "special_bounce", "", Vector2i(3, 4))
 	assert_gte(hop, 0, "B hops")
 	if fires.size() != 2 or hop < 0:
 		return
@@ -97,7 +97,7 @@ func test_IR169_a_crane_landing_on_a_rocket_starts_its_hop_at_the_landing_and_it
 	var steps: Array = r.steps
 	var st: Array[float] = R3.starts(steps)
 	var landing: int = R3.idx(steps, "fire", "crane_landing")[0] if not R3.idx(steps, "fire", "crane_landing").is_empty() else -1
-	var hop: int = R8.step_at(steps, "special_hop", "", Vector2i(3, 3))
+	var hop: int = R8.step_at(steps, "special_bounce", "", Vector2i(3, 3))
 	var fire: int = R8.step_at(steps, "fire", "rocket_fire", Vector2i(3, 3))
 	assert_true(landing >= 0 and hop >= 0 and fire >= 0, "the landing, the hop and the beam exist (landing %d hop %d fire %d)" % [landing, hop, fire])
 	if landing < 0 or hop < 0 or fire < 0:
@@ -112,7 +112,7 @@ func test_IR169_a_crane_landing_on_a_rocket_starts_its_hop_at_the_landing_and_it
 func test_IR169_two_specials_with_the_same_contact_time_start_together_in_list_order() -> void:
 	var r: Dictionary = R3.check_events(self, R3.builder({"RF": [[3, 3]], "Y-": [[2, 2]], "RC": [[4, 4]]}), R3.tap_move(Vector2i(3, 3)), "blast over a Rocket and a Crane")
 	var steps: Array = r.steps
-	var hop: int = R8.step_at(steps, "special_hop", "", Vector2i(2, 2))
+	var hop: int = R8.step_at(steps, "special_bounce", "", Vector2i(2, 2))
 	var react: Array[int] = R3.idx(steps, "crane_react")
 	assert_true(hop >= 0 and react.size() == 1, "both react")
 	if hop < 0 or react.is_empty():
@@ -311,7 +311,7 @@ func test_IR169_T13_a_set_off_rocket_below_a_beam_hops_at_contact_and_fires_at_t
 	var r: Dictionary = R3.check_events(self, R3.builder({"R-": [[0, 4]], "Y|": [[3, 4]]}), R3.tap_move(Vector2i(0, 4)), "T13 row Rocket over a column Rocket")
 	var steps: Array = r.steps
 	var fires: Array[int] = R3.idx(steps, "fire", "rocket_fire")
-	var hop: int = R8.step_at(steps, "special_hop", "", Vector2i(3, 4))
+	var hop: int = R8.step_at(steps, "special_bounce", "", Vector2i(3, 4))
 	assert_eq(fires.size(), 2, "two beams")
 	assert_gte(hop, 0, "B hops")
 	if fires.size() != 2 or hop < 0:

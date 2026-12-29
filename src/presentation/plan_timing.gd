@@ -269,9 +269,9 @@ static func name_links(steps: Array[Dictionary]) -> void:
 	for i in range(steps.size()):
 		var s: Dictionary = steps[i]
 		match String(s.type):
-			"special_hop":
+			"special_bounce":
 				_link_landing(steps, int(s.get("hitter", -1)))
-				var own: int = _own_fire_of_hop(steps, s)
+				var own: int = _own_fire_of_hop(steps, s) if String(s.get("kind", "")) != "crane" else -1   # a Crane's take-off follows its crane_react (IR-151), not its bounce
 				if own >= 0:
 					steps[own]["depends_on"] = i
 				if s.has("hitter"):
@@ -487,7 +487,7 @@ static func stamp_cause_done(steps: Array[Dictionary]) -> void:
 			done = starts[d]
 		if String(steps[d].type) == "fire" and String(steps[d].get("name", "")) == "crane_landing" and starts[i] >= starts[d] and starts[i] < starts[d] + float(steps[d].get("duration", 0.0)):   # what a landing breaks starts at the contact, inside the landing
 			done = starts[i]
-		if ["special_hop", "crane_react"].has(String(steps[i].type)):   # a reaction starts at the contact
+		if ["special_bounce", "crane_react"].has(String(steps[i].type)):   # a reaction starts at the contact
 			done = starts[i]
 		steps[i]["cause_done"] = done
 		if i > 0 and String(steps[i - 1].type) == "wait" and bool(steps[i - 1].get("hold", false)) and starts[i] - done > 1.0 / 60.0:
@@ -585,7 +585,7 @@ static func settle_contacts(steps: Array[Dictionary]) -> void:
 
 # ---------------------------------------------------------------- IR-169 (7): a set-off Rocket waits for a piece still falling in its beam
 
-## A set-off Rocket (a rocket_fire step set off by a hitter, with a special_hop on its cell) fires at contact + 0.12 s, UNLESS a piece whose destination is a cell of its line is
+## A set-off Rocket (a rocket_fire step set off by a hitter, with a special_bounce on its cell) fires at contact + 0.12 s, UNLESS a piece whose destination is a cell of its line is
 ## falling at that moment (its fall started at or before contact + 0.12 s and lands after it): then it fires at the latest such landing. A piece that starts later, or that is
 ## destined outside the line, does not count; nor do the pieces of the Rocket's own refill. Everything pinned to the plan after the fire moves by the same amount, so the chain keeps
 ## its order. Never moves a fire earlier. Safe to call again (a second call changes nothing); `_squeezed` calls it so the plan's squeeze fits around the wait. Looks only.
@@ -601,7 +601,7 @@ static func settle_rocket_waits(steps: Array[Dictionary]) -> void:
 		var s: Dictionary = steps[i]
 		var c: float = -INF   # the latest hop on the Rocket's cell that starts at or before its fire
 		for j in range(steps.size()):
-			if String(steps[j].type) == "special_hop" and steps[j].get("cell", AnimationSteps.NO_CELL) == s.cell and starts[j] <= starts[i] + 0.0005:
+			if String(steps[j].type) == "special_bounce" and steps[j].get("cell", AnimationSteps.NO_CELL) == s.cell and starts[j] <= starts[i] + 0.0005:
 				c = maxf(c, starts[j])
 		if c == -INF:
 			continue

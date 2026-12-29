@@ -367,7 +367,7 @@ func test_two_chained_specials_order() -> void:
 	var names: Array = []
 	var hops: int = 0
 	for s in steps:
-		if s.type == "special_hop":   # IR-142: the hit specials hop; extra look-only steps, not part of the main order
+		if s.type == "special_bounce":   # IR-142: the hit specials hop; extra look-only steps, not part of the main order
 			hops += 1
 			continue
 		names.append(s.type if s.type != "fire" else "fire:" + s.name)

@@ -431,9 +431,12 @@ func test_IR107_scene_level_25_win_is_result_screen_then_scene_then_home_with_th
 	s.end_attempt("win", 0)
 	(scene.get("session") as LevelSession).state = LevelSession.WON
 	scene.call("_on_queue_finished")
-	assert_not_null(scene.get("_story"), "first the level 25 scene")
+	# IR-320/IR-321 (29 Dec 2026): the finale's end opens NO scene; the pop-up is visible; the scene opens only after Next level.
+	assert_null(scene.get("_story"), "the end of the finale opens no scene")
+	assert_eq(_page(scene), "win", "the Level won! pop-up is visible")
+	(scene.get("popups") as GreyboxPopups).next_button.pressed.emit()
+	assert_not_null(scene.get("_story"), "the level 25 scene opens after Next level")
 	assert_eq(int((scene.get("_story") as StoryPlayer).level()), 25)
-	# IR-234 (27 Dec 2026): the popup comes first, the scene opens by itself after it; Next level waits for the scene.
 	(scene.get("popups") as GreyboxPopups).next_button.pressed.emit()
 	assert_not_null(scene.get("_story"), "Next level is ignored while the scene is open")
 	assert_eq(_open_attempt(path), {}, "no next level started")
@@ -444,9 +447,10 @@ func test_IR107_scene_level_25_win_is_result_screen_then_scene_then_home_with_th
 		scene.call("_on_story_tap")
 		taps += 1
 	assert_true(s.seen_story_beats().has(25), "marked seen when the scene ends")
-	assert_eq(_page(scene), "win", "after the scene the result screen is still there: two screens, no third")
+	# IR-321 (29 Dec 2026): after the scene comes the booster choice of level 26, not the pop-up again
+	assert_eq(_page(scene), "pre", "after the scene the booster choice of level 26 shows")
 	assert_false(_home_visible(scene))
-	((scene.get("popups") as GreyboxPopups).get("win_home_button") as Button).pressed.emit()
+	scene.call("show_home")
 	assert_true(_home_visible(scene))
 	assert_true((_node(scene, "UnlimitedBadge") as Control).is_visible_in_tree(), "the reward shows as a badge")
 	assert_eq(_page(scene), "", "not as a pop-up")

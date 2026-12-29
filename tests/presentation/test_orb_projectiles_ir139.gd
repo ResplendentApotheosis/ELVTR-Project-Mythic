@@ -226,8 +226,9 @@ func test_IR139_orb_plus_orb_one_projectile_per_cleared_cell_on_the_ring_time() 
 	assert_eq(missing.size(), 0, "a projectile to every other cleared cell (missing %d)" % missing.size())
 	_check_projectile_shape(list, "orb + orb")
 	for d in list:
-		assert_lte(float(d.end), 2.8 + EPS, "the last pop (its ball landing) starts at most 2.8 s after the swap")
-	assert_between(JM.total(r.steps), 0.8 - EPS, 3.0 + EPS, "the wave plan stays 0.8 to 3.0 s (IR-129)")
+		assert_lte(float(d.end), 2.8 + AnimationSteps.whirl_seconds(r.steps) + EPS, "the last pop (its ball landing) starts at most 2.8 s after the swap, not counting the 1.35 s whirl (IR-332, OQ-381 g)")
+	assert_gt(AnimationSteps.whirl_seconds(r.steps), 1.19, "the Orb + Orb plan holds the IR-332 whirl")
+	assert_between(JM.total(r.steps), 0.8 - EPS, 3.0 + EPS, "the wave plan stays 0.8 to 3.0 s (IR-129)")   # JM.total leaves the whirl out (OQ-381 g)
 
 
 func test_IR139_orb_plus_orb_collected_drop_item_gets_a_projectile_and_a_covered_piece_none() -> void:

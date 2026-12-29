@@ -1,8 +1,8 @@
 # A hero's speech bubble (IR-123, IR-124, IR-126, IR-127): the hero's portrait from CharacterArt, a name ribbon in the colour the
 # story scenes use for that speaker, and the words. Looks only: the words come from TutorialPrompts, the timing from LevelSession.
 # Two layouts. CLASSIC (home page welcome): the hero stands ABOVE the box, feet 4% of the screen height clear of it (IR-150); place() puts it.
-# TUTORIAL (the level screen, IR-251, IR-252, IR-256, IR-260, IR-300): the banner (ribbon plus box) is about 90% of the screen width under the board (it may lie over the bottom
-# board rows, never shrunk) and the hero stands on the board's top edge, 0.52 of the board's height, on the side away from the target; place_tutorial() puts both. The board never moves for them.
+# TUTORIAL (the level screen, IR-325, IR-326, IR-260, IR-300): the banner (ribbon plus box) is about 90% of the screen width at the bottom of the screen (it may lie over the hero, cells and boosters,
+# never over a cell of the move, never shrunk); the hero is 80% of its original size and stands on the side away from the move; place_tutorial() puts both. The board never moves for them.
 # The banner never takes a touch (mouse filter IGNORE all through): a touch on a cell under it reaches the cell.
 # box_rect / ribbon_rect / hero_rect / prompt_rect speak in view pixels (the scale included). 
 # Check: run tests/greybox/test_tutorial_hero_ir251_252.gd and test_prompt_band_ir161.gd; F5 the greybox scene, F2, Reset progress: level 1 shows the banner under the board.
@@ -25,11 +25,9 @@ const NAME_OUTLINE: Color = Color("2E1A0A")
 const RIBBON_GREEN: Color = Color("38A36B")
 const RIBBON_WIDTH: float = 330.0
 const RIBBON_HEIGHT: float = RIBBON_WIDTH * 183.0 / 528.0
-const HERO_RATIO: float = 0.52        # IR-251 (29 Dec 2026, owner: 80% of 0.65): the hero's opaque height as a share of the board's height
+const ORIGINAL_HERO_SCALE: float = 0.65   # the hero size before the 0.52 design: its opaque height as a share of the board height (IR-325)
+const HERO_SCALE_FACTOR: float = 0.80   # IR-325: a tutorial hero is drawn at 80 percent of its original size
 const BANNER_SHARE: float = 0.90      # IR-300: the banner's width as a share of the screen width (tolerance 0.87 to 0.93)
-const HERO_FLOOR: float = 0.48        # the hero shrinks (never below this share, the lowest the tests allow) only to keep a target or the pointer in view
-# IR-252: the hero covers at most ONE board column sideways. A hero this tall is about 0.8 as wide as tall, so it cannot stand beside a board that fills the screen:
-# it stands ABOVE the board instead (feet on the board's top edge, rectangle never touching the board), over the goal row when the gap is short.
 const PORTRAITS: Dictionary = {
 	"Kancil": "HERO_kancil_idle", "Binturong": "HERO_binturong_idle", "Red Panda": "HERO_red_panda_idle",
 	"Peafowl": "HERO_peafowl_idle", "Monkey": "MENTOR_MONKEY_idle",
@@ -248,11 +246,11 @@ func _layout() -> void:
 
 # ---------------------------------------------------------------- IR-251, IR-252, IR-256, IR-260: the tutorial layout
 
-## Lays the bubble out as a tutorial banner. `board` = the cells' rectangle and `cell` one cell's width, `band_top` / `band_bottom` = the room for the banner
-## under the board (view pixels), `side` = "left" or "right" of the board's centre line (where the hero stands), `keep_clear` = rectangles the hero must not cover.
-## The banner is BANNER_SHARE of the screen width and never shrinks: it starts at `band_top`, and when it would end below `band_bottom` it moves up over the bottom
-## board rows (IR-300). The hero stands on the board's top edge, HERO_RATIO of the board's height, unless that would cover a rectangle of `keep_clear`.
-func place_tutorial(view: Vector2, board: Rect2, cell: float, band_top: float, band_bottom: float, side: String, keep_clear: Array[Rect2] = []) -> void:
+## Lays the bubble out as a tutorial banner (IR-325, IR-326). `board` = the cells' rectangle, `banner_bottom` = where the banner's bottom edge stands (the same in every
+## tutorial at one screen size), `side` = "left" or "right" of the board's centre line (where the hero stands), `hero_clear` = rectangles the hero must not cover (the move),
+## `banner_clear` = rectangles the banner must not cover (the move's cells). The banner is BANNER_SHARE of the screen width and never shrinks; it may cover the hero, cells and
+## boosters. Only when it would cover a rectangle of `banner_clear` does it move up, just enough to clear it (PROVISIONAL, OQ-381 e).
+func place_tutorial(view: Vector2, board: Rect2, banner_bottom: float, side: String, hero_clear: Array[Rect2] = [], banner_clear: Array[Rect2] = []) -> void:
 	_tutorial = true
 	_viewport = view
 	_hero_side = side
@@ -262,34 +260,39 @@ func place_tutorial(view: Vector2, board: Rect2, cell: float, band_top: float, b
 	_compute_box_top()
 	var w: float = view.x * BANNER_SHARE / _k
 	size = Vector2(w, total_height())
-	position = Vector2((view.x - w * _k) / 2.0, band_top)
+	position = Vector2((view.x - w * _k) / 2.0, banner_bottom)
 	_layout()
-	position.y = _free_top(minf(band_top, band_bottom - total_height() * _k), total_height() * _k, board.position.y, band_bottom, keep_clear)
-	_place_hero(view, board, cell, keep_clear)
+	var h: float = total_height() * _k
+	position.y = _clear_top(banner_bottom - h, h, banner_clear)
+	_place_hero(view, board, hero_clear)
 
 
-## The banner is never put over a rectangle of `keep_clear` (the target, the pointer, a booster button, the Peach Toss pop-up). `y0` is where it would stand; when that hits one,
-## the nearest spot just above or just below the rectangle is used (between `lowest_top` and `highest_bottom`). Over the board the banner takes no touch, so this costs the player nothing.
-func _free_top(y0: float, h: float, lowest_top: float, highest_bottom: float, keep_clear: Array[Rect2]) -> float:
-	if not _hits_any(_banner_at(y0, h), keep_clear):
-		return y0
-	var best: float = y0
-	var best_d: float = INF
-	for r in keep_clear:
-		if r.size.x <= 0.0:
-			continue
-		for y in [r.position.y - h - 2.0, r.end.y + 2.0]:
-			if y >= lowest_top and y + h <= highest_bottom and absf(y - y0) < best_d and not _hits_any(_banner_at(y, h), keep_clear):
-				best = y
-				best_d = absf(y - y0)
-	return best
+## The banner's top edge: `y0` (the standard place) unless that covers a rectangle of `clear`; then it moves up just above the highest one it covers, and so on until nothing is covered.
+func _clear_top(y0: float, h: float, clear: Array[Rect2]) -> float:
+	var y: float = y0
+	for i in range(clear.size() + 1):
+		var top: float = INF
+		for r in clear:
+			if r.size.x > 0.0 and _banner_at(y, h).intersects(r):
+				top = minf(top, r.position.y)
+		if top == INF:
+			return y
+		y = top - h - 1.0
+	return y
 
 
 func _banner_at(y: float, h: float) -> Rect2:
 	return Rect2(position.x, y, size.x * _k, h)
 
 
-func _place_hero(view: Vector2, board: Rect2, _cell: float, keep_clear: Array[Rect2]) -> void:
+## The hero's drawn size: 80 percent of its original size (IR-325); one value for the four heroes and the Monkey. It is the hero's opaque height as a share of the board's height.
+func hero_scale() -> float:
+	return HERO_SCALE_FACTOR * ORIGINAL_HERO_SCALE
+
+
+## The hero stands at the screen edge on its side, feet near the board's bottom edge. It may cover cells, never `keep_clear` (the move): when the first spot covers it, the hero
+## moves up or down along the edge to the nearest spot that does not. Its picture stays inside the screen and never changes size.
+func _place_hero(view: Vector2, board: Rect2, keep_clear: Array[Rect2]) -> void:
 	_hero_rect = Rect2()
 	var opaque: Dictionary = _opaque_of(portrait_key(_speaker))
 	if opaque.is_empty() or _portrait.texture == null:
@@ -300,20 +303,34 @@ func _place_hero(view: Vector2, board: Rect2, _cell: float, keep_clear: Array[Re
 	_portrait.flip_h = _hero_mirrored
 	var ow: float = float(int(opaque.x1) - int(opaque.x0) + 1)
 	var oh: float = float(int(opaque.y1) - int(opaque.y0) + 1)
-	var feet_y: float = board.position.y   # the hero stands on the board's top edge (its rectangle never enters the board, IR-252)
-	var s: float = HERO_RATIO * board.size.y / oh
-	s = minf(s, minf(feet_y / oh, view.x / ow))   # the whole hero stays inside the screen
-	var floor_s: float = HERO_FLOOR * board.size.y / oh
-	var rect: Rect2 = _hero_rect_at(s, ow, oh, feet_y, view.x)
-	while s > floor_s and _hits_any(rect, keep_clear):
-		s *= 0.95
-		rect = _hero_rect_at(s, ow, oh, feet_y, view.x)
-	_hero_rect = rect
+	var s: float = hero_scale() * board.size.y / oh
+	s = minf(s, minf(view.y / oh, view.x / ow))   # the whole hero stays inside the screen
+	var step: float = board.size.y / 16.0
+	var best: Rect2 = _hero_rect_at(s, ow, oh, board.end.y, view.x)
+	var best_hit: float = INF
+	var feet_list: Array[float] = []
+	var up: float = board.end.y
+	while up - oh * s >= board.position.y - 0.5:   # the hero is never above the board (IR-325)
+		feet_list.append(up)
+		up -= step
+	var down: float = board.end.y + step
+	while down <= view.y:
+		feet_list.append(down)
+		down += step
+	for feet in feet_list:
+		var rect: Rect2 = _hero_rect_at(s, ow, oh, feet, view.x)
+		var hit: float = _hit_area(rect, keep_clear)
+		if hit < best_hit:
+			best = rect
+			best_hit = hit
+		if hit <= 0.0:
+			break
+	_hero_rect = best
 	# the picture (the whole canvas) is drawn so that its opaque box lands on _hero_rect
 	var opaque_left: float = float(int(opaque.x0)) * s
 	if _hero_mirrored:
 		opaque_left = float(int(opaque.w) - 1 - int(opaque.x1)) * s
-	var origin: Vector2 = Vector2(rect.position.x - opaque_left, rect.position.y - float(int(opaque.y0)) * s)
+	var origin: Vector2 = Vector2(best.position.x - opaque_left, best.position.y - float(int(opaque.y0)) * s)
 	_portrait.position = (origin - position) / _k
 	_portrait.size = Vector2(float(opaque.w) * s, float(opaque.h) * s) / _k
 
@@ -323,11 +340,14 @@ func _hero_rect_at(s: float, ow: float, oh: float, feet_y: float, view_width: fl
 	return Rect2(x, feet_y - oh * s, ow * s, oh * s)
 
 
-func _hits_any(rect: Rect2, list: Array[Rect2]) -> bool:
+## The area of `rect` that lies over rectangles of `list` (0 = clear).
+func _hit_area(rect: Rect2, list: Array[Rect2]) -> float:
+	var total: float = 0.0
 	for r in list:
 		if r.size.x > 0.0 and r.intersects(rect):
-			return true
-	return false
+			var o: Rect2 = r.intersection(rect)
+			total += o.size.x * o.size.y + 1.0
+	return total
 
 
 ## The hero's opaque pixels as drawn, in view pixels (Rect2() while no tutorial hero shows).

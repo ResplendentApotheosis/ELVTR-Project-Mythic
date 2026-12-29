@@ -121,23 +121,28 @@ func test_IR284_T3_a_win_with_skip_pressed_during_the_finale_shows_the_popup_in_
 	assert_false(UF.skip_button(scene).visible, "Skip is gone")
 
 
-func test_IR284_T4_levels_16_25_and_50_show_the_popup_first_then_the_scene_opens_by_itself_and_covers_it() -> void:
+## CHANGED 29 Dec 2026 (IR-320 to IR-323, OWNER DECISION): the popup is the page after the win and stays; the scene opens only after "Next level" (level 50: "See the ending"); the old "the scene opens
+## by itself and covers the popup" is withdrawn. The per-beat gate is tests/story/test_story_timing_ir320_324.gd.
+func test_IR284_T4_levels_16_25_and_50_show_the_popup_and_no_scene_until_next_level_is_tapped() -> void:
 	for id in [16, 25, 50]:
 		var scene: Control = await _open(id, 1, false)
 		UF.swap(scene)
 		await UF.settle(self, scene, 10.0)
 		for i in range(5):
 			await get_tree().process_frame
-		# IR-234: the popup came first (the level is WON, nothing else loaded), then the scene opened by itself and covers it
 		var session: LevelSession = scene.get("session")
 		assert_eq(session.state, LevelSession.WON, "level %d: won" % id)
 		assert_eq(session.level_id(), id, "level %d: no other level loaded" % id)
-		assert_ne(scene.get("_story"), null, "level %d: the scene opened by itself after the popup" % id)
-		assert_eq(scene.call("_current_page"), "story", "level %d: the scene covers the popup" % id)
-		scene.call("_on_next_level")   # Next level is ignored while the scene is on screen
+		assert_eq(scene.get("_story"), null, "level %d: no scene before the tap (IR-320)" % id)
+		assert_eq(_win_problems(scene, id), [] as Array[String], "level %d: the win popup is the page" % id)
+		var popups: GreyboxPopups = scene.get("popups")
+		assert_true(popups.next_button.visible, "level %d: the popup's button shows" % id)
+		if id == 50:
+			assert_eq(popups.next_button.text, "See the ending", "level 50 has See the ending, not Next level")
+		popups.next_button.pressed.emit()
 		await get_tree().process_frame
-		assert_ne(scene.get("_story"), null, "level %d: Next ignored during the scene" % id)
-		assert_eq((scene.get("session") as LevelSession).level_id(), id, "level %d: Next did not load another level" % id)
+		assert_ne(scene.get("_story"), null, "level %d: the scene opens after the tap" % id)
+		assert_eq(scene.call("_current_page"), "story", "level %d: the scene is the page now" % id)
 		var guard: int = 0
 		while scene.get("_story") != null and guard < 40:
 			scene.call("_on_story_tap")
@@ -148,6 +153,7 @@ func test_IR284_T4_levels_16_25_and_50_show_the_popup_first_then_the_scene_opens
 			wait += 1
 		for i in range(3):
 			await get_tree().process_frame
-		assert_eq(_win_problems(scene, id), [] as Array[String], "level %d: after the scene the win popup is the page again" % id)
+		if id == 50:
+			assert_eq(_win_problems(scene, id), [] as Array[String], "level 50: after the celebration the win popup is the page again")
 		scene.queue_free()
 		await get_tree().process_frame
