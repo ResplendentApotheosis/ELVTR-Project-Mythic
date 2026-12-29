@@ -1,5 +1,5 @@
-# The words and numbers of the three result pop-ups (IR-314 Level won, IR-315 Out of moves, IR-316 Level failed), as pure functions.
-# Every price and count is read from the rules constants (GoalTracker, MetaRules); the quips come from data/ui/result_quips.json. No price is typed in a script.
+# The words and numbers of the four result pop-ups (IR-314 Level won, IR-315 Out of moves, IR-316 Level failed / No lives left), as pure functions.
+# Kancil speaks on all of them. Prices and counts are read from the rules constants (GoalTracker, MetaRules); his lines come from data/ui/result_quips.json.
 # Check: run tests/screens/test_result_popups_ir314_316.gd with -gselect=test_result_popups_ir314_316.
 class_name ResultTexts
 extends RefCounted
@@ -11,19 +11,21 @@ const QUIPS_FILE: String = "res://data/ui/result_quips.json"
 static func win(finale_rockets: int, streak_before: int) -> Dictionary:
 	var base: int = GoalTracker.win_coins(0)
 	var each: int = GoalTracker.win_coins(1) - base
-	var pool: Array = quip_pool("win")
+	var earned: int = GoalTracker.win_coins(finale_rockets)
 	var filled: int = streak_before + 1
 	return {
-		"level_line": "Level won +%d" % base,
+		"title": "Level won!",
+		"quip": _line("win"),
+		"hero": hero_name(),
+		"coins_line": "+%d coins" % earned,
 		"bonus_line": "%d bonus rockets +%d each" % [finale_rockets, each] if finale_rockets > 0 else "",
 		"rockets": finale_rockets,
-		"coins_earned": GoalTracker.win_coins(finale_rockets),
+		"coins_earned": earned,
 		"streak_filled": filled,
 		"streak_total": MetaRules.STREAK_FOR_CHEST,
 		"chest": filled >= MetaRules.STREAK_FOR_CHEST,
 		"button": "Next level",
 		"hero_key": _hero("win"),
-		"quip": String(pool[streak_before % pool.size()]) if not pool.is_empty() else "",
 	}
 
 
@@ -34,9 +36,14 @@ static func offer(index: int, coins: int) -> Dictionary:
 	var price: int = GoalTracker.FIRST_OFFER_PRICE if index == 1 else GoalTracker.LATER_OFFER_PRICE
 	var can_pay: bool = coins >= price
 	return {
-		"buy_text": "+%d moves for %d coins" % [GoalTracker.OFFER_MOVES, price],
+		"title": "Out of moves",
+		"quip": _line("offer"),
+		"hero": hero_name(),
+		"hero_key": _hero("offer"),
+		"buy_text": "+%d moves" % GoalTracker.OFFER_MOVES,
+		"price_text": "%d coins" % price,
 		"count_line": "Offer %d of %d" % [index, GoalTracker.MAX_OFFERS],
-		"decline_text": "No thanks",
+		"decline_text": "Give up",
 		"buy_enabled": can_pay,
 		"short_line": "" if can_pay else "You have less than %d coins" % price,
 		"price": price,
@@ -47,9 +54,9 @@ static func offer(index: int, coins: int) -> Dictionary:
 static func fail_labels() -> Dictionary:
 	return {
 		"try_again_text": "Try again",
-		"home_text": "Back to home",
+		"home_text": "Home",
 		"refill_price": MetaRules.BUY_LIVES_PRICE,
-		"refill_text": "Buy all %d lives for %d coins" % [MetaRules.MAX_LIVES, MetaRules.BUY_LIVES_PRICE],
+		"refill_text": "Refill all lives, %d coins" % MetaRules.BUY_LIVES_PRICE,
 	}
 
 
@@ -58,31 +65,45 @@ static func fail(save: SaveService) -> Dictionary:
 	var lives: int = save.lives()
 	var none: bool = lives <= 0 and not save.unlimited_lives_active()
 	var left: int = save.seconds_to_next_life()
-	var pool: Array = quip_pool("fail")
+	var kind: String = "no_lives" if none else "fail"
 	var out: Dictionary = fail_labels()
 	out.merge({
 		"lives_line": "%d / %d" % [lives, MetaRules.MAX_LIVES],
 		"no_lives": none,
-		"title_line": "No lives left" if none else "Level failed",
+		"title": "No lives left" if none else "Level failed",
+		"quip": _line(kind),
+		"hero": hero_name(),
 		"countdown_text": "%02d:%02d" % [left / 60, left % 60],
-		"hero_key": _hero("fail"),
-		"quip": String(pool[lives % pool.size()]) if not pool.is_empty() else "",
+		"hero_key": _hero(kind),
 	})
 	return out
 
 
-## All the quips of a kind ("win" or "fail").
+## All the quips of a kind ("win", "offer", "fail" or "no_lives").
 static func quip_pool(kind: String) -> Array:
 	var section: Dictionary = _section(kind)
 	return section.get("lines", []) if section.get("lines") is Array else []
+
+
+## The hero who speaks on every result pop-up.
+static func hero_name() -> String:
+	return String(_data().get("hero_name", ""))
+
+
+static func _line(kind: String) -> String:
+	var pool: Array = quip_pool(kind)
+	return String(pool[0]) if not pool.is_empty() else ""
 
 
 static func _hero(kind: String) -> String:
 	return String(_section(kind).get("hero", "HERO_kancil_idle"))
 
 
-static func _section(kind: String) -> Dictionary:
+static func _data() -> Dictionary:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(QUIPS_FILE))
-	if data is Dictionary and (data as Dictionary).get(kind) is Dictionary:
-		return (data as Dictionary).get(kind)
-	return {}
+	return data if data is Dictionary else {}
+
+
+static func _section(kind: String) -> Dictionary:
+	var section: Variant = _data().get(kind)
+	return section if section is Dictionary else {}

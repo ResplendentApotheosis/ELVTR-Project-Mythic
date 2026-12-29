@@ -11,23 +11,50 @@ static func tabs() -> Array:
 	return ["Specials", "Combos", "Boosters"]
 
 
-## Each: {"name", "shape", "text", "picture"}.
+static func specials_intro() -> String:
+	return _text("specials_intro")
+
+
+static func specials_footer() -> String:
+	return _text("specials_footer")
+
+
+static func combos_intro() -> String:
+	return _text("combos_intro")
+
+
+static func boosters_pre_level() -> String:
+	return _text("boosters_pre_level")
+
+
+static func boosters_footer() -> String:
+	return _text("boosters_footer")
+
+
+## Each: {"name", "make" (how to make it), "text" (what it does), "picture"}.
 static func specials() -> Array:
 	return _list("specials")
 
 
-## Each: {"name", "text"}; one per row of the GDD's combo table.
+## Each: {"name" (the swap), "text" (the result)}; 8 rows.
 static func combos() -> Array:
 	return _list("combos")
 
 
-## Each: {"name", "level", "text"}.
+## Each: {"name", "hero", "level", "text"}.
 static func boosters() -> Array:
 	return _list("boosters")
 
 
-static func _list(key: String) -> Array:
+static func _data() -> Dictionary:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE))
-	if data is Dictionary and (data as Dictionary).get(key) is Array:
-		return (data as Dictionary).get(key)
-	return []
+	return data if data is Dictionary else {}
+
+
+static func _text(key: String) -> String:
+	return String(_data().get(key, ""))
+
+
+static func _list(key: String) -> Array:
+	var list: Variant = _data().get(key)
+	return list if list is Array else []

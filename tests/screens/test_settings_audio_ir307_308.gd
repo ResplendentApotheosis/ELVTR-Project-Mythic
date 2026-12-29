@@ -227,7 +227,7 @@ func test_IR307_4_credits_and_the_ai_use_screens_open_and_have_a_way_back() -> v
 
 func test_IR307_5_the_ai_use_text_comes_from_one_data_file() -> void:
 	var path: String = "res://data/ui/ai_use.json"
-	assert_true(FileAccess.file_exists(path), "data/ui/ai_use.json exists (a one-line placeholder until the owner writes it, OQ-374 (c))")
+	assert_true(FileAccess.file_exists(path), "data/ui/ai_use.json exists")
 	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	assert_true(v is Dictionary and String((v as Dictionary).get("text", "")).length() > 0, "it holds a non-empty text")
 	var r: Array = await _settings()
@@ -240,3 +240,42 @@ func test_IR307_5_the_ai_use_text_comes_from_one_data_file() -> void:
 	var label: Node = find(scene.find_child("AiUseView", true, false), "AiUseText")
 	if label != null:
 		assert_eq((label as Label).text, String((v as Dictionary).get("text", "")), "the screen shows the file's text")
+
+
+# ---- 29 Dec 2026: exact texts from handoffs/screen-texts-2026-12-29.md sections 4 and 5 ----
+
+const AI_SHORT_LINE: String = "Made with AI tools: pictures with Google Gemini, code and text with Claude. Directed by the owner."
+const CREDITS_TEXT: String = "Zodiac Forest\n\nStory, characters and art direction by the owner.\n\nPictures were generated with Google Gemini from the owner's designs,\nthen cut out and prepared with Claude.\nCode and written text were made with Claude by Anthropic,\ndirected by the owner.\n\nMade with Godot.\n\nThank you for playing."
+
+
+func _file_text(path: String) -> String:
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return String((v as Dictionary).get("text", "")) if v is Dictionary else ""
+
+
+func test_IR307_6_the_credits_file_holds_the_handoff_text_word_for_word() -> void:
+	assert_eq(_file_text("res://data/ui/credits.json").strip_edges().replace("\r\n", "\n"), CREDITS_TEXT)
+
+
+func test_IR307_7_the_ai_use_file_holds_the_short_line_word_for_word() -> void:
+	assert_eq(_file_text("res://data/ui/ai_use.json").strip_edges(), AI_SHORT_LINE)
+
+
+func test_IR307_8_the_screens_show_the_credits_text_and_the_short_line() -> void:
+	var r: Array = await _settings()
+	var scene: Control = r[0]
+	var view: Node = r[1]
+	if view == null:
+		return
+	# Settings itself carries the short AI-use line in a Label named AiUseShortLine (API_CONTRACT_b.md C2)
+	var short: Node = find(view, "AiUseShortLine")
+	assert_true(short is Label, "Settings has an AiUseShortLine label")
+	if short is Label:
+		assert_eq((short as Label).text, AI_SHORT_LINE)
+	press(find(view, "CreditsButton"))
+	await frames(2)
+	var credits: Node = scene.find_child("CreditsView", true, false)
+	var label: Node = find(credits, "CreditsText") if credits != null else null
+	assert_true(label is Label, "CreditsText exists")
+	if label is Label:
+		assert_eq((label as Label).text.strip_edges(), CREDITS_TEXT)

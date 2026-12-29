@@ -48,7 +48,7 @@ func _problems(scene: Control) -> Array[String]:
 			out.append("button %s hidden while the panel shows" % btn.text)
 		elif btn.size.x <= 0.0 or btn.size.y <= 0.0 or btn.text.strip_edges() == "":
 			out.append("button %s has no size or text" % btn.text)
-	for needle in ["Out of moves!", "+5 moves"]:   # IR-315: the buy line reads "+5 moves for P coins"
+	for needle in ["Out of moves", "+5 moves"]:   # IR-315: the buy line reads "+5 moves for P coins"
 		var found: bool = false
 		for node in page.find_children("*", "Label", true, false):
 			if (node as Label).is_visible_in_tree() and (node as Label).text.begins_with(needle):

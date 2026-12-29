@@ -36,6 +36,7 @@ var offer_buy_label: Label
 var offer_count: Label
 var accept_button: Button
 var decline_button: Button
+var offer_quip: Label
 # retry
 var retry_title: Label
 var retry_lives: Label
@@ -184,7 +185,9 @@ func _build_win() -> void:
 
 func _build_offer() -> void:
 	var box: VBoxContainer = _page("offer")
-	box.add_child(UiKit.label("Out of moves!", 0, "TitleLabel"))
+	box.add_child(UiKit.label("Out of moves", 0, "TitleLabel"))
+	offer_quip = _wrap(UiKit.label("", UiKit.FONT_SMALL))
+	box.add_child(offer_quip)
 	offer_buy_label = UiKit.label("", 60, "NumberLabel")   # the buy line, from ResultTexts
 	box.add_child(offer_buy_label)
 	offer_count = UiKit.label("", UiKit.FONT_SMALL)
@@ -197,7 +200,7 @@ func _build_offer() -> void:
 	box.add_child(offer_warning)
 	accept_button = UiKit.button("Buy")
 	box.add_child(_centred(accept_button))
-	decline_button = UiKit.button("No thanks", true)
+	decline_button = UiKit.button("Give up", true)
 	box.add_child(_centred(decline_button))
 
 

@@ -31,6 +31,9 @@ func _init() -> void:
 	content.add_child(_entry("ReplayOpeningButton", "Replay the opening story", replay_opening_requested))
 	content.add_child(_entry("CreditsButton", "Credits", credits_requested))
 	content.add_child(_entry("AiUseButton", "How the art and story were made (AI use)", ai_use_requested))
+	var short_line: Label = ScreenView.body(_ai_short_line())
+	short_line.name = "AiUseShortLine"
+	content.add_child(short_line)
 	var new_game: Button = UiKit.button("New game (erases progress)", true, Vector2(0, 110))
 	new_game.name = "NewGameButton"
 	new_game.pressed.connect(func() -> void: _dialog.visible = true)
@@ -39,6 +42,12 @@ func _init() -> void:
 	version.name = "VersionLabel"
 	content.add_child(version)
 	_build_dialog()
+
+
+## The short AI-use line, read from the same file as the AI use page.
+func _ai_short_line() -> String:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/ui/ai_use.json"))
+	return String((data as Dictionary).get("text", "")) if data is Dictionary else ""
 
 
 func refresh(save: SaveService) -> void:

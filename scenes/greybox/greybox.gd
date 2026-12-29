@@ -1355,7 +1355,8 @@ func _fill_win() -> void:
 	GreyboxPopups.set_row_value(popups.win_coins, "+%d" % CoinTally.value_at(session.win_coins, maxf(_tally_t, 0.0)))
 	var filled: int = MetaRules.STREAK_FOR_CHEST if save.chest_waiting() else save.streak()   # IR-314: the streak after this win
 	var texts: Dictionary = ResultTexts.win(session.finale_rockets, maxi(filled - 1, 0))
-	popups.win_line.text = String(texts.level_line)
+	popups.win_line.text = String(texts.title)
+	popups.win_line.visible = false   # the title above already says it; the coins row shows the number
 	popups.win_rockets.text = String(texts.bonus_line)
 	popups.win_rockets.visible = String(texts.bonus_line) != ""
 	popups.win_quip.text = String(texts.quip)
@@ -1372,6 +1373,8 @@ func _fill_offer() -> void:
 	if texts.is_empty():
 		return
 	popups.offer_buy_label.text = String(texts.buy_text)
+	popups.offer_quip.text = String(texts.quip)
+	popups.accept_button.text = "%s, %s" % [texts.buy_text, texts.price_text]
 	popups.offer_count.text = String(texts.count_line)
 	GreyboxPopups.set_row_value(popups.offer_price, str(texts.price))
 	GreyboxPopups.set_row_value(popups.offer_held, str(session.coins()))
@@ -1390,9 +1393,9 @@ func _fill_retry() -> void:
 	GreyboxPopups.set_row_value(popups.retry_held, str(session.coins()))
 	var texts: Dictionary = ResultTexts.fail(save)   # IR-316
 	popups.retry_lives.text = String(texts.lives_line)
-	popups.retry_title.text = String(texts.title_line)
+	popups.retry_title.text = String(texts.title)
 	popups.retry_hero.texture = CharacterArt.texture(String(texts.hero_key))
-	popups.retry_quip.text = "" if bool(texts.no_lives) else String(texts.quip)
+	popups.retry_quip.text = String(texts.quip)
 	popups.retry_countdown.text = "Next life in %s" % texts.countdown_text
 	popups.retry_countdown.visible = bool(texts.no_lives)
 	var lines: Array[String] = []

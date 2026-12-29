@@ -67,19 +67,32 @@ func _entry(head: String, text: String, side: Control = null) -> Control:
 
 
 func _fill_specials(page: VBoxContainer) -> void:
+	page.add_child(_note("SpecialsIntro", HowToPlayModel.specials_intro()))
 	for s in HowToPlayModel.specials():
 		var d: Dictionary = s
-		page.add_child(_entry("%s (%s)" % [d.name, d.shape], String(d.text), _shape_picture(String(d.picture))))
+		page.add_child(_entry(String(d.name), "%s. %s" % [d.make, d.text], _shape_picture(String(d.picture))))
+	page.add_child(_note("SpecialsFooter", HowToPlayModel.specials_footer()))
 
 
 func _fill_combos(page: VBoxContainer) -> void:
+	page.add_child(_note("CombosIntro", HowToPlayModel.combos_intro()))
 	for c in HowToPlayModel.combos():
 		page.add_child(_entry(String(c.name), String(c.text)))
 
 
 func _fill_boosters(page: VBoxContainer) -> void:
+	page.add_child(ScreenView.body("Before a level (from level %d)" % MetaRules.PRE_BOOSTER_LEVEL, UiKit.FONT_BODY))
+	page.add_child(_note("BoostersPreLevel", HowToPlayModel.boosters_pre_level()))
 	for b in HowToPlayModel.boosters():
-		page.add_child(_entry("%s (level %d)" % [b.name, int(b.level)], String(b.text)))
+		page.add_child(_entry("%s (%s, level %d)" % [b.name, b.hero, int(b.level)], String(b.text)))
+	page.add_child(_note("BoostersFooter", HowToPlayModel.boosters_footer()))
+
+
+## A plain text line with a name the tests can find.
+func _note(node_name: String, text: String) -> Label:
+	var label: Label = ScreenView.body(text)
+	label.name = node_name
+	return label
 
 
 ## The special's board picture, small.
