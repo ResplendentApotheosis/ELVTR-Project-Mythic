@@ -1,0 +1,21 @@
+beat 004 p1: left binturong_gourd shows F, right kancil_idle shows L
+beat 007 p1: left peafowl_surprised shows R, right red_panda_concern shows F
+beat 007 p3: left binturong_concern shows F, right kancil_idle shows L
+beat 007 p5: left peafowl_fan shows F, right kancil_ready shows L
+beat 015 p1: left kancil_surprised shows R, right red_panda_worried shows F
+beat 016 p1: left kancil_surprised shows R, right red_panda_surprised shows F
+beat 016 p3: left binturong_solemn shows F, right peafowl_solemn shows L
+beat 025 p1: left kancil_surprised shows R, right red_panda_solemn shows F
+beat 025 p2: left binturong_surprised shows F, right peafowl_solemn shows L
+beat 025 p6: left kancil_idle shows R, right red_panda_idle shows F
+beat 030 p1: left binturong_solemn shows F, right MENTOR_MONKEY_idle shows L
+beat 030 p3: left MENTOR_MONKEY_approving shows F, right binturong_idle shows L
+beat 030 p6: left kancil_ready1 shows R, right binturong_gourd shows F
+beat 030 p7: pair with non-character (['MENTOR_MONKEY_approving', 'FRAGMENT']) - check
+beat 035 p1: left red_panda_surprised shows F, right peafowl_worried shows L
+beat 040 p1: left binturong_surprised shows F, right peafowl_worried shows L
+beat 045 p1: left peafowl_surprised shows R, right red_panda_worried shows F
+beat 045 p3: left kancil_ready shows R, right peafowl_cheer shows F
+beat 050 p1: pair with non-character (['MENTOR_MONKEY_surprised', 'GUARDIAN_rat_cracked']) - check
+beat 050 p4: left kancil_cheer shows F, right red_panda_cheer shows F
+18 of 30 two-character panels do not face each other
