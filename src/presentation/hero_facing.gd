@@ -63,64 +63,41 @@ static func story_mirrors(sprites: Array) -> Array[bool]:
 	return out
 
 
-## IR-327: the native facing ("RIGHT", "LEFT" or "FRONT") of EVERY hero and Monkey picture the story and the tutorials use. It is data: the owner reads the pictures by eye and may correct a row.
-## There is no default: a key with no row has no facing (""), and the facing test reports it as a missing row.
+## IR-327 (rewritten 30 Dec 2026): the native facing of EVERY hero and Monkey picture the story and the tutorials use.
+## Values: "R" right, "SR" slightly right, "F" front, "SL" slightly left, "L" left. It is data: the owner reads the pictures by eye and may correct a row.
+## There is no default: a key with no row has no facing ("").
 const POSE_FACING: Dictionary = {
-	"HERO_kancil_idle": "RIGHT", "HERO_kancil_ready": "RIGHT", "HERO_kancil_ready1": "RIGHT", "HERO_kancil_surprised": "RIGHT", "HERO_kancil_try_again": "RIGHT",
-	"HERO_kancil_cheer": "FRONT", "HERO_kancil_booster": "FRONT", "HERO_kancil_solemn": "FRONT", "HERO_kancil_worried": "FRONT",
-	"HERO_peafowl_idle": "RIGHT", "HERO_peafowl_ready": "RIGHT", "HERO_peafowl_worried": "RIGHT", "HERO_peafowl_surprised": "RIGHT", "HERO_peafowl_solemn": "RIGHT",
-	"HERO_peafowl_concern": "RIGHT", "HERO_peafowl_try_again": "RIGHT",
-	"HERO_peafowl_cheer": "FRONT", "HERO_peafowl_booster": "FRONT", "HERO_peafowl_fan": "FRONT",
-	"HERO_binturong_idle": "RIGHT", "HERO_binturong_ready": "RIGHT", "HERO_binturong_try_again": "RIGHT",
-	"HERO_binturong_booster": "LEFT", "HERO_binturong_worried": "LEFT",
-	"HERO_binturong_cheer": "FRONT", "HERO_binturong_concern": "FRONT", "HERO_binturong_gourd": "FRONT", "HERO_binturong_solemn": "FRONT", "HERO_binturong_surprised": "FRONT",
-	"HERO_red_panda_ready": "RIGHT",
-	"HERO_red_panda_idle": "FRONT", "HERO_red_panda_surprised": "FRONT", "HERO_red_panda_worried": "FRONT", "HERO_red_panda_concern": "FRONT", "HERO_red_panda_solemn": "FRONT", "HERO_red_panda_cheer": "FRONT",
-	"MENTOR_MONKEY_lecturing": "RIGHT", "MENTOR_MONKEY_pointing": "RIGHT", "MENTOR_MONKEY_surprised": "RIGHT", "MENTOR_MONKEY_idle": "RIGHT",
-	"MENTOR_MONKEY_approving": "FRONT", "MENTOR_MONKEY_reveal": "FRONT",
+	"HERO_kancil_idle": "R", "HERO_kancil_ready": "R", "HERO_kancil_ready1": "R", "HERO_kancil_surprised": "R", "HERO_kancil_try_again": "R",
+	"HERO_kancil_solemn": "SR", "HERO_kancil_concern": "R", "HERO_kancil_worried": "SR", "HERO_kancil_booster": "R", "HERO_kancil_cheer": "SR",
+	"HERO_binturong_idle": "SR", "HERO_binturong_ready": "R", "HERO_binturong_try_again": "R", "HERO_binturong_surprised": "R", "HERO_binturong_gourd": "SR",
+	"HERO_binturong_worried": "SR", "HERO_binturong_booster": "L", "HERO_binturong_solemn": "F", "HERO_binturong_concern": "F", "HERO_binturong_cheer": "F",
+	"HERO_peafowl_idle": "R", "HERO_peafowl_ready": "R", "HERO_peafowl_try_again": "R", "HERO_peafowl_worried": "R", "HERO_peafowl_solemn": "R",
+	"HERO_peafowl_concern": "R", "HERO_peafowl_surprised": "R", "HERO_peafowl_cheer": "F", "HERO_peafowl_fan": "F", "HERO_peafowl_booster": "F",
+	"HERO_red_panda_ready": "R", "HERO_red_panda_try_again": "SR", "HERO_red_panda_idle": "SR", "HERO_red_panda_booster": "SL", "HERO_red_panda_worried": "SL",
+	"HERO_red_panda_concern": "F", "HERO_red_panda_solemn": "F", "HERO_red_panda_surprised": "F", "HERO_red_panda_cheer": "F",
+	"MENTOR_MONKEY_idle": "SR", "MENTOR_MONKEY_lecturing": "R", "MENTOR_MONKEY_pointing": "R", "MENTOR_MONKEY_surprised": "R", "MENTOR_MONKEY_reveal": "SR", "MENTOR_MONKEY_approving": "F",
 }
 
-## IR-327: panels whose two characters cannot face each other with an existing picture. Each row: {"beat", "panel" (1-based), "character" (the picture key), "feeling" (the pose wanted)}.
-const MISSING_POSES: Array = [
-	{"beat": 4, "panel": 1, "character": "HERO_binturong_gourd", "feeling": "gourd, looking right (beat 4 is never played, IR-87)"},
-	{"beat": 7, "panel": 1, "character": "HERO_red_panda_concern", "feeling": "concern, looking left"},
-	{"beat": 7, "panel": 3, "character": "HERO_binturong_concern", "feeling": "concern, looking right"},
-	{"beat": 7, "panel": 5, "character": "HERO_peafowl_fan", "feeling": "fan (the Creep Wraith speech), looking right"},
-	{"beat": 15, "panel": 1, "character": "HERO_red_panda_worried", "feeling": "worried, looking left"},
-	{"beat": 16, "panel": 1, "character": "HERO_red_panda_surprised", "feeling": "surprised, looking left"},
-	{"beat": 16, "panel": 3, "character": "HERO_binturong_solemn", "feeling": "solemn, looking right"},
-	{"beat": 25, "panel": 1, "character": "HERO_red_panda_solemn", "feeling": "solemn, looking left"},
-	{"beat": 25, "panel": 2, "character": "HERO_binturong_surprised", "feeling": "surprised, looking right"},
-	{"beat": 25, "panel": 6, "character": "HERO_red_panda_idle", "feeling": "idle, looking left"},
-	{"beat": 30, "panel": 1, "character": "HERO_binturong_solemn", "feeling": "solemn, looking right"},
-	{"beat": 30, "panel": 3, "character": "MENTOR_MONKEY_approving", "feeling": "approving, looking right"},
-	{"beat": 30, "panel": 6, "character": "HERO_binturong_gourd", "feeling": "gourd, looking left"},
-	{"beat": 30, "panel": 7, "character": "MENTOR_MONKEY_approving", "feeling": "approving, looking right (at the fragment)"},
-	{"beat": 35, "panel": 1, "character": "HERO_red_panda_surprised", "feeling": "surprised, looking right"},
-	{"beat": 40, "panel": 1, "character": "HERO_binturong_surprised", "feeling": "surprised, looking right"},
-	{"beat": 45, "panel": 1, "character": "HERO_red_panda_worried", "feeling": "worried, looking left"},
-	{"beat": 45, "panel": 3, "character": "HERO_peafowl_cheer", "feeling": "cheer, looking left"},
-	{"beat": 50, "panel": 4, "character": "HERO_kancil_cheer", "feeling": "cheer, looking right"},
-	{"beat": 50, "panel": 4, "character": "HERO_red_panda_cheer", "feeling": "cheer, looking left"},
-]
+## IR-327: panels that still fail after the mirrors. Each row: {"beat", "panel" (1-based), "character" (the picture key), "feeling" (the pose wanted)}. Empty: every panel passes.
+const MISSING_POSES: Array = []
 
 
-## "RIGHT", "LEFT" or "FRONT" for a character picture key; "" for a key with no row (a statue, a villain, a fragment, or a missing row).
+## "R", "SR", "F", "SL" or "L" for a character picture key; "" for a key with no row (a statue, a villain, a fragment, or a missing row).
 static func pose_facing(key: String) -> String:
 	return String(POSE_FACING.get(key, ""))
 
 
-## The facing the picture shows: its native one, reversed when mirrored (FRONT stays FRONT).
+## The facing the picture shows: its native one, mirrored when asked (R<->L, SR<->SL, F stays F).
 static func shown_facing(key: String, mirrored: bool) -> String:
 	var n: String = pose_facing(key)
-	if mirrored and n == "RIGHT":
-		return "LEFT"
-	if mirrored and n == "LEFT":
-		return "RIGHT"
-	return n
+	if not mirrored:
+		return n
+	var swap: Dictionary = {"R": "L", "L": "R", "SR": "SL", "SL": "SR"}
+	return String(swap.get(n, n))
 
 
-## True when no character of a two-sprite panel looks away from its partner (left slot shows RIGHT, right slot LEFT; a FRONT picture does not count, IR-327).
+## True when a two-sprite panel passes IR-327: the left character shows R, SR or F, the right shows L, SL or F, and two characters are not both F.
+## A sprite with no row (statue, fragment) is an object: it is not checked and counts as neutral.
 static func panel_faces_inward(sprites: Array) -> bool:
 	if sprites.size() != 2:
 		return true
@@ -132,15 +109,14 @@ static func panel_faces_inward(sprites: Array) -> bool:
 		return true
 	var left: Dictionary = a if ax < bx else b
 	var right: Dictionary = b if ax < bx else a
-	var lk: String = String(left.get("key", ""))
-	var rk: String = String(right.get("key", ""))
-	if pose_facing(lk) == "" and pose_facing(rk) == "":
-		return true   # no character on either side (picture and statue)
-	if pose_facing(lk) != "" and shown_facing(lk, bool(left.get("mirror", false))) != "RIGHT":
+	var ls: String = shown_facing(String(left.get("key", "")), bool(left.get("mirror", false)))
+	var rs: String = shown_facing(String(right.get("key", "")), bool(right.get("mirror", false)))
+	if ls != "" and not ["R", "SR", "F"].has(ls):
 		return false
-	if pose_facing(rk) != "" and shown_facing(rk, bool(right.get("mirror", false))) != "LEFT":
+	if rs != "" and not ["L", "SL", "F"].has(rs):
 		return false
-	return true
+	return not (ls == "F" and rs == "F")
+
 
 
 ## A tutorial hero standing on `hero_side` ("left" or "right" of the board) must look toward the board.

@@ -29,6 +29,105 @@ const SPAWN_HEAD_START: float = 0.0   # IR-224: no head start needed any more: a
 const FALL_PER_CELL: float = 0.0     # IR-233 (CHANGED 27 Dec 2026, OQ-313 e): every fall lasts FALL_BASE however far; with a longer fall the cell below a tall clear was empty over 0.25 s (it was 0.025 s per extra cell)
 const FALL_MAX: float = 0.5 * PACE_FACTOR
 const FALL_GAP: float = 1.0 / 60.0   # IR-188: a piece falls into a cleared cell one frame (1/60 s) after the clear has finished, was 0.02 s
+
+const FALL_PATH_PER_CELL: float = FALL_PER_CELL   # IR-336: a piece's fall time is FALL_BASE + this per extra cell of its path (a one-cell diagonal counts 1.41); the owner's OQ-313 (e) keeps FALL_PER_CELL at 0, so every fall lasts FALL_BASE however far
+static var _test_fall_extra: Dictionary = {}
+
+
+## Test seam (IR-337 test 2): {column: seconds} is added to the fall time of every piece that lands in that column, before the starts are worked out. {} clears it. Not read in a shipped game.
+static func set_test_fall_extra(extra: Dictionary) -> void:
+	_test_fall_extra = extra.duplicate()
+
+
+static func test_fall_extra() -> Dictionary:
+	return _test_fall_extra
+
+
+## How long the piece that moves into `to` takes in fall step `step` (its own time from the length of its path, else the step's fall time).
+static func move_time(step: Dictionary, to: Vector2i) -> float:
+	return float((step.get("move_times", {}) as Dictionary).get(to, step.get("fall_time", step.get("duration", 0.0))))
+
+
+## IR-336 (API_CONTRACT_b.md section Q): ONE record per moving piece per fall stage (a stage = the fall and spawn steps with no clear step between; `stage` counts from 0):
+## {"stage", "step", "refill", "from", "to", "legs", "start", "end"} in plan seconds. A refill piece starts at Vector2i(column, -rise).
+static func piece_moves(steps: Array[Dictionary]) -> Array[Dictionary]:
+	var starts: Array[float] = start_times(steps)
+	var out: Array[Dictionary] = []
+	var stage: int = -1
+	var open: bool = false
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		var ty: String = String(s.type)
+		if ty == "clear" or ty == "wave" or ty == "swap" or ty == "shuffle":
+			open = false
+			continue
+		if ty == "fall" and not (s.moves as Array).is_empty():
+			if not open:
+				stage += 1
+				open = true
+			var md: Dictionary = s.get("move_delays", {})
+			var cd: Dictionary = s.get("column_delays", {})
+			for m in s.moves:
+				var from: Vector2i = m["from"]
+				var to: Vector2i = m["to"]
+				if from == to:
+					continue
+				var begin: float = starts[i] + float(md.get(to, cd.get(to.x, 0.0)))
+				var legs: Array[Vector2i] = [from, to]
+				if m.has("legs"):
+					legs = []
+					for c in m["legs"]:
+						legs.append(c)
+				out.append({"stage": stage, "step": i, "refill": false, "from": from, "to": to, "legs": legs, "start": begin, "end": begin + move_time(s, to)})
+		elif ty == "spawn":
+			if not open:
+				stage += 1
+				open = true
+			var rise: Dictionary = s.get("rise", {})
+			var sd: Dictionary = s.get("cell_delays", {})
+			var sc: Dictionary = s.get("column_delays", {})
+			for p in s.pieces:
+				if bool(p.get("held", false)):
+					continue
+				var c2: Vector2i = p.cell
+				var from2: Vector2i = p.get("start", Vector2i(c2.x, c2.y - maxi(int(rise.get(c2.x, 1)), 1)))
+				var begin2: float = starts[i] + float(sd.get(c2, sc.get(c2.x, 0.0)))
+				var legs2: Array[Vector2i] = [from2, c2]
+				if p.has("legs"):
+					legs2 = []
+					for lc in p["legs"]:
+						legs2.append(lc)
+				out.append({"stage": stage, "step": i, "refill": true, "from": from2, "to": c2, "legs": legs2, "start": begin2, "end": begin2 + float(p.get("time", s.get("fall_time", 0.25)))})
+	# a piece that comes to rest in a cell and sets off again in the same stage (the older lantern-held and crane-early steps keep their own passes) is ONE record
+	var merged: bool = true
+	while merged:
+		merged = false
+		for a in range(out.size()):
+			for b in range(out.size()):
+				if a == b or out[a].stage != out[b].stage or out[b].from != out[a].to or out[a].from == out[a].to:
+					continue
+				if float(out[b].start) < float(out[a].end) - 0.0005:
+					continue
+				var cut_between: bool = false
+				for ci in range(steps.size()):
+					if String(steps[ci].type) == "clear" and starts[ci] > float(out[a].start) + 0.001 and starts[ci] <= float(out[b].start) + 0.001:
+						cut_between = true
+						break
+				if cut_between:
+					continue
+				var legs3: Array[Vector2i] = out[a].legs.duplicate()
+				for lc2 in out[b].legs:
+					if lc2 != legs3[legs3.size() - 1]:
+						legs3.append(lc2)
+				out[a]["legs"] = legs3
+				out[a]["to"] = out[b].to
+				out[a]["end"] = out[b].end
+				out.remove_at(b)
+				merged = true
+				break
+			if merged:
+				break
+	return out
 const MOVE_PLAN_CAP: float = 2.5 * PACE_FACTOR   # IR-232 (1) (27 Dec 2026): no non-win move plans over 2.5 s on levels 2 to 25; IR-171's 3.0 s stays the safety net
 const POP_FALL_GAP: float = 0.0   # IR-224: a piece falls into a cell in the frame its pop starts (0 to 1 frame later)
 const STAGGER: float = 0.02       # IR-147: each falling column starts this much later than the one before ...
@@ -1491,7 +1590,7 @@ static func column_delays(columns: Array[int]) -> Dictionary:
 	sorted.sort()
 	var out: Dictionary = {}
 	for k in range(sorted.size()):
-		out[sorted[k]] = minf(float(k) * STAGGER, STAGGER_MAX)
+		out[sorted[k]] = 0.0   # IR-337 (4) (30 Dec 2026): no per-column order delays a start; the old STAGGER spread of 0.02 s per column is gone (what a column waits for is its own pops and pieces)
 	return out
 
 
@@ -1829,7 +1928,7 @@ static func _last_touch(steps: Array[Dictionary], upto: int, cell: Vector2i) -> 
 			"fall":
 				for m in s.moves:
 					if m["to"] == cell or m["from"] == cell:
-						last = maxf(last, t0 + float((s.get("column_delays", {}) as Dictionary).get(cell.x, 0.0)) + float(s.get("fall_time", s.get("duration", 0.0))))
+						last = maxf(last, t0 + (float((s.get("move_delays", {}) as Dictionary).get(m["to"], 0.0)) + move_time(s, m["to"]) if bool(s.get("paths", false)) else float((s.get("column_delays", {}) as Dictionary).get(cell.x, 0.0)) + float(s.get("fall_time", s.get("duration", 0.0)))))
 			"spawn":
 				for p in s.pieces:
 					if p.cell == cell:
@@ -2105,13 +2204,16 @@ static func _hold_lantern_cells_raw(steps: Array[Dictionary]) -> void:
 			var take: Array[Vector2i] = []
 			var rel: Dictionary = {}
 			var reach: float = 0.0
+			var reach_end: float = 0.0
 			for h in by_step[j]:
 				var c2: Vector2i = h.cell
 				var own: float = float(map.get(c2, column.get(c2.x, 0.0)))
 				take.append(c2)
 				rel[c2] = starts[int(j)] + own + delta - first   # >= 0: the earliest piece leaves exactly at the float's first frame
 				reach = maxf(reach, float(rel[c2]))
-				late[c2] = first + float(rel[c2]) + ft
+				var own_time: float = move_time(step, c2) if is_fall else ft
+				late[c2] = first + float(rel[c2]) + own_time
+				reach_end = maxf(reach_end, float(rel[c2]) + own_time)
 			var own_step: Dictionary = step.duplicate(true)   # the held pieces get a step of their own that starts at the float's first frame
 			for drop in ["with", "offset", "depends_on", "cause_done", "first_motion"]:
 				own_step.erase(drop)
@@ -2123,8 +2225,8 @@ static func _hold_lantern_cells_raw(steps: Array[Dictionary]) -> void:
 			own_step[key] = rel
 			own_step["column_delays"] = {}
 			own_step["staggered"] = true
-			own_step["duration"] = ft + reach
-			own_step["base_duration"] = ft + reach
+			own_step["duration"] = maxf(ft + reach, reach_end)
+			own_step["base_duration"] = maxf(ft + reach, reach_end)
 			if is_fall:
 				var mine: Array = []
 				var rest: Array = []

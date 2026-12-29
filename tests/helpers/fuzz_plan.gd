@@ -42,7 +42,7 @@ static func run(level: int, seed_value: int, max_moves: int) -> Array[Dictionary
 		var steps: Array[Dictionary] = AnimationSteps.build(events, before, session.board(), 0)
 		AnimationSteps.retime_finale(steps)
 		var won: bool = session.state == LevelSession.WON
-		out.append({"level": level, "seed": seed_value, "move": n, "win": won, "events": events, "steps": steps, "before": before, "m": measure(steps, before, BoardSnapshot.piece_grid(session.board()))})
+		out.append({"level": level, "seed": seed_value, "move": n, "win": won, "events": events, "steps": steps, "before": before, "after_board": session.board().copy(), "m": measure(steps, before, BoardSnapshot.piece_grid(session.board()))})
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 	return out
 
@@ -129,7 +129,7 @@ static func measure(steps: Array[Dictionary], before: Dictionary, after: Diction
 		if prev >= 0 and spawn_start[k] > fall_end[prev] + 0.0001:
 			serial = maxf(serial, spawn_start[k] - fall_end[prev])
 	var cell: Dictionary = _cells(steps, starts, before, total, after, min_start)
-	return {"snaps": snaps, "snap_kinds": snap_kinds, "falls": falls, "unanch": unanch, "hitblk": hitblk, "lagmax": lagmax, "holes": cell.holes, "detail": cell.detail, "still2": still2, "still2_at": still2_at, "hitwait": hitwait, "total": total, "still": still, "still_at": still_at, "serial": serial, "popins": popins, "empty": cell.empty, "empty_cell": cell.empty_cell, "empty_n": cell.empty_n, "overlap": cell.overlap}
+	return {"snaps": snaps, "snap_kinds": snap_kinds, "falls": falls, "unanch": unanch, "hitblk": hitblk, "lagmax": lagmax, "holes": cell.holes, "detail": cell.detail, "still2": still2, "still2_at": still2_at, "hitwait": hitwait, "total": total, "still": still, "still_at": still_at, "serial": serial, "popins": popins, "empty": cell.empty, "empty_cell": cell.empty_cell, "empty_n": cell.empty_n, "overlap": cell.overlap, "by_cell": cell.by_cell}
 
 
 static func _cells(steps: Array[Dictionary], starts: Array[float], before: Dictionary, total: float, after: Dictionary, min_start: float = -1.0) -> Dictionary:
@@ -179,19 +179,23 @@ static func _cells(steps: Array[Dictionary], starts: Array[float], before: Dicti
 				tracks.append({"x": cell3.x, "segs": [], "y": float(cell3.y), "dies": -1.0, "born": t0})
 				at_cell[cell3] = tracks.size() - 1
 			"fall":
+				# IR-336 (30 Dec 2026): each piece has its own start (move_delays / column_delays) and time (move_times) and may follow a path of legs; read them per piece.
 				var origin_of: Dictionary = AnimationSteps._fall_origins(s.moves)
-				var ft: float = float(s.get("fall_time", s.duration))
+				var legs_of: Dictionary = {}
+				for mv in s.moves:
+					if (mv as Dictionary).has("legs"):
+						legs_of[mv["to"]] = mv["legs"]
 				var moved: Array = []
 				for to in origin_of:
 					var from: Vector2i = origin_of[to]
 					if not at_cell.has(from):
 						continue
 					var delay: float = float((s.get("move_delays", {}) as Dictionary).get(to, (s.get("column_delays", {}) as Dictionary).get(to.x, 0.0)))
-					moved.append([at_cell[from], from, to, t0 + delay, t0 + delay + ft])
+					moved.append([at_cell[from], from, to, t0 + delay, t0 + delay + AnimationSteps.move_time(s, to), legs_of.get(to, [])])
 				for m in moved:
 					at_cell.erase(m[1])
 				for m in moved:
-					(tracks[m[0]]["segs"] as Array).append({"t0": m[3], "t1": m[4], "y0": float((m[1] as Vector2i).y), "y1": float((m[2] as Vector2i).y), "x0": float((m[1] as Vector2i).x), "x1": float((m[2] as Vector2i).x)})
+					(tracks[m[0]]["segs"] as Array).append({"t0": m[3], "t1": m[4], "y0": float((m[1] as Vector2i).y), "y1": float((m[2] as Vector2i).y), "x0": float((m[1] as Vector2i).x), "x1": float((m[2] as Vector2i).x), "legs": m[5]})
 					at_cell[m[2]] = m[0]
 			"spawn":
 				var rise: Dictionary = s.get("rise", {})
@@ -203,11 +207,14 @@ static func _cells(steps: Array[Dictionary], starts: Array[float], before: Dicti
 						continue
 					var delay2: float = float(cd.get(c2, (s.get("column_delays", {}) as Dictionary).get(c2.x, 0.0)))
 					var r: int = int(rise.get(c2.x, 1))
-					tracks.append({"x": c2.x, "segs": [{"t0": t0 + delay2, "t1": t0 + delay2 + ft2, "y0": float(c2.y - r), "y1": float(c2.y), "x0": float(c2.x), "x1": float(c2.x)}], "y": float(c2.y - r), "dies": -1.0, "born": t0 + delay2})
+					var from2: Vector2i = p.get("start", Vector2i(c2.x, c2.y - r))
+					var ft3: float = float(p.get("time", ft2))
+					tracks.append({"x": from2.x, "segs": [{"t0": t0 + delay2, "t1": t0 + delay2 + ft3, "y0": float(from2.y), "y1": float(c2.y), "x0": float(from2.x), "x1": float(c2.x), "legs": p.get("legs", [])}], "y": float(from2.y), "dies": -1.0, "born": t0 + delay2})
 					at_cell[c2] = tracks.size() - 1
 	var worst: float = 0.0
 	var worst_cell: Vector2i = Vector2i(-1, -1)
 	var n_over: int = 0
+	var by_cell: Dictionary = {}   # IR-338/IR-339 (NEW 30 Dec 2026): cleared cell -> its longest empty time
 	var overlaps: int = 0
 	var holes: int = 0
 	var detail: PackedStringArray = []
@@ -231,6 +238,10 @@ static func _cells(steps: Array[Dictionary], starts: Array[float], before: Dicti
 		for fc in float_end:
 			if (fc as Vector2i).x == c3.x and (fc as Vector2i).y - 1 == c3.y:
 				clock0 = maxf(clock0, float(float_end[fc]))
+		# IR-338 (4), NEW 30 Dec 2026: the Orb + Orb whirl (IR-332) is not counted; a cell cleared during the whirl starts its empty clock when the whirl ends.
+		for wi in range(steps.size()):
+			if String(steps[wi].get("hold_rule", "")) == "IR-332" and float(v.start) < starts[wi] + float(steps[wi].get("duration", 0.0)):
+				clock0 = maxf(clock0, starts[wi] + float(steps[wi].get("duration", 0.0)))
 		var t: float = clock0
 		var arrived: float = -1.0
 		while t <= total + 0.5:
@@ -246,6 +257,26 @@ static func _cells(steps: Array[Dictionary], starts: Array[float], before: Dicti
 				break
 			t += SAMPLE
 		var empty_for: float = (arrived - clock0) if arrived >= 0.0 else (total - clock0)
+		if empty_for > EMPTY_LIMIT * 0.8:
+			# 30 Dec 2026: the track model above knows only falling and spawned pieces. A long wait is re-measured on the real picture timeline (IR-233 (1): any live picture on a
+			# non-fade layer covering more than OVERLAP_LIMIT of the cell, e.g. a waiting special) so a cell that a held picture still covers is not counted as empty.
+			var tp: float = clock0
+			var found: float = -1.0
+			while tp <= total + 0.5:
+				for pic in PictureTimeline.all_pictures_at(steps, tp, before):
+					if bool(pic.get("hidden", false)) or bool(pic.get("on_fade_layer", false)):
+						continue
+					if overlap_scaled(pic.cell, float(pic.scale), c3) > OVERLAP_LIMIT:
+						found = tp
+						break
+				if found >= 0.0:
+					break
+				tp += SAMPLE
+			var by_pictures: float = (found - clock0) if found >= 0.0 else (total - clock0)
+			if by_pictures < empty_for:
+				empty_for = by_pictures
+				arrived = found
+		by_cell[c3] = maxf(float(by_cell.get(c3, 0.0)), empty_for)
 		if empty_for > worst:
 			worst = empty_for
 			worst_cell = c3
@@ -265,19 +296,11 @@ static func _cells(steps: Array[Dictionary], starts: Array[float], before: Dicti
 			tt += SAMPLE
 		if share > 0.03:
 			overlaps += 1
-	return {"holes": holes, "detail": detail, "empty": worst, "empty_cell": worst_cell, "empty_n": n_over, "overlap": overlaps}
+	return {"holes": holes, "detail": detail, "empty": worst, "empty_cell": worst_cell, "empty_n": n_over, "overlap": overlaps, "by_cell": by_cell}
 
 
 static func _y_at(track: Dictionary, t: float) -> float:
-	var y: float = float(track.y)
-	for seg in (track.segs as Array):
-		if t < float(seg.t0):
-			return y
-		var u: float = clampf((t - float(seg.t0)) / maxf(float(seg.t1) - float(seg.t0), 0.0001), 0.0, 1.0)
-		y = float(seg.y0) + (float(seg.y1) - float(seg.y0)) * u * u
-		if t < float(seg.t1):
-			return y
-	return y
+	return _xy_at(track, t).y
 
 
 static func _moving(track: Dictionary, t: float) -> bool:
@@ -294,12 +317,30 @@ static func _xy_at(track: Dictionary, t: float) -> Vector2:
 			return p
 		var u: float = clampf((t - float(seg.t0)) / maxf(float(seg.t1) - float(seg.t0), 0.0001), 0.0, 1.0)
 		var e: float = u * u
-		p = Vector2(float(seg.x0) + (float(seg.x1) - float(seg.x0)) * e, float(seg.y0) + (float(seg.y1) - float(seg.y0)) * e)
+		var legs: Array = seg.get("legs", [])
+		if legs.size() > 2:
+			p = _along(legs, e)   # IR-336: one move along the whole path (a polyline of cell centres), speeding up
+		else:
+			p = Vector2(float(seg.x0) + (float(seg.x1) - float(seg.x0)) * e, float(seg.y0) + (float(seg.y1) - float(seg.y0)) * e)
 		if t < float(seg.t1):
 			return p
 	return p
 
 
+## The point at `share` (0 to 1) of the polyline's length.
+static func _along(legs: Array, share: float) -> Vector2:
+	var total: float = 0.0
+	for k in range(1, legs.size()):
+		total += (Vector2(legs[k]) - Vector2(legs[k - 1])).length()
+	var want: float = clampf(share, 0.0, 1.0) * total
+	for k in range(1, legs.size()):
+		var a: Vector2 = Vector2(legs[k - 1])
+		var b: Vector2 = Vector2(legs[k])
+		var seg: float = (b - a).length()
+		if want <= seg + 0.000001 or k == legs.size() - 1:
+			return a.lerp(b, clampf(want / maxf(seg, 0.000001), 0.0, 1.0))
+		want -= seg
+	return Vector2(legs[legs.size() - 1])
 
 
 ## IR-233 (1) with a drawn scale: the share of the cell's square covered by a picture of size `scale` (1.0 = one cell) centred on `xy` (cell units).

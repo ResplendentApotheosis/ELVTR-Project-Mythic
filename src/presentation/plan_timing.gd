@@ -15,7 +15,7 @@ const TIME_KEYS: Array[String] = ["duration", "place_time", "at", "appear_at", "
 	"flap_time", "take_off", "trail", "grow_time", "delay_max", "pop", "glow", "sparkles", "fade", "visible_from", "visible_until", "stage_f"]
 ## Fields whose values are lists or maps of seconds.
 const TIME_LISTS: Array[String] = ["delays", "pop_delays"]
-const TIME_MAPS: Array[String] = ["cell_delays", "column_delays", "move_delays"]
+const TIME_MAPS: Array[String] = ["cell_delays", "column_delays", "move_delays", "move_times"]
 ## Fields that are absolute plan times (they follow the plan's squeeze, never a step's own floor).
 const ABSOLUTE_KEYS: Array[String] = ["at", "appear_at", "contact", "start", "take_off", "visible_from", "visible_until", "blast_at"]
 
@@ -152,7 +152,7 @@ static func _fall_end_between(steps: Array[Dictionary], starts: Array[float], hi
 				if eff.is_empty() or eff.has(m["from"]) or eff.has(m["to"]):
 					var to: Vector2i = m["to"]
 					var delay: float = float((s.get("move_delays", {}) as Dictionary).get(to, (s.get("column_delays", {}) as Dictionary).get(to.x, 0.0)))
-					end = maxf(end, starts[i] + delay + float(s.get("fall_time", s.duration)))
+					end = maxf(end, starts[i] + delay + AnimationSteps.move_time(s, to))
 		elif String(s.type) == "spawn" and s.has("with"):
 			for p in s.get("pieces", []):
 				if eff.is_empty() or eff.has(p.cell):
@@ -169,7 +169,7 @@ static func _contact(steps: Array[Dictionary], starts: Array[float], hitter: int
 			continue
 		for m in s.moves:
 			if m["to"] == cell and m["from"] != cell:
-				var land: float = starts[i] + float((s.get("column_delays", {}) as Dictionary).get(cell.x, 0.0)) + float(s.get("fall_time", s.duration))
+				var land: float = starts[i] + float((s.get("move_delays", {}) as Dictionary).get(cell, 0.0) if bool(s.get("paths", false)) else (s.get("column_delays", {}) as Dictionary).get(cell.x, 0.0)) + AnimationSteps.move_time(s, cell)
 				return maxf(c, land)
 		# a fall that did not move this cell does not decide: keep looking back for the one that did
 	return c
@@ -500,6 +500,17 @@ static func stamp_cause_done(steps: Array[Dictionary]) -> void:
 static func _squeeze_stage(step: Dictionary, k: float) -> Dictionary:
 	var f0: float = float(step.stage_f)
 	var s: Dictionary = scaled(step, k, k)
+	if step.has("move_times"):   # IR-336: a stage of whole-path moves shrinks as one (each piece's start and time by k); the shortest time keeps FALL_FLOOR
+		var floor_t: float = minf(f0, FALL_FLOOR)
+		var longest: float = 0.0
+		for key in (s.get("move_times", {}) as Dictionary):
+			s.move_times[key] = maxf(float(s.move_times[key]), minf(float((step.move_times as Dictionary)[key]), floor_t))
+			longest = maxf(longest, float(s.move_times[key]) + float((s.get("move_delays", {}) as Dictionary).get(key, 0.0)))
+		for dkey in ["duration", "base_duration"]:
+			if s.has(dkey):
+				s[dkey] = maxf(float(s[dkey]), longest)
+		s["stage_f"] = f0 * k
+		return s
 	var new_ft: float = maxf(minf(f0, FALL_FLOOR), f0 * k)
 	var back: float = new_ft - f0 * k
 	for key in ["duration", "base_duration"]:
@@ -521,7 +532,17 @@ static func _squeezed(base: Array[Dictionary], k: float, floors: Dictionary) -> 
 			out.append(_squeeze_stage(base[i], k))
 			continue
 		var k_step: float = 1.0 if d <= floor_s else maxf(k, floor_s / d)
-		out.append(scaled(base[i], k_step, k))
+		if d <= 0.0 and String(base[i].type) == "fall" and base[i].has("with"):   # a placeholder pass of a path stage (length 0): its start offset follows the plan squeeze like the stage's own steps
+			k_step = k
+		var sq: Dictionary = scaled(base[i], k_step, k)
+		if k_step > k and (String(base[i].type) == "clear" or String(base[i].type) == "wave"):   # IR-224: the pops of a wave start later by their delays; a floor on the pop's own length must not keep the delays while the falls into those cells shrink
+			for dkey in ["delays", "pop_delays"]:
+				if base[i].has(dkey) and base[i][dkey] is Array:
+					var dl: Array = (base[i][dkey] as Array).duplicate()
+					for n in range(dl.size()):
+						dl[n] = float(dl[n]) * k
+					sq[dkey] = dl
+		out.append(sq)
 	settle_rocket_waits(out)   # IR-169 (7): the squeeze moved the landings and the fire by different amounts: the wait is worked out again on the squeezed plan, so the squeeze fits around it
 	return out
 
@@ -566,7 +587,7 @@ static func settle_contacts(steps: Array[Dictionary]) -> void:
 		for m in f.moves:
 			if m["to"] == cell and m["from"] != cell:
 				var delay: float = float((f.get("move_delays", {}) as Dictionary).get(cell, (f.get("column_delays", {}) as Dictionary).get(cell.x, 0.0)))
-				land = starts[cause] + delay + float(f.get("fall_time", f.duration))
+				land = starts[cause] + delay + AnimationSteps.move_time(f, cell)
 		if land < 0.0:
 			continue
 		var hit: float = AnimationSteps._hit_time(steps, starts, int(s.hitter), cell)
@@ -650,7 +671,7 @@ static func _pieces_of(s: Dictionary, t0: float) -> Array[Dictionary]:
 			var to: Vector2i = m["to"]
 			var from: Vector2i = m["from"]
 			var d: float = float(md.get(to, cd.get(from.x, 0.0)))
-			out.append({"to": to, "start": t0 + d, "land": t0 + d + ft})
+			out.append({"to": to, "start": t0 + d, "land": t0 + d + AnimationSteps.move_time(s, to)})
 	elif String(s.type) == "spawn":
 		var cds: Dictionary = s.get("cell_delays", {})
 		var cc: Dictionary = s.get("column_delays", {})
@@ -659,7 +680,7 @@ static func _pieces_of(s: Dictionary, t0: float) -> Array[Dictionary]:
 				continue
 			var cell: Vector2i = p.cell
 			var d2: float = float(cds.get(cell, cc.get(cell.x, 0.0)))
-			out.append({"to": cell, "start": t0 + d2, "land": t0 + d2 + ft})
+			out.append({"to": cell, "start": t0 + d2, "land": t0 + d2 + float(p.get("time", ft))})
 	return out
 
 

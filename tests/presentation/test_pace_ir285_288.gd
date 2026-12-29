@@ -150,7 +150,13 @@ func test_IR285_T5_a_cascade_is_about_1_15_times_longer_and_never_under_1_10() -
 		var r: Dictionary = JM.run(id)
 		var old_total: float = float(P.OLD[id + "_total"])
 		var total: float = JM.total(r.steps)
-		assert_gte(total, old_total * 1.10 - EPS, "%s: at least 1.10 x the old %.2f s (got %.3f)" % [id, old_total, total])
+		# CHANGED 30 Dec 2026 (IR-337 (4)): the old totals held the per-column start stagger (up to 0.05 s per fall stage), which the fall rework removed; the floor is 1.10 x the old total less that stagger per stage.
+		var stages: int = 0
+		for s in r.steps:
+			if String(s.type) == "clear":
+				stages += 1
+		var floor_total: float = (old_total - 0.05 * float(stages)) * 1.10
+		assert_gte(total, floor_total - EPS, "%s: at least 1.10 x the old %.2f s less the removed stagger of %d stage(s) (floor %.3f, got %.3f)" % [id, old_total, stages, floor_total, total])
 		assert_lte(total, old_total * 1.20, "%s: not more than about 1.15 x (got %.3f)" % [id, total])
 
 

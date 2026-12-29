@@ -210,7 +210,37 @@ static func longest_empty(steps: Array, before: Dictionary = {}) -> float:
 	return worst
 
 
-## Every piece that falls or spawns in the plan: [{"start", "path": Array[Vector2i] (cells it passes and ends in), "what"}] (start is absolute).
+## The cells a path (legs: Array of cells, joints only) passes after its first cell, each with the time (seconds after the piece starts) at which the piece first overlaps it:
+## [{"cell", "delta"}]. A vertical leg passes every cell between its ends, a diagonal leg only enters its end cell. The first cell is entered at once (IR-224); a later cell when the piece has
+## covered (path length so far - 1) of the whole path (a fall speeds up: distance share = time share squared). `span` = the piece's own move time.
+static func path_reach(legs: Array, span: float) -> Array[Dictionary]:
+	var cells: Array[Dictionary] = []
+	var total: float = 0.0
+	for k in range(1, legs.size()):
+		total += (Vector2(legs[k]) - Vector2(legs[k - 1])).length()
+	var cum: float = 0.0
+	for k in range(1, legs.size()):
+		var a: Vector2i = legs[k - 1]
+		var b: Vector2i = legs[k]
+		var seq: Array[Vector2i] = []
+		if a.x == b.x and absi(b.y - a.y) > 1:
+			var dy: int = 1 if b.y > a.y else -1
+			var y: int = a.y + dy
+			while y != b.y + dy:
+				seq.append(Vector2i(a.x, y))
+				y += dy
+		else:
+			seq.append(b)
+		var prev: Vector2i = a
+		for c in seq:
+			cum += (Vector2(c) - Vector2(prev)).length()
+			prev = c
+			cells.append({"cell": c, "delta": span * sqrt(clampf(maxf(cum - 1.0, 0.0) / maxf(total, 0.0001), 0.0, 1.0))})
+	return cells
+
+
+## Every piece that falls or spawns in the plan: [{"start", "land", "path": Array[Vector2i] (cells it passes and ends in), "reach": [{cell, delta}], "what", "to", "from"?, "step"}] (start is absolute).
+## CHANGED 30 Dec 2026 (IR-336): each piece has its OWN start (move_delays / cell_delays), time (move_times / the piece's `time`) and path (`legs`: a slide and a fall are one path).
 static func falling_pieces(steps: Array) -> Array[Dictionary]:
 	var st: Array[float] = R3.starts(steps)
 	var pieces: Array[Dictionary] = []
@@ -222,22 +252,34 @@ static func falling_pieces(steps: Array) -> Array[Dictionary]:
 			for m in s.moves:
 				var from: Vector2i = m["from"]
 				var to: Vector2i = m["to"]
-				var d: float = float(md.get(to, cd.get(from.x, 0.0)))
+				if from == to:
+					continue
+				var d: float = float(md.get(to, cd.get(to.x, cd.get(from.x, 0.0))))
+				var legs: Array = m["legs"] if m.has("legs") else [from, to]
+				var span: float = AnimationSteps.move_time(s, to)
+				var reach: Array[Dictionary] = path_reach(legs, span)
 				var path: Array[Vector2i] = []
-				for y in range(from.y + 1, to.y + 1):
-					path.append(Vector2i(from.x, y))
-				pieces.append({"start": st[i] + d, "land": st[i] + d + float(s.get("fall_time", 0.3)), "path": path, "what": "fall %s->%s" % [from, to], "to": to, "from": from, "step": i})
+				for r in reach:
+					path.append(r.cell)
+				pieces.append({"start": st[i] + d, "land": st[i] + d + span, "path": path, "reach": reach, "what": "fall %s->%s" % [from, to], "to": to, "from": from, "step": i})
 		elif s.type == "spawn":
 			var cds: Dictionary = s.get("cell_delays", {})
 			var cc: Dictionary = s.get("column_delays", {})
+			var rise: Dictionary = s.get("rise", {})
 			for p in s.pieces:
 				if bool(p.get("held", false)):
 					continue
 				var c: Vector2i = p.cell
+				var from2: Vector2i = p.get("start", Vector2i(c.x, c.y - maxi(int(rise.get(c.x, 1)), 1)))
+				var legs2: Array = p["legs"] if p.has("legs") else [from2, c]
+				var span2: float = float(p.get("time", s.get("fall_time", 0.3)))
+				var d2: float = float(cds.get(c, cc.get(c.x, 0.0)))
+				var reach2: Array[Dictionary] = path_reach(legs2, span2)
 				var path2: Array[Vector2i] = []
-				for y in range(0, c.y + 1):
-					path2.append(Vector2i(c.x, y))
-				pieces.append({"start": st[i] + float(cds.get(c, cc.get(c.x, 0.0))), "land": st[i] + float(cds.get(c, cc.get(c.x, 0.0))) + float(s.get("fall_time", 0.3)), "path": path2, "what": "spawn into %s" % c, "to": c, "step": i})
+				for r2 in reach2:
+					if (r2.cell as Vector2i).y >= 0:
+						path2.append(r2.cell)
+				pieces.append({"start": st[i] + d2, "land": st[i] + d2 + span2, "path": path2, "reach": reach2, "what": "spawn into %s" % c, "to": c, "step": i})
 	return pieces
 
 
@@ -249,25 +291,30 @@ static func start_versus_pop(steps: Array) -> Dictionary:
 	var out: Dictionary = {"worst_late": -INF, "worst_early": -INF, "checked": 0, "late_what": "", "early_what": "", "violators": []}
 	var pieces: Array[Dictionary] = falling_pieces(steps)
 	for pc in pieces:
-		var last_p: float = -INF
-		for c in pc.path:
+		var last_p: float = -INF   # for "late": the latest counting pop of a cell the piece may enter at its start (pop not after start + one frame)
+		var last_early: float = -INF   # for "early": pop minus the time the piece needs to reach that cell (it may start earlier than a far cell's pop)
+		for rc in pc.reach:   # IR-337 (30 Dec 2026): a far cell of a long path is only reached later, so a start may be earlier than that pop by the time the piece needs to get there
+			var c: Vector2i = rc.cell
+			var reached: float = float(pc.start) + float(rc.delta)
 			for p in pop_starts(steps, c):
-				if p > float(pc.start) + FRAME + EPS:
+				if p > reached + FRAME + EPS:
 					continue
 				var refilled: bool = false
 				for q in pieces:
-					if q != pc and (q.to == c or (q.path as Array).has(c)) and float(q.start) >= p - EPS and float(q.start) <= float(pc.start) + EPS:   # OQ-311 A: refilled = STARTED (grows or falls toward the cell), not landed
+					if q != pc and (q.to == c or (q.path as Array).has(c)) and float(q.start) >= p - EPS and float(q.start) <= reached + EPS:   # OQ-311 A: refilled = STARTED (grows or falls toward the cell), not landed
 						refilled = true
 						break
 				if not refilled:
-					last_p = maxf(last_p, p)
-		if last_p == -INF:
+					last_early = maxf(last_early, p - float(rc.delta))
+					if p <= float(pc.start) + FRAME + EPS:
+						last_p = maxf(last_p, p)
+		if last_early == -INF:
 			continue
 		out.checked = int(out.checked) + 1
-		var late: float = float(pc.start) - last_p
-		var early: float = last_p - float(pc.start)
+		var late: float = (float(pc.start) - last_p) if last_p != -INF else 0.0
+		var early: float = last_early - float(pc.start)
 		if late > FRAME + EPS or early > EPS:
-			(out.violators as Array).append({"what": String(pc.what), "start": float(pc.start), "pop": last_p, "delta": late})
+			(out.violators as Array).append({"what": String(pc.what), "start": float(pc.start), "pop": last_p if last_p != -INF else last_early, "delta": late})
 		if late > float(out.worst_late):
 			out.worst_late = late
 			out.late_what = String(pc.what)

@@ -169,7 +169,7 @@ static func _all_pictures(snap: Dictionary, t: float) -> Array[Dictionary]:
 		var name: String = String(key)
 		if name.begins_with("glide:"):
 			var glide: Dictionary = e.glide
-			out.append(_pic_dict(e.id, e.look, AnimationSteps.glide_pos(glide.from, glide.to, t - float(glide.t0)), e.home, "moving", 1.0, 0, false, snap, t, true))
+			out.append(_pic_dict(e.id, e.look, AnimationSteps.glide_pos(glide.from, glide.to, t - float(glide.t0)), e.home, "fading", 1.0, 0, false, snap, t, true))
 		elif name.begins_with("dying:"):
 			out.append(_pic_dict(e.id, e.look, Vector2(e.home), e.home, "fading", _pop_scale(e.pop, t), -1, false, snap, t, true))
 		elif name.begins_with("crane:") or name.begins_with("carried:"):
@@ -220,6 +220,8 @@ static func _slot_cell(e: Dictionary, cell: Vector2i, t: float) -> Vector2:
 	var share: float = clampf((t - go) / maxf(float(e.land_at) - go, 0.0001), 0.0, 1.0)
 	if e.has("back"):
 		return from.lerp(Vector2(e.back), 1.0 - absf(1.0 - 2.0 * share))
+	if e.has("legs"):   # IR-336: one move along the whole path, speeding up, no stop at a joint
+		return FallFlow.path_point(e.legs, share * share)
 	if from.x == float(cell.x) and from.y < float(cell.y):
 		share = share * share
 	else:
@@ -583,12 +585,15 @@ static func _clear_ops(ops: Array[Dictionary], s: Dictionary, t0: float, d: floa
 ## it lands there after its column's delay plus the fall time, and stays hidden under a waiting special until that one fires.
 static func _fall_ops(ops: Array[Dictionary], s: Dictionary, t0: float) -> void:
 	var origin: Dictionary = {}   # current cell -> the cell the piece started from
+	var paths: Dictionary = {}    # final cell -> the cells the piece passes (IR-336: one continuous move)
 	for m in s.moves:
 		var from: Vector2i = m["from"]
 		var to: Vector2i = m["to"]
 		var start: Vector2i = origin.get(from, from)
 		origin.erase(from)
 		origin[to] = start
+		if m.has("legs"):
+			paths[to] = m["legs"]
 	var delays: Dictionary = s.get("column_delays", {})
 	var moves_delays: Dictionary = s.get("move_delays", {})
 	for to in origin:
@@ -596,10 +601,14 @@ static func _fall_ops(ops: Array[Dictionary], s: Dictionary, t0: float) -> void:
 		if from == to:
 			continue
 		var own_delay: float = float(moves_delays.get(to, delays.get((to as Vector2i).x, 0.0)))   # IR-188: a piece's own start, else its column's
-		var land: float = t0 + own_delay + float(s.get("fall_time", s.get("duration", 0.0)))
+		var own_time: float = AnimationSteps.move_time(s, to)
+		var land: float = t0 + own_delay + own_time
 		var go: float = t0 + (own_delay if bool(s.get("staggered", false)) else 0.0)   # IR-180: a staggered piece leaves when its own column starts
 		ops.append(_op(go, 0, "fall_pick", {"from": from, "token": "%s>%s@%f" % [from, to, t0]}))
-		ops.append(_op(go, 1, "fall_drop", {"to": to, "token": "%s>%s@%f" % [from, to, t0], "end": land, "from": from, "begin": land - float(s.get("fall_time", s.get("duration", 0.0)))}))
+		var drop: Dictionary = {"to": to, "token": "%s>%s@%f" % [from, to, t0], "end": land, "from": from, "begin": land - own_time}
+		if paths.has(to):
+			drop["legs"] = paths[to]
+		ops.append(_op(go, 1, "fall_drop", drop))
 
 
 static func _spawn_ops(ops: Array[Dictionary], s: Dictionary, t0: float) -> void:
@@ -610,7 +619,12 @@ static func _spawn_ops(ops: Array[Dictionary], s: Dictionary, t0: float) -> void
 			continue
 		var c: Vector2i = p.cell
 		var delay: float = float(delays.get(c, columns.get(c.x, 0.0)))
-		ops.append(_op(t0 + (delay if bool(s.get("staggered", false)) else 0.0), 1, "spawn", {"cell": c, "rise": maxi(int((s.get("rise", {}) as Dictionary).get(c.x, 1)), 1), "look": p.look, "show_at": t0 + delay, "end": t0 + delay + float(s.get("fall_time", 0.25))}))
+		var spawn_args: Dictionary = {"cell": c, "rise": maxi(int((s.get("rise", {}) as Dictionary).get(c.x, 1)), 1), "look": p.look, "show_at": t0 + delay, "end": t0 + delay + float(p.get("time", s.get("fall_time", 0.25)))}
+		if p.has("start"):
+			spawn_args["start"] = p.start   # IR-336: a new piece that falls on in the same stage starts above its first column and keeps its whole path
+		if p.has("legs"):
+			spawn_args["legs"] = p.legs
+		ops.append(_op(t0 + (delay if bool(s.get("staggered", false)) else 0.0), 1, "spawn", spawn_args))
 
 
 ## A fire step. Returns the number of flights seen so far (the k-th take-off lands on the k-th landing step).
@@ -731,6 +745,11 @@ static func _event_ops(events: Array, steps: Array) -> Array[Dictionary]:
 				_finale_remove_op(ops, s, e.cell)   # IR-168
 				ops.append(_op(t0, 0 if s.has("grow") else 1, "set_slot", {"cell": e.cell, "look": {"kind": e.kind, "color": e.color, "item": ""}, "anim": {}}))
 			"fall":
+				if bool(s.get("paths", false)):   # IR-336: the first pass of a stage carries every piece's whole move; the later passes are empty
+					_fall_ops(ops, s, t0)
+					continue
+				if s.has("move_times") and (s.moves as Array).is_empty():
+					continue
 				var all_moves: Array = e.data.get("moves", [])
 				var rest_moves: Array = all_moves.duplicate()
 				for k in range(found + 1, typed.size()):   # OQ-376: pieces held back by a floating lantern fall in a step of their own
@@ -751,7 +770,7 @@ static func _event_ops(events: Array, steps: Array) -> Array[Dictionary]:
 			"refill":
 				var pieces: Array = []
 				for p in s.pieces:
-					if not bool(p.get("held", false)) and e.cells.has(p.cell):
+					if not bool(p.get("held", false)) and e.cells.has(p.get("cell0", p.cell)):
 						pieces.append(p)
 				_spawn_ops(ops, {"pieces": pieces, "cell_delays": s.get("cell_delays", {}), "column_delays": s.get("column_delays", {}), "fall_time": s.get("fall_time", 0.25), "staggered": s.get("staggered", false)}, t0)
 				for k in range(found + 1, typed.size()):   # OQ-376: held new pieces
@@ -762,7 +781,7 @@ static func _event_ops(events: Array, steps: Array) -> Array[Dictionary]:
 						continue
 					var held_pieces: Array = []
 					for p in hs2.pieces:
-						if not bool(p.get("held", false)) and e.cells.has(p.cell):
+						if not bool(p.get("held", false)) and e.cells.has(p.get("cell0", p.cell)):
 							held_pieces.append(p)
 					if not held_pieces.is_empty():
 						_spawn_ops(ops, {"pieces": held_pieces, "cell_delays": hs2.get("cell_delays", {}), "column_delays": hs2.get("column_delays", {}), "fall_time": hs2.get("fall_time", 0.25), "staggered": hs2.get("staggered", false)}, st[k])
@@ -993,10 +1012,14 @@ static func _apply(state: Dictionary, o: Dictionary, hands: Dictionary, extra: A
 					key = "park:%s" % str(o.token)
 				slots[key] = {"look": piece.look, "phase": "moving", "anim": {}, "land_at": float(o.end), "id": piece.get("id", ""), "made": piece.get("made", false),
 					"from": o.get("from", o.to), "go": float(o.get("begin", o.t)), "to": o.to}
+				if o.has("legs"):
+					slots[key]["legs"] = o.legs
 				extra.append(_op(float(o.end), 1, "land", {"cell": key, "to": o.to}))
 		"spawn":
 			slots[o.cell] = {"look": o.look, "phase": "moving" if float(o.show_at) <= float(o.t) + 0.0 else "hidden", "anim": {}, "land_at": float(o.end),
-				"id": "n%d,%d@%f" % [(o.cell as Vector2i).x, (o.cell as Vector2i).y, float(o.t)], "from": (o.cell as Vector2i) + Vector2i(0, -int(o.get("rise", 1))), "go": float(o.show_at)}   # the same start as the board view: above the board, in a line (step.rise new pieces in the column)
+				"id": "n%d,%d@%f" % [(o.cell as Vector2i).x, (o.cell as Vector2i).y, float(o.t)], "from": o.get("start", (o.cell as Vector2i) + Vector2i(0, -int(o.get("rise", 1)))), "go": float(o.show_at)}   # the same start as the board view: above the board, in a line (step.rise new pieces in the column)
+			if o.has("legs"):
+				slots[o.cell]["legs"] = o.legs
 			extra.append(_op(float(o.show_at), 1, "show", {"cell": o.cell, "end": float(o.end)}))
 			extra.append(_op(float(o.end), 1, "land", {"cell": o.cell}))
 		"show":

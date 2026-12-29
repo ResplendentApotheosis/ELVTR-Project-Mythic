@@ -7,7 +7,7 @@
       "speaker": "Peafowl",
       "sprites": [
         {"key": "HERO_peafowl_surprised", "x": 300},
-        {"key": "HERO_binturong_worried", "x": 780}
+        {"key": "HERO_binturong_worried", "x": 780, "mirror": true}
       ],
       "text": "The road to the Jade Temple! But the Wraith is back, and it is bigger!"
     },

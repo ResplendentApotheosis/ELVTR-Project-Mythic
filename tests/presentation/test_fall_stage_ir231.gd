@@ -43,7 +43,8 @@ func test_IR231_T1_OQ313_staircase_pieces_start_when_the_target_cell_is_vacated_
 				cur = q
 		if cur.to != prev.from:
 			continue
-		assert_gte(float(cur.start), vacated - EPS, "%s starts only after %s has left its cell (vacated at %.3f, start %.3f)" % [cur.what, prev.what, vacated, cur.start])
+		# CHANGED 30 Dec 2026 (IR-337 (2), (5)): a piece may start in the SAME frame as the piece ahead of it (lockstep: the two never overlap), so the lower bound is the start of the piece that holds its target, not that piece's vacated frame.
+		assert_gte(float(cur.start), float(prev.start) - EPS, "%s starts no earlier than %s, the piece that holds its target cell (it starts at %.3f, start %.3f)" % [cur.what, prev.what, prev.start, cur.start])
 		assert_lte(float(cur.start), vacated + FRAME + EPS, "%s starts within one frame of the frame its target cell is vacated (%.3f, start %.3f)" % [cur.what, vacated, cur.start])
 	var overlap: bool = false
 	for a in ps:
@@ -168,5 +169,9 @@ func test_IR231_T1_OQ313_the_real_L6_seed_2_move_3_plays_its_falls_as_one_flow_o
 			stage_first = minf(stage_first, st[i])
 			stage_last = maxf(stage_last, st[i] + float(m.steps[i].duration))
 	worst = maxf(worst, stage_last - stage_first if stage_first < INF else 0.0)
-	assert_lte(worst, P.s(0.4) + 0.12 + EPS, "the longest fall stage of L6 seed 2 move 3 is at most 0.46 s (IR-285) plus the 0.12 s squash tail (got %.3f s)" % worst)
+	# CHANGED 30 Dec 2026 (IR-338 (6), OQ-384 (b) default A): when the 0.46 s stage cap and the empty limit cannot both hold, the empty limit wins and the stage may run longer, inside the move cap of IR-171.
+	var over_cap: bool = worst > P.s(0.4) + 0.12 + EPS
+	if over_cap:
+		print("IR-231 T1 L6 seed 2 move 3: stage %.3f s, over the 0.46 s cap; longest empty cell %.3f s" % [worst, float(m.m.empty)])
+	assert_true(not over_cap or (float(m.m.empty) < 0.50 and worst <= P.s(3.0) + EPS), "the longest fall stage of L6 seed 2 move 3 is at most 0.46 s (IR-285) plus the 0.12 s squash tail, or longer only while every cleared cell is empty under 0.50 s and the stage is inside the move cap (got %.3f s, empty %.3f s)" % [worst, float(m.m.empty)])
 	assert_lte(float(m.m.total), 2.9 + EPS, "the move plans at most 2.9 s (IR-232 test 4, IR-285)")

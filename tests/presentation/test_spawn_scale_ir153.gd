@@ -67,8 +67,9 @@ func test_IR153_three_refill_pieces_in_three_columns_each_grow_and_start_0_02_s_
 		assert_true(delays.has(c), "the new piece at the top of column %d has a start delay" % c.x)
 		values.append(float(delays.get(c, -1.0)))
 	values.sort()
-	assert_almost_eq(float(values[1]) - float(values[0]), 0.02, 0.002, "the columns start 0.02 s apart (IR-147)")
-	assert_almost_eq(float(values[2]) - float(values[1]), 0.02, 0.002)
+	# CHANGED 30 Dec 2026 (IR-337 (4)): the 0.02 s per-column spread is removed; the columns start together.
+	assert_almost_eq(float(values[1]) - float(values[0]), 0.0, 0.002, "the columns start together (IR-337 (4))")
+	assert_almost_eq(float(values[2]) - float(values[1]), 0.0, 0.002)
 
 
 func test_IR153_the_growth_adds_no_time_and_a_plain_three_match_stays_within_1_s() -> void:

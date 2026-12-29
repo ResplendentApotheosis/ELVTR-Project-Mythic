@@ -1,9 +1,10 @@
-# GUT tests for IR-327 (29 Dec 2026, OWNER DECISION, GDD row 182, replaces IR-305's table and its FRONT allowance) and IR-329 (beat 40 panel 1): in EVERY story panel with two characters the LEFT
-# character (x 300) shows RIGHT and the RIGHT character (x 780) shows LEFT; a FRONT picture never passes; shown = native facing from the table, reversed when `mirror` is true. The table is DATA in
-# HeroFacing.POSE_FACING (one row per picture; there is no "every unlisted hero picture looks RIGHT" default; a key with no row is a missing-row failure). A panel whose partners cannot face each other
-# with an existing pose goes on HeroFacing.MISSING_POSES: the test prints it as "MISSING POSE" and ends PENDING, never green. The spec's table is typed below on purpose (the test must not read the answer from code).
-# NEW API (tests/API_CONTRACT_b.md section L): HeroFacing.POSE_FACING (full table, values "RIGHT"/"LEFT"/"FRONT"), HeroFacing.MISSING_POSES (Array of {beat:int, panel:int (1-based), character:String (sprite key), feeling:String}),
-# HeroFacing.pose_facing(key) -> "" for a key with no row. Existing: HeroFacing.shown_facing(key, mirrored), panel_faces_inward(sprites).
+# GUT tests for IR-327 (rewritten 30 Dec 2026, OWNER DECISION, OQ-383) and IR-329 (beat 40 panel 1). Five facing values per picture: R, SR, F, SL, L (SR/SL = slightly turned, they have a direction).
+# A two-character panel passes when the LEFT character (x 300), after its mirror, shows R, SR or F, AND the RIGHT character (x 780) shows L, SL or F, AND the two are not both F.
+# Mirror swaps R<->L and SR<->SL; F stays F. A character with an OBJECT partner (statue, fragment) is checked on its own side only (the object is F-neutral, no "both F" rule).
+# The table is DATA in HeroFacing.POSE_FACING and is typed below from the spec on purpose (the test must not read the answer from code).
+# MISSING_POSES lists only panels that still fail after the mirrors; it is printed every run and a listed failing panel ends PENDING, never green; a listed panel that passes is a stale row (fails).
+# API (tests/API_CONTRACT_b.md section M): HeroFacing.POSE_FACING values "R"|"SR"|"F"|"SL"|"L"; HeroFacing.pose_facing(key) -> "" for no row; HeroFacing.shown_facing(key, mirrored) -> value;
+#   HeroFacing.panel_faces_inward(sprites) -> bool; HeroFacing.MISSING_POSES Array of {beat, panel (1-based), character, feeling}.
 # Check: run res://tests/story/test_story_facing_ir327.gd (prints the failing panels and the MISSING_POSES list).
 extends GutTest
 
@@ -11,30 +12,32 @@ const FOLDER: String = "res://data/story/"
 const LEFT_X: float = 300.0
 const RIGHT_X: float = 780.0
 
-## IR-327 table, typed from the spec. Value "R", "L" or "F".
-const KANCIL_NOT_R: Dictionary = {"cheer": "F", "booster": "F", "solemn": "F", "worried": "F"}
-const PEAFOWL_NOT_R: Dictionary = {"cheer": "F", "booster": "F", "fan": "F"}
-const BINTURONG: Dictionary = {"idle": "R", "ready": "R", "try_again": "R", "booster": "L", "worried": "L", "cheer": "F", "concern": "F", "gourd": "F", "solemn": "F", "surprised": "F"}
-const MONKEY: Dictionary = {"lecturing": "R", "pointing": "R", "surprised": "R", "idle": "R", "approving": "F", "reveal": "F"}
-const WORD: Dictionary = {"R": "RIGHT", "L": "LEFT", "F": "FRONT"}
-const EXTRA_KANCIL_POSES: Array[String] = ["idle", "ready", "ready1", "surprised", "try_again", "cheer", "booster", "solemn", "worried"]
-const EXTRA_PEAFOWL_POSES: Array[String] = ["idle", "ready", "worried", "surprised", "solemn", "concern", "booster", "try_again", "cheer", "fan"]
-const EXTRA_PANDA_POSES: Array[String] = ["ready", "idle", "surprised", "worried", "concern", "solemn", "cheer"]
+## IR-327 table, typed from the spec (30 Dec 2026).
+const KANCIL: Dictionary = {"idle": "R", "ready": "R", "ready1": "R", "surprised": "R", "try_again": "R", "solemn": "SR", "concern": "R", "worried": "SR", "booster": "R", "cheer": "SR"}
+const BINTURONG: Dictionary = {"idle": "SR", "ready": "R", "try_again": "R", "surprised": "R", "gourd": "SR", "worried": "SR", "booster": "L", "solemn": "F", "concern": "F", "cheer": "F"}
+const PEAFOWL: Dictionary = {"idle": "R", "ready": "R", "try_again": "R", "worried": "R", "solemn": "R", "concern": "R", "surprised": "R", "cheer": "F", "fan": "F", "booster": "F"}
+const RED_PANDA: Dictionary = {"ready": "R", "try_again": "SR", "idle": "SR", "booster": "SL", "worried": "SL", "concern": "F", "solemn": "F", "surprised": "F", "cheer": "F"}
+const MONKEY: Dictionary = {"idle": "SR", "lecturing": "R", "pointing": "R", "surprised": "R", "reveal": "SR", "approving": "F"}
+const MIRROR: Dictionary = {"R": "L", "L": "R", "SR": "SL", "SL": "SR", "F": "F"}
+const LEFT_OK: Array[String] = ["R", "SR", "F"]
+const RIGHT_OK: Array[String] = ["L", "SL", "F"]
 
 
-## The spec's native facing of a key: "R", "L", "F", or "" when the spec has no row for it (a missing row).
+## The spec's native facing of a key, or "" when the spec has no row for it (a missing row).
 func spec_native(key: String) -> String:
-	if key.begins_with("HERO_kancil_"):
-		return String(KANCIL_NOT_R.get(key.substr(12), "R"))
-	if key.begins_with("HERO_peafowl_"):
-		return String(PEAFOWL_NOT_R.get(key.substr(13), "R"))
-	if key.begins_with("HERO_binturong_"):
-		return String(BINTURONG.get(key.substr(15), ""))
-	if key.begins_with("HERO_red_panda_"):
-		return "R" if key.substr(15) == "ready" else "F"
-	if key.begins_with("MENTOR_MONKEY_"):
-		return String(MONKEY.get(key.substr(14), ""))
+	for row in [["HERO_kancil_", KANCIL], ["HERO_binturong_", BINTURONG], ["HERO_peafowl_", PEAFOWL], ["HERO_red_panda_", RED_PANDA], ["MENTOR_MONKEY_", MONKEY]]:
+		var prefix: String = row[0]
+		if key.begins_with(prefix):
+			return String((row[1] as Dictionary).get(key.substr(prefix.length()), ""))
 	return ""
+
+
+func _all_spec_keys() -> Array[String]:
+	var out: Array[String] = []
+	for row in [["HERO_kancil_", KANCIL], ["HERO_binturong_", BINTURONG], ["HERO_peafowl_", PEAFOWL], ["HERO_red_panda_", RED_PANDA], ["MENTOR_MONKEY_", MONKEY]]:
+		for pose in (row[1] as Dictionary):
+			out.append(String(row[0]) + String(pose))
+	return out
 
 
 func _is_character(key: String) -> bool:
@@ -74,74 +77,141 @@ func _print_missing_list() -> void:
 		print("  beat %s panel %s %s wants: %s" % [row.get("beat"), row.get("panel"), row.get("character"), row.get("feeling")])
 
 
-## IR-327 test 1: every two-character panel faces inward, by the REAL table. Failures are listed; listed MISSING_POSES panels end the test pending.
-func test_IR327_1_every_two_character_panel_faces_inward_and_front_on_does_not_count() -> void:
-	var fails: Array[String] = []
-	var missing: Array[String] = []
-	var checked: int = 0
+## The spec check on one panel's sprites, computed from the typed table and the written mirror flags (NOT from HeroFacing's logic).
+## Returns the offending character keys (empty = the panel passes); `info` gets a printable line.
+func _failing_keys(sprites: Array, info: Array) -> Array[String]:
+	var a: Dictionary = sprites[0]
+	var b: Dictionary = sprites[1]
+	var left: Dictionary = a if float(a.get("x", 540)) < float(b.get("x", 540)) else b
+	var right: Dictionary = b if left == a else a
+	var lk: String = String(left.get("key", ""))
+	var rk: String = String(right.get("key", ""))
+	var ls: String = _spec_shown(lk, bool(left.get("mirror", false)))
+	var rs: String = _spec_shown(rk, bool(right.get("mirror", false)))
+	info.append("left %s (mirror %s) shows %s, right %s (mirror %s) shows %s" % [lk, left.get("mirror", false), ls, rk, right.get("mirror", false), rs])
+	var bad: Array[String] = []
+	if _is_character(lk) and not LEFT_OK.has(ls):
+		bad.append(lk)
+	if _is_character(rk) and not RIGHT_OK.has(rs):
+		bad.append(rk)
+	if bad.is_empty() and _is_character(lk) and _is_character(rk) and ls == "F" and rs == "F":
+		bad.append(lk)
+		bad.append(rk)
+	return bad
+
+
+func _spec_shown(key: String, mirror: bool) -> String:
+	var n: String = spec_native(key)
+	return String(MIRROR.get(n, "")) if mirror else n
+
+
+func _two_sprite_panels() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	for b in _beats():
 		var n: int = 0
 		for panel in (b.data.get("panels", []) as Array):
 			n += 1
 			var sprites: Array = (panel as Dictionary).get("sprites", [])
-			if sprites.size() != 2 or float((sprites[0] as Dictionary).get("x", 540)) == float((sprites[1] as Dictionary).get("x", 540)):
-				continue
-			checked += 1
-			var left: Dictionary = sprites[0] if float((sprites[0] as Dictionary).get("x", 540)) < float((sprites[1] as Dictionary).get("x", 540)) else sprites[1]
-			var right: Dictionary = sprites[1] if left == sprites[0] else sprites[0]
-			for side in [[left, "RIGHT", "left"], [right, "LEFT", "right"]]:
-				var sp: Dictionary = side[0]
-				var key: String = String(sp.get("key", ""))
-				if not _is_character(key):
-					continue
-				var shown: String = HeroFacing.shown_facing(key, bool(sp.get("mirror", false)))
-				if shown != String(side[1]):
-					var line: String = "beat %d panel %d: %s on the %s shows %s (needs %s; left=%s right=%s)" % [b.beat, n, key, side[2], shown if shown != "" else "NO TABLE ROW", side[1], left.get("key"), right.get("key")]
-					if _is_listed_missing(b.beat, n, key):
-						missing.append("MISSING POSE " + line)
-					else:
-						fails.append(line)
+			if sprites.size() == 2 and float((sprites[0] as Dictionary).get("x", 540)) != float((sprites[1] as Dictionary).get("x", 540)):
+				out.append({"beat": b.beat, "panel": n, "sprites": sprites})
+	return out
+
+
+## IR-327 test 1: every two-character panel faces inward by the typed table; failures listed; listed MISSING_POSES panels end the test pending.
+func test_IR327_1_every_two_character_panel_faces_inward_five_values_and_not_both_front() -> void:
+	var fails: Array[String] = []
+	var missing: Array[String] = []
+	var checked: int = 0
+	for p in _two_sprite_panels():
+		checked += 1
+		var info: Array = []
+		var bad: Array[String] = _failing_keys(p.sprites, info)
+		if bad.is_empty():
+			continue
+		var line: String = "beat %d panel %d: %s" % [p.beat, p.panel, info[0]]
+		var listed: bool = false
+		for k in bad:
+			listed = listed or _is_listed_missing(p.beat, p.panel, k)
+		if listed:
+			missing.append("MISSING POSE " + line)
+		else:
+			fails.append(line)
 	assert_gt(checked, 25, "about 30 two-character panels were checked")
 	for line in missing:
 		print(line)
 	for line in fails:
 		print("FAIL " + line)
 	_print_missing_list()
-	assert_eq(fails, [] as Array[String], "%d panels do not face each other and are not on HeroFacing.MISSING_POSES" % fails.size())
+	assert_eq(fails, [] as Array[String], "%d panels do not pass IR-327 and are not on HeroFacing.MISSING_POSES" % fails.size())
 	if fails.is_empty() and not missing.is_empty():
 		pending("%d panel(s) wait for a new pose (HeroFacing.MISSING_POSES): the owner generates them" % missing.size())
 
 
-## IR-327 test 2: beat 7 panel 1 (Peafowl surprised R left, Red Panda concern F right) fails until the Red Panda uses a directional pose, mirrored.
-func test_IR327_2_beat_7_panel_1_uses_a_directional_red_panda_mirrored_on_the_right() -> void:
-	var v: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "beat_007.json"))
-	var sprites: Array = ((v.panels as Array)[0] as Dictionary).sprites
-	var right: Dictionary = sprites[1] if float(sprites[1].x) > float(sprites[0].x) else sprites[0]
-	var shown: String = HeroFacing.shown_facing(String(right.key), bool(right.get("mirror", false)))
-	if _is_listed_missing(7, 1, String(right.key)):
-		pending("beat 7 panel 1: MISSING POSE (%s on the right)" % right.key)
-		return
-	assert_eq(shown, "LEFT", "beat_007 panel 1: the right character (%s, mirror %s) shows LEFT, not front-on" % [right.key, right.get("mirror", false)])
+## IR-327 test 1b: the code's own panel check (HeroFacing.panel_faces_inward) agrees with the spec check on every panel of the story files.
+func test_IR327_1b_the_code_check_agrees_with_the_spec_check_on_every_panel() -> void:
+	for p in _two_sprite_panels():
+		var info: Array = []
+		var spec_pass: bool = _failing_keys(p.sprites, info).is_empty()
+		assert_eq(HeroFacing.panel_faces_inward(p.sprites), spec_pass, "beat %d panel %d: %s" % [p.beat, p.panel, info[0]])
 
 
-## IR-327 test 3: Kancil idle (R) on the right fails unmirrored and passes mirrored; FRONT never passes (the code check).
-func test_IR327_3_the_code_check_fails_front_on_and_wrong_way_round_panels() -> void:
+## IR-327 test 2: spec cases for "not both F".
+func test_IR327_2_peafowl_surprised_with_red_panda_concern_passes_and_two_front_on_fail() -> void:
+	var ok: Array = [{"key": "HERO_peafowl_surprised", "x": 300}, {"key": "HERO_red_panda_concern", "x": 780}]
+	assert_true(HeroFacing.panel_faces_inward(ok), "R on the left, F on the right: passes")
+	var both_f: Array = [{"key": "HERO_binturong_solemn", "x": 300}, {"key": "HERO_red_panda_concern", "x": 780}]
+	assert_false(HeroFacing.panel_faces_inward(both_f), "F and F: fails (OQ-383 (a) default)")
+	var f_and_turned: Array = [{"key": "HERO_binturong_solemn", "x": 300}, {"key": "HERO_kancil_idle", "x": 780, "mirror": true}]
+	assert_true(HeroFacing.panel_faces_inward(f_and_turned), "F on the left, L on the right: passes")
+
+
+## IR-327 test 3: mirror on the right.
+func test_IR327_3_kancil_idle_on_the_right_needs_the_mirror_and_slightly_turned_counts() -> void:
 	var bad: Array = [{"key": "HERO_kancil_idle", "x": 300}, {"key": "HERO_kancil_idle", "x": 780, "mirror": false}]
-	assert_false(HeroFacing.panel_faces_inward(bad), "Kancil idle (R) on the right, mirror false, shows RIGHT: fails")
+	assert_false(HeroFacing.panel_faces_inward(bad), "Kancil idle (R) on the right, mirror false, shows R: fails")
 	var good: Array = [{"key": "HERO_kancil_idle", "x": 300}, {"key": "HERO_kancil_idle", "x": 780, "mirror": true}]
-	assert_true(HeroFacing.panel_faces_inward(good), "mirrored on the right: passes")
-	var front_left: Array = [{"key": "HERO_red_panda_concern", "x": 300}, {"key": "HERO_kancil_idle", "x": 780, "mirror": true}]
-	assert_false(HeroFacing.panel_faces_inward(front_left), "a FRONT picture on the left fails (IR-305's allowance is withdrawn)")
-	var front_right: Array = [{"key": "HERO_kancil_idle", "x": 300}, {"key": "HERO_binturong_concern", "x": 780, "mirror": true}]
-	assert_false(HeroFacing.panel_faces_inward(front_right), "a FRONT picture on the right fails")
+	assert_true(HeroFacing.panel_faces_inward(good), "mirrored on the right: shows L, passes")
+	var sl: Array = [{"key": "HERO_kancil_idle", "x": 300}, {"key": "HERO_red_panda_idle", "x": 780, "mirror": true}]
+	assert_eq(HeroFacing.shown_facing("HERO_red_panda_idle", true), "SL", "Red Panda idle (SR) mirrored shows SL")
+	assert_true(HeroFacing.panel_faces_inward(sl), "SL on the right against a left R: passes")
+	var sr_right: Array = [{"key": "HERO_kancil_idle", "x": 300}, {"key": "HERO_red_panda_idle", "x": 780, "mirror": false}]
+	assert_false(HeroFacing.panel_faces_inward(sr_right), "SR on the right, not mirrored, looks away: fails (SR is not F)")
+
+
+## IR-327 test 4: L on the left.
+func test_IR327_4_binturong_booster_on_the_left_needs_the_mirror_and_front_stays_front() -> void:
+	var bad: Array = [{"key": "HERO_binturong_booster", "x": 300, "mirror": false}, {"key": "HERO_kancil_idle", "x": 780, "mirror": true}]
+	assert_false(HeroFacing.panel_faces_inward(bad), "Binturong booster (L) on the left, mirror false: fails")
+	var good: Array = [{"key": "HERO_binturong_booster", "x": 300, "mirror": true}, {"key": "HERO_kancil_idle", "x": 780, "mirror": true}]
+	assert_true(HeroFacing.panel_faces_inward(good), "mirrored: shows R, passes")
+	assert_eq(HeroFacing.shown_facing("HERO_red_panda_concern", true), "F", "F with mirror true stays F")
+	assert_eq(HeroFacing.shown_facing("HERO_red_panda_concern", false), "F")
 	var monkey_statue: Array = [{"key": "MENTOR_MONKEY_idle", "x": 300}, {"key": "GUARDIAN_rat_cracked", "x": 780}]
-	assert_true(HeroFacing.panel_faces_inward(monkey_statue), "Monkey idle (R) on the left looks at the statue: passes")
+	assert_true(HeroFacing.panel_faces_inward(monkey_statue), "Monkey idle (SR) on the left looks toward the statue: passes")
 	var monkey_front: Array = [{"key": "MENTOR_MONKEY_approving", "x": 300}, {"key": "GUARDIAN_rat_cracked", "x": 780}]
-	assert_false(HeroFacing.panel_faces_inward(monkey_front), "Monkey approving (F) is front-on: fails")
+	assert_true(HeroFacing.panel_faces_inward(monkey_front), "Monkey approving (F) beside an object passes: the object is F-neutral")
+	var monkey_away: Array = [{"key": "MENTOR_MONKEY_lecturing", "x": 780}, {"key": "GUARDIAN_rat_cracked", "x": 300}]
+	assert_false(HeroFacing.panel_faces_inward(monkey_away), "Monkey lecturing (R) on the right of the statue, not mirrored, looks away: fails")
 
 
-## IR-327 test 4: the table in code equals the spec's, entry for entry; no default "RIGHT"; an unknown key has no row.
-func test_IR327_4_the_code_table_equals_the_spec_table_and_has_no_default() -> void:
+## IR-327 test 5: mirror mapping R<->L, SR<->SL, F<->F, unit test through every table key.
+func test_IR327_5_mirror_swaps_r_l_and_sr_sl_and_leaves_f() -> void:
+	var seen: Dictionary = {}
+	for key in _all_spec_keys():
+		var n: String = spec_native(key)
+		seen[n] = true
+		assert_eq(HeroFacing.shown_facing(key, false), n, "shown_facing(%s, false)" % key)
+		assert_eq(HeroFacing.shown_facing(key, true), MIRROR[n], "shown_facing(%s, true)" % key)
+	for v in ["R", "SR", "F", "SL", "L"]:
+		if v != "SL":
+			assert_true(seen.has(v) or v == "L", "the typed table uses %s" % v)
+	assert_eq(HeroFacing.shown_facing("HERO_binturong_booster", true), "R", "L mirrored is R")
+	assert_eq(HeroFacing.shown_facing("HERO_kancil_cheer", true), "SL", "SR mirrored is SL")
+	assert_eq(HeroFacing.shown_facing("HERO_red_panda_booster", true), "SR", "SL mirrored is SR")
+
+
+## IR-327 test 6: the table in code equals the spec's, entry for entry; no default; an unknown key has no row.
+func test_IR327_6_the_code_table_equals_the_spec_table_and_has_no_default() -> void:
 	var s: GDScript = load("res://src/presentation/hero_facing.gd") as GDScript
 	var consts: Dictionary = s.get_script_constant_map()
 	assert_true(consts.has("POSE_FACING"), "HeroFacing.POSE_FACING exists")
@@ -154,30 +224,25 @@ func test_IR327_4_the_code_table_equals_the_spec_table_and_has_no_default() -> v
 			for sp in (panel as Dictionary).get("sprites", []):
 				if _is_character(String((sp as Dictionary).get("key", ""))):
 					keys[String(sp.key)] = true
-	for pose in EXTRA_KANCIL_POSES:
-		keys["HERO_kancil_" + pose] = true
-	for pose in EXTRA_PEAFOWL_POSES:
-		keys["HERO_peafowl_" + pose] = true
-	for pose in BINTURONG:
-		keys["HERO_binturong_" + String(pose)] = true
-	for pose in EXTRA_PANDA_POSES:
-		keys["HERO_red_panda_" + pose] = true
-	for pose in MONKEY:
-		keys["MENTOR_MONKEY_" + String(pose)] = true
+	for k in _all_spec_keys():
+		keys[k] = true
 	assert_gt(keys.size(), 40, "many keys")
 	for key in keys:
 		var want: String = spec_native(String(key))
 		assert_ne(want, "", "%s: the spec has a row for it (a story key with no spec row is a missing table row)" % key)
 		assert_true(table.has(key), "%s has a row in HeroFacing.POSE_FACING (no default for unlisted keys)" % key)
-		assert_eq(String(table.get(key, "")), String(WORD.get(want, "")), "POSE_FACING[%s]" % key)
-		assert_eq(HeroFacing.pose_facing(String(key)), String(WORD.get(want, "")), "pose_facing(%s)" % key)
-		assert_eq(HeroFacing.shown_facing(String(key), true), {"R": "LEFT", "L": "RIGHT", "F": "FRONT"}.get(want, ""), "shown_facing(%s, mirrored)" % key)
-	assert_eq(HeroFacing.pose_facing("HERO_kancil_not_a_pose_zzz"), "", "a key with no row has no facing (the old default 'every hero picture looks RIGHT' is gone)")
+		assert_eq(String(table.get(key, "")), want, "POSE_FACING[%s]" % key)
+		assert_eq(HeroFacing.pose_facing(String(key)), want, "pose_facing(%s)" % key)
+	for key in table:
+		assert_true(keys.has(key), "POSE_FACING has no row the spec lacks: %s" % key)
+		assert_true(MIRROR.has(String(table[key])), "%s: value %s is one of R, SR, F, SL, L" % [key, table[key]])
+	assert_eq(HeroFacing.pose_facing("HERO_kancil_not_a_pose_zzz"), "", "a key with no row has no facing (the old default is gone)")
 	assert_eq(HeroFacing.pose_facing("GUARDIAN_rat_cracked"), "", "a statue is not a character")
 
 
-## IR-327 test 5: beat 30 panel 7 and beat 50 panel 1 (Monkey with the fragment or the cracked Rat): the Monkey faces the object or the panel is on MISSING_POSES.
-func test_IR327_5_the_monkey_faces_the_object_in_beat_30_panel_7_and_beat_50_panel_1() -> void:
+## IR-327 test 7: beat 30 panel 7 and beat 50 panel 1 (Monkey with the fragment or the cracked Rat): the Monkey faces the object (F counts) or the panel is on MISSING_POSES.
+func test_IR327_7_the_monkey_faces_the_object_in_beat_30_panel_7_and_beat_50_panel_1() -> void:
+	var pend: Array[String] = []
 	for row in [["beat_030.json", 6], ["beat_050.json", 0]]:
 		var v: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + String(row[0])))
 		var sprites: Array = ((v.panels as Array)[int(row[1])] as Dictionary).sprites
@@ -190,20 +255,32 @@ func test_IR327_5_the_monkey_faces_the_object_in_beat_30_panel_7_and_beat_50_pan
 				other = sp
 		if monkey.is_empty():
 			continue   # the panel was rewritten without the Monkey; test 1 still checks whatever it holds
-		var need: String = "RIGHT" if float(monkey.x) < float(other.get("x", 540)) else "LEFT"
+		var on_left: bool = float(monkey.x) < float(other.get("x", 540))
 		var shown: String = HeroFacing.shown_facing(String(monkey.key), bool(monkey.get("mirror", false)))
-		if shown != need and _is_listed_missing(int(String(row[0]).substr(5, 3)), int(row[1]) + 1, String(monkey.key)):
+		var ok: bool = (LEFT_OK if on_left else RIGHT_OK).has(shown)
+		if not ok and _is_listed_missing(int(String(row[0]).substr(5, 3)), int(row[1]) + 1, String(monkey.key)):
+			pend.append("%s panel %d" % [row[0], int(row[1]) + 1])
 			continue
-		assert_eq(shown, need, "%s panel %d: the Monkey (%s) faces the object (%s)" % [row[0], int(row[1]) + 1, monkey.key, other.get("key")])
+		assert_true(ok, "%s panel %d: the Monkey (%s, mirror %s) on the %s shows %s and must face the object (%s)" % [row[0], int(row[1]) + 1, monkey.key, monkey.get("mirror", false), "left" if on_left else "right", shown, other.get("key")])
+	if not pend.is_empty():
+		pending("MISSING POSE on the MISSING_POSES list: %s" % [pend])
 
 
-## IR-327 test 6: the MISSING_POSES list exists, rows are well formed, and it is printed at the end of every run.
-func test_IR327_6_the_missing_poses_list_exists_is_well_formed_and_printed() -> void:
+## IR-327 test 8: the MISSING_POSES list exists, rows are well formed, hold only panels that still fail, and are printed at the end of every run.
+func test_IR327_8_the_missing_poses_list_exists_is_well_formed_only_failing_panels_and_printed() -> void:
 	var s: GDScript = load("res://src/presentation/hero_facing.gd") as GDScript
 	assert_true(s.get_script_constant_map().has("MISSING_POSES"), "HeroFacing.MISSING_POSES exists (zero or more rows)")
 	for row in _missing():
 		for k in ["beat", "panel", "character", "feeling"]:
 			assert_true((row as Dictionary).has(k), "a MISSING_POSES row has %s: %s" % [k, row])
+		var found: bool = false
+		for p in _two_sprite_panels():
+			if p.beat == int(row.get("beat", -1)) and p.panel == int(row.get("panel", -1)):
+				found = true
+				var info: Array = []
+				var bad: Array[String] = _failing_keys(p.sprites, info)
+				assert_true(bad.has(String(row.get("character", ""))), "stale MISSING_POSES row (the panel passes or the character is not an offender): %s | %s" % [row, info[0]])
+		assert_true(found, "MISSING_POSES row points at a two-sprite panel: %s" % [row])
 	_print_missing_list()
 
 
@@ -224,7 +301,7 @@ func test_IR329_1_beat_40_panel_1_the_peafowl_uses_concern_mirrored_on_the_right
 	if tex != null:
 		assert_eq(tex.get_size(), Vector2(512, 512), "512 x 512")
 		assert_true(tex.get_image().detect_alpha() != Image.ALPHA_NONE, "with alpha")
-	assert_eq(HeroFacing.shown_facing("HERO_peafowl_concern", true), "LEFT", "shown facing LEFT")
+	assert_eq(HeroFacing.shown_facing("HERO_peafowl_concern", true), "L", "shown facing L")
 
 
 func test_IR329_3_the_other_panels_of_beat_40_are_unchanged() -> void:

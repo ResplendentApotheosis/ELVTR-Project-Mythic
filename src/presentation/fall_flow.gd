@@ -30,10 +30,511 @@ static func apply(steps: Array[Dictionary]) -> void:
 					break
 				j += 1
 			if group.size() >= 2:
-				_flow(steps, group, j)
+				if not stage_paths(steps, group, j):
+					_flow(steps, group, j)
 			i = group[group.size() - 1] + 1
 		else:
 			i += 1
+
+
+# ---------------------------------------------------------------- IR-336 / IR-337 (30 Dec 2026): one continuous move per piece, each starting when its own dependencies are met
+
+const SAMPLE_STEP: float = 1.0 / 60.0   # sampling step of the no-overlap check
+const NO_OVERLAP: float = 0.25         # IR-233 / IR-179: two moving pieces never share more than this share of a cell
+
+
+## The path of one piece as the cells it passes (cell units): a vertical hop lists every cell, a sideways hop only its two ends.
+static func _extend_legs(legs: Array[Vector2i], to: Vector2i) -> void:
+	var a: Vector2i = legs[legs.size() - 1]
+	if a.x == to.x and to.y > a.y:
+		for y in range(a.y + 1, to.y + 1):
+			legs.append(Vector2i(a.x, y))
+	else:
+		legs.append(to)
+
+
+## Length of a path in cells (a one-cell diagonal leg counts 1.41).
+static func path_length(legs: Array) -> float:
+	var total: float = 0.0
+	for k in range(1, legs.size()):
+		total += (Vector2(legs[k]) - Vector2(legs[k - 1])).length()
+	return total
+
+
+## Where a piece is when it has covered `share` (0..1) of the length of its path, in cell units: straight and diagonal legs run into each other with no stop.
+static func path_point(legs: Array, share: float) -> Vector2:
+	if legs.size() < 2:
+		return Vector2(legs[0]) if legs.size() == 1 else Vector2.ZERO
+	var want: float = clampf(share, 0.0, 1.0) * path_length(legs)
+	for k in range(1, legs.size()):
+		var a: Vector2 = Vector2(legs[k - 1])
+		var b: Vector2 = Vector2(legs[k])
+		var seg: float = (b - a).length()
+		if want <= seg + 0.000001 or k == legs.size() - 1:
+			return a.lerp(b, clampf(want / maxf(seg, 0.000001), 0.0, 1.0))
+		want -= seg
+	return Vector2(legs[legs.size() - 1])
+
+
+## How long a piece takes along a path of `length` cells: the old pace x 1.15 (0.2875 s for one cell, 0.345 s for three), never over FALL_MAX.
+static func path_time(length: float) -> float:
+	return minf(AnimationSteps.FALL_BASE + AnimationSteps.FALL_PATH_PER_CELL * maxf(length - 1.0, 0.0), AnimationSteps.FALL_MAX)
+
+
+static func _area(a: Vector2, b: Vector2) -> float:
+	return maxf(0.0, 1.0 - absf(a.x - b.x)) * maxf(0.0, 1.0 - absf(a.y - b.y))
+
+
+static func _at(p: Dictionary, t: float) -> Vector2:
+	var u: float = clampf((t - float(p.s)) / float(p.T), 0.0, 1.0)
+	return _along(p, u * u)
+
+
+## `path_point` on the cached points and running lengths of a piece (the scheduler samples it a great many times).
+static func _along(p: Dictionary, share: float) -> Vector2:
+	var pts: Array = p.pts
+	var cum: Array = p.cum
+	var want: float = clampf(share, 0.0, 1.0) * float(p.len)
+	var k: int = 1
+	while k < pts.size() - 1 and want > float(cum[k]):
+		k += 1
+	if pts.size() < 2:
+		return pts[0]
+	var a: Vector2 = pts[k - 1]
+	var b: Vector2 = pts[k]
+	var seg: float = float(cum[k]) - float(cum[k - 1])
+	return a.lerp(b, clampf((want - float(cum[k - 1])) / maxf(seg, 0.000001), 0.0, 1.0))
+
+
+static func _here(p: Dictionary, t: float) -> bool:
+	return not (bool(p.refill) and t < float(p.s) - 0.000001)   # a new piece is made above the board at its start
+
+
+## True when the cell piece `q` comes to rest in is free at `s` (stage seconds) of every piece already placed, or the piece standing there starts in this very frame (IR-337).
+static func _target_ok(q: Dictionary, s: float, placed: Array[Dictionary]) -> bool:
+	var target: Vector2 = Vector2(q.to)
+	for p in placed:
+		if not (p.box as Rect2).has_point(target) or not _here(p, s):   # the box holds every cell the piece can touch, so a piece whose box misses the target cannot overlap it
+			continue
+		if _area(_at(p, s), target) > NO_OVERLAP and not (p.from == q.to and absf(float(p.s) - s) < 0.000001):
+			return false
+	return true
+
+
+## True when, starting at `s` and taking `T` seconds, piece `q` never shares more than a quarter of a cell with a piece already placed.
+static func _clear_path(q: Dictionary, s: float, T: float, placed: Array[Dictionary]) -> bool:
+	var n: int = maxi(int(ceil(T / SAMPLE_STEP)), 1)
+	var qpos: Array[Vector2] = []   # sized when the first neighbour is found, then one sample at a time as needed
+	var qhave: PackedByteArray = PackedByteArray()
+	var dt: float = T / float(n)
+	var qlen: float = q.len
+	var vq: float = 2.0 * qlen / T   # top speed of a quad ease-in over its whole length, cells per second
+	var qpts: Array = q.pts
+	var qcum: Array = q.cum
+	var qn: int = qpts.size() - 1
+	var q_refill: bool = bool(q.refill)
+	for p in (q.nb as Array[Dictionary]):
+		if qpos.is_empty():
+			qpos.resize(n + 1)
+			qhave.resize(n + 1)
+		var ps: float = float(p.s)
+		var pT: float = float(p.T)
+		var pe: float = p.pe
+		var p_refill: bool = bool(p.refill)
+		var at_start: Vector2 = p.at_start
+		var at_end: Vector2 = p.at_end
+		var ppts: Array = p.pts
+		var pcum: Array = p.cum
+		var plen: float = p.len
+		var pn: int = ppts.size() - 1
+		var reach: float = (vq + float(p.vmax)) * dt * 1.001   # the most the gap between the two can close in one sample step
+		var k: int = 0
+		while k <= n:
+			var t: float = s + T * float(k) / float(n)
+			if p_refill and t < ps - 0.000001:
+				k += 1
+				continue
+			var pp: Vector2
+			if t <= ps:
+				pp = at_start
+			elif t >= pe:
+				pp = at_end
+			else:
+				var u: float = (t - ps) / pT
+				var want: float = u * u * plen
+				var j: int = 1
+				while j < pn and want > float(pcum[j]):
+					j += 1
+				pp = (ppts[j - 1] as Vector2).lerp(ppts[j], clampf((want - float(pcum[j - 1])) / maxf(float(pcum[j]) - float(pcum[j - 1]), 0.000001), 0.0, 1.0))
+			var qp: Vector2
+			if qhave[k] == 1:
+				qp = qpos[k]
+			else:
+				var uq: float = clampf((t - s) / T, 0.0, 1.0)
+				var wantq: float = uq * uq * qlen
+				var jq: int = 1
+				while jq < qn and wantq > float(qcum[jq]):
+					jq += 1
+				qp = (qpts[jq - 1] as Vector2).lerp(qpts[jq], clampf((wantq - float(qcum[jq - 1])) / maxf(float(qcum[jq]) - float(qcum[jq - 1]), 0.000001), 0.0, 1.0))
+				qpos[k] = qp
+				qhave[k] = 1
+			var gx: float = absf(pp.x - qp.x) - 1.0
+			var gy: float = absf(pp.y - qp.y) - 1.0
+			if gx >= 0.0 or gy >= 0.0:
+				# a gap of at least a cell on one axis: the next samples cannot overlap until the gap could have closed
+				k += 1 + int(maxf(gx, gy) / reach) if reach > 0.0 else 1
+				continue
+			if (-gx) * (-gy) > NO_OVERLAP:
+				return false
+			k += 1
+	return true
+
+
+## The shortest time (not under `T`) piece `q` can take from `s` without touching a piece in front of it: a piece behind never speeds past the one it follows, it takes longer. -1 when none up to 3 times `T` works.
+static func _stretch_to_fit(q: Dictionary, s: float, T: float, placed: Array[Dictionary]) -> float:
+	# the loosest time first (when even that touches a piece, no time in between fits: one test instead of 29), then a binary search for the shortest fit
+	if _clear_path(q, s, T, placed):
+		return T
+	if not _clear_path(q, s, T * (1.0 + 0.07 * 28.0), placed):
+		return -1.0
+	var lo: int = 0   # known not to fit
+	var hi: int = 28   # known to fit
+	while hi - lo > 1:
+		var mid: int = (lo + hi) / 2
+		if _clear_path(q, s, T * (1.0 + 0.07 * float(mid)), placed):
+			hi = mid
+		else:
+			lo = mid
+	return T * (1.0 + 0.07 * float(hi))
+
+## When `p` has left `cell` for good (no more than a quarter of the cell covered): the last sampled moment it covers it, plus one sample.
+static func _left_cell_at(p: Dictionary, cell: Vector2i) -> float:
+	var last: float = float(p.s)
+	if not (p.box as Rect2).has_point(Vector2(cell)):
+		return last + 0.0005   # the piece never comes within a cell of it
+	var ps: float = float(p.s)
+	var end: float = ps + float(p.T)
+	var target: Vector2 = Vector2(cell)
+	var step: float = 1.0 / 240.0
+	var reach: float = float(p.vmax) * step * 1.001   # the most the piece can move between two samples
+	var t: float = ps
+	var i: int = 0
+	while t <= end + 0.000001:
+		var a: Vector2 = _at(p, t)
+		var gx: float = absf(a.x - target.x) - 1.0
+		var gy: float = absf(a.y - target.y) - 1.0
+		if gx >= 0.0 or gy >= 0.0:
+			i += 1 + int(maxf(gx, gy) / reach) if reach > 0.0 else 1   # a gap of a cell or more cannot close for that many samples
+		else:
+			if (-gx) * (-gy) > NO_OVERLAP:
+				last = t + step
+			i += 1
+		t = ps + float(i) * step
+	return last + 0.0005
+
+
+## The cleared cells of the round before the stage and when each pops (plan seconds): a piece never moves through a cell before it has popped.
+static func _pop_times(steps: Array[Dictionary], starts: Array[float], first: int) -> Dictionary:
+	var out: Dictionary = {}
+	var j: int = first - 1
+	while j >= 0:
+		var s: Dictionary = steps[j]
+		var ty: String = String(s.type)
+		if ty == "fall" or ty == "spawn" or ty == "swap" or ty == "sync" or ty == "shuffle" or ty == "invalid_swap":
+			break
+		if ty == "clear":
+			var delays: Array = s.get("delays", [])
+			var cells: Array = s.cells
+			for k in range(cells.size()):
+				var at: float = starts[j] + (float(delays[k]) if k < delays.size() else 0.0) + AnimationSteps.POP_FALL_GAP
+				out[cells[k]] = maxf(float(out.get(cells[k], -1.0)), at)
+		elif ty == "collect" and s.has("cell"):
+			out[s.cell] = maxf(float(out.get(s.cell, -1.0)), starts[j])
+		j -= 1
+	return out
+
+
+## True when piece `blocker` stands in the way of piece `q` (on a cell of its path, or in its column above a refill's cell).
+static func _in_the_way(q: Dictionary, blocker: Dictionary) -> bool:
+	var b: Vector2i = blocker.from
+	if bool(blocker.refill) or b == q.from:
+		return false
+	if bool(q.refill) and b.x == (q.from as Vector2i).x and b.y <= (q.legs[1] as Vector2i).y:
+		return true
+	return (q.legs as Array).has(b)
+
+
+## IR-336 / IR-337: re-times the stage `group` (fall passes, with the refills among them) as ONE move per piece. Every piece gets its whole path (the passes it
+## takes part in), a duration from the length of that path, and a start = the latest of: when the cell it comes to rest in is vacated (a piece that leaves in the very
+## frame it starts counts), when its own source is there, when the cells on its path have popped; plus a wait only where two moving pieces would otherwise overlap.
+## Nothing else delays it: not another column's landing, not a pass boundary. The first step of the stage carries all the moves; the other passes are left empty.
+## Returns false (and changes nothing) for a stage it cannot read (a refilled piece that moves on in a later pass).
+static func stage_paths(steps: Array[Dictionary], group: Array[int], trail: int) -> bool:
+	var starts: Array[float] = AnimationSteps.start_times(steps)
+	var first: int = group[0]
+	var t0: float = starts[first]
+	var pops: Dictionary = _pop_times(steps, starts, first)
+	var pieces: Array[Dictionary] = []
+	var at_cell: Dictionary = {}   # cell -> index in pieces (who stands there now)
+	var spawn_steps: Array[int] = []
+	for j in range(first, trail):
+		var s: Dictionary = steps[j]
+		var ty: String = String(s.type)
+		if ty == "spawn":
+			if not (s.get("in_place", []) as Array).is_empty():
+				return _no("spawn in place")
+			spawn_steps.append(j)
+			var rise: Dictionary = s.get("rise", {})
+			var cd: Dictionary = s.get("cell_delays", {})
+			var col: Dictionary = s.get("column_delays", {})
+			for pi in range(s.pieces.size()):
+				var p: Dictionary = s.pieces[pi]
+				if bool(p.get("held", false)):
+					return _no("held")
+				var c: Vector2i = p.cell
+				var r: int = maxi(int(rise.get(c.x, 1)), 1)
+				var legs: Array[Vector2i] = [Vector2i(c.x, c.y - r), c]
+				var lo: float = 0.0   # a new piece needs the cleared cells above it (and its own) gone; the older refill steps carry the old chain timing, which is not read
+				pieces.append({"from": Vector2i(c.x, c.y - r), "to": c, "legs": legs, "refill": true, "lower": lo, "T": float(s.get("fall_time", AnimationSteps.FALL_BASE)), "step": j, "cell": c, "continued": false, "pi": pi})
+				at_cell[c] = pieces.size() - 1
+		elif ty == "fall":
+			if s.has("at") or bool(s.get("lantern_hold", false)):
+				return _no("at or lantern")
+			var md: Dictionary = s.get("move_delays", {})
+			for m in s.moves:
+				var from: Vector2i = m["from"]
+				var to: Vector2i = m["to"]
+				if from == to:
+					continue
+				if at_cell.has(from):
+					var idx: int = at_cell[from]
+					if bool(pieces[idx].refill):
+						pieces[idx]["continued"] = true   # a new piece that falls on in a later pass: its whole way is one move
+					at_cell.erase(from)
+					_extend_legs(pieces[idx].legs, to)
+					pieces[idx]["to"] = to
+					at_cell[to] = idx
+				else:
+					var legs2: Array[Vector2i] = [from]
+					_extend_legs(legs2, to)
+					var lo2: float = (starts[j] - t0 + float(md.get(to, 0.0))) if j == first else 0.0   # only the first pass is anchored to the clear; a later pass is chained behind the one before it by the older timing, which is not read
+					pieces.append({"from": from, "to": to, "legs": legs2, "refill": false, "lower": lo2, "T": 0.0, "step": j})
+					at_cell[to] = pieces.size() - 1
+	if pieces.is_empty():
+		return _no("empty")
+	var extra: Dictionary = AnimationSteps.test_fall_extra()
+	for p in pieces:
+		var lo3: float = maxf(float(p.lower), 0.0)
+		if bool(p.refill):
+			var cell0: Vector2i = p.cell
+			var rise_n: float = float(cell0.y - (p.from as Vector2i).y)   # how many cells above its own the piece starts
+			for y in range(0, cell0.y + 1):
+				var above: Vector2i = Vector2i(cell0.x, y)
+				if pops.has(above):
+					# the piece only reaches row y a little after it starts (quad ease-in): the cell above its own may pop that much later; its own cell has popped when it starts
+					var reach: float = 0.0
+					if y < cell0.y:
+						reach = float(p.T) * sqrt(maxf(0.0, float(y) - 0.75 - float(cell0.y) + rise_n) / maxf(rise_n, 1.0))
+					lo3 = maxf(lo3, float(pops[above]) - t0 - reach)
+		if not bool(p.refill) or bool(p.continued):
+			for c in p.legs:
+				if c != p.from and pops.has(c):
+					lo3 = maxf(lo3, float(pops[c]) - t0)
+			p["T"] = path_time(path_length(p.legs))
+		p["lower"] = lo3
+		p["T"] = float(p.T) + float(extra.get((p.to as Vector2i).x, 0.0))
+		var lo_x: float = INF
+		var hi_x: float = -INF
+		var lo_y: float = INF
+		var hi_y: float = -INF
+		for c in p.legs:
+			lo_x = minf(lo_x, float(c.x))
+			hi_x = maxf(hi_x, float(c.x))
+			lo_y = minf(lo_y, float(c.y))
+			hi_y = maxf(hi_y, float(c.y))
+		p["box"] = Rect2(lo_x - 1.0, lo_y - 1.0, hi_x - lo_x + 2.0, hi_y - lo_y + 2.0)
+		p["raw"] = Rect2(lo_x, lo_y, hi_x - lo_x, hi_y - lo_y)   # where the piece's centre can be (no margin)
+		var pts: Array[Vector2] = []
+		var cum: Array[float] = [0.0]
+		for c in p.legs:
+			pts.append(Vector2(c))
+			if pts.size() > 1:
+				cum.append(cum[cum.size() - 1] + pts[pts.size() - 1].distance_to(pts[pts.size() - 2]))
+		p["pts"] = pts
+		p["cum"] = cum
+		p["len"] = cum[cum.size() - 1]
+	# order: a piece waits only for the pieces standing in its way, so those are placed first; the lowest landing first
+	var placed: Array[Dictionary] = []
+	var todo: Array[int] = []
+	for k in range(pieces.size()):
+		todo.append(k)
+	var ways: Array = []   # for each piece, the pieces standing in its way (worked out once)
+	var waiting: Array[int] = []   # for each piece, how many of those are not placed yet
+	for k in range(pieces.size()):
+		var in_way: Array[int] = []
+		for m in range(pieces.size()):
+			if m != k and _in_the_way(pieces[k], pieces[m]):
+				in_way.append(m)
+		ways.append(in_way)
+		waiting.append(in_way.size())
+	var blocks_of: Array = []   # the opposite: who is waiting for piece m
+	for k in range(pieces.size()):
+		blocks_of.append([])
+	for k in range(pieces.size()):
+		for m in ways[k]:
+			(blocks_of[m] as Array).append(k)
+	while not todo.is_empty():
+		var pick: int = -1
+		for k in todo:
+			var ready: bool = int(waiting[k]) == 0
+			if ready and (pick < 0 or _before(pieces[k], pieces[pick])):
+				pick = k
+		if pick < 0:
+			for k in todo:
+				if pick < 0 or _before(pieces[k], pieces[pick]):
+					pick = k
+		todo.erase(pick)
+		for w in blocks_of[pick]:
+			waiting[w] = int(waiting[w]) - 1
+		var q: Dictionary = pieces[pick]
+		var nb: Array[Dictionary] = []   # placed pieces whose paths can come within a cell of this one (worked out once)
+		for p in placed:
+			if (p.box as Rect2).intersects(q.raw):
+				nb.append(p)
+		q["nb"] = nb
+		var cands: Array[float] = [float(q.lower)]
+		for p in placed:
+			if p.from == q.to or _in_the_way(q, p):
+				cands.append(maxf(float(p.s), float(q.lower)))
+				cands.append(maxf(_left_cell_at(p, q.to), float(q.lower)))
+		cands.sort()
+		var chosen: float = -1.0
+		var chosen_time: float = float(q.T)
+		var s_try: float = float(q.lower)
+		var ci: int = 0
+		while s_try < float(q.lower) + 3.0 and chosen < 0.0:   # the earliest time its target is free: the named moments (a piece that leaves in this frame, a cell just vacated) and every 1/120 s
+			var tries: Array[float] = []
+			while ci < cands.size() and float(cands[ci]) <= s_try + 0.000001:
+				tries.append(float(cands[ci]))
+				ci += 1
+			tries.append(s_try)
+			for ts in tries:
+				if chosen < 0.0 and _target_ok(q, ts, placed):
+					var fit: float = _stretch_to_fit(q, ts, float(q.T), placed)
+					if fit > 0.0:
+						chosen = ts
+						chosen_time = fit
+					else:
+						s_try += 1.0 / 60.0   # blocked all the way: look again a few frames later, not at every 1/120 s
+			s_try += 1.0 / 120.0
+		if chosen < 0.0:
+			chosen = float(q.lower)
+			for p in placed:
+				chosen = maxf(chosen, float(p.s) + float(p.T))
+		q["T"] = chosen_time
+		q["s"] = chosen
+		q["pe"] = chosen + chosen_time
+		q["at_start"] = _at(q, chosen)
+		q["at_end"] = _at(q, chosen + chosen_time)
+		q["vmax"] = 2.0 * float(q.len) / chosen_time
+		placed.append(q)
+	if debug_print:
+		for p in pieces:
+			print("  piece %s>%s lower %.3f T %.3f start %.3f legs %s" % [str(p.from), str(p.to), float(p.lower), float(p.T), float(p.s), str(p.legs)])
+	_write_stage(steps, group, spawn_steps, pieces)
+	return true
+
+
+static func _before(a: Dictionary, b: Dictionary) -> bool:
+	if int((a.to as Vector2i).y) != int((b.to as Vector2i).y):
+		return int((a.to as Vector2i).y) > int((b.to as Vector2i).y)
+	if (a.to as Vector2i).x != (b.to as Vector2i).x:
+		return (a.to as Vector2i).x < (b.to as Vector2i).x
+	return int((a.from as Vector2i).y) > int((b.from as Vector2i).y)
+
+
+## Writes the stage back: the first pass step holds one move per piece ({"from", "to", "legs"}), each with its own start (`move_delays`) and time (`move_times`); the
+## other passes are empty; every refill step keeps its pieces with their own start (`cell_delays`) and time.
+static func _write_stage(steps: Array[Dictionary], group: Array[int], spawn_steps: Array[int], pieces: Array[Dictionary]) -> void:
+	var first: int = group[0]
+	var moves: Array = []
+	var delays: Dictionary = {}
+	var times: Dictionary = {}
+	var end_all: float = 0.0
+	var f_max: float = 0.0
+	var existing: Array[Dictionary] = []
+	for p in pieces:
+		if not bool(p.refill):
+			existing.append(p)
+	existing.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int((a.from as Vector2i).y) > int((b.from as Vector2i).y))   # a piece leaves its cell before another one comes in
+	for p in existing:
+		moves.append({"from": p.from, "to": p.to, "legs": p.legs})
+		delays[p.to] = float(p.s)
+		times[p.to] = float(p.T)
+		end_all = maxf(end_all, float(p.s) + float(p.T))
+		f_max = maxf(f_max, float(p.T))
+	for k in range(group.size()):
+		var s: Dictionary = steps[group[k]]
+		if k == 0:
+			s["moves"] = moves
+			s["move_delays"] = delays
+			s["move_times"] = times
+			s["column_delays"] = {}
+			s["fall_time"] = f_max
+			s["stage_f"] = f_max
+			s["staggered"] = true
+			s["paths"] = true
+			continue
+		s["moves"] = []
+		s["move_delays"] = {}
+		s["move_times"] = {}
+		s["column_delays"] = {}
+		s["with"] = first
+		s["offset"] = 0.0
+		s["blocks"] = false
+		s["lead"] = 0.0
+		s["duration"] = 0.0
+		s["base_duration"] = 0.0
+		s.erase("at")
+	for sp in spawn_steps:
+		var s2: Dictionary = steps[sp]
+		var base: float = INF
+		var last: float = 0.0
+		var ft: float = 0.0
+		for p in pieces:
+			if bool(p.refill) and int(p.step) == sp:
+				base = minf(base, float(p.s))
+				ft = maxf(ft, float(p.T))
+		if base == INF:
+			continue
+		var cell_delays: Dictionary = {}
+		var made: Array = (s2.pieces as Array).duplicate()
+		for p in pieces:
+			if bool(p.refill) and int(p.step) == sp:
+				cell_delays[p.to] = float(p.s) - base
+				last = maxf(last, float(p.s) - base + float(p.T))
+				end_all = maxf(end_all, float(p.s) + float(p.T))
+				var entry: Dictionary = (made[int(p.pi)] as Dictionary).duplicate()
+				entry["cell"] = p.to
+				entry["time"] = float(p.T)
+				entry["start"] = p.from
+				entry["cell0"] = p.cell
+				if (p.legs as Array).size() > 2:
+					entry["legs"] = p.legs
+				made[int(p.pi)] = entry
+		s2["pieces"] = made
+		s2["cell_delays"] = cell_delays
+		s2["column_delays"] = {}
+		s2["fall_time"] = ft
+		s2["stage_f"] = ft
+		s2["staggered"] = true
+		s2["with"] = first
+		s2["offset"] = base
+		s2["duration"] = last
+		s2["base_duration"] = last
+	var s0: Dictionary = steps[first]
+	s0["duration"] = maxf(end_all, f_max)
+	s0["base_duration"] = s0["duration"]
 
 
 ## Seconds after a piece starts a move of `delta` cells (quad ease-in over `ft`) until it covers its own cell by 25 percent or less.
@@ -620,3 +1121,12 @@ static func safe_wait(d_lead: float, d_follow: float, ft: float) -> float:
 			return delay
 		k += 1
 	return vac
+
+
+static var debug_print: bool = false
+static var why_not: Array[String] = []   # why a stage kept the older structure (a probe reads it)
+
+
+static func _no(reason: String) -> bool:
+	why_not.append(reason)
+	return false

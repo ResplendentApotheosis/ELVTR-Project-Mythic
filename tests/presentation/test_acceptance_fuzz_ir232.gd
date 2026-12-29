@@ -4,6 +4,7 @@
 # (PROVISIONAL, OQ-313 d), none with 10 or more snapped steps. Each failure lists its `L<level> seed <s> move <n>` lines (first 12).
 # Test 2a (27 Dec 2026): L20 seed 3 move 11 and L25 seed 1 move 8, no exemption; the general tests T2 (empty over 0.25 s, standstill over 0.4 s) are unchanged.
 # CHANGED 29 Dec 2026 (second round, OWNER DECISION, OQ-377 DECIDED): the longest single empty cell must stay under EMPTY_CELL_MAX 0.50 s (0.50 fails, 0.49 passes) except a lantern's own float wait (fuzz_plan.gd starts that clock at the float's end); the 0.29 s count is only PRINTED; plan length, 0.4 s standstill, snaps and rocket-fire parts are pass/fail. IR-287 test 7 prints the cause of L20 seed 1 move 9 (col 3, row 7) and of the L25 seed 4 move 17 stall (informational, never fails).
+# CHANGED 30 Dec 2026 (IR-338, IR-339 test 1; OWNER DECISION, fall rework): the pass/fail condition of T2 and of IR-287 T5 is the same: the longest single empty cell over the fuzz set is under 0.50 s; only the lantern float wait (IR-296) and the Orb + Orb whirl (IR-332, fuzz_plan.gd starts that clock at the whirl end) are not counted. The 0.29 s count is printed with the move tag. These two tests FAIL today ON PURPOSE (103 of 822 moves, longest 1.91 s at L25 seed 4 move 3) and must pass after the fall rework. The named cases (L25 seed 1 move 8 cell (5,3) at most 0.29 s, L25 seed 4 move 3 column 5 under 0.50 s) are in test_fall_rework_ir336.gd; IR-232 test 2a points there.
 # Check: run res://tests/presentation/test_acceptance_fuzz_ir232.gd (about two minutes). API: tests/API_CONTRACT.md section 57.
 extends GutTest
 
@@ -93,7 +94,7 @@ func test_IR232_T2_the_longest_single_empty_cell_is_under_0_50_s_and_the_0_29_s_
 			failing.append("%s empty %.3f s at col %d row %d" % [_tag(m), e, (m.m.empty_cell as Vector2i).x, (m.m.empty_cell as Vector2i).y])
 	print("IR-232 T2 PRINTED (not pass/fail): %d of %d non-win moves have a cell empty over 0.29 s: %s" % [over_29.size(), _non_win_count(), _list(over_29)])
 	print("IR-232 T2 (a): longest single empty-cell time %.3f s (%s); limit EMPTY_CELL_MAX %.2f s" % [worst, worst_tag, EMPTY_CELL_MAX])
-	assert_eq(failing.size(), 0, "no cell is empty for %.2f s or more (lantern float wait excluded): %s" % [EMPTY_CELL_MAX, _list(failing)])
+	assert_eq(failing.size(), 0, "IR-338 (1): no cell is empty for %.2f s or more (only the lantern float wait and the Orb + Orb whirl excluded): %s" % [EMPTY_CELL_MAX, _list(failing)])
 
 
 ## IR-287 test 5 and the owner's 'about 0.5 s': a cell empty for 0.50 s or more fails, one empty for 0.49 s passes.
@@ -173,6 +174,7 @@ func test_IR232_T6_every_move_has_the_bot_events_and_a_sync_step_with_the_logic_
 
 
 # ---------------------------------------------------------------- 2a (NEW 27 Dec 2026, OQ-313 (j) option C; replaces the removed tests 2a to 2c, no exemption)
+## IR-232 test 2a (CHANGED 30 Dec 2026): the named case L25 seed 1 move 8 is now tested in test_fall_rework_ir336.gd (cell (5,3) at most 0.29 s, IR-339 test 2).
 func test_IR232_T2a_the_known_rocket_wait_cases_have_no_cell_empty_over_0_25_s_and_the_rocket_fires_at_the_last_landing() -> void:
 	# CHANGED 29 Dec 2026: the bot's moves changed, so L20 seed 3 move 11 and L25 seed 1 move 8 no longer hold a set-off Rocket; the cases are now CHOSEN from the run: non-win moves with a set-off Rocket (those with a waiting Rocket first), at most 4.
 	var cases: Array[Dictionary] = []
@@ -234,7 +236,7 @@ func test_IR287_T5_the_0_29_s_count_is_printed_and_the_longest_cell_decides() ->
 			n_over += 1
 	print("IR-287 T5 COUNT PRINTED ONLY (OQ-377 DECIDED): %d of %d non-win moves have a cell empty over 0.29 s (about 196 of 894 expected; baseline 41 at the old pace); longest %.3f s" % [n_over, _non_win_count(), worst])
 	assert_gt(_non_win_count(), 0, "the run has non-win moves to count")
-	assert_false(_over_cell_max(worst), "IR-287 test 5 (29 Dec 2026): the longest single empty cell %.3f s is under 0.50 s; the count over 0.29 s (%d) does not decide" % [worst, n_over])
+	assert_false(_over_cell_max(worst), "IR-338 test 1 / IR-287 test 5: the longest single empty cell %.3f s is under 0.50 s (lantern float wait and Orb + Orb whirl excluded); the count over 0.29 s (%d) is printed, not decisive" % [worst, n_over])
 
 
 # ---------------------------------------------------------------- IR-232 test 2 extra numbers (NEW 29 Dec 2026, OQ-376 a2): INFORMATIONAL, never fails

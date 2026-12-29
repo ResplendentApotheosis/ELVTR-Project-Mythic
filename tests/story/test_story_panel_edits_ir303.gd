@@ -1,6 +1,7 @@
 # GUT tests for IR-303 (28 Dec 2026): the seven story panel edits, and nothing else changes. Data only: reads data/story/beat_*.json.
 # The "before" picture of every sprite (key, x, mirror) is the fixture tests/story/fixtures/beat_sprites_before_28dec.json, taken from the data on the day the rule
 # was written (the poses branch already applied). Panel numbers in the rule are 1-based; the arrays here are 0-based.
+# IR-327 (30 Dec, five facing values): the beat 15 panel 3 mirror is removed; beat 20 panel 1 sprite 1 (Binturong worried, right) is mirrored instead.
 # Check: run this file with -gselect=test_story_panel_edits_ir303.
 extends GutTest
 
@@ -11,7 +12,7 @@ const FOLDER: String = "res://data/story/"
 const EDITS: Array = [
 	["beat_007.json", 3, 0, "key", "HERO_kancil_ready1"],
 	["beat_007.json", 4, 0, "key", "HERO_peafowl_fan"],
-	["beat_015.json", 2, 0, "mirror", true],
+	["beat_020.json", 0, 1, "mirror", true],   # IR-327 (30 Dec): was beat_015 panel 3 sprite 0; that mirror is removed
 	["beat_025.json", 5, 1, "mirror", true],
 	["beat_030.json", 5, 0, "key", "HERO_kancil_ready1"],
 	["beat_030.json", 5, 1, "mirror", true],
@@ -47,8 +48,9 @@ func test_IR303_1b_the_edited_sprites_are_the_right_characters() -> void:
 	# guards a wrong panel being edited: speakers and positions named in the rule
 	assert_eq(String(_beat("beat_007.json").panels[3].speaker), "Kancil", "beat_007 panel 4 is Kancil's line")
 	assert_eq(String(_beat("beat_007.json").panels[4].speaker), "Peafowl", "beat_007 panel 5 is Peafowl's line")
-	assert_eq(float(_sprite("beat_015.json", 2, 0).get("x", 0)), 300.0, "beat_015 panel 3: Binturong is in the left slot")
-	assert_true(String(_sprite("beat_015.json", 2, 0).get("key", "")).begins_with("HERO_binturong_"))
+	assert_eq(float(_sprite("beat_020.json", 0, 1).get("x", 0)), 780.0, "beat_020 panel 1: Binturong is in the right slot (IR-327, 30 Dec)")
+	assert_true(String(_sprite("beat_020.json", 0, 1).get("key", "")).begins_with("HERO_binturong_"))
+	assert_false(_sprite("beat_015.json", 2, 0).has("mirror"), "beat_015 panel 3: the mirror is removed (IR-327, 30 Dec)")
 	assert_eq(float(_sprite("beat_025.json", 5, 1).get("x", 0)), 780.0, "beat_025 panel 6: Red Panda is in the right slot")
 	assert_true(String(_sprite("beat_025.json", 5, 1).get("key", "")).begins_with("HERO_red_panda_"))
 	assert_eq(float(_sprite("beat_030.json", 5, 1).get("x", 0)), 780.0, "beat_030 panel 6: Binturong is in the right slot")

@@ -112,7 +112,8 @@ func test_IR166_a_still_piece_gets_no_squash_in_a_fall_with_three_columns() -> v
 		d.sort()
 		assert_eq(d.size(), 3)
 		for k in range(mini(d.size(), 3)):
-			assert_almost_eq(float(d[k]), 0.02 * k, 0.002, "the stagger stays 0.02 s: column %d starts at %.2f s" % [k, 0.02 * k])
+			# CHANGED 30 Dec 2026 (IR-337 (4)): the 0.02 s per-column spread is removed; columns start together (offset 0).
+			assert_almost_eq(float(d[k]), 0.0, 0.002, "no stagger: column place %d starts at offset 0" % k)
 
 
 # ---------------------------------------------------------------- (2) and (3) Crane thud has no shake; shake only finale and Orb + Orb

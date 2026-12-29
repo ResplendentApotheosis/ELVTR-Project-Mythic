@@ -32,7 +32,9 @@ func test_IR147_the_fall_step_names_the_quad_ease_in_and_the_landing_numbers() -
 	for f in falls:
 		assert_between(float(f.duration), 0.25 - EPS, 0.35 + EPS, "the fall itself is still 0.25 to 0.35 s (IR-130)")
 		assert_eq(f.get("ease", ""), "quad_in", "a quad ease-in")
-		assert_almost_eq(float(f.get("stagger", 0.0)), 0.02, EPS, "columns start 0.02 s apart (the owner's number, not the GDD's 0.03)")
+		# CHANGED 30 Dec 2026 (IR-337 (4)): the 0.02 s per-column start spread is removed, so the old "stagger == 0.02"
+		# assertion is dropped. The real start offsets (column_delays all 0) are asserted in
+		# test_IR147_three_columns_start_together_with_no_spread. The step's "stagger" key is not asserted.
 		var land: Dictionary = f.get("land", {})
 		assert_eq(land.get("squash", []), [1.12, 0.88], "squash to 1.12 wide, 0.88 tall")
 		assert_almost_eq(float(land.get("squash_time", 0.0)), 0.06, EPS, "reached in 0.06 s")
@@ -131,7 +133,7 @@ func test_IR147_the_fall_accelerates_on_a_quad_ease_in() -> void:
 	assert_almost_eq(half, 0.25, 0.01, "quad ease-in: a quarter of the distance in the first half of the time")
 
 
-func test_IR147_three_columns_start_0_02_s_apart() -> void:
+func test_IR147_three_columns_start_together_with_no_spread() -> void:
 	var r: Dictionary = R3.check_events(self, R3.builder({"RF": [[4, 6]]}), R3.tap_move(Vector2i(4, 6)), "blast over three columns")
 	var falls: Array[int] = R3.idx(r.steps, "fall")
 	assert_false(falls.is_empty())
@@ -142,9 +144,9 @@ func test_IR147_three_columns_start_0_02_s_apart() -> void:
 	delays.sort()
 	assert_eq(delays.size(), 3, "three columns fall")
 	if delays.size() == 3:
-		assert_almost_eq(float(delays[0]), 0.0, 0.002, "the first column starts at once")
-		assert_almost_eq(float(delays[1]), 0.02, 0.002, "the second 0.02 s later")
-		assert_almost_eq(float(delays[2]), 0.04, 0.002, "the third 0.04 s")
+		# CHANGED 30 Dec 2026 (IR-337 (4)): was 0, 0.02, 0.04 s. The per-column spread is removed on purpose.
+		for k in range(3):
+			assert_almost_eq(float(delays[k]), 0.0, 0.002, "column place %d starts together with the first (offset 0)" % k)
 
 
 func test_IR147_six_columns_reach_the_0_05_s_cap_and_none_waits_longer() -> void:
