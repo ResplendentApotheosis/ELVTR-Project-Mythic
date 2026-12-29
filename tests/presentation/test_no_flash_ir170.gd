@@ -94,3 +94,26 @@ func test_IR170_events_boards_and_coins_equal_the_logic_only_result_for_every_co
 		var events: Array[BoardEvent] = MatchResolver.swap(logic, Vector2i(3, 4), Vector2i(4, 4))
 		assert_eq(JM.sig(r.events), JM.sig(events), "%s: the events equal the logic-only run" % c[0])
 		assert_eq(BoardSnapshot.piece_grid(r.board), BoardSnapshot.piece_grid(logic), "%s: the same final board" % c[0])
+
+
+## WIDENED 30 Dec 2026 (IR-170 rule, IR-331): no plan step of type flash, hit_flash, tint, overlay or white, and none carrying such a key, targets the cell of ANY special
+## (swapped or not) in any combo; the view side is in test_no_flash_view_ir331.gd.
+func test_IR170_widened_no_combo_plan_step_flashes_a_special_cell() -> void:
+	var types: Array[String] = ["flash", "hit_flash", "tint", "overlay", "white"]
+	for c in COMBOS:
+		var r: Dictionary = _play(c[0], c[1], c[2])
+		var specials: Array[Vector2i] = [Vector2i(3, 4), Vector2i(4, 4)]
+		for s in r.steps:
+			var hit: bool = types.has(String(s.type))
+			for k in ["flash", "hit_flash", "tint", "white"]:
+				if s.has(k) and s[k] is bool and bool(s[k]):
+					hit = true
+			if not hit:
+				continue
+			var targets: Array = []
+			if s.has("cell"):
+				targets.append(s.cell)
+			if s.has("cells"):
+				targets.append_array(s.cells)
+			for sp in specials:
+				assert_false(targets.has(sp) or targets.is_empty(), "%s: a %s step targets the special at %s" % [c[0], s.type, sp])

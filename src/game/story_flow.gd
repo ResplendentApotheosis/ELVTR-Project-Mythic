@@ -1,5 +1,5 @@
 # The order of screens after Play and after a win (IR-234 to IR-239), as plain logic with an event list.
-# After a win (IR-320 to IR-323): finale, "Level won!" popup (no scene), then the player taps "Next level" (level 50: "See the ending") and only then every due scene plays in beat order.
+# After a win (IR-320 to IR-323): finale, "Level won!" popup (no scene), then the player taps "Next level" (level 50: "Thank you, come back soon!") and only then every due scene plays in beat order.
 # Key scenes (7, 17, 25, 30) have no Skip and count as seen only when they end. An unseen scene of an earlier win replays at the next Play (OQ-367 c).
 # Check: tests/story/test_story_flow_order_ir234.gd and test_story_flow_quit_ir238_239.gd.
 class_name StoryFlow
@@ -80,12 +80,12 @@ func press_next_level() -> bool:
 	return press_play()
 
 
-## IR-323: level 50 has no Next level; its popup carries "See the ending" while scene 50 is still to come.
+## IR-323: level 50 has no Next level; its popup carries "Thank you, come back soon!" while scene 50 is still to come.
 func see_the_ending_available() -> bool:
 	return _won and _level >= MetaRules.LAST_LEVEL and _scene == null and _save.should_play_story_beat(MetaRules.LAST_LEVEL)
 
 
-## "See the ending" pressed: starts the level 50 scene; the celebration follows when it closes.
+## "Thank you, come back soon!" pressed: starts the level 50 scene; the celebration follows when it closes.
 func press_see_the_ending() -> bool:
 	if not see_the_ending_available():
 		return false

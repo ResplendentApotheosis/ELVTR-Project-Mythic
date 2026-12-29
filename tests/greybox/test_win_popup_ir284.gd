@@ -121,7 +121,7 @@ func test_IR284_T3_a_win_with_skip_pressed_during_the_finale_shows_the_popup_in_
 	assert_false(UF.skip_button(scene).visible, "Skip is gone")
 
 
-## CHANGED 29 Dec 2026 (IR-320 to IR-323, OWNER DECISION): the popup is the page after the win and stays; the scene opens only after "Next level" (level 50: "See the ending"); the old "the scene opens
+## CHANGED 29 Dec 2026 (IR-320 to IR-323, OWNER DECISION): the popup is the page after the win and stays; the scene opens only after "Next level" (level 50: "Thank you, come back soon!"); the old "the scene opens
 ## by itself and covers the popup" is withdrawn. The per-beat gate is tests/story/test_story_timing_ir320_324.gd.
 func test_IR284_T4_levels_16_25_and_50_show_the_popup_and_no_scene_until_next_level_is_tapped() -> void:
 	for id in [16, 25, 50]:
@@ -138,7 +138,7 @@ func test_IR284_T4_levels_16_25_and_50_show_the_popup_and_no_scene_until_next_le
 		var popups: GreyboxPopups = scene.get("popups")
 		assert_true(popups.next_button.visible, "level %d: the popup's button shows" % id)
 		if id == 50:
-			assert_eq(popups.next_button.text, "See the ending", "level 50 has See the ending, not Next level")
+			assert_eq(popups.next_button.text, "Thank you, come back soon!", "level 50 has Thank you, come back soon!, not Next level")
 		popups.next_button.pressed.emit()
 		await get_tree().process_frame
 		assert_ne(scene.get("_story"), null, "level %d: the scene opens after the tap" % id)

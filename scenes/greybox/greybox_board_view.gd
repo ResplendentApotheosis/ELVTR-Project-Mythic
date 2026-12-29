@@ -319,6 +319,7 @@ func board_pixel_size() -> Vector2:
 func sync_to_board() -> void:
 	if board == null:
 		return
+	_special_memo.clear()
 	stop_wiggle()
 	stop_swap_demo()
 	_kill_pending()
@@ -887,6 +888,8 @@ func _gourd_pulse(cell: Vector2i, d: float) -> void:
 func _play_fire(step: Dictionary, d: float) -> void:
 	var fire_name: String = String(step.get("name", ""))
 	var cell: Vector2i = step.get("cell", NO_CELL)
+	if cell != NO_CELL and fire_name != "crane_target":
+		_special_memo[cell] = Time.get_ticks_msec()   # IR-331: the firing special never flashes, even when its picture is already gone
 	if bool(step.get("set_off", false)) and _tiles.has(step.get("from", cell)) and not _ghosts.has(step.get("from", cell)):
 		_lift(step.get("from", cell))   # IR-169: it fires at contact, before the pop that would lift it
 	match fire_name:
@@ -1207,8 +1210,24 @@ func _collect(cell: Vector2i, d: float) -> void:
 
 
 
+## IR-331 / IR-170: a special (Rocket, Firecracker, Orb, Crane) never flashes; it stays solid and reacts with a bounce or its own fire art.
+var _special_memo: Dictionary = {}   # cell -> msec when a special stood or fired here; its picture may be gone before its flash would play
+
+
+func _is_special_cell(c: Vector2i) -> bool:
+	if _special_memo.has(c) and Time.get_ticks_msec() - int(_special_memo[c]) < 3000:   # remembered for one move (the 3 s cap)
+		return true
+	for src in [_tiles, _ghosts]:
+		var t: Variant = (src as Dictionary).get(c)
+		if t != null and is_instance_valid(t) and BoardModel.SPECIAL_KINDS.has(String((t as GreyboxPieceTile).look.get("kind", ""))):
+			return true
+	return false
+
+
 func _flash(cells: Array, d: float) -> void:
 	for c in cells:
+		if _is_special_cell(c):
+			continue
 		var r: ColorRect = FxPool.acquire("flash") as ColorRect
 		r.color = FLASH_COLOR
 		r.size = Vector2(cell_size, cell_size)
@@ -1230,6 +1249,8 @@ func _add_tile(cell: Vector2i, look: Dictionary) -> GreyboxPieceTile:
 	t.position = _center(cell)
 	_pieces_layer.add_child(t)
 	_tiles[cell] = t
+	if BoardModel.SPECIAL_KINDS.has(String(look.get("kind", ""))):
+		_special_memo[cell] = Time.get_ticks_msec()
 	face_rocket(t)   # first facing comes from the creation cell, so no default flash
 	return t
 
@@ -1927,7 +1948,7 @@ func _set_armed(cells: Array[Vector2i]) -> void:
 		if not cells.has(c) and _tiles.has(c):
 			(_tiles[c] as GreyboxPieceTile).modulate = Color.WHITE
 	for c in cells:
-		if _tiles.has(c):
+		if _tiles.has(c) and not _is_special_cell(c):   # IR-331: a special is never tinted
 			(_tiles[c] as GreyboxPieceTile).modulate = Color(1.6, 1.5, 0.9)
 	_armed = cells
 	_overlay_layer.queue_redraw()

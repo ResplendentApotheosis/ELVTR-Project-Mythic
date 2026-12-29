@@ -1,5 +1,5 @@
 # GUT tests for IR-234 (CHANGED 29 Dec 2026, OWNER DECISION, IR-320 to IR-323): after a win the order is: win finale, "Level won!" popup (state WON, NO scene open), "Next level" tapped, every due scene,
-# booster choice (from level 16), the level. A scene never starts before "Next level". Level 50: no "Next level"; the popup carries "See the ending" which plays scene 50 then the celebration.
+# booster choice (from level 16), the level. A scene never starts before "Next level". Level 50: no "Next level"; the popup carries "Thank you, come back soon!" which plays scene 50 then the celebration.
 # Beat -> the win it follows (MetaRules.story_beats_after_win): 7 after 6, 15 after 14, 16 and 17 after 16, 20 after 19, 25 after 25, 30 after 29, 35 after 34, 40 after 39, 45 after 44, 50 after 50. Level 1's comic stays at launch (IR-127).
 # NEW StoryFlow API (tests/API_CONTRACT_b.md section K): win() adds only finale_done, popup_shown; press_next_level() adds next_level_pressed and then starts the first due scene (chained 16 -> 17); at level 50
 # press_see_the_ending() adds see_the_ending_pressed and starts scene 50 (then celebration_shown); see_the_ending_available() is true only at level 50 after the win.
@@ -115,7 +115,7 @@ func test_IR234_5_level_50_see_the_ending_scene_celebration_then_home_button() -
 		return
 	assert_null(f.scene(), "no scene before the tap (IR-323)")
 	assert_false(f.next_level_available(), "level 50 has no Next level")
-	assert_true(f.see_the_ending_available() if f.has_method("see_the_ending_available") else false, "the popup carries See the ending (StoryFlow.see_the_ending_available)")
+	assert_true(f.see_the_ending_available() if f.has_method("see_the_ending_available") else false, "the popup carries Thank you, come back soon! (StoryFlow.see_the_ending_available)")
 	assert_true(f.press_see_the_ending() if f.has_method("press_see_the_ending") else false)
 	assert_not_null(f.scene())
 	assert_false(f.home_button_enabled(), "the popup's home button waits for the scene")

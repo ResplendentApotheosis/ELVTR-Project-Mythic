@@ -3,8 +3,8 @@
 # These drive the REAL greybox scene (throwaway level file with the winning move primed, throwaway save), never StoryFlow. Beat -> the win that plays it:
 # 7 after 6, 15 after 14, 16 + 17 after 16, 20 after 19, 25 after 25, 30 after 29, 35 after 34, 40 after 39, 45 after 44, 50 after 50.
 # IR-324: ONE test per beat named test_story_timing_beat_NNN, and a meta-test that fails (never skips) when any of the ten is missing. A failure prints the beat, the win level,
-# the trace so far, the session state, scene_open and popup_shown. Level 50: the popup carries "See the ending" instead of "Next level" (OQ-381 (a)).
-# No new API beyond tests/API_CONTRACT_b.md section K (the "See the ending" label on popups.next_button; the scene is not opened by the end-of-queue handler).
+# the trace so far, the session state, scene_open and popup_shown. Level 50: the popup carries "Thank you, come back soon!" instead of "Next level" (OQ-381 (a)).
+# No new API beyond tests/API_CONTRACT_b.md section K (the "Thank you, come back soon!" label on popups.next_button; the scene is not opened by the end-of-queue handler).
 # Check: run res://tests/story/test_story_timing_ir320_324.gd
 extends GutTest
 
@@ -13,7 +13,7 @@ const AFTER_WIN: Dictionary = {7: 6, 15: 14, 16: 16, 17: 16, 20: 19, 25: 25, 30:
 const BEATS: Array[int] = [7, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50]
 const TEN_TESTS: Array[String] = ["test_story_timing_beat_007", "test_story_timing_beat_015", "test_story_timing_beat_016", "test_story_timing_beat_020", "test_story_timing_beat_025",
 	"test_story_timing_beat_030", "test_story_timing_beat_035", "test_story_timing_beat_040", "test_story_timing_beat_045", "test_story_timing_beat_050"]
-const SEE_THE_ENDING: String = "See the ending"
+const SEE_THE_ENDING: String = "Thank you, come back soon!"
 
 var _paths: Array = []
 
@@ -132,7 +132,7 @@ func _assert_popup_state(beat: int, level: int, scene: Control, trace: Array, sc
 	return ok
 
 
-## Presses the popup's button (Next level, or "See the ending" on level 50) and follows what happens, tapping scenes through. Returns the trace entries after the press.
+## Presses the popup's button (Next level, or "Thank you, come back soon!" on level 50) and follows what happens, tapping scenes through. Returns the trace entries after the press.
 func _press_and_follow(scene: Control, level: int, trace: Array) -> void:
 	var popups: GreyboxPopups = scene.get("popups")
 	trace.append("next_level_pressed" if level < 50 else "see_the_ending_pressed")
@@ -209,7 +209,7 @@ func _beat_run(beat: int) -> void:
 	var popups: GreyboxPopups = scene.get("popups")
 	assert_true(popups.next_button.visible, _fail_text(beat, level, trace, scene, "the popup's button is not visible"))
 	if level == 50:
-		assert_eq(popups.next_button.text, SEE_THE_ENDING, _fail_text(beat, level, trace, scene, "level 50 carries the See the ending button, not Next level (IR-323)"))
+		assert_eq(popups.next_button.text, SEE_THE_ENDING, _fail_text(beat, level, trace, scene, "level 50 carries the Thank you, come back soon! button, not Next level (IR-323)"))
 		await _press_and_follow(scene, level, trace)
 		assert_eq(trace.slice(trace.find("see_the_ending_pressed")).slice(0, 4), ["see_the_ending_pressed", "scene_started:50", "scene_closed:50", "celebration_shown"], _fail_text(beat, level, trace, scene, "IR-323 order"))
 		assert_eq(scene.call("_current_page"), "win", _fail_text(beat, level, trace, scene, "after the celebration the popup is shown again"))

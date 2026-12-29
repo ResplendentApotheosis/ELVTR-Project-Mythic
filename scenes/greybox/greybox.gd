@@ -55,7 +55,7 @@ var _story: StoryPlayer = null         # the story beat on screen (null = none)
 var _after_story: Callable = Callable()   # what to do when the story closes (e.g. build the board for level 1 / 15)
 var _paused: bool = false              # the pause pop-up is open
 const FINAL_LEVEL: int = 50
-const SEE_THE_ENDING: String = "See the ending"   # PROVISIONAL label (OQ-381 a)
+const SEE_THE_ENDING: String = "Thank you, come back soon!"   # PROVISIONAL label (OQ-381 a)
 var _celebrating: bool = false         # the level 50 celebration is playing (the result screen waits)
 var _tally_t: float = -1.0              # IR-134: seconds the win screen coin count has run (-1 = not counting)
 var skip_button: Button = null         # the win finale's Skip button (IR-109), built in _ready
