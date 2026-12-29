@@ -100,7 +100,7 @@
       "sprites": [
         {"key": "MENTOR_MONKEY_pointing", "x": 540}
       ],
-      "text": "Their souls lie scattered across the forest. Some are loose on the ground; others cling to whatever is near, so look closely at the creatures you meet."
+      "text": "Their souls lie scattered across the forest. Some are loose on the ground; others cling to nearby creatures, so look closely."
     },
     {
       "speaker": "Kancil",

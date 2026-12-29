@@ -113,7 +113,7 @@ func test_IR306_4_the_page_has_no_retired_or_audio_controls() -> void:
 		assert_false(n is CheckButton or n is CheckBox or n is HSlider, "%s: no switch or slider on the landing page" % n.name)
 
 
-func test_IR306_5_every_control_lies_inside_the_viewport_at_three_phone_sizes() -> void:
+func test_IR306_5_every_control_lies_inside_the_viewport_at_five_phone_sizes_primary_412x915_and_538x802() -> void:
 	for size_name in PHONE_SIZES:
 		var vp: Vector2 = PHONE_SIZES[size_name]
 		var scene: Control = await open_home({"next_level": 7, "lives": 3, "refill_started_at": 1700000000 - 100}, vp)

@@ -3,7 +3,7 @@
 # Gate: no non-win move plans over 2.5 s (3.0 s when the plan holds a `convert` or `wave` step, OQ-313 f); no cell empty over 0.25 s from its pop start (IR-233 overlap measure); no strict standstill over 0.4 s; at most N = 17 non-win moves with a snapped fall, spawn or clear
 # (PROVISIONAL, OQ-313 d), none with 10 or more snapped steps. Each failure lists its `L<level> seed <s> move <n>` lines (first 12).
 # Test 2a (27 Dec 2026): L20 seed 3 move 11 and L25 seed 1 move 8, no exemption; the general tests T2 (empty over 0.25 s, standstill over 0.4 s) are unchanged.
-# CHANGED 29 Dec 2026 (OQ-377): the empty-cell parts of T2 and T2a only PRINT the count and always pass; plan length, 0.4 s standstill (the lantern float counts as movement), snaps and rocket-fire parts stay pass/fail.
+# CHANGED 29 Dec 2026 (second round, OWNER DECISION, OQ-377 DECIDED): the longest single empty cell must stay under EMPTY_CELL_MAX 0.50 s (0.50 fails, 0.49 passes) except a lantern's own float wait (fuzz_plan.gd starts that clock at the float's end); the 0.29 s count is only PRINTED; plan length, 0.4 s standstill, snaps and rocket-fire parts are pass/fail. IR-287 test 7 prints the cause of L20 seed 1 move 9 (col 3, row 7) and of the L25 seed 4 move 17 stall (informational, never fails).
 # Check: run res://tests/presentation/test_acceptance_fuzz_ir232.gd (about two minutes). API: tests/API_CONTRACT.md section 57.
 extends GutTest
 
@@ -17,6 +17,7 @@ const ORB_PLAN_LIMIT: float = 3.45   # a plan holding a `convert` or `wave` step
 const STILL_LIMIT: float = 0.4
 const EMPTY_LIMIT: float = 0.29   # CHANGED 28 Dec 2026 (IR-287): must equal AnimationSteps.EMPTY_LIMIT (test_pace_ir285_288.gd checks the pair)
 const MAX_SNAPPED_MOVES: int = 17   # OQ-313 (d) PROVISIONAL
+const EMPTY_CELL_MAX: float = 0.50   # CHANGED 29 Dec 2026 (IR-287, OQ-377 DECIDED): a cell empty for this long or longer fails; AnimationSteps.EMPTY_CELL_MAX must equal it
 const EPS: float = 0.0005
 
 var _moves: Array[Dictionary] = []
@@ -73,13 +74,46 @@ func test_IR232_T1_no_non_win_move_plans_over_2_5_s_or_3_0_s_for_a_convert_or_wa
 
 
 # ---------------------------------------------------------------- 2
-func test_IR232_T2_no_cell_is_empty_over_0_25_s_from_its_pop_start() -> void:
-	var bad: Array[String] = []
+func test_IR232_T2_the_longest_single_empty_cell_is_under_0_50_s_and_the_0_29_s_count_is_printed() -> void:
+	# CHANGED 29 Dec 2026 (second round, OWNER DECISION, OQ-377): PASS/FAIL on the longest single empty cell over every cleared cell of every non-win move (a lantern's own float wait is not counted).
+	var over_29: Array[String] = []
+	var failing: Array[String] = []
+	var worst: float = 0.0
+	var worst_tag: String = "none"
 	for m in _moves:
-		if not bool(m.win) and float(m.m.empty) > EMPTY_LIMIT + EPS:
-			bad.append("%s empty %.2f s at %s (%d cells)" % [_tag(m), m.m.empty, str(m.m.empty_cell), m.m.empty_n])
-	print("IR-232 T2 INFORMATIONAL (OQ-377, IR-287 test 5): %d of %d non-win moves have a cell empty over 0.29 s: %s" % [bad.size(), _non_win_count(), _list(bad)])
-	assert_true(true, "CHANGED 29 Dec 2026: the empty-cell count is informational and never fails (OQ-377)")
+		if bool(m.win):
+			continue
+		var e: float = float(m.m.empty)
+		if e > worst:
+			worst = e
+			worst_tag = "%s col %d row %d" % [_tag(m), (m.m.empty_cell as Vector2i).x, (m.m.empty_cell as Vector2i).y]
+		if e > EMPTY_LIMIT + EPS:
+			over_29.append("%s empty %.2f s at %s (%d cells)" % [_tag(m), e, str(m.m.empty_cell), m.m.empty_n])
+		if _over_cell_max(e):
+			failing.append("%s empty %.3f s at col %d row %d" % [_tag(m), e, (m.m.empty_cell as Vector2i).x, (m.m.empty_cell as Vector2i).y])
+	print("IR-232 T2 PRINTED (not pass/fail): %d of %d non-win moves have a cell empty over 0.29 s: %s" % [over_29.size(), _non_win_count(), _list(over_29)])
+	print("IR-232 T2 (a): longest single empty-cell time %.3f s (%s); limit EMPTY_CELL_MAX %.2f s" % [worst, worst_tag, EMPTY_CELL_MAX])
+	assert_eq(failing.size(), 0, "no cell is empty for %.2f s or more (lantern float wait excluded): %s" % [EMPTY_CELL_MAX, _list(failing)])
+
+
+## IR-287 test 5 and the owner's 'about 0.5 s': a cell empty for 0.50 s or more fails, one empty for 0.49 s passes.
+func _over_cell_max(seconds: float) -> bool:
+	return seconds >= EMPTY_CELL_MAX
+
+
+func test_IR287_5_the_cut_off_is_exactly_0_50_s_0_50_fails_and_0_49_passes() -> void:
+	assert_true(_over_cell_max(0.50), "0.50 s fails")
+	assert_false(_over_cell_max(0.49), "0.49 s passes")
+	assert_true(_over_cell_max(2.54), "the 2.54 s cell of L20 seed 1 move 9 would fail")
+
+
+func test_IR287_5_the_constant_lives_in_AnimationSteps_next_to_EMPTY_LIMIT() -> void:
+	# NEW API: AnimationSteps.EMPTY_CELL_MAX: float = 0.50 (one place, like EMPTY_LIMIT).
+	var v: Variant = (AnimationSteps as Script).get_script_constant_map().get("EMPTY_CELL_MAX", null)
+	assert_not_null(v, "AnimationSteps.EMPTY_CELL_MAX exists (API_CONTRACT_b.md section I)")
+	if v != null:
+		assert_almost_eq(float(v), EMPTY_CELL_MAX, 0.00001, "AnimationSteps.EMPTY_CELL_MAX is 0.50")
+		assert_almost_eq(float(v), 0.50, 0.00001)
 
 
 func test_IR232_T2_no_strict_standstill_over_0_4_s() -> void:
@@ -163,8 +197,8 @@ func test_IR232_T2a_the_known_rocket_wait_cases_have_no_cell_empty_over_0_25_s_a
 		for m in cases:
 			var tag: String = _tag(m)
 			var over: bool = float(m.m.empty) > EMPTY_LIMIT + EPS
-			print("IR-232 2a INFORMATIONAL (OQ-377, never fails): %s longest empty %.3f s at %s%s" % [tag, m.m.empty, str(m.m.empty_cell), " (over 0.29 s)" if over else ""])
-			assert_true(true, "the empty-cell part of 2a is informational only (OQ-377)")
+			print("IR-232 2a: %s longest empty %.3f s at %s%s (0.29 s count is printed only; limit EMPTY_CELL_MAX 0.50 s)" % [tag, m.m.empty, str(m.m.empty_cell), " (over 0.29 s)" if over else ""])
+			assert_false(_over_cell_max(float(m.m.empty)), "%s: the longest empty cell %.3f s is under 0.50 s (IR-232 2a, CHANGED 29 Dec 2026 second round)" % [tag, m.m.empty])
 			var cap: float = ORB_PLAN_LIMIT if _is_orb_plan(m) else PLAN_LIMIT
 			assert_lte(float(m.m.total), cap + EPS, "%s: the plan is at most %.1f s (got %.2f)" % [tag, cap, m.m.total])
 			assert_lte(float(m.m.still2), STILL_LIMIT + EPS, "%s: no standstill over 0.4 s (got %.2f)" % [tag, m.m.still2])
@@ -189,7 +223,7 @@ func _non_win_count() -> int:
 # ---------------------------------------------------------------- IR-287 test 5 (NEW 29 Dec 2026, OQ-377)
 ## The fuzz gate of IR-232 test 2 on the 0.2835 s fall floor: print the count of moves with a cell empty over 0.29 s (about 196 of 894 at the 15 percent slower pace; 41 at the old pace).
 ## The test passes whatever the count is; it never fails on it (a KNOWN, ACCEPTED failure until the owner answers OQ-377). Single plain cascades (IR-287 test 3) still must meet 0.29 s elsewhere.
-func test_IR287_T5_the_empty_cell_count_on_the_fuzz_gate_is_printed_and_never_fails() -> void:
+func test_IR287_T5_the_0_29_s_count_is_printed_and_the_longest_cell_decides() -> void:
 	var n_over: int = 0
 	var worst: float = 0.0
 	for m in _moves:
@@ -198,8 +232,9 @@ func test_IR287_T5_the_empty_cell_count_on_the_fuzz_gate_is_printed_and_never_fa
 		worst = maxf(worst, float(m.m.empty))
 		if float(m.m.empty) > EMPTY_LIMIT + EPS:
 			n_over += 1
-	print("IR-287 T5 INFORMATIONAL (OQ-377): %d of %d non-win moves have a cell empty over 0.29 s (about 196 of 894 expected; baseline 41 at the old pace); longest %.3f s" % [n_over, _non_win_count(), worst])
+	print("IR-287 T5 COUNT PRINTED ONLY (OQ-377 DECIDED): %d of %d non-win moves have a cell empty over 0.29 s (about 196 of 894 expected; baseline 41 at the old pace); longest %.3f s" % [n_over, _non_win_count(), worst])
 	assert_gt(_non_win_count(), 0, "the run has non-win moves to count")
+	assert_false(_over_cell_max(worst), "IR-287 test 5 (29 Dec 2026): the longest single empty cell %.3f s is under 0.50 s; the count over 0.29 s (%d) does not decide" % [worst, n_over])
 
 
 # ---------------------------------------------------------------- IR-232 test 2 extra numbers (NEW 29 Dec 2026, OQ-376 a2): INFORMATIONAL, never fails
@@ -223,3 +258,53 @@ func test_IR232_T2_info_longest_empty_cell_and_moves_with_a_whole_board_standsti
 	print("IR-232 T2 INFO (a): longest single empty-cell time %.3f s (%s)" % [worst, worst_tag])
 	print("IR-232 T2 INFO (b): %d of %d non-win moves have a whole-board standstill over 0.3 s while resolving; examples: %s" % [still_n, _non_win_count(), "; ".join(examples)])
 	assert_gt(_non_win_count(), 0, "the run has non-win moves to measure")
+
+
+# ---------------------------------------------------------------- IR-287 test 7 (NEW 29 Dec 2026, OWNER DECISION, ENGINEER REPORT): informational prints, never fail
+## Prints the cause of (a) the 2.54 s empty cell of L20 seed 1 move 9 (col 3, row 7) and (b) the 0.40 s stall of L25 seed 4 move 17: the move's plan steps (type, start, end, cells), the empty-cell detail
+## lines, every lantern float window of the plan, and whether the cell is a lantern's own wait. The engineer reads these lines and states the cause in the report.
+func _describe_move(m: Dictionary, around_t: float, col: int, row: int) -> void:
+	var starts: Array[float] = AnimationSteps.start_times(m.steps)
+	print("IR-287 T7 %s: plan total %.2f s, longest empty %.3f s at %s (%d cells over 0.29 s), longest standstill %.3f s at %.2f s" % [_tag(m), m.m.total, m.m.empty, str(m.m.empty_cell), m.m.empty_n, m.m.still2, m.m.still2_at])
+	for line in (m.m.detail as PackedStringArray):
+		print("IR-287 T7 %s empty detail: %s" % [_tag(m), line])
+	for i in range(m.steps.size()):
+		var s: Dictionary = m.steps[i]
+		var t0: float = starts[i]
+		var t1: float = t0 + float(s.get("duration", 0.0))
+		var cells: Array = s.get("cells", [])
+		var touches_col: bool = false
+		for c in cells:
+			if c is Vector2i and (c as Vector2i).x == col:
+				touches_col = true
+		if (around_t >= 0.0 and t1 >= around_t - 0.6 and t0 <= around_t + 0.6) or (col >= 0 and touches_col) or String(s.type) == "light_up":
+			print("IR-287 T7 %s step %d: %s %.2f to %.2f s, cell %s, cells %d%s" % [_tag(m), i, s.type, t0, t1, str(s.get("cell", "")), cells.size(), ", lantern float " + str(s.float) if s.has("float") else ""])
+	var floats: Array = []
+	var t: float = 0.0
+	while t <= float(m.m.total) + 0.5:
+		for fl in PictureTimeline.lantern_floats_at(m.steps, t):
+			var key: String = str(fl.cell)
+			if not floats.has(key):
+				floats.append(key)
+		t += 1.0 / 60.0
+	print("IR-287 T7 %s lantern floats in this plan at cells: %s" % [_tag(m), str(floats)])
+	print("IR-287 T7 %s: cell (%d,%d) is %s" % [_tag(m), col, row, "a lantern's own cell (float wait, exempt)" if floats.has(str(Vector2i(col, row))) else "NOT a lantern's own cell (not exempt)"])
+
+
+func test_IR287_T7_prints_the_cause_of_L20_seed_1_move_9_and_of_the_L25_seed_4_move_17_stall() -> void:
+	var a: Dictionary = {}
+	var b: Dictionary = {}
+	for m in _moves:
+		if int(m.level) == 20 and int(m.seed) == 1 and int(m.move) == 9:
+			a = m
+		if int(m.level) == 25 and int(m.seed) == 4 and int(m.move) == 17:
+			b = m
+	if a.is_empty():
+		print("IR-287 T7 (a): L20 seed 1 move 9 is not in this run (the bot's moves changed); nothing to explain")
+	else:
+		_describe_move(a, -1.0, 3, 7)
+	if b.is_empty():
+		print("IR-287 T7 (b): L25 seed 4 move 17 is not in this run (the bot's moves changed); nothing to explain")
+	else:
+		_describe_move(b, float(b.m.still2_at), -1, -1)
+	assert_gt(_moves.size(), 0, "informational only: the run has moves; the engineer states the cause of each named moment in the report")

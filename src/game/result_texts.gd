@@ -18,7 +18,7 @@ static func win(finale_rockets: int, streak_before: int) -> Dictionary:
 		"quip": _line("win"),
 		"hero": hero_name(),
 		"coins_line": "+%d coins" % earned,
-		"bonus_line": "%d bonus rockets +%d each" % [finale_rockets, each] if finale_rockets > 0 else "",
+		"breakdown_line": _breakdown(finale_rockets, base, each),
 		"rockets": finale_rockets,
 		"coins_earned": earned,
 		"streak_filled": filled,
@@ -42,7 +42,7 @@ static func offer(index: int, coins: int) -> Dictionary:
 		"hero_key": _hero("offer"),
 		"buy_text": "+%d moves" % GoalTracker.OFFER_MOVES,
 		"price_text": "%d coins" % price,
-		"count_line": "Offer %d of %d" % [index, GoalTracker.MAX_OFFERS],
+		"count_line": "Continue %d of %d" % [index, GoalTracker.MAX_OFFERS],
 		"decline_text": "Give up",
 		"buy_enabled": can_pay,
 		"short_line": "" if can_pay else "You have less than %d coins" % price,
@@ -107,3 +107,11 @@ static func _data() -> Dictionary:
 static func _section(kind: String) -> Dictionary:
 	var section: Variant = _data().get(kind)
 	return section if section is Dictionary else {}
+
+
+## "20 for the win, 15 for 3 finale rockets"; just "20 for the win" with no rockets.
+static func _breakdown(rockets: int, base: int, each: int) -> String:
+	var line: String = "%d for the win" % base
+	if rockets > 0:
+		line += ", %d for %d finale rocket%s" % [each * rockets, rockets, "" if rockets == 1 else "s"]
+	return line

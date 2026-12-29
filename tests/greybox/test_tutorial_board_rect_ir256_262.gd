@@ -156,7 +156,21 @@ func test_IR262_level_29_peach_toss_popup_frames_keep_the_rect() -> void:
 
 
 func test_IR262_every_tutorial_level_of_the_file_has_rect_before_equal_during_equal_after_each_banner_at_540x960() -> void:
-	var vp: Vector2 = SIZES[0]
+	await _every_level(SIZES[0])
+
+
+func test_IR262_every_tutorial_level_at_the_primary_sizes_412x915_and_538x802() -> void:   # 29 Dec 2026
+	await _every_level(SIZES5[0])
+	await _every_level(SIZES5[1])
+
+
+func test_IR256_IR262_booster_levels_11_23_29_36_keep_the_rect_at_the_primary_sizes() -> void:   # 29 Dec 2026
+	for level in [11, 23, 29, 36]:
+		for i in range(PRIMARY_COUNT):
+			await _check_walk(level, SIZES5[i], SIZES5_NAMES[i])
+
+
+func _every_level(vp: Vector2) -> void:
 	var levels: Array = []
 	for id in TutorialPrompts.valid_ids():
 		if id.begins_with("home."):

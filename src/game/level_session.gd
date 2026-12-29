@@ -696,6 +696,17 @@ func quit() -> bool:
 	return true
 
 
+## IR-313 (OQ-380): a Restart before any move cancels the attempt like IR-88 (GDD row 97): no life used, the save put back as before the attempt.
+## The state becomes RETRY so the booster choice can start a new attempt. False when a move was made (use quit() then) or the attempt is busy.
+func cancel_unplayed() -> bool:
+	if state != PLAYING or _busy or _moves_made > 0:
+		return false
+	_disarm()
+	_save.cancel_attempt()
+	state = RETRY
+	return true
+
+
 ## IR-313: "Restart level" = quit() (one life lost, logged as a quit) then a new attempt with a new seed. False when the quit is refused,
 ## or at 0 lives after the loss (the state stays RETRY and the player goes home).
 func restart(options: Dictionary = {}) -> bool:

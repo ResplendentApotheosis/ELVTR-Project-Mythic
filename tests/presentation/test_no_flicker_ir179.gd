@@ -225,10 +225,27 @@ func test_IR179_T4d_no_picture_moves_back_and_forth_during_a_real_move() -> void
 	for id in tracks:
 		var pts: Array = tracks[id]
 		var final_p: Vector2 = pts[pts.size() - 1]
+		# FIXED 29 Dec 2026 (test bug, found by test-engineer): the designed overshoot (IR-179 T4: 0.12 cell) of a SWAP slide happens at the swap's TARGET cell, not at the piece's final cell
+		# (a swapped piece may fall again later). Whether the slide is seen mid-way depends on how long the first frames take: in a cold process the first frame is a long hitch that swallows the
+		# whole slide (test passes), after other tests have warmed the caches it is sampled and its overshoot looked like a reversal. So a position where the piece RESTS (3 or more samples
+		# within 0.5 px) counts like the final one: a turn within 0.12 cell of any resting position is the designed overshoot.
+		var rests: Array[float] = [final_p.y]
+		var still_run: int = 0
+		for k in range(1, pts.size()):
+			if absf((pts[k] as Vector2).y - (pts[k - 1] as Vector2).y) < 0.5:
+				still_run += 1
+				if still_run == 2:
+					rests.append((pts[k] as Vector2).y)
+			else:
+				still_run = 0
 		var last_dir_y: float = 0.0
 		for k in range(1, pts.size()):
 			var dy: float = (pts[k] as Vector2).y - (pts[k - 1] as Vector2).y
-			if absf(dy) < 0.5 or absf((pts[k] as Vector2).y - final_p.y) <= tol:
+			var near_rest: bool = false
+			for ry in rests:
+				if absf((pts[k] as Vector2).y - ry) <= tol:
+					near_rest = true
+			if absf(dy) < 0.5 or near_rest:
 				continue
 			if last_dir_y != 0.0 and signf(dy) != signf(last_dir_y) and absf((pts[k] as Vector2).x - final_p.x) < 0.5:
 				reversals += 1

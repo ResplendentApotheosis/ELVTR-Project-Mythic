@@ -20,7 +20,6 @@ const SAVE_PATH: String = "user://greybox_save.json"
 const MILESTONE_LEVELS: Array[int] = [20, 50]
 ## View pixels between the board's frame and the tutorial banner under it.
 const BANNER_PAD: float = 8.0
-const BOOSTER_BANNER_LEVELS: Array[int] = [11, 23, 29, 36]   # IR-300: Hoof Tap, Tail Slam, Peach Toss, Feather Fan tutorial levels
 
 @onready var board_view: Control = $BoardHost            # holds the board grid; shown and hidden as one (home screen vs level)
 @onready var board_grid: GreyboxBoardView = $BoardHost/BoardView
@@ -47,6 +46,7 @@ var _note: String = ""
 var _choosing: bool = false            # the start-of-level booster pop-up is open (IR-95)
 var _choosing_retry: bool = false      # ... and the attempt it starts is a retry
 var _pre_selected: Array = []          # the items switched on in the pop-up (the view keeps it; PreLevelChoice does not)
+var _restart_choice: bool = false        # the booster pop-up was opened by Restart, so it has a Back button (IR-313)
 var _level_path: String = LEVEL_PATH   # the level file being played now
 var _was_done: Dictionary = {}         # goal index -> true, goals that showed DONE before this move started
 var _done_now: Dictionary = {}         # goal index -> true, for goals announced by goal_done during this move's animation
@@ -73,7 +73,7 @@ var prompt_hand: TutorialHand = null    # the hand a tutorial prompt points with
 var _demo_owner: TutorialHand = null   # IR-167: the hand whose swap loop the board view's demo goes with
 var skip_link: Button = null            # IR-119: "Skip" while the booster tutorial step cannot be done
 var _bubble_key: String = ""            # what the bubble shows now: a prompt id, "idle:N" or ""
-var _band_state: bool = false   # booster_needed() as the last banner placement saw it; a change places the banner again (the board never moves, IR-256)
+var _band_state: bool = false   # booster_needed() as the last banner placement saw it; a change places the banner again
 var prompt_arrow: Sprite2D = null        # IR-253: the kit's arrow picture of the tutorial pointer (the hand is prompt_hand)
 var _ptr: Dictionary = {}                # what the tutorial pointer shows now: {"key", "kind", "cells", "button", "stage"}; {} = nothing
 var _ptr_key: String = ""                # the key of the pointer that was applied, so the same pointer is not restarted
@@ -168,6 +168,7 @@ func _connect_popups() -> void:
 	for pre_name in popups.pre_tiles:
 		((popups.pre_tiles[pre_name] as Dictionary).button as Button).pressed.connect(_on_pre_toggle.bind(pre_name))
 	popups.pre_start_button.pressed.connect(_on_pre_start)
+	popups.pre_back_button.pressed.connect(_on_pre_back)
 	story_view.tapped.connect(_on_story_tap)
 	story_view.skip_pressed.connect(_on_story_skip)
 	popups.resume_button.pressed.connect(_on_resume)
@@ -254,8 +255,8 @@ func booster_needed() -> bool:
 	return target is Dictionary and String((target as Dictionary).get("kind", "")) == "button"
 
 
-## IR-161: a touch at view point `p`, handled the way a real touch is. A touch on a booster button (even one under the banner)
-## hides the banner and presses the button; a touch on the banner itself dismisses it. No move is spent by the touch.
+## IR-300 (29 Dec 2026): a touch on a booster button hides the banner and presses the button. A touch on banner pixels over no cell does nothing (the banner
+## takes no touch; only its own Skip button does). No move is spent by the touch.
 func tap_view_point(p: Vector2) -> void:
 	for booster in GreyboxHud.BOOSTERS:
 		var r: Rect2 = hud.booster_rect(booster)
@@ -263,8 +264,30 @@ func tap_view_point(p: Vector2) -> void:
 			_hide_prompt_now()
 			_on_hero_button(booster)
 			return
-	if prompt_bubble != null and prompt_bubble.visible and prompt_bubble.prompt_rect().has_point(p):
-		_hide_prompt_now()
+
+
+## IR-300 (OQ-380 e): true for a touch that lands on the banner over no board cell. Cells under the banner get the touch as usual; the Skip button takes its own.
+func _touch_on_dead_banner(event: InputEvent) -> bool:
+	if prompt_bubble == null or not prompt_bubble.visible:
+		return false
+	var p: Vector2 = Vector2(-1.0, -1.0)
+	if event is InputEventMouseButton:
+		p = (event as InputEventMouseButton).position
+	elif event is InputEventScreenTouch:
+		p = (event as InputEventScreenTouch).position
+	elif event is InputEventMouseMotion and ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		p = (event as InputEventMouseMotion).position
+	else:
+		return false
+	var banner: Rect2 = prompt_bubble.box_rect().merge(prompt_bubble.ribbon_rect())
+	return banner.has_point(p) and not _board_rect().has_point(p)
+
+
+## IR-300: the Skip button of the banner that shows now (the IR-119 Skip link on a forced booster step), or null when the banner has none.
+func banner_skip_button() -> Button:
+	if prompt_bubble != null and prompt_bubble.visible and skip_link != null and skip_link.visible:
+		return skip_link
+	return null
 
 
 ## Dismisses the showing prompt and hides the banner at once (not a frame later); the pointer stays until the player acts.
@@ -276,14 +299,6 @@ func _hide_prompt_now() -> void:
 	_last_target = {}
 
 
-
-## A touch on the banner: over a booster button it presses the button (IR-161), anywhere else it dismisses the prompt (IR-124).
-func _on_prompt_touched() -> void:
-	var p: Vector2 = prompt_bubble.last_touch
-	prompt_bubble.last_touch = Vector2(-1.0, -1.0)
-	tap_view_point(p)
-	if not session.tutorial_prompt_showing().is_empty():
-		_hide_prompt_now()
 
 ## Runs _layout once at the end of this frame, however many times it is asked (the HUD strips can move
 ## several times while their containers sort themselves).
@@ -423,6 +438,7 @@ func _begin_attempt(is_retry: bool) -> void:
 	if PreLevelChoice.is_offered(level):
 		_choosing = true
 		_choosing_retry = is_retry
+		_restart_choice = false
 		popups.pre_message.text = ""
 		_pre_selected = PreLevelChoice.preselected(save, level)
 		_show_pre_labels(level)
@@ -485,6 +501,9 @@ func _open_level(path: String, debug_jump: bool) -> void:
 # ---------------------------------------------------------------- input
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _touch_on_dead_banner(event):
+		get_viewport().set_input_as_handled()   # IR-300: banner pixels over no cell take no touch; the banner stays
+		return
 	if (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) or event is InputEventScreenTouch \
 			or (event is InputEventMouseMotion and ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0):
 		idle.touch()   # IR-110: any touch hides the hand and starts the 5 s again
@@ -778,6 +797,7 @@ func _show_pre_labels(level: int) -> void:
 		total = int(o.total)
 	GreyboxPopups.set_row_value(popups.pre_total, "Total %d" % total)
 	GreyboxPopups.set_row_value(popups.pre_held, str(save.coins()))
+	popups.pre_back_button.visible = _restart_choice
 
 
 func _on_pre_toggle(pre_name: String) -> void:
@@ -789,7 +809,15 @@ func _on_pre_toggle(pre_name: String) -> void:
 
 func _on_pre_start() -> void:
 	_choosing = false
+	_restart_choice = false
 	_start_with(_pre_selected, _choosing_retry)
+
+
+## IR-313: Back on the Restart choice goes home. A Restart after a move already spent its life; one before any move used none and left the save as it was.
+func _on_pre_back() -> void:
+	_choosing = false
+	_restart_choice = false
+	show_home()
 
 
 # ---------------------------------------------------------------- story beats (IR-87, IR-98)
@@ -995,9 +1023,9 @@ func _on_restart() -> void:
 	_note = ""
 	_choosing = false
 	if PreLevelChoice.is_offered(_level_number()):
-		# IR-313 / OQ-371 (a2): from level 16 a restart quits, then opens the booster choice (nothing picked, nothing paid).
-		# The new attempt starts only on Start (_on_pre_start). No Back button here (OQ-378 A).
-		if not session.quit():
+		# IR-313 / OQ-371 (a2), OQ-380: from level 16 a restart opens the booster choice (nothing picked, nothing paid) with a Back button.
+		# No move made: the attempt is cancelled and no life is used. A move made: it is a quit (life spent). The new attempt starts only on Start.
+		if not session.cancel_unplayed() and not session.quit():
 			_refresh()
 			return
 		if not save.can_start(_level_number()):
@@ -1006,6 +1034,7 @@ func _on_restart() -> void:
 		_choosing = true
 		_choosing_retry = true
 		_pre_selected = []
+		_restart_choice = true
 		popups.pre_message.text = ""
 		_show_pre_labels(_level_number())
 		_refresh()
@@ -1357,8 +1386,8 @@ func _fill_win() -> void:
 	var texts: Dictionary = ResultTexts.win(session.finale_rockets, maxi(filled - 1, 0))
 	popups.win_line.text = String(texts.title)
 	popups.win_line.visible = false   # the title above already says it; the coins row shows the number
-	popups.win_rockets.text = String(texts.bonus_line)
-	popups.win_rockets.visible = String(texts.bonus_line) != ""
+	popups.win_rockets.text = String(texts.breakdown_line)
+	popups.win_rockets.visible = String(texts.breakdown_line) != ""
 	popups.win_quip.text = String(texts.quip)
 	popups.win_hero.texture = CharacterArt.texture(String(texts.hero_key))
 	popups.win_streak.text = "Win streak %d / %d%s" % [filled, int(texts.streak_total), "  Chest next!" if save.chest_waiting() else ""]
@@ -1497,7 +1526,6 @@ func _show_crane_trace() -> void:
 func _build_prompt_views() -> void:
 	prompt_bubble = PromptBubble.new()
 	prompt_bubble.name = "PromptBubble"
-	prompt_bubble.touched.connect(_on_prompt_touched)
 	add_child(prompt_bubble)
 	move_child(prompt_bubble, popups.get_index())
 	prompt_hand = TutorialHand.new()
@@ -1813,8 +1841,11 @@ func _keep_clear(target: Dictionary) -> Array[Rect2]:
 		var points: Array[Vector2] = []
 		match String(_ptr.kind):
 			"swap", "cell":
-				for c in _ptr.cells:
-					points.append(_cell_point(c))
+				if String(_ptr.kind) == "swap" and _ptr.cells.size() == 2:   # the hand drags from one cell to the other: the whole path (grown by half the hand) stays clear (IR-161)
+					out.append(_cell_rect(_ptr.cells[0]).merge(_cell_rect(_ptr.cells[1])).grow(60.0))
+				else:
+					for c in _ptr.cells:
+						points.append(_cell_point(c))
 			"button":
 				points.append(hud.booster_rect(String(_ptr.button)).get_center())
 		for p in points:   # the fingertip is near the picture's top-left corner, the hand reaches right and down (and dips a little)
@@ -1822,6 +1853,10 @@ func _keep_clear(target: Dictionary) -> Array[Rect2]:
 		if prompt_arrow.visible and prompt_arrow.texture != null:
 			var sz: Vector2 = prompt_arrow.texture.get_size() * prompt_arrow.scale
 			out.append(Rect2(prompt_arrow.global_position - sz / 2.0, sz))
+	if popups != null and popups.line_popup != null and popups.line_popup.is_visible_in_tree():   # IR-300: the Peach Toss pop-up and its line arrows
+		out.append(popups.line_popup.get_global_rect())
+		for line in popups.line_buttons:
+			out.append((popups.line_buttons[line] as Control).get_global_rect())
 	return out
 
 
@@ -1832,9 +1867,10 @@ func _place_prompt_bubble(target: Dictionary) -> void:
 	_band_state = booster_needed()
 	var board: Rect2 = _board_rect()
 	var band_top: float = board.end.y + UiLayout.FRAME_THICKNESS + BANNER_PAD
-	var band_bottom: float = hud.booster_bar_top() if _band_state else size.y - _safe_margins().y - 16.0
+	var band_bottom: float = minf(hud.booster_bar_top(), size.y - _safe_margins().y)   # IR-300: never over a booster button, locked ones included
+	if skip_link != null and skip_link.visible:
+		band_bottom = minf(band_bottom, skip_link.position.y - 6.0)   # the Skip link sits above the booster row: the banner ends above it
 	prompt_bubble.set_viewport_size(size)
-	prompt_bubble.set_large(BOOSTER_BANNER_LEVELS.has(_level_number()))   # IR-300: big words on the four hero-booster tutorial levels
 	prompt_bubble.place_tutorial(size, board, board_grid.cell_size, band_top, band_bottom - 0.5, _hero_side_for(target), _keep_clear(target))
 
 

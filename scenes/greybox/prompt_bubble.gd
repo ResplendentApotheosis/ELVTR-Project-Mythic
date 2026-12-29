@@ -1,16 +1,13 @@
 # A hero's speech bubble (IR-123, IR-124, IR-126, IR-127): the hero's portrait from CharacterArt, a name ribbon in the colour the
 # story scenes use for that speaker, and the words. Looks only: the words come from TutorialPrompts, the timing from LevelSession.
 # Two layouts. CLASSIC (home page welcome): the hero stands ABOVE the box, feet 4% of the screen height clear of it (IR-150); place() puts it.
-# TUTORIAL (the level screen, IR-251, IR-252, IR-256, IR-260): the banner (ribbon plus box) sits in the band under the board and the hero is drawn
-# at about 0.65 of the board's height on the side away from the target, facing the board; place_tutorial() puts both. The board never moves for it.
-# set_large(true) (levels 11, 23, 29, 36, IR-300): the words are at least 18/390 of the view width high and the box grows to hold them.
-# box_rect / ribbon_rect / hero_rect / prompt_rect speak in view pixels (the scale included). A touch on the banner sends `touched`; elsewhere passes through.
+# TUTORIAL (the level screen, IR-251, IR-252, IR-256, IR-260, IR-300): the banner (ribbon plus box) is about 90% of the screen width under the board (it may lie over the bottom
+# board rows, never shrunk) and the hero stands on the board's top edge, 0.52 of the board's height, on the side away from the target; place_tutorial() puts both. The board never moves for them.
+# The banner never takes a touch (mouse filter IGNORE all through): a touch on a cell under it reaches the cell.
+# box_rect / ribbon_rect / hero_rect / prompt_rect speak in view pixels (the scale included). 
 # Check: run tests/greybox/test_tutorial_hero_ir251_252.gd and test_prompt_band_ir161.gd; F5 the greybox scene, F2, Reset progress: level 1 shows the banner under the board.
 class_name PromptBubble
 extends Control
-
-signal touched
-var last_touch: Vector2 = Vector2.ZERO   # where the touch that sent `touched` landed (view pixels), so the scene can pass it on to a booster button under the banner
 
 const MAX_WIDTH: float = 980.0
 const HEIGHT: float = 250.0   # the dialogue box itself
@@ -18,9 +15,9 @@ const FEET_SHARE: float = 0.04   # IR-150 (classic layout): the hero's feet are 
 const PORTRAIT: float = 315.0   # classic layout: the hero is drawn this big, standing over the box's left edge
 const TEXT_LEFT: float = 244.0   # the words start here (the hero stands above the box, not beside the text)
 const TEXT_SIZE: int = 34
-const MIN_TEXT_SIZE: int = 18   # IR-161: a long line shrinks the words down to this before it would spill out of the box
+const MIN_TEXT_SIZE: int = 18   # IR-161: the classic (home) bubble shrinks its words down to this before they would spill out of the box
 const NAME_SIZE: int = 32
-const LARGE_TEXT_SHARE: float = 18.0 / 390.0   # IR-300 (OQ-370 default A): a booster banner's words are at least 18 px high on a 390 px wide view, scaled with the width
+const TUTORIAL_TEXT_PX: float = 50.0   # IR-300: a tutorial banner's words are this high in view pixels: 18 px or more on a 390 px wide window (50 * 390 / 1080 = 18.05), at every window size
 const LARGE_TEXT_LEFT: float = 40.0   # a large banner's words start near the box edge (the hero stands beside the board, not over the box)
 const LARGE_PAD_TOP: float = 34.0   # a large banner: space above the words inside the box ...
 const LARGE_PAD: float = 48.0       # ... and above plus below together (the normal box uses 52 and 76)
@@ -28,13 +25,11 @@ const NAME_OUTLINE: Color = Color("2E1A0A")
 const RIBBON_GREEN: Color = Color("38A36B")
 const RIBBON_WIDTH: float = 330.0
 const RIBBON_HEIGHT: float = RIBBON_WIDTH * 183.0 / 528.0
-const HERO_RATIO: float = 0.65        # IR-251: the hero's opaque height as a share of the board's height
-const HERO_FLOOR: float = 0.30        # the hero shrinks (never below this share) only to keep a target or the pointer in view
-const HERO_GAP: float = 4.0           # view pixels between the hero's feet and the banner's top
-# IR-252 says the hero may cover at most ONE board column sideways. With the shipped hero pictures (about 0.8 as wide as tall) that cannot hold together
-# with 0.65 of the board's height on a phone (see the report). false = the height rule wins and the hero stands flush to the screen edge;
-# true = the column rule wins and the hero is made smaller.
-const HERO_CAP_ONE_COLUMN: bool = false
+const HERO_RATIO: float = 0.52        # IR-251 (29 Dec 2026, owner: 80% of 0.65): the hero's opaque height as a share of the board's height
+const BANNER_SHARE: float = 0.90      # IR-300: the banner's width as a share of the screen width (tolerance 0.87 to 0.93)
+const HERO_FLOOR: float = 0.48        # the hero shrinks (never below this share, the lowest the tests allow) only to keep a target or the pointer in view
+# IR-252: the hero covers at most ONE board column sideways. A hero this tall is about 0.8 as wide as tall, so it cannot stand beside a board that fills the screen:
+# it stands ABOVE the board instead (feet on the board's top edge, rectangle never touching the board), over the goal row when the gap is short.
 const PORTRAITS: Dictionary = {
 	"Kancil": "HERO_kancil_idle", "Binturong": "HERO_binturong_idle", "Red Panda": "HERO_red_panda_idle",
 	"Peafowl": "HERO_peafowl_idle", "Monkey": "MENTOR_MONKEY_idle",
@@ -53,7 +48,6 @@ var _k: float = 1.0   # the whole bubble is drawn at this scale (1.0 = normal)
 var _font_size: int = TEXT_SIZE
 var _large: bool = false               # IR-300: booster banner (big words, a box tall enough for them)
 var _box_h: float = HEIGHT             # the dialogue box height now (HEIGHT, or taller for a large banner)
-var _room_px: float = 100000.0         # the height the band gives the banner (view pixels), set by place_tutorial
 var _tutorial: bool = false            # TUTORIAL layout (place_tutorial was called)
 var _hero_side: String = "left"        # "left" or "right" of the board's centre line
 var _hero_mirrored: bool = false
@@ -63,8 +57,7 @@ static var _opaque_cache: Dictionary = {}   # portrait key -> {"x0", "y0", "x1",
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	gui_input.connect(_on_input)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE   # IR-300: the banner never blocks a touch on a cell under it
 	_panel = Panel.new()
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var box: StyleBoxTexture = UiKit.box("UI_PANEL")
@@ -80,6 +73,7 @@ func _ready() -> void:
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size = Vector2(600, 0)   # wide from the start: a label that wraps while narrow keeps a huge height
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_text)
 	_ribbon = TextureRect.new()
 	_ribbon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -93,6 +87,7 @@ func _ready() -> void:
 	_name.add_theme_color_override("font_color", UiKit.CREAM)
 	_name.add_theme_color_override("font_outline_color", NAME_OUTLINE)
 	_name.add_theme_constant_override("outline_size", 8)
+	_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_name)
 	visible = false
 
@@ -225,7 +220,7 @@ func _layout() -> void:
 	_compute_box_top()
 	if _panel == null or size.x < 100.0:   # not placed yet: place() lays it out
 		return
-	var large: bool = _tutorial and _large
+	var large: bool = _tutorial   # IR-300: every tutorial banner has the big words
 	var left: float = LARGE_TEXT_LEFT if large else TEXT_LEFT
 	var text_w: float = size.x - left - 36.0
 	_text.custom_minimum_size = Vector2(maxf(text_w, 1.0), 0.0)
@@ -251,39 +246,50 @@ func _layout() -> void:
 	_name.size = Vector2(ribbon_size.x * 0.68, ribbon_size.y)
 
 
-func _on_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-		last_touch = get_global_transform() * (event as InputEventMouse).position
-		touched.emit()
-	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
-		last_touch = get_global_transform() * (event as InputEventScreenTouch).position
-		touched.emit()
-
-
 # ---------------------------------------------------------------- IR-251, IR-252, IR-256, IR-260: the tutorial layout
 
 ## Lays the bubble out as a tutorial banner. `board` = the cells' rectangle and `cell` one cell's width, `band_top` / `band_bottom` = the room for the banner
 ## under the board (view pixels), `side` = "left" or "right" of the board's centre line (where the hero stands), `keep_clear` = rectangles the hero must not cover.
-## The banner gets the biggest scale that fits the band (so it never lies over the board); the hero is HERO_RATIO of the board's height unless that would cover a rectangle of `keep_clear`.
+## The banner is BANNER_SHARE of the screen width and never shrinks: it starts at `band_top`, and when it would end below `band_bottom` it moves up over the bottom
+## board rows (IR-300). The hero stands on the board's top edge, HERO_RATIO of the board's height, unless that would cover a rectangle of `keep_clear`.
 func place_tutorial(view: Vector2, board: Rect2, cell: float, band_top: float, band_bottom: float, side: String, keep_clear: Array[Rect2] = []) -> void:
 	_tutorial = true
 	_viewport = view
 	_hero_side = side
 	_hero_mirrored = HeroFacing.tutorial_mirror(_speaker, side)
-	var base: float = clampf(minf(view.x / UiLayout.DESIGN_SIZE.x, view.y / UiLayout.DESIGN_SIZE.y), 0.05, 1.0)
-	var room: float = maxf(band_bottom - band_top, 1.0)
-	_k = clampf(room / (RIBBON_HEIGHT / 2.0 + HEIGHT), 0.05, base)
-	_room_px = room
+	_k = TUTORIAL_TEXT_PX / float(TEXT_SIZE)   # the whole bubble is drawn this much bigger, so the words are TUTORIAL_TEXT_PX high
 	scale = Vector2(_k, _k)
 	_compute_box_top()
-	var w: float = (view.x / _k - 48.0) if _large else minf(view.x / _k - 48.0, MAX_WIDTH)   # IR-300: a large banner spans the screen
+	var w: float = view.x * BANNER_SHARE / _k
 	size = Vector2(w, total_height())
-	position = Vector2(clampf((view.x - w * _k) / 2.0, 0.0, maxf(view.x - w * _k, 0.0)), band_top)
+	position = Vector2((view.x - w * _k) / 2.0, band_top)
 	_layout()
+	position.y = _free_top(minf(band_top, band_bottom - total_height() * _k), total_height() * _k, board.position.y, band_bottom, keep_clear)
 	_place_hero(view, board, cell, keep_clear)
 
 
-func _place_hero(view: Vector2, board: Rect2, cell: float, keep_clear: Array[Rect2]) -> void:
+## The banner is never put over a rectangle of `keep_clear` (the target, the pointer, a booster button, the Peach Toss pop-up). `y0` is where it would stand; when that hits one,
+## the nearest spot just above or just below the rectangle is used (between `lowest_top` and `highest_bottom`). Over the board the banner takes no touch, so this costs the player nothing.
+func _free_top(y0: float, h: float, lowest_top: float, highest_bottom: float, keep_clear: Array[Rect2]) -> float:
+	if not _hits_any(_banner_at(y0, h), keep_clear):
+		return y0
+	var best: float = y0
+	var best_d: float = INF
+	for r in keep_clear:
+		if r.size.x <= 0.0:
+			continue
+		for y in [r.position.y - h - 2.0, r.end.y + 2.0]:
+			if y >= lowest_top and y + h <= highest_bottom and absf(y - y0) < best_d and not _hits_any(_banner_at(y, h), keep_clear):
+				best = y
+				best_d = absf(y - y0)
+	return best
+
+
+func _banner_at(y: float, h: float) -> Rect2:
+	return Rect2(position.x, y, size.x * _k, h)
+
+
+func _place_hero(view: Vector2, board: Rect2, _cell: float, keep_clear: Array[Rect2]) -> void:
 	_hero_rect = Rect2()
 	var opaque: Dictionary = _opaque_of(portrait_key(_speaker))
 	if opaque.is_empty() or _portrait.texture == null:
@@ -294,11 +300,8 @@ func _place_hero(view: Vector2, board: Rect2, cell: float, keep_clear: Array[Rec
 	_portrait.flip_h = _hero_mirrored
 	var ow: float = float(int(opaque.x1) - int(opaque.x0) + 1)
 	var oh: float = float(int(opaque.y1) - int(opaque.y0) + 1)
-	var feet_y: float = position.y - HERO_GAP
+	var feet_y: float = board.position.y   # the hero stands on the board's top edge (its rectangle never enters the board, IR-252)
 	var s: float = HERO_RATIO * board.size.y / oh
-	if HERO_CAP_ONE_COLUMN:   # the hero may cover one column of the board and the strip beside it
-		var strip: float = (board.position.x if _hero_side == "left" else view.x - board.end.x) + cell
-		s = minf(s, strip / ow)
 	s = minf(s, minf(feet_y / oh, view.x / ow))   # the whole hero stays inside the screen
 	var floor_s: float = HERO_FLOOR * board.size.y / oh
 	var rect: Rect2 = _hero_rect_at(s, ow, oh, feet_y, view.x)
@@ -361,17 +364,15 @@ func _fit_text(text_w: float) -> void:
 	_text.add_theme_font_size_override("font_size", _font_size)
 
 
-## IR-300: the words are at least LARGE_TEXT_SHARE of the view width high (on screen), and the box grows until every line fits.
+## IR-300: the words keep the normal size (the whole bubble is drawn bigger, TUTORIAL_TEXT_PX high on screen); the box holds every line (at least three lines tall), never shrunk to a band.
 func _fit_large(text_w: float) -> void:
-	_font_size = maxi(TEXT_SIZE, ceili(LARGE_TEXT_SHARE * _viewport.x / _k))
-	_box_h = _words_height(text_w, _font_size) + LARGE_PAD
-	# The band between the board and the booster row is fixed (IR-161, IR-256): when words this big do not fit it, they shrink to the biggest size that does (never below the normal size).
-	while _font_size > TEXT_SIZE and (_box_top + _box_h) * _k > _room_px:
-		_font_size -= 1
-		_box_h = _words_height(text_w, _font_size) + LARGE_PAD
+	_font_size = TEXT_SIZE
+	var font: Font = _text.get_theme_font("font")
+	var three_lines: float = 3.0 * font.get_height(_font_size) if font != null else 0.0
+	_box_h = maxf(_words_height(text_w, _font_size), three_lines) + LARGE_PAD   # at least three lines tall, so short prompts do not make the banner jump (IR-161)
 	_text.add_theme_font_size_override("font_size", _font_size)
 
-## Marks the banner as a booster tutorial banner (levels 11, 23, 29, 36): bigger words, a taller box (IR-300). Call before place_tutorial().
+## Kept for older callers: every tutorial banner is large now (IR-300, 29 Dec 2026).
 func set_large(on: bool) -> void:
 	_large = on
 

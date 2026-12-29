@@ -22,7 +22,8 @@ const SCENE: String = "res://scenes/greybox/greybox.tscn"
 # The five windows (390x844, 360x800, 540x960, 820x1180, 768x1024). project.godot: base 1080x1920, canvas_items, aspect expand.
 # Taller than 9:16 -> width 1080 (390x844 -> 1080x2337, 360x800 -> 1080x2400, 540x960 -> 1080x1920).
 # Wider than 9:16 -> height 1920, width = 1920*w/h (820x1180 -> 1334x1920, 768x1024 -> 1440x1920).
-const SIZES: Array[Vector2] = [Vector2(1080, 1080.0 * 844.0 / 390.0), Vector2(1080, 2400), Vector2(1080, 1920), Vector2(1920.0 * 820.0 / 1180.0, 1920), Vector2(1920.0 * 768.0 / 1024.0, 1920)]
+# CHANGED 29 Dec 2026 (OWNER DECISION): the PRIMARY sizes 412x915 and 538x802 come first, then the old five (390x844 is an additional size now).
+const SIZES: Array[Vector2] = [Vector2(1080, 1080.0 * 915.0 / 412.0), Vector2(1920.0 * 538.0 / 802.0, 1920), Vector2(1080, 1080.0 * 844.0 / 390.0), Vector2(1080, 2400), Vector2(1080, 1920), Vector2(1920.0 * 820.0 / 1180.0, 1920), Vector2(1920.0 * 768.0 / 1024.0, 1920)]
 const LONGEST: String = "Swap two neighbouring pieces to line up three of one kind, then watch the brambles break. Match next to the brambles to clear a path to the shrine!"
 
 var _scratch: Array[String] = []
@@ -135,29 +136,37 @@ func _check_clear(scene: Control, vp: Vector2, label: String, _level: int, prote
 	var board: Rect2 = _board(scene)
 	# CHANGED 28 Dec 2026 (IR-252, IR-256): the HERO may now overlap the board's edge (own tests: test_tutorial_hero_ir251_252.gd), so "the prompt"
 	# below means the banner = dialogue box + name ribbon. The hero picture is only required to stay inside the viewport.
-	for part in ["box_rect", "ribbon_rect"]:
-		var r: Rect2 = bubble.call(part)
-		assert_lte(_area(r.intersection(board)), 0.01, "%s: %s does not overlap the board %s (rect %s)" % [label, part, board, r])
+	# CHANGED 29 Dec 2026 (OWNER DECISION, IR-300, OQ-327): the band rule YIELDS: the banner may lie over the BOTTOM board rows (never shrunk), so "does not overlap the board"
+	# is replaced by: never over a target cell, the pointer's cells or the hero, and (below) never over a booster button.
 	var prompt: Rect2 = (bubble.call("box_rect") as Rect2).merge(bubble.call("ribbon_rect") as Rect2)
-	assert_lte(_area(prompt.intersection(board)), 0.01, "%s: the banner does not overlap the board" % label)
+	var target: Dictionary = (scene.get("session") as LevelSession).tutorial_prompt_showing().get("target", {}) as Dictionary
+	for c in target.get("cells", []):
+		assert_lte(_area(prompt.intersection(_cell_rect(scene, c))), 0.01, "%s: the banner does not cover the target cell %s" % [label, c])
+	assert_lte(_area(prompt.intersection(bubble.call("hero_rect") as Rect2)), 0.01, "%s: the banner does not cover the hero" % label)
+	var covered_rows: int = 0
+	for y in range((scene.get("session") as LevelSession).board().height):
+		if _area(prompt.intersection(_cell_rect(scene, Vector2i(0, y)).merge(_cell_rect(scene, Vector2i((scene.get("session") as LevelSession).board().width - 1, y))))) > 1.0:
+			covered_rows += 1
+	print("%s: the banner lies over %d board row(s)" % [label, covered_rows])
 	assert_true(Rect2(Vector2.ZERO, vp).encloses(bubble.call("portrait_view_rect") as Rect2), "%s: the hero picture is inside the viewport" % label)
 	var tail: Rect2 = bubble.call("tail_rect")
 	var union: Rect2 = prompt.merge(tail) if tail.size != Vector2.ZERO else prompt
 	assert_true(Rect2(Vector2.ZERO, vp).encloses(union), "%s: the prompt (tail included) is inside the viewport %s, got %s" % [label, vp, union])
 	var hud: GreyboxHud = scene.get("hud") as GreyboxHud
 	assert_lte(_area(prompt.intersection(hud.top_strip_rect())), 0.01, "%s: the goal counter and top bar are not covered" % label)
-	if protect_row:   # only in the booster-needed state (IR-161 (4)); otherwise the banner may cover the row
-		assert_lte(_area(prompt.intersection(_row_rect(hud))), 0.01, "%s: the booster row is not covered" % label)
+	# CHANGED 29 Dec 2026: in EVERY tutorial the banner never covers a booster button (the old permission outside the booster-needed state is withdrawn)
+	for br in ROW_BOOSTERS:
+		var r: Rect2 = hud.booster_rect(br)
+		if r.size.x > 0.0:
+			assert_lte(_area(prompt.intersection(r)), 0.01, "%s: the banner does not cover the %s button" % [label, br])
+	assert_lte(_area(prompt.intersection(_row_rect(hud))), 0.01, "%s: the booster row is not covered (protect_row=%s)" % [label, protect_row])
 	# the tail is a thin pointer
 	if tail.size != Vector2.ZERO:
 		var cs: float = float((scene.get("board_grid") as Node2D).get("cell_size"))
 		assert_lte(minf(tail.size.x, tail.size.y), 0.25 * cs + 0.01, "%s: the tail is at most 0.25 cell wide" % label)
-	# the fixed band
-	var booster_top: float = hud.booster_bar_top() if protect_row else _bottom_edge(scene, vp)
-	var band: Rect2 = _band(vp, board, booster_top)
-	assert_gte(band.position.y, board.end.y - 0.01, "%s: the band starts at or under the board's bottom edge" % label)
-	assert_lte(band.end.y, booster_top + 0.01, "%s: the band ends at the booster row (or the bottom edge)" % label)
-	assert_true(band.encloses(prompt), "%s: the prompt rect %s lies in the band %s" % [label, prompt, band])
+	# the band YIELDS (29 Dec 2026): the banner ends above the booster row (never over a button) and is never shrunk; it may start above the board's bottom edge
+	assert_lte(prompt.end.y, hud.booster_bar_top() + 0.01, "%s: the banner ends at or above the booster row top %.1f" % [label, hud.booster_bar_top()])
+	assert_lte(prompt.end.y, _bottom_edge(scene, vp) + 0.01, "%s: the banner ends at or above the bottom safe edge" % label)
 
 
 # ---------------------------------------------------------------- test cases 1 to 3 (every prompt, all five sizes)
@@ -319,17 +328,39 @@ func test_IR161_a_first_move_touch_on_a_cell_that_used_to_be_under_the_banner_st
 			assert_eq(session.moves_left(), 30, "a single touch costs no move")
 
 
-func test_IR161_a_touch_on_the_bubble_still_dismisses_it() -> void:
-	var vp: Vector2 = Vector2(1080, 1920)   # window 540x960
-	var scene: Control = await _open(1, vp)
-	if not _has_api(scene):
-		return
-	var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
-	var session: LevelSession = scene.get("session") as LevelSession
-	assert_eq(String(session.tutorial_prompt_showing().get("id", "")), "1.start")
-	bubble.touched.emit()
-	await get_tree().process_frame
-	assert_ne(String(session.tutorial_prompt_showing().get("id", "")), "1.start", "the bubble's own touch dismisses 1.start")
+## (7) REPLACED 29 Dec 2026 (OWNER DECISION; test 10 of the old list WITHDRAWN): "a touch on the bubble dismisses it" is gone. The banner never stops a touch (neither it nor a child is
+## MOUSE_FILTER_STOP), and a touch on banner pixels that lie over no cell and not on the Skip button does nothing: the banner stays. Only the Skip button takes a touch (IR-300 tests 7, 8).
+func test_IR161_7_the_banner_never_stops_touches_and_a_touch_on_banner_pixels_over_no_cell_does_nothing() -> void:
+	for vp in [SIZES[0], SIZES[1]]:
+		var scene: Control = await _open(1, vp)
+		if not _has_api(scene):
+			return
+		var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
+		var session: LevelSession = scene.get("session") as LevelSession
+		assert_eq(String(session.tutorial_prompt_showing().get("id", "")), "1.start")
+		assert_ne(bubble.mouse_filter, Control.MOUSE_FILTER_STOP, "%dx%d: the banner does not stop touches" % [int(vp.x), int(vp.y)])
+		var banner: Rect2 = (bubble.call("box_rect") as Rect2).merge(bubble.call("ribbon_rect") as Rect2)
+		var board: Rect2 = _board(scene)
+		var point: Vector2 = Vector2(-1, -1)
+		var y: float = banner.position.y + 2.0
+		while y < banner.end.y - 2.0 and point.x < 0.0:
+			var x: float = banner.position.x + 2.0
+			while x < banner.end.x - 2.0 and point.x < 0.0:
+				if not board.has_point(Vector2(x, y)):
+					point = Vector2(x, y)
+				x += 8.0
+			y += 8.0
+		if point.x < 0.0:
+			continue
+		for pressed in [true, false]:
+			var e: InputEventMouseButton = InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = pressed
+			e.position = point
+			e.global_position = point
+			scene.call("_unhandled_input", e)
+		await _settle()
+		assert_eq(String(session.tutorial_prompt_showing().get("id", "")), "1.start", "%dx%d: a touch on banner pixels over no cell does nothing, the banner stays" % [int(vp.x), int(vp.y)])
 
 
 # ---------------------------------------------------------------- test case 6: presentation only
@@ -431,7 +462,7 @@ func test_IR161_T7_level_12_at_all_five_sizes_keeps_board_scale_1_and_the_band_r
 		assert_false(_needed(scene), "%s: no booster is needed on level 12 (no booster-needed state)" % label)
 		assert_almost_eq(float(scene.call("board_scale")), 1.0, 0.001, "%s: the board is at scale 1.0 (not 0.75)" % label)
 		# no overlap with board, goal counter, top bar; the band bottom is the safe edge (the booster row is NOT protected)
-		_check_clear(scene, vp, label, 12, false)
+		_check_clear(scene, vp, label, 12, true)
 		var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
 		var edge: float = _bottom_edge(scene, vp)
 		assert_lte((bubble.call("prompt_rect") as Rect2).end.y, edge + 0.01, "%s: the prompt ends at or above the bottom safe edge %s" % [label, edge])
@@ -525,8 +556,9 @@ func test_IR161_T9c_the_open_peach_toss_popup_keeps_the_row_clear_while_a_prompt
 			_check_clear(scene, vp, label, 26, true)
 
 
-## Test 10: level 12, a touch on a booster button under the banner dismisses the banner and the booster acts; the tap spends no move.
-func test_IR161_T10_tapping_a_booster_under_the_banner_dismisses_it_and_the_booster_acts_without_a_move() -> void:
+## Test 10 (REPLACED 29 Dec 2026, OWNER DECISION): no banner lies over a booster button in any tutorial, so there is no covered button to tap. Level 12 at 412x915 and 538x802 (and the
+## other sizes): the banner rect does not intersect any booster button rect; tapping a booster button works at once and dismisses the banner as a touch that reaches the booster row.
+func test_IR161_T10_level_12_banner_does_not_cover_a_booster_button_and_a_tap_on_a_button_arms_it_and_dismisses_the_banner() -> void:
 	for vp in SIZES:
 		var label: String = "level 12 at %dx%d" % [int(vp.x), int(vp.y)]
 		var scene: Control = await _open(12, vp, [], _earlier(12))
@@ -539,16 +571,82 @@ func test_IR161_T10_tapping_a_booster_under_the_banner_dismisses_it_and_the_boos
 		var hud: GreyboxHud = scene.get("hud") as GreyboxHud
 		var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
 		assert_eq(_showing_id(scene), "12.start", "%s: the banner shows" % label)
+		var banner: Rect2 = (bubble.call("box_rect") as Rect2).merge(bubble.call("ribbon_rect") as Rect2)
+		for b in ROW_BOOSTERS:
+			var r: Rect2 = hud.booster_rect(b)
+			if r.size.x > 0.0:
+				assert_lte(_area(banner.intersection(r)), 0.01, "%s: the banner does not intersect the %s button" % [label, b])
 		var moves: int = session.moves_left()
 		var coins: int = session.coins()
-		var point: Vector2 = hud.booster_rect("hoof_tap").get_center()
-		scene.call("tap_view_point", point)
+		scene.call("tap_view_point", hud.booster_rect("hoof_tap").get_center())
 		await get_tree().process_frame
 		assert_false(bubble.visible, "%s: the banner is gone at once" % label)
 		assert_ne(_showing_id(scene), "12.start", "%s: the prompt is dismissed" % label)
 		assert_eq(session.armed_hero_booster(), "hoof_tap", "%s: the touched booster is armed (it works at once)" % label)
 		assert_eq(session.moves_left(), moves, "%s: the tap itself spends no move" % label)
 		assert_eq(session.coins(), coins, "%s: the tap itself spends no coins" % label)
+
+
+## Test 11 (NEW 29 Dec 2026; CHANGED same day by the coordinator: level 1's row 7 is bramble in every cell, so "a row 7 cell" cannot be tapped): at 412x915 and 538x802 a tap on the LOWEST plain
+## cell of a board row that the banner covers selects that cell; see IR-300 test 7. Spec wording to correct: IR-161 test 11 and IR-300 test 7 name level 1 row 7.
+func test_IR161_T11_a_tap_on_a_plain_cell_under_the_banner_selects_it_at_the_primary_sizes() -> void:
+	var tested: int = 0
+	for vp in [SIZES[0], SIZES[1]]:
+		for level in [1, 2, 3, 6]:
+			var scene: Control = await _open(level, vp)
+			if not _has_api(scene):
+				return
+			var session: LevelSession = scene.get("session") as LevelSession
+			var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
+			if not bubble.visible:
+				continue
+			var banner: Rect2 = (bubble.call("box_rect") as Rect2).merge(bubble.call("ribbon_rect") as Rect2)
+			var board: BoardModel = session.board()
+			var cell: Vector2i = Vector2i(-1, -1)
+			for y in range(board.height - 1, -1, -1):
+				for x in range(board.width):
+					if cell.x < 0 and _area(banner.intersection(_cell_rect(scene, Vector2i(x, y)))) > 1.0 and board.is_playable(x, y) and board.content_id(x, y) == "" and board.overlay_id(x, y) == "" and board.get_color(x, y) != "":
+						cell = Vector2i(x, y)
+			if cell.x < 0:
+				continue
+			tested += 1
+			var point: Vector2 = _cell_rect(scene, cell).get_center()
+			for pressed in [true, false]:
+				var e: InputEventMouseButton = InputEventMouseButton.new()
+				e.button_index = MOUSE_BUTTON_LEFT
+				e.pressed = pressed
+				e.position = point
+				e.global_position = point
+				scene.call("_unhandled_input", e)
+			assert_eq((scene.get("input") as BoardInput).selected, cell, "level %d at %dx%d: the covered cell %s is selected" % [level, int(vp.x), int(vp.y), cell])
+			(scene.get("input") as BoardInput).cancel()
+			scene.queue_free()
+	assert_gt(tested, 0, "some banner covered a plain cell at a primary size")
+
+
+## Test 12 (NEW 29 Dec 2026): tests 7 and 8 (booster row clear, buttons tappable) on EVERY tutorial level of the file at 412x915 and 538x802, not only level 12.
+func test_IR161_T12_every_tutorial_level_banner_leaves_the_booster_buttons_clear_at_the_primary_sizes() -> void:
+	var levels: Array[int] = []
+	var file: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://data/tutorial/prompts.json")) as Dictionary).get("levels", {})
+	for k in file.keys():
+		levels.append(int(k))
+	levels.sort()
+	for vp in [SIZES[0], SIZES[1]]:
+		for level in levels:
+			var label: String = "level %d at %dx%d" % [level, int(vp.x), int(vp.y)]
+			var scene: Control = await _open(level, vp, [], _earlier(level))
+			if not _has_api(scene):
+				return
+			var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
+			if not bubble.visible:
+				continue   # level 5's banner shows at the first idle hint only
+			var hud: GreyboxHud = scene.get("hud") as GreyboxHud
+			var banner: Rect2 = (bubble.call("box_rect") as Rect2).merge(bubble.call("ribbon_rect") as Rect2)
+			for b in ROW_BOOSTERS:
+				var r: Rect2 = hud.booster_rect(b)
+				if r.size.x > 0.0:
+					assert_lte(_area(banner.intersection(r)), 0.01, "%s: the banner does not cover the %s button" % [label, b])
+			scene.queue_free()
 
 
 ## Test 11: board scale is 1.0 before, during and after a level 12 prompt, and returns to 1.0 after the booster-needed state ends.

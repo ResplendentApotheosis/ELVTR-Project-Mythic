@@ -33,8 +33,7 @@ func _win(rockets: int, streak_before: int) -> Dictionary:
 func test_IR314_1_a_win_with_three_leftover_moves() -> void:
 	var w: Dictionary = _win(3, 0)
 	_assert_won_texts(w, "+35 coins")
-	assert_ne(String(w.get("bonus_line", "")), "", "a bonus line shows (plus 5 per finale rocket)")
-	assert_true(String(w.get("bonus_line", "")).contains("3"), "with the number of finale rockets")
+	assert_eq(String(w.get("breakdown_line", "")), "20 for the win, 15 for 3 finale rockets", "the small line below the button (IR-314 test 1, 29 Dec 2026): 5 x K coins for K rockets")
 	assert_eq(int(w.get("rockets", -1)), 3)
 	assert_eq(int(w.get("coins_earned", -1)), 35, "20 + 3 x 5")
 	assert_eq(int(w.get("coins_earned", -1)), GoalTracker.win_coins(3), "read from the one rules constant")
@@ -47,11 +46,33 @@ func test_IR314_1_a_win_with_three_leftover_moves() -> void:
 	assert_eq(s.coins(), 535, "coins in the save rise by 35")
 
 
-func test_IR314_2_a_win_on_the_last_move_has_no_bonus_line() -> void:
+func test_IR314_2_a_win_on_the_last_move_shows_plus_20_and_only_the_win_line() -> void:
 	var w: Dictionary = _win(0, 0)
-	assert_eq(String(w.get("bonus_line", "x")), "", "the bonus line is not shown")
+	assert_eq(String(w.get("breakdown_line", "x")), "20 for the win", "0 rockets: the small line is just '20 for the win' (CHANGED 29 Dec 2026, OQ-379 (c))")
 	assert_eq(int(w.get("coins_earned", -1)), 20)
 	_assert_won_texts(w, "+20 coins")
+
+
+func test_IR314_2a_a_win_with_one_leftover_move_uses_the_singular_rocket() -> void:
+	var w: Dictionary = _win(1, 0)
+	assert_eq(String(w.get("breakdown_line", "")), "20 for the win, 5 for 1 finale rocket", "singular 'rocket' for 1 (OQ-380 (h), the engineer's reading)")
+	assert_eq(int(w.get("coins_earned", -1)), 25)
+	_assert_won_texts(w, "+25 coins")
+	# the number on the button equals the coins added, and the line's numbers add up to it
+	var line: String = String(w.get("breakdown_line", ""))
+	var rx: RegEx = RegEx.new()
+	rx.compile("(\\d+) for")
+	var sum: int = 0
+	for m in rx.search_all(line):
+		sum += int(m.get_string(1))
+	assert_eq(sum, int(w.get("coins_earned", -1)), "20 + 5 adds up to the amount on the button")
+	for r in [0, 2, 3, 4, 5]:
+		var wr: Dictionary = _win(r, 0)
+		var total: int = 0
+		for m in rx.search_all(String(wr.get("breakdown_line", ""))):
+			total += int(m.get_string(1))
+		assert_eq(total, GoalTracker.win_coins(r), "%d rockets: the line's numbers add up to %d" % [r, GoalTracker.win_coins(r)])
+		assert_eq(String(wr.get("coins_line", "")), "+%d coins" % GoalTracker.win_coins(r))
 
 
 func test_IR314_3_the_win_streak_bar() -> void:
@@ -106,7 +127,7 @@ func test_IR315_1_first_offer_costs_300() -> void:
 	assert_eq(String(o.get("buy_text", "")), "+5 moves")
 	assert_eq(String(o.get("price_text", "")), "300 coins")
 	_assert_offer_texts(o)
-	assert_eq(String(o.get("count_line", "")), "Offer 1 of 5")
+	assert_eq(String(o.get("count_line", "")), "Continue 1 of 5")
 	assert_eq(String(o.get("decline_text", "")), "Give up")
 	assert_true(bool(o.get("buy_enabled", false)))
 	assert_eq(int(o.get("price", 0)), GoalTracker.FIRST_OFFER_PRICE, "from the tracker's constant")
@@ -130,7 +151,7 @@ func test_IR315_2_later_offers_cost_500_up_to_the_fifth() -> void:
 		var o: Dictionary = _offer(k, 900)
 		assert_eq(String(o.get("buy_text", "")), "+5 moves", "offer %d" % k)
 		assert_eq(String(o.get("price_text", "")), "500 coins", "offer %d" % k)
-		assert_eq(String(o.get("count_line", "")), "Offer %d of 5" % k)
+		assert_eq(String(o.get("count_line", "")), "Continue %d of 5" % k)
 	assert_eq(_offer(6, 900), {}, "there is no sixth offer (IR-37)")
 
 

@@ -16,6 +16,7 @@ const PACE_FACTOR: float = 1.15
 const SWAP_WOBBLE_ENABLED: bool = true
 ## IR-287: the longest a cleared cell may stay empty, counted from its pop start (0.25 s plus the pace).
 const EMPTY_LIMIT: float = 0.29
+const EMPTY_CELL_MAX: float = 0.50   # owner 29 Dec 2026 (OQ-377): no single cell stays empty for this long or longer (a lantern's own float wait excepted)
 const SWAP: float = 0.12 * PACE_FACTOR          # IR-145 / IR-285: the swap slides 0.138 s
 const INVALID_SWAP: float = 0.2 * PACE_FACTOR
 const CLEAR: float = 0.12
@@ -578,6 +579,8 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 	_early_top_spawns(steps)
 	_stagger_fades(steps)
 	_late_cart_roll(steps)
+	_early_after_pops(steps)
+	_pin_thuds(steps)
 	PlanTiming.settle_rocket_waits(steps)   # IR-169 (7): the last passes may have moved a landing: the wait is read once more on the final plan
 	PlanTiming.stamp_cause_done(steps)
 	if true:
@@ -1986,7 +1989,7 @@ static func _hold_lantern_cells_raw(steps: Array[Dictionary]) -> void:
 					var from: Vector2i = m["from"]
 					if to == cell or (to.x == cell.x and from.y <= cell.y and to.y >= from.y):
 						var at: float = starts[j] + float(md.get(to, cd.get(to.x, 0.0)))
-						hits.append({"step": j, "cell": to, "start": at})
+						hits.append({"step": j, "cell": to, "start": at, "from": from})
 						earliest = minf(earliest, at)
 			elif ty == "spawn":
 				var sd: Dictionary = s.get("cell_delays", {})
@@ -1997,6 +2000,75 @@ static func _hold_lantern_cells_raw(steps: Array[Dictionary]) -> void:
 						var at2: float = starts[j] + float(sd.get(c, sc.get(c.x, 0.0)))
 						hits.append({"step": j, "cell": c, "start": at2})
 						earliest = minf(earliest, at2)
+		var grew: bool = not hits.is_empty()   # a move into a cell that a held piece leaves must wait too (and a new piece entering it): otherwise two pictures share that cell
+		while grew:
+			grew = false
+			var left: Array[Vector2i] = []
+			for h in hits:
+				if h.has("from"):
+					left.append(h["from"])
+			for j in range(lo, hi):   # and a later move of a held piece (it starts from the cell the held move ends in) waits too
+				if String(steps[j].type) != "fall":
+					continue
+				var md5: Dictionary = steps[j].get("move_delays", {})
+				var cd5: Dictionary = steps[j].get("column_delays", {})
+				for m in steps[j].moves:
+					var to5: Vector2i = m["to"]
+					if to5 == m["from"]:
+						continue
+					var after_held: bool = false
+					for h in hits:
+						if h["cell"] == m["from"] and int(h.step) <= j and not (int(h.step) == j and h.get("from", NO_CELL) == m["from"]):
+							after_held = true
+					if not after_held:
+						continue
+					var known3: bool = false
+					for h in hits:
+						if int(h.step) == j and h["cell"] == to5:
+							known3 = true
+					if known3:
+						continue
+					var at5: float = starts[j] + float(md5.get(to5, cd5.get(to5.x, 0.0)))
+					hits.append({"step": j, "cell": to5, "start": at5, "from": m["from"]})
+					earliest = minf(earliest, at5)
+					grew = true
+			for j in range(lo, hi):
+				var s2: Dictionary = steps[j]
+				var ty2: String = String(s2.type)
+				if ty2 == "fall":
+					var md2: Dictionary = s2.get("move_delays", {})
+					var cd2: Dictionary = s2.get("column_delays", {})
+					for m in s2.moves:
+						var to2: Vector2i = m["to"]
+						if to2 == m["from"] or not left.has(to2):
+							continue
+						var known: bool = false
+						for h in hits:
+							if int(h.step) == j and h["cell"] == to2:
+								known = true
+						if known:
+							continue
+						var at3: float = starts[j] + float(md2.get(to2, cd2.get(to2.x, 0.0)))
+						hits.append({"step": j, "cell": to2, "start": at3, "from": m["from"]})
+						earliest = minf(earliest, at3)
+						grew = true
+				elif ty2 == "spawn":
+					var sd2: Dictionary = s2.get("cell_delays", {})
+					var sc2: Dictionary = s2.get("column_delays", {})
+					for p in s2.pieces:
+						var c4: Vector2i = p.cell
+						if not left.has(c4):
+							continue
+						var known2: bool = false
+						for h in hits:
+							if int(h.step) == j and h["cell"] == c4:
+								known2 = true
+						if known2:
+							continue
+						var at4: float = starts[j] + float(sd2.get(c4, sc2.get(c4.x, 0.0)))
+						hits.append({"step": j, "cell": c4, "start": at4})
+						earliest = minf(earliest, at4)
+						grew = true
 		if hits.is_empty() or earliest >= first - 0.0005:
 			continue
 		var delta: float = first - earliest
@@ -2007,7 +2079,9 @@ static func _hold_lantern_cells_raw(steps: Array[Dictionary]) -> void:
 				by_step[int(h.step)] = []
 			(by_step[int(h.step)] as Array).append(h)
 		var added: Array[Dictionary] = []
-		for j in by_step:
+		var step_keys: Array = by_step.keys()
+		step_keys.sort()   # the held steps keep their original order (a later step may start from a cell an earlier one fills)
+		for j in step_keys:
 			var step: Dictionary = steps[int(j)]
 			var is_fall: bool = String(step.type) == "fall"
 			var key: String = "move_delays" if is_fall else "cell_delays"
@@ -2059,7 +2133,7 @@ static func _hold_lantern_cells_raw(steps: Array[Dictionary]) -> void:
 				step["pieces"] = rest2
 			added.append(own_step)
 		for a in added:
-			steps.insert(hi, a)
+			_insert_step(steps, hi, a)
 			hi += 1
 		var moved: Array[Vector2i] = []   # the landing squash of these cells follows them
 		var latest: float = 0.0
@@ -2089,7 +2163,7 @@ static func _hold_lantern_cells_raw(steps: Array[Dictionary]) -> void:
 				extra.erase("at")
 				extra["with"] = li
 				extra["offset"] = latest - starts[li]
-				steps.insert(hi, extra)
+				_insert_step(steps, hi, extra)
 				break
 		starts = start_times(steps)
 
@@ -3713,3 +3787,57 @@ static func _late_cart_roll(steps: Array[Dictionary]) -> void:
 		var want: float = still - 0.06
 		if starts[i] < want:
 			steps[i]["offset"] = float(steps[i].get("offset", 0.0)) + (want - starts[i])
+
+
+## An early fall (a hole refilled while the chain goes on) never starts a few frames before the pop of a cell it falls into: the picture that still stands there
+## pops first (the plan is read in start order, so the piece must not be on its way before the cell is cleared). Looks only.
+static func _early_after_pops(steps: Array[Dictionary]) -> void:
+	var starts: Array[float] = start_times(steps)
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if not s.has("at") or s.has("with") or String(s.type) != "fall":
+			continue
+		var latest: float = float(s.at)
+		for m in s.moves:
+			var to: Vector2i = m["to"]
+			for j in range(steps.size()):
+				if String(steps[j].type) != "clear" or starts[j] <= float(s.at) or starts[j] > float(s.at) + 0.06:
+					continue
+				if (steps[j].cells as Array).has(to):
+					latest = maxf(latest, starts[j])
+		if latest > float(s.at):
+			var shift: float = latest - float(s.at)
+			steps[i]["at"] = latest
+			for k in range(i + 1, steps.size()):
+				if int(steps[k].get("with", -1)) == i or (steps[k].has("at") and String(steps[k].type) == "spawn" and absf(float(steps[k].at) - (latest - shift)) < 0.0005):
+					if steps[k].has("at"):
+						steps[k]["at"] = float(steps[k].at) + shift
+
+
+const REF_KEYS: Array[String] = ["with", "depends_on", "cause", "hitter", "set_off_by", "takeoff"]   # step fields that hold the index of another step
+
+## Inserts `step` at `index` in the middle of a plan and moves every reference (with, depends_on, ...) to a step at or after `index` one place on, so no step ends
+## up pointing at its neighbour. The new step's own references are left as they are.
+static func _insert_step(steps: Array[Dictionary], index: int, step: Dictionary) -> void:
+	for s in steps:
+		for key in REF_KEYS:
+			if s.has(key) and int(s[key]) >= index:
+				s[key] = int(s[key]) + 1
+	steps.insert(index, step)
+
+
+## A Crane's landing thud plays on the frame the Crane lands. The thud is pinned with an absolute `at` when the plan is first built; the later passes (squeeze, falls
+## re-timed) move the landing and leave the thud behind, so it could play well after everything else was still (a standstill). Reads the landing again. Looks only.
+static func _pin_thuds(steps: Array[Dictionary]) -> void:
+	var starts: Array[float] = start_times(steps)
+	for i in range(steps.size()):
+		if String(steps[i].type) != "crane_thud":
+			continue
+		var best: int = -1
+		for j in range(steps.size()):
+			if String(steps[j].type) == "fire" and String(steps[j].get("name", "")) == "crane_landing" and (steps[j].get("cell", Vector2i(-9, -9)) as Vector2i) == (steps[i].cell as Vector2i):
+				if best < 0 or absf(starts[j] - float(steps[i].at)) < absf(starts[best] - float(steps[i].at)):
+					best = j
+		if best >= 0 and absf(starts[best] - float(steps[i].at)) > 0.0005:
+			steps[i]["at"] = starts[best]
+			steps[i]["start"] = starts[best]

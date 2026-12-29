@@ -61,6 +61,7 @@ var pre_tiles: Dictionary = {}    # item -> {"button", "tick", "price"}
 var pre_total: HBoxContainer
 var pre_message: Label
 var pre_start_button: Button
+var pre_back_button: Button
 # pause
 var restart_button: Button
 var life_line: Label
@@ -167,8 +168,6 @@ func _build_win() -> void:
 	box.add_child(win_hero)
 	win_coins = UiKit.coin_row("+0", UiKit.FONT_TITLE)
 	box.add_child(win_coins)
-	win_rockets = UiKit.label("", UiKit.FONT_SMALL)
-	box.add_child(win_rockets)
 	win_quip = _wrap(UiKit.label("", UiKit.FONT_SMALL))
 	box.add_child(win_quip)
 	win_streak = UiKit.label("", UiKit.FONT_SMALL, "NumberLabel")
@@ -177,6 +176,8 @@ func _build_win() -> void:
 	box.add_child(win_milestone)
 	next_button = UiKit.button("Next level")   # text set from ResultTexts
 	box.add_child(_centred(next_button))
+	win_rockets = UiKit.label("", UiKit.FONT_SMALL)   # the small coin breakdown under the button (IR-314)
+	box.add_child(win_rockets)
 	win_home_button = UiKit.button("Home", true)   # IR-107: back to the home screen
 	box.add_child(_centred(win_home_button))
 	play_again_button = UiKit.button("Play again (debug)", true)
@@ -283,6 +284,9 @@ func _build_pre() -> void:
 	box.add_child(pre_message)
 	pre_start_button = UiKit.button("Start")
 	box.add_child(_centred(pre_start_button))
+	pre_back_button = UiKit.button("Back", true)   # shown only when Restart opened the choice (IR-313)
+	pre_back_button.name = "PreBackButton"
+	box.add_child(_centred(pre_back_button))
 
 
 ## One pre-level item: a cream tile with the special's board picture (a tick over it when on) and its price under it.

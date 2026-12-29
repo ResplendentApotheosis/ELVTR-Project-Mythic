@@ -105,6 +105,7 @@ func test_IR313_3_restart_is_a_quit_followed_by_a_new_attempt_with_a_new_seed() 
 	var sess: LevelSession = _session(12)
 	var seed_before: int = sess.attempt.seed_value
 	var log_before: int = (sess._save.attempt_log() as Array).size()
+	_move(sess)   # CHANGED 29 Dec 2026 (IR-313 test 3): "after at least one move"
 	if not sess.has_method("restart"):
 		fail_test("missing API: LevelSession.restart(options) (API_CONTRACT_b.md C6)")
 		return
@@ -120,9 +121,23 @@ func test_IR313_3_restart_is_a_quit_followed_by_a_new_attempt_with_a_new_seed() 
 
 func test_IR313_3b_restart_at_zero_lives_after_the_loss_does_not_start_a_new_attempt() -> void:
 	var sess: LevelSession = _session(12, 1)
+	_move(sess)
 	if not sess.has_method("restart"):
 		fail_test("missing API: LevelSession.restart(options) (API_CONTRACT_b.md C6)")
 		return
 	assert_false(bool(sess.call("restart")), "OQ-371 (a): refused at 0 lives after the loss; the player goes home")
 	assert_eq(sess.lives(), 0)
 	assert_ne(sess.state, LevelSession.PLAYING)
+
+
+## One accepted move (a swap spends a move): the first legal swap on the board. IR-313 (29 Dec 2026): a Restart uses a life only after at least one move.
+func _move(sess: LevelSession) -> void:
+	var board: BoardModel = sess.board()
+	var before: int = sess.moves_left()
+	for y in range(board.height):
+		for x in range(board.width):
+			for d in [Vector2i(1, 0), Vector2i(0, 1)]:
+				var n: Vector2i = Vector2i(x, y) + d
+				if sess.moves_left() == before and board.in_bounds(n.x, n.y) and MatchResolver.can_swap(board, Vector2i(x, y), n):
+					sess.swap(Vector2i(x, y), n)
+	assert_lt(sess.moves_left(), before, "a move was made")

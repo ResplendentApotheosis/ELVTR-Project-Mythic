@@ -4,7 +4,8 @@
 extends GutTest
 
 const SCENE: String = "res://scenes/greybox/greybox.tscn"
-const PHONE_SIZES: Dictionary = {
+const PHONE_SIZES: Dictionary = {   # 29 Dec 2026: 412x915 and 538x802 are the primary sizes (IR-306 test 5)
+	"412x915": Vector2(1080, 1080.0 * 915.0 / 412.0), "538x802": Vector2(1920.0 * 538.0 / 802.0, 1920),
 	"390x844": Vector2(1080, 1080.0 * 844.0 / 390.0), "360x800": Vector2(1080, 2400), "820x1180": Vector2(1920.0 * 820.0 / 1180.0, 1920),
 }
 const ALL_BEATS: Array = [1, 7, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50]

@@ -16,8 +16,8 @@ extends GutTest
 
 const R9 := preload("res://tests/helpers/round9.gd")
 const POPUPS: String = "res://scenes/greybox/greybox_popups.gd"
-const SIZES: Array[Vector2] = [Vector2(1080, 1080.0 * 844.0 / 390.0), Vector2(1080, 2400), Vector2(1080, 1920), Vector2(1920.0 * 820.0 / 1180.0, 1920), Vector2(1920.0 * 768.0 / 1024.0, 1920)]
-const NAMES: Array[String] = ["390x844", "360x800", "540x960", "820x1180", "768x1024"]
+const SIZES: Array[Vector2] = [Vector2(1080, 1080.0 * 915.0 / 412.0), Vector2(1920.0 * 538.0 / 802.0, 1920), Vector2(1080, 1080.0 * 844.0 / 390.0), Vector2(1080, 2400), Vector2(1080, 1920), Vector2(1920.0 * 820.0 / 1180.0, 1920), Vector2(1920.0 * 768.0 / 1024.0, 1920)]   # 412x915 and 538x802 are the primary sizes (29 Dec 2026)
+const NAMES: Array[String] = ["412x915", "538x802", "390x844", "360x800", "540x960", "820x1180", "768x1024"]
 const DIRS: Dictionary = {"row": Vector2(1, 0), "col": Vector2(0, 1), "diag_down_right": Vector2(1, 1), "diag_down_left": Vector2(-1, 1)}
 const BOOSTERS: Array[String] = ["hoof_tap", "tail_slam", "peach_toss", "feather_fan"]
 
@@ -266,7 +266,7 @@ func test_IR194_T9_tapping_the_corner_the_slash_line_is_a_marked_cell_and_the_po
 # ---------------------------------------------------------------- the built scene uses the function
 
 func test_IR194_T9b_the_open_popup_of_the_built_scene_sits_where_the_function_says() -> void:
-	var o: Dictionary = await _open(SIZES[2])
+	var o: Dictionary = await _open(SIZES[4])
 	var scene: Control = o.scene
 	var session: LevelSession = scene.get("session")
 	var cell: Vector2i = Vector2i(4, 4)
@@ -274,7 +274,7 @@ func test_IR194_T9b_the_open_popup_of_the_built_scene_sits_where_the_function_sa
 	session.use_hero_booster(cell)
 	scene.call("_show_line_popup")
 	var popup: Control = (scene.get("popups") as Object).get("line_popup") as Control
-	var want: Variant = _popup_rect(cell, SIZES[2])
+	var want: Variant = _popup_rect(cell, SIZES[4])
 	if want != null and popup != null:
 		var r: Rect2 = want
 		assert_true(popup.visible, "the pop-up is open")
