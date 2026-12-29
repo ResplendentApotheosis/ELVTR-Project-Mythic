@@ -3,6 +3,7 @@
 # Two layouts. CLASSIC (home page welcome): the hero stands ABOVE the box, feet 4% of the screen height clear of it (IR-150); place() puts it.
 # TUTORIAL (the level screen, IR-251, IR-252, IR-256, IR-260): the banner (ribbon plus box) sits in the band under the board and the hero is drawn
 # at about 0.65 of the board's height on the side away from the target, facing the board; place_tutorial() puts both. The board never moves for it.
+# set_large(true) (levels 11, 23, 29, 36, IR-300): the words are at least 18/390 of the view width high and the box grows to hold them.
 # box_rect / ribbon_rect / hero_rect / prompt_rect speak in view pixels (the scale included). A touch on the banner sends `touched`; elsewhere passes through.
 # Check: run tests/greybox/test_tutorial_hero_ir251_252.gd and test_prompt_band_ir161.gd; F5 the greybox scene, F2, Reset progress: level 1 shows the banner under the board.
 class_name PromptBubble
@@ -19,6 +20,10 @@ const TEXT_LEFT: float = 244.0   # the words start here (the hero stands above t
 const TEXT_SIZE: int = 34
 const MIN_TEXT_SIZE: int = 18   # IR-161: a long line shrinks the words down to this before it would spill out of the box
 const NAME_SIZE: int = 32
+const LARGE_TEXT_SHARE: float = 18.0 / 390.0   # IR-300 (OQ-370 default A): a booster banner's words are at least 18 px high on a 390 px wide view, scaled with the width
+const LARGE_TEXT_LEFT: float = 40.0   # a large banner's words start near the box edge (the hero stands beside the board, not over the box)
+const LARGE_PAD_TOP: float = 34.0   # a large banner: space above the words inside the box ...
+const LARGE_PAD: float = 48.0       # ... and above plus below together (the normal box uses 52 and 76)
 const NAME_OUTLINE: Color = Color("2E1A0A")
 const RIBBON_GREEN: Color = Color("38A36B")
 const RIBBON_WIDTH: float = 330.0
@@ -46,6 +51,9 @@ var _viewport: Vector2 = Vector2(1080.0, 1920.0)   # IR-150: the screen the bubb
 var _box_top: float = 0.0
 var _k: float = 1.0   # the whole bubble is drawn at this scale (1.0 = normal)
 var _font_size: int = TEXT_SIZE
+var _large: bool = false               # IR-300: booster banner (big words, a box tall enough for them)
+var _box_h: float = HEIGHT             # the dialogue box height now (HEIGHT, or taller for a large banner)
+var _room_px: float = 100000.0         # the height the band gives the banner (view pixels), set by place_tutorial
 var _tutorial: bool = false            # TUTORIAL layout (place_tutorial was called)
 var _hero_side: String = "left"        # "left" or "right" of the board's centre line
 var _hero_mirrored: bool = false
@@ -159,7 +167,7 @@ func box_top() -> float:
 
 ## The bubble's whole height in bubble pixels: classic = the hero, the gap, then the box; tutorial = the ribbon's top half, then the box.
 func total_height() -> float:
-	return _box_top + HEIGHT
+	return _box_top + _box_h
 
 
 ## The opaque box of a portrait (cached): {"x0", "y0", "x1", "y1" (inclusive), "w", "h"}, or {} when it has no picture.
@@ -217,19 +225,24 @@ func _layout() -> void:
 	_compute_box_top()
 	if _panel == null or size.x < 100.0:   # not placed yet: place() lays it out
 		return
+	var large: bool = _tutorial and _large
+	var left: float = LARGE_TEXT_LEFT if large else TEXT_LEFT
+	var text_w: float = size.x - left - 36.0
+	_text.custom_minimum_size = Vector2(maxf(text_w, 1.0), 0.0)
+	if large:
+		_fit_large(text_w)
+	else:
+		_box_h = HEIGHT
+		_fit_text(text_w)
 	size.y = total_height()
 	_panel.position = Vector2(0.0, _box_top)
-	_panel.size = Vector2(size.x, HEIGHT)
+	_panel.size = Vector2(size.x, _box_h)
 	if not _tutorial:
 		_portrait.position = portrait_rect().position
 		_portrait.size = portrait_rect().size
 		_portrait.flip_h = false
-	var left: float = TEXT_LEFT
-	_text.position = Vector2(left, _box_top + 52.0)
-	var text_w: float = size.x - left - 36.0
-	_text.custom_minimum_size = Vector2(maxf(text_w, 1.0), 0.0)
-	_text.size = Vector2(maxf(text_w, 1.0), HEIGHT - 76.0)
-	_fit_text(text_w)
+	_text.position = Vector2(left, _box_top + (LARGE_PAD_TOP if large else 52.0))
+	_text.size = Vector2(maxf(text_w, 1.0), _box_h - (LARGE_PAD if large else 76.0))
 	var ribbon_size: Vector2 = Vector2(RIBBON_WIDTH, RIBBON_HEIGHT)
 	_ribbon.texture = UiKit.resized("UI_RIBBON", Vector2i(roundi(ribbon_size.x), roundi(ribbon_size.y)))
 	_ribbon.position = Vector2(left - 6.0, _box_top - ribbon_size.y / 2.0)
@@ -260,9 +273,10 @@ func place_tutorial(view: Vector2, board: Rect2, cell: float, band_top: float, b
 	var base: float = clampf(minf(view.x / UiLayout.DESIGN_SIZE.x, view.y / UiLayout.DESIGN_SIZE.y), 0.05, 1.0)
 	var room: float = maxf(band_bottom - band_top, 1.0)
 	_k = clampf(room / (RIBBON_HEIGHT / 2.0 + HEIGHT), 0.05, base)
+	_room_px = room
 	scale = Vector2(_k, _k)
 	_compute_box_top()
-	var w: float = minf(view.x / _k - 48.0, MAX_WIDTH)
+	var w: float = (view.x / _k - 48.0) if _large else minf(view.x / _k - 48.0, MAX_WIDTH)   # IR-300: a large banner spans the screen
 	size = Vector2(w, total_height())
 	position = Vector2(clampf((view.x - w * _k) / 2.0, 0.0, maxf(view.x - w * _k, 0.0)), band_top)
 	_layout()
@@ -342,9 +356,29 @@ func _words_height(width: float, font_size: int) -> float:
 ## The words shrink (never below MIN_TEXT_SIZE) until every line fits inside the box.
 func _fit_text(text_w: float) -> void:
 	_font_size = TEXT_SIZE
-	while _font_size > MIN_TEXT_SIZE and _words_height(text_w, _font_size) > HEIGHT - 76.0:
+	while _font_size > MIN_TEXT_SIZE and _words_height(text_w, _font_size) > _box_h - 76.0:
 		_font_size -= 1
 	_text.add_theme_font_size_override("font_size", _font_size)
+
+
+## IR-300: the words are at least LARGE_TEXT_SHARE of the view width high (on screen), and the box grows until every line fits.
+func _fit_large(text_w: float) -> void:
+	_font_size = maxi(TEXT_SIZE, ceili(LARGE_TEXT_SHARE * _viewport.x / _k))
+	_box_h = _words_height(text_w, _font_size) + LARGE_PAD
+	# The band between the board and the booster row is fixed (IR-161, IR-256): when words this big do not fit it, they shrink to the biggest size that does (never below the normal size).
+	while _font_size > TEXT_SIZE and (_box_top + _box_h) * _k > _room_px:
+		_font_size -= 1
+		_box_h = _words_height(text_w, _font_size) + LARGE_PAD
+	_text.add_theme_font_size_override("font_size", _font_size)
+
+## Marks the banner as a booster tutorial banner (levels 11, 23, 29, 36): bigger words, a taller box (IR-300). Call before place_tutorial().
+func set_large(on: bool) -> void:
+	_large = on
+
+
+## The height of the words as drawn, in view pixels: the font size times the bubble's scale (IR-300).
+func text_px() -> float:
+	return float(_font_size) * _k
 
 
 ## The size of the words now (at most TEXT_SIZE).
@@ -354,7 +388,7 @@ func text_size() -> int:
 
 ## True when every line of the words fits inside the dialogue box.
 func text_fits() -> bool:
-	return _words_height(_text.size.x, _font_size) <= HEIGHT - 76.0 + 0.5
+	return _words_height(_text.size.x, _font_size) <= _text.size.y + 0.5
 
 
 func _view_rect(local: Rect2) -> Rect2:
@@ -363,7 +397,7 @@ func _view_rect(local: Rect2) -> Rect2:
 
 ## The dialogue box, in view pixels.
 func box_rect() -> Rect2:
-	return _view_rect(Rect2(0.0, _box_top, size.x, HEIGHT))
+	return _view_rect(Rect2(0.0, _box_top, size.x, _box_h))
 
 
 ## The name ribbon, in view pixels.

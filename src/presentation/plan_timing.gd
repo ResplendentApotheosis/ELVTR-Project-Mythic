@@ -5,10 +5,10 @@
 class_name PlanTiming
 extends RefCounted
 
-const LINK_CAP: float = 0.4       # IR-171 (1): a chain step lasts at most this long, start to start
+const LINK_CAP: float = 0.4 * AnimationSteps.PACE_FACTOR       # IR-171 (1): a chain step lasts at most this long, start to start
 const FALL_FLOOR: float = 0.12    # the shortest a gravity pass may last once the plan is squeezed (STEP_FLOORS default)
-const MOVE_CAP: float = 3.0       # IR-171 (2): the whole move
-const REACT: float = 0.35         # IR-151: a hit Crane hops 0.20 s and flaps 0.15 s, then takes off
+const MOVE_CAP: float = 3.0 * AnimationSteps.PACE_FACTOR       # IR-171 (2): the whole move
+const REACT: float = 0.35 * AnimationSteps.PACE_FACTOR         # IR-151: a hit Crane hops 0.20 s and flaps 0.15 s, then takes off
 const FIRE_NAMES: Array[String] = ["rocket_fire", "blast", "orb_fire"]
 ## Step fields that are seconds and scale with the step.
 const TIME_KEYS: Array[String] = ["duration", "place_time", "at", "appear_at", "contact", "lead", "offset", "start", "fall_time", "base_duration", "travel", "swell", "blast_at", "hop_time",
@@ -281,7 +281,7 @@ static func name_links(steps: Array[Dictionary]) -> void:
 				if s.has("hitter"):
 					s["depends_on"] = int(s.cause) if int(s.get("cause", -1)) >= 0 else int(s.hitter)
 				var off: int = int(s.get("takeoff", -1))
-				if off >= 0 and off < steps.size() and float(steps[off].get("at", 0.0)) >= float(s.get("at", 0.0)) - 0.0005:
+				if off >= 0 and off < steps.size() and not bool(s.get("group", false)) and float(steps[off].get("at", 0.0)) >= float(s.get("at", 0.0)) - 0.0005:   # a group lift is a look, not the cause of the take-off
 					steps[off]["depends_on"] = i
 
 

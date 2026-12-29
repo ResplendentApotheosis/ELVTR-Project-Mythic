@@ -122,9 +122,6 @@ func _play_level(n: int, path: String, save: SaveService, clock: Clock) -> Dicti
 	if moment == "launch":
 		HomeScreen.launch_plan(save)
 
-	# before_board story beat
-	if moment == "before_board":
-		_walk_beat(session, n, "before_board", notes)
 
 	var won: bool = false
 	var attempt_no: int = 0
@@ -152,8 +149,6 @@ func _play_level(n: int, path: String, save: SaveService, clock: Clock) -> Dicti
 			_problem(1, n, "level started with %d moves" % start_moves, "level file or LevelLoader")
 		if attempt_no == 1:
 			_check_unlocks(save, n)
-			if moment == "after_play":
-				_walk_beat(session, n, "after_play", notes)
 		offer_used = false
 		var extra_moves: int = 0
 		var steps: int = 0
@@ -239,8 +234,8 @@ func _play_level(n: int, path: String, save: SaveService, clock: Clock) -> Dicti
 				pass
 	row.result = "WON" if won else "NOT WON"
 	if won:
-		if moment == "after_win":
-			_walk_beat(session, n, "after_win", notes)
+		for beat in MetaRules.story_beats_after_win(n):   # IR-234: every scene of this win, in beat order
+			_walk_beat(session, beat, "after_win", notes)
 		if save.next_level() != n + 1:
 			_problem(1, n, "after the win next level is %d, expected %d" % [save.next_level(), n + 1], "SaveService._apply_win")
 	else:
@@ -356,7 +351,7 @@ func _check_win(session: LevelSession, save: SaveService, n: int, coins_before_m
 			notes.append("fragment recorded (%d/8)" % save.fragments("rat"))
 	elif save.fragments("rat") != frag_before:
 		_problem(2, n, "fragments changed on a non-fragment level", "SaveService._apply_win")
-	if not (save.seen_story_beats() as Array).has(n) and MetaRules.STORY_BEAT_LEVELS.has(n) and MetaRules.story_moment(n) != "after_win":
+	if not (save.seen_story_beats() as Array).has(n) and MetaRules.STORY_BEAT_LEVELS.has(n) and MetaRules.story_moment(n) == "launch":
 		_problem(2, n, "story beat not marked seen", "LevelSession / SaveService")
 	if save.chest_waiting():
 		notes.append("chest waiting")

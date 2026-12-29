@@ -5,29 +5,34 @@ extends "res://tests/story/story_flow_base.gd"
 
 # ---------------------------------------------------------------- IR-238
 
-func test_IR238_1_level_7_quit_mid_scene_is_unseen_a_fail_and_replays_from_page_1_without_skip() -> void:
-	var f: Variant = flow_at(7, [1])
+func test_IR238_1_level_6_won_scene_7_open_on_page_2_app_closed_stays_unseen_and_replays_from_page_1_at_the_next_play() -> void:
+	# CHANGED 28 Dec 2026 (IR-234): scene 7 plays in the slot after level 6's win, so a close costs no life and level 6 stays won.
+	var f: Variant = flow_at(6, [1, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50])
 	if f == null:
 		return
-	assert_true(f.press_play())
-	assert_not_null(f.scene())
+	enter_board(f)
+	var lives: int = save.lives()
+	f.win()
+	assert_not_null(f.scene(), "scene 7 opens after the popup")
+	assert_eq(scene_level(f), 7)
+	assert_false(f.scene_skip_visible(), "7 is a key scene: no Skip on its first viewing")
 	f.tap()
-	assert_eq(f.scene().current_index(), 1, "on page 2")
-	f.quit_level()
-	assert_false(is_seen(7), "quit mid-scene: 7 stays unseen")
-	var log: Array = save.attempt_log()
-	assert_eq(log.size(), 1)
-	assert_true(bool(log[0].quit), "logged as a quit")
-	assert_false(bool(log[0].won), "and a fail")
-	assert_eq(save.lives(), 4, "a life is lost (IR-86)")
-	assert_null(f.scene(), "the scene is gone")
-	f.clear_events()
-	assert_true(f.press_play(), "retry")
-	assert_not_null(f.scene(), "the scene plays again")
-	assert_eq(f.scene().current_index(), 0, "from page 1")
-	assert_false(f.scene_skip_visible(), "with no Skip")
-
-
+	assert_eq(scene_index(f), 1, "on page 2")
+	var f2: Variant = kill_and_reopen()
+	if f2 == null:
+		return
+	assert_false(is_seen(7), "closed mid-scene: 7 stays unseen")
+	assert_eq(save.next_level(), 7, "level 6 is won")
+	assert_eq(save.lives(), lives, "no life lost")
+	assert_true(f2.press_play(), "Play for level 7")
+	assert_not_null(f2.scene(), "the scene plays again before the board (OQ-367 (c) default A)")
+	assert_eq(scene_level(f2), 7)
+	assert_eq(scene_index(f2), 0, "from page 1")
+	assert_false(f2.scene_skip_visible(), "with no Skip")
+	assert_false(has_event_prefix(f2.events(), "board_shown"), "no board yet")
+	tap_through(f2)
+	assert_true(is_seen(7))
+	assert_true(has_event_prefix(f2.events(), "board_shown:7"), "then the board")
 func test_IR238_2_level_25_scene_killed_mid_way_stays_unseen_and_costs_nothing() -> void:
 	var f: Variant = flow_at(25, [1, 7, 15, 16, 17, 20])
 	if f == null:
@@ -45,25 +50,26 @@ func test_IR238_2_level_25_scene_killed_mid_way_stays_unseen_and_costs_nothing()
 	assert_eq(save.lives(), lives, "no life lost")
 
 
-func test_IR238_3_level_20_not_key_quit_mid_scene_is_seen_and_the_retry_has_no_scene() -> void:
-	var f: Variant = flow_at(20, [1, 7, 15, 17])
+func test_IR238_3_level_19_won_scene_20_not_key_open_app_closed_is_seen_and_the_next_play_has_no_scene() -> void:
+	# CHANGED 28 Dec 2026 (IR-234): scene 20 plays after level 19's win.
+	var f: Variant = flow_at(19, [1, 7, 15, 16, 17, 25, 30, 35, 40, 45, 50])
 	if f == null:
 		return
-	assert_true(f.press_play())
-	if f.booster_choice_open():
-		assert_true(f.confirm_booster_choice())
+	enter_board(f)
+	f.win()
 	assert_not_null(f.scene())
+	assert_eq(scene_level(f), 20)
+	assert_true(f.scene_skip_visible(), "20 is not key: Skip shows on the first viewing")
 	assert_true(is_seen(20), "marked at the start (IR-87)")
-	f.quit_level()
+	var f2: Variant = kill_and_reopen()
+	if f2 == null:
+		return
 	assert_true(is_seen(20))
-	f.clear_events()
-	assert_true(f.press_play())
-	if f.booster_choice_open():
-		assert_true(f.confirm_booster_choice())
-	assert_null(f.scene())
-	assert_false(has_event_prefix(f.events(), "scene_"))
-
-
+	assert_true(f2.press_play())
+	if f2.booster_choice_open():
+		assert_true(f2.confirm_booster_choice())
+	assert_null(f2.scene())
+	assert_false(has_event_prefix(f2.events(), "scene_"))
 func test_IR238_4_next_play_press_replays_the_interrupted_level_25_scene_before_the_choice() -> void:
 	var f: Variant = flow_at(25, [1, 7, 15, 16, 17, 20])
 	if f == null:

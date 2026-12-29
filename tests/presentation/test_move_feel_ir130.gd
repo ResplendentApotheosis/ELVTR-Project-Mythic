@@ -8,6 +8,7 @@ extends GutTest
 
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const NA := preload("res://tests/helpers/new_api.gd")
+const P := preload("res://tests/helpers/pace.gd")   # CHANGED 28 Dec 2026 (IR-285): movement numbers are read x PACE_FACTOR
 const AS_PATH: String = "res://src/presentation/animation_steps.gd"
 const EPS: float = 0.0001
 
@@ -54,7 +55,7 @@ func test_IR130_a_short_fall_lasts_0_25_to_0_35_seconds_and_eases_in() -> void:
 	for m in f.moves:
 		longest = maxi(longest, absi(m["to"].y - m["from"].y))
 	assert_between(longest, 1, 3, "this board falls 1 to 3 cells")
-	assert_between(float(f.duration), 0.25 - EPS, 0.35 + EPS, "a fall of 1 to 3 cells lasts about 0.3 s")
+	assert_between(float(f.duration), P.s(0.25) - EPS, P.s(0.35) + EPS, "a fall of 1 to 3 cells lasts about 0.3 s x PACE_FACTOR (IR-285)")
 	assert_true(["in", "quad_in"].has(f.get("ease")), "the fall accelerates (\"in\", or \"quad_in\" since IR-147 round 4)")
 	var half: Variant = NA.call_static(self, AS_PATH, "fall_ease", [0.5])
 	if half != null:
@@ -119,7 +120,7 @@ func test_IR130_one_cascade_step_adds_0_3_to_0_45_seconds() -> void:
 			continue
 		tested += 1
 		var extra: float = JM.total(c.steps) - JM.total(p.steps)
-		assert_between(extra, 0.25 - EPS, 0.40 + EPS, "seed %d: the cascade step adds 0.25 to 0.40 s (OQ-310)" % seed_value)
+		assert_between(extra, P.s(0.25) - EPS, P.s(0.40) + EPS, "seed %d: the cascade step adds 0.25 to 0.40 s x PACE_FACTOR (OQ-310, IR-285)" % seed_value)
 		assert_lte(JM.total(c.steps), 1.5 + EPS, "swap to still at most 1.5 s")
 		assert_lte(JM.longest_idle(c.steps), 0.05 + EPS, "no step gap above 0.05 s")
 		var st: Array[float] = AnimationSteps.start_times(c.steps)
@@ -128,7 +129,7 @@ func test_IR130_one_cascade_step_adds_0_3_to_0_45_seconds() -> void:
 			if c.steps[i].type == "clear":
 				pops.append(st[i])
 		if pops.size() >= 2:
-			assert_between(pops[1] - pops[0], 0.25, 0.45 + EPS, "the next cascade pop starts 0.25 to 0.45 s after the previous one (IR-130 step, incl. IR-147 column stagger)")
+			assert_between(pops[1] - pops[0], P.s(0.25) - EPS, P.s(0.45) + EPS, "the next cascade pop starts 0.25 to 0.45 s after the previous one (IR-130 step, incl. IR-147 column stagger)")
 	assert_gt(tested, 0, "at least one seed makes exactly one cascade")
 	JM.assert_events_unchanged(self, "cascade")
 
@@ -139,7 +140,7 @@ func test_IR130_invalid_swap_bounces_back_in_0_2_seconds() -> void:
 	var i: int = _first(r.steps, "invalid_swap")
 	assert_gte(i, 0)
 	if i >= 0:
-		assert_almost_eq(float(r.steps[i].duration), 0.2, EPS, "unchanged")
+		assert_almost_eq(float(r.steps[i].duration), P.s(0.2), 0.006, "0.2 s x PACE_FACTOR = 0.23 s (IR-285)")
 
 
 func test_IR130_timing_tool_idle_limit_is_0_05_seconds() -> void:

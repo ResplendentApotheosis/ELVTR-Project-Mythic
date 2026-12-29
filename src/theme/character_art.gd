@@ -53,6 +53,7 @@ const TEXTURES: Dictionary = {
 	# heroes
 	"HERO_kancil_idle": "res://assets/heroes/kancil_idle.png",
 	"HERO_kancil_ready": "res://assets/heroes/kancil_ready.png",
+	"HERO_kancil_ready1": "res://assets/heroes/kancil_ready1.png",   # IR-304: story pose, Kancil facing the Wraith
 	"HERO_kancil_cheer": "res://assets/heroes/kancil_cheer.png",
 	"HERO_kancil_worried": "res://assets/heroes/kancil_worried.png",
 	"HERO_kancil_concern": "res://assets/heroes/kancil_concern.png",
@@ -81,6 +82,7 @@ const TEXTURES: Dictionary = {
 	"HERO_red_panda_booster": "res://assets/heroes/red_panda_booster.png",
 	"HERO_peafowl_idle": "res://assets/heroes/peafowl_idle.png",
 	"HERO_peafowl_ready": "res://assets/heroes/peafowl_ready.png",
+	"HERO_peafowl_fan": "res://assets/heroes/peafowl_fan.png",   # IR-304: story pose, front-facing, fan open
 	"HERO_peafowl_cheer": "res://assets/heroes/peafowl_cheer.png",
 	"HERO_peafowl_worried": "res://assets/heroes/peafowl_worried.png",
 	"HERO_peafowl_concern": "res://assets/heroes/peafowl_concern.png",

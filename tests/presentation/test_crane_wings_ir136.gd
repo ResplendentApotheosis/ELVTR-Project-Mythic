@@ -125,7 +125,7 @@ func test_IR136_flapping_changes_no_timing_no_events_no_cells() -> void:
 		typed.assign(stripped)
 		assert_eq(AnimationSteps.start_times(typed), AnimationSteps.start_times(r.steps), "%s: start times equal" % id)
 		assert_eq(AnimationSteps.total_duration(typed), AnimationSteps.total_duration(r.steps), "%s: plan length equal" % id)
-		assert_lte(AnimationSteps.total_duration(r.steps), 3.0 + EPS, "%s: still within the 3.0 s target (IR-128)" % id)
+		assert_lte(AnimationSteps.total_duration(r.steps), 3.0 * AnimationSteps.PACE_FACTOR + EPS, "%s: still within the 3.0 s target (IR-128)" % id)
 
 
 func test_IR136_non_crane_steps_carry_no_flap_rate() -> void:

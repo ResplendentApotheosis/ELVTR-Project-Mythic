@@ -104,6 +104,8 @@ func _finish_scene(level: int) -> void:
 # ---------------------------------------------------------------- the placement table
 
 func test_IR87_story_moment_table() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	for lv in range(1, 51):
 		var want: String = ""
 		if lv == 1:
@@ -130,6 +132,8 @@ func test_IR127_level_1_has_no_story_between_play_and_the_board() -> void:
 
 
 func test_IR87_level_15_first_attempt_plays_before_the_board_and_not_after_play() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	for lv in [15]:
 		var s: LevelSession = _session(lv)
 		assert_eq(s.story_beat_due("before_board"), lv, "level %d: the card is the pop-up before the board" % lv)
@@ -144,6 +148,8 @@ func test_IR87_level_15_first_attempt_plays_before_the_board_and_not_after_play(
 
 
 func test_IR87_level_15_fails_then_retry_has_no_card() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	var s: LevelSession = _session(15)
 	assert_eq(s.play_story_beat("before_board"), 15)
 	assert_true(s.start({"seed": 7}), s.last_error)
@@ -162,6 +168,8 @@ func test_IR87_seen_beat_after_close_and_reopen_has_no_card() -> void:
 
 
 func test_IR87_due_does_not_mark_only_playing_does() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	var s: LevelSession = _session(15)
 	assert_eq(s.story_beat_due("before_board"), 15)
 	assert_eq(s.story_beat_due("before_board"), 15, "asking twice changes nothing")
@@ -183,6 +191,8 @@ func test_IR87_level_16_no_beat_at_any_moment_and_seen_list_unchanged() -> void:
 # ---------------------------------------------------------------- levels 17 and 20 and the other mid beats: after Play, on the board
 
 func test_IR87_level_20_after_play_not_before_moves_unchanged_retry_none() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	var s: LevelSession = _session(20)
 	assert_eq(s.story_beat_due("before_board"), 0, "never between the home screen and Play")
 	assert_true(s.start({"seed": 7}), s.last_error)
@@ -199,6 +209,8 @@ func test_IR87_level_20_after_play_not_before_moves_unchanged_retry_none() -> vo
 
 
 func test_IR87_levels_17_30_35_40_45_play_after_play_never_before() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	for lv in [17, 30, 35, 40, 45]:
 		var s: LevelSession = _session(lv)
 		assert_eq(s.story_beat_due("before_board"), 0, "level %d" % lv)
@@ -213,6 +225,8 @@ func test_IR87_levels_17_30_35_40_45_play_after_play_never_before() -> void:
 
 
 func test_IR87_after_play_beat_is_not_due_before_the_board_exists() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	var s: LevelSession = _session(17)
 	assert_eq(s.story_beat_due("after_play"), 0, "no board yet: nothing plays on it")
 

@@ -9,6 +9,7 @@
 extends GutTest
 
 const R3 := preload("res://tests/helpers/round3.gd")
+const P := preload("res://tests/helpers/pace.gd")   # CHANGED 28 Dec 2026 (IR-285): ball 0.25 s is read 0.29 s
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const EPS: float = 0.0005
 const SEVEN_RED: Dictionary = {"R": [[0, 0], [2, 1], [6, 1], [8, 2], [1, 7], [7, 7]]}
@@ -36,7 +37,9 @@ func _delay_of(step: Dictionary, cell: Vector2i) -> float:
 	return float(delays[k])
 
 
-func _check_projectile_shape(list: Array[Dictionary], label: String, flight: float = 0.25) -> void:
+func _check_projectile_shape(list: Array[Dictionary], label: String, flight: float = -1.0) -> void:
+	if flight < 0.0:
+		flight = P.s(0.25)
 	for d in list:
 		var p: Dictionary = d.p
 		assert_almost_eq(float(p.get("duration", 0.0)), flight, 0.002, "%s: every flight lasts exactly %.2f s" % [label, flight])
@@ -66,7 +69,7 @@ func test_IR139_orb_swapped_with_a_plain_piece_one_projectile_per_cleared_piece(
 	assert_eq(got, want, "the targets are exactly the cells the logic clears (and no other)")
 	if list.is_empty():
 		return
-	_check_projectile_shape(list, "orb + red", 0.22)   # CHANGED 26 Dec 2026 (IR-139 NOTE, IR-219, OQ-306 (e)): a plain Orb fire flies 0.22 s
+	_check_projectile_shape(list, "orb + red", P.s(0.22))   # CHANGED 26 Dec 2026 (IR-139 NOTE, IR-219, OQ-306 (e)): a plain Orb fire flies 0.22 s
 	var firsts: Array[float] = []
 	var lasts: Array[float] = []
 	var ats: Array[float] = []
@@ -76,7 +79,7 @@ func test_IR139_orb_swapped_with_a_plain_piece_one_projectile_per_cleared_piece(
 		ats.append(d.at)
 	ats.sort()
 	assert_lte(ats.back() - ats.front(), 0.15 + EPS, "launches are spread over at most 0.15 s (CHANGED 26 Dec 2026, IR-219)")
-	assert_lte(lasts.max() - firsts.min(), 0.40 + EPS, "the last ball lands at most 0.4 s after the first launch (CHANGED 26 Dec 2026, IR-219)")
+	assert_lte(lasts.max() - firsts.min(), P.s(0.40) + EPS, "the last ball lands at most 0.4 s after the first launch (CHANGED 26 Dec 2026, IR-219)")
 	for k in range(1, ats.size()):
 		assert_lte(ats[k] - ats[k - 1], 0.03 + EPS, "launches are 0.03 s apart or closer")
 
@@ -144,7 +147,7 @@ func test_IR139_orb_plus_rocket_seven_converted_pieces_land_within_0_30_s() -> v
 	for d in list:
 		got[d.p.to] = true
 		assert_eq(d.p.from, combo.cell, "from the Orb's cell")
-		assert_almost_eq(float(d.p.duration), 0.25, 0.002, "a ball flies 0.25 s")
+		assert_almost_eq(float(d.p.duration), P.s(0.25), 0.004, "a ball flies 0.25 s x PACE_FACTOR = 0.29 s (IR-285)")
 		first = minf(first, d.at)
 		last = maxf(last, d.end)
 		ats.append(d.at)
@@ -154,7 +157,7 @@ func test_IR139_orb_plus_rocket_seven_converted_pieces_land_within_0_30_s() -> v
 	if list.is_empty():
 		return
 	assert_lte(ats.back() - ats.front(), 0.05 + EPS, "launches are practically together: at most 0.05 s apart")
-	assert_lte(last - first, 0.30 + EPS, "all pieces turn within 0.30 s of the swap (0.25 s flight + 0.05 s spread)")
+	assert_lte(last - first, P.s(0.30) + EPS, "all pieces turn within 0.30 s x PACE_FACTOR of the swap (0.25 s flight + 0.05 s spread)")
 	assert_lte(JM.longest_idle(r.steps), 0.05 + EPS, "the plan has no gap longer than 0.05 s")
 	assert_lte(JM.total(r.steps), 3.0 + EPS)
 	# owner round 5: the conversion window ends (last ball landed + 0.3 s pop-in) at most 0.60 s after the swap
@@ -162,8 +165,8 @@ func test_IR139_orb_plus_rocket_seven_converted_pieces_land_within_0_30_s() -> v
 	assert_eq(conv.size(), 1, "one convert step")
 	if conv.size() == 1:
 		var swap_end: float = R3.starts(r.steps)[conv[0]]
-		assert_lte(last - swap_end, 0.30 + EPS, "the last ball lands at most 0.30 s after the swap")
-		assert_lte(last + 0.35 - swap_end, 0.65 + EPS, "the last converted special is fully grown at most 0.65 s after the swap (CHANGED 24 Dec 2026, IR-187 (8): growth 0.35 s, was 0.3 s and 0.60 s; question to rules-keeper)")
+		assert_lte(last - swap_end, P.s(0.30) + EPS, "the last ball lands at most 0.30 s x PACE_FACTOR after the swap")
+		assert_lte(last + P.s(0.35) - swap_end, P.s(0.65) + EPS, "the last converted special is fully grown at most 0.65 s after the swap (CHANGED 24 Dec 2026, IR-187 (8): growth 0.35 s, was 0.3 s and 0.60 s; question to rules-keeper)")
 
 
 func test_IR139_a_converted_special_appears_when_its_own_projectile_lands() -> void:
@@ -211,7 +214,7 @@ func test_IR139_orb_plus_orb_one_projectile_per_cleared_cell_on_the_ring_time() 
 	for d in list:
 		got[d.p.to] = d
 		assert_eq(d.p.from, w.origin, "from the Orb's cell")
-		assert_almost_eq(float(d.p.duration), 0.25, 0.002, "a ball flies 0.25 s")
+		assert_almost_eq(float(d.p.duration), P.s(0.25), 0.004, "a ball flies 0.25 s x PACE_FACTOR = 0.29 s (IR-285)")
 		var k: int = (w.cells as Array).find(d.p.to)
 		assert_gte(k, 0, "%s is a cleared cell" % d.p.to)
 		if k >= 0:
@@ -314,7 +317,7 @@ func test_IR139_every_way_to_set_off_an_orb_gives_one_0_22_s_ball_per_target_fro
 		assert_eq(list.size(), e.cells.size(), "%s: one ball per target" % c[0])
 		for d in list:
 			assert_eq(d.p.from, e.cell, "%s: from the Orb's cell" % c[0])
-		_check_projectile_shape(list, String(c[0]), 0.22)   # CHANGED 26 Dec 2026 (IR-139 NOTE test 2): each plain Orb fire projectile lasts 0.22 s
+		_check_projectile_shape(list, String(c[0]), P.s(0.22))   # CHANGED 26 Dec 2026 (IR-139 NOTE test 2): each plain Orb fire projectile lasts 0.22 s
 		var ats: Array[float] = []
 		for d in list:
 			ats.append(d.at)

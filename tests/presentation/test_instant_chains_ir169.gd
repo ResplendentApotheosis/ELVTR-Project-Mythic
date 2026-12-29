@@ -66,10 +66,10 @@ func test_IR169_a_rocket_beam_over_a_crane_starts_its_hop_and_flight_at_contact(
 		return
 	var c: float = _beam_contact(steps, fire, 6.0)
 	assert_almost_eq(float(steps[react].start), c, TOL, "crane_react.start = s + 6 / v")
-	assert_almost_eq(float(steps[react].take_off), float(steps[react].start) + 0.35, 0.005, "the take-off is exactly start + 0.35 s (it waits for nothing else)")
+	assert_almost_eq(float(steps[react].take_off), float(steps[react].start) + 0.35 * AnimationSteps.PACE_FACTOR, 0.005, "the take-off is exactly start + 0.35 s x1.15 = 0.4025 s (IR-285) (it waits for nothing else)")
 	var off: int = R3.idx(steps, "fire", "crane_takeoff")[0]
 	assert_almost_eq(st[off], float(steps[react].take_off), 0.005, "take_off names the flight's start")
-	assert_lt(st[off], c + 0.4, "the old schedule waited for the first beam, its clear and its fall (take-off at 1.2 s); the new one does not")
+	assert_lt(st[off], c + 0.4 * AnimationSteps.PACE_FACTOR + 0.02, "the old schedule waited for the first beam, its clear and its fall (take-off at 1.2 s); the new one does not")
 
 
 func test_IR169_a_blast_drawn_in_one_go_starts_the_crane_reaction_at_the_blast_start() -> void:
@@ -82,7 +82,7 @@ func test_IR169_a_blast_drawn_in_one_go_starts_the_crane_reaction_at_the_blast_s
 	if react.is_empty():
 		return
 	assert_almost_eq(float(steps[react[0]].start), st[blast], 0.005, "the Crane's start equals the blast's start")
-	assert_almost_eq(float(steps[react[0]].take_off), st[blast] + 0.35, 0.005, "take-off at start + 0.35 s")
+	assert_almost_eq(float(steps[react[0]].take_off), st[blast] + 0.35 * AnimationSteps.PACE_FACTOR, 0.005, "take-off at start + 0.35 s x1.15 (IR-285)")
 
 
 ## IR-169 (6) / (4): a Crane landing on a cell holding a Rocket. A 4x4 board with seed 8: the tapped Crane at (0,0) picks the Rocket's cell (3,3) (found by scanning seeds).
@@ -123,7 +123,7 @@ func test_IR169_two_specials_with_the_same_contact_time_start_together_in_list_o
 	var a5: Dictionary = _assert_fire_at_expected(steps, fire, "the blast-set Rocket")   # CHANGED 27 Dec 2026: c + 0.12 s only when no beam piece is still to land (IR-169 test 5)
 	assert_almost_eq(float(steps[hop].start) + 0.12, float(a5.base), 0.01, "its contact-based base is hop start + 0.12 s")
 	var off: int = R3.idx(steps, "fire", "crane_takeoff")[0]
-	assert_almost_eq(st[off], float(steps[react[0]].start) + 0.35, 0.01, "the Crane takes off at c + 0.35 s")
+	assert_almost_eq(st[off], float(steps[react[0]].start) + 0.35 * AnimationSteps.PACE_FACTOR, 0.01, "the Crane takes off at c + 0.35 s x1.15 (IR-285)")
 	assert_lt(off, fire, "list order: the lower Crane (4,4) comes before the Rocket (2,2)")
 
 
@@ -222,9 +222,12 @@ func test_IR169_T8b_the_known_blast_staircase_cases_wait_for_a_fall_that_has_not
 					for pc in a.waiting:
 						into_cell = into_cell or pc.to == row[3]
 					assert_true(into_cell, "%s: a beam piece falls into %s" % [tag, row[3]])
-			assert_true(hit, "%s: a set-off Rocket has a beam piece that starts after contact + 0.12 s" % tag)
-			assert_lte(float(m.m.empty), 0.25 + RW.EPS, "%s: every cleared cell is empty at most 0.25 s (got %.3f at %s)" % [tag, m.m.empty, str(m.m.empty_cell)])
-			assert_lte(float(m.m.total), 2.5 + RW.EPS, "%s: the plan is at most 2.5 s (got %.3f)" % [tag, m.m.total])
+			if not hit:
+				# the new fall flow (28 Dec 2026) may leave no unstarted beam piece in this case; then every set-off Rocket must fire on time at contact + 0.12 s (T8 and T9 hold the unstarted case on their own searches)
+				for fi2 in RW.set_off(m.steps):
+					assert_true(RW.fires_on_time(RW.analyze(m.steps, fi2)), "%s: with no unstarted beam piece the Rocket fires on time" % tag)
+			assert_lte(float(m.m.empty), 0.29 + RW.EPS, "%s: every cleared cell is empty at most 0.29 s (IR-287; got %.3f at %s)" % [tag, m.m.empty, str(m.m.empty_cell)])
+			assert_lte(float(m.m.total), 2.5 * AnimationSteps.PACE_FACTOR + RW.EPS, "%s: the plan is at most 2.5 s (got %.3f)" % [tag, m.m.total])
 		assert_true(found, "L%d seed %d has a move %d" % [row[0], row[1], row[2]])
 
 

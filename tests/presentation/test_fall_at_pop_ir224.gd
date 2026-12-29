@@ -1,5 +1,5 @@
 # GUT tests for IR-224 (26 Dec 2026, plan P2c, owner answers: 0.25 s is the rule, 0.15 s the aim, and the empty time is counted from the START of the pop, OQ-308 (c)): the pieces above a cleared cell, and the new piece above the board,
-# start falling in the frame that cell's pop starts (its dying picture is on the fade layer, IR-223), 0 <= fall start - P <= one frame (P = the latest pop start on the piece's path and destination); each cell stays without a LIVE piece for at most 0.25 s counted
+# start falling in the frame that cell's pop starts (its dying picture is on the fade layer, IR-223), 0 <= fall start - P <= one frame (P = the latest pop start on the piece's path and destination); each cell stays without a LIVE piece for at most 0.29 s counted
 # from g(cell) (the later of its own and its lower neighbour's pop start); a longest empty time over 0.15 s prints a WARNING line and is not a failure.
 # NEW API: none beyond section 56.2 (on_fade_layer) and a plan whose fall / spawn steps start per piece at the pop start. Squash: the existing IR-147 rule, checked on the plan here.
 # Tests 12, 13 and 14 (27 Dec 2026, owner decision, OQ-312 (b) PROVISIONAL): a single plain Crane, also one aimed at its own column above the slot (test 13, REPLACED), lets the slot's column fall from its take-off frame T (within 1/60 s); Crane + Crane does the same per Crane (test 14); Crane + Rocket/Firecracker and Orb + Crane keep the old fall after the landing.
@@ -15,7 +15,7 @@ const JM := preload("res://tests/helpers/juice_moves.gd")
 const FRAME: float = 1.0 / 60.0
 const STEP: float = 1.0 / 480.0
 const EPS: float = 0.0005
-const LIMIT: float = 0.25
+const LIMIT: float = 0.29   # CHANGED 28 Dec 2026 (IR-287): was 0.25 s
 const AIM: float = 0.15
 
 
@@ -25,14 +25,14 @@ func _report(label: String, longest: float) -> void:
 		print("WARNING empty > 0.15 s (%s: %.3f s; the aim, not a failure)" % [label, longest])
 
 
-## The IR-224 plan checks of one move: the start of every falling piece is at its path's last pop start (one frame late at most, never before it), every empty time is at most 0.25 s, no 0.05 s of nothing moving.
+## The IR-224 plan checks of one move: the start of every falling piece is at its path's last pop start (one frame late at most, never before it), every empty time is at most 0.29 s, no 0.05 s of nothing moving.
 func _check(label: String, r: Dictionary) -> void:
 	var sv: Dictionary = P.start_versus_pop(r.steps)
 	assert_gt(int(sv.checked), 0, "%s: some piece falls through a cleared cell" % label)
 	assert_eq(P.violators_text(sv), "", "%s: every piece starts 0 to one frame after the pop start that emptied the cell it waits for" % label)
 	var longest: float = P.longest_empty(r.steps, r.before)
 	_report(label, longest)
-	assert_lte(longest, LIMIT + FRAME + EPS, "%s: the longest empty time is %.3f s (the rule: at most 0.25 s)" % [label, longest])
+	assert_lte(longest, LIMIT + FRAME + EPS, "%s: the longest empty time is %.3f s (the rule: at most 0.29 s)" % [label, longest])
 	assert_lte(JM.longest_idle(r.steps), 0.05 + EPS, "%s: no stretch over 0.05 s in which nothing moves" % label)
 	assert_lte(PA.plan_end(r.steps), 3.0, "%s: the plan is at most 3.0 s" % label)
 
@@ -65,7 +65,7 @@ func test_IR224_T1_scene_every_cleared_cell_is_empty_at_most_0_25_s_on_the_scree
 		for y in range(0, 7):
 			worst = maxf(worst, R10.longest_empty(rec.frames, view, Vector2i(x, y)))
 	_report("scene plain 3-match", worst)
-	assert_lte(worst, LIMIT + 0.05, "no cell of the matched columns is empty longer than 0.25 s (+ three frames of jitter), got %.3f s" % worst)
+	assert_lte(worst, LIMIT + 0.05, "no cell of the matched columns is empty longer than 0.29 s (+ three frames of jitter), got %.3f s" % worst)
 
 
 # ---------------------------------------------------------------- 2
@@ -161,7 +161,7 @@ func test_IR224_T7_every_fall_starts_0_to_one_frame_after_the_latest_pop_start_o
 		for w in ws:
 			longest = maxf(longest, float(w.f) - float(w.g))
 		_report(String(c.label), longest)
-		assert_lte(longest, LIMIT + EPS, "%s: every empty time counted from the pop start is at most 0.25 s (got %.3f)" % [c.label, longest])
+		assert_lte(longest, LIMIT + EPS, "%s: every empty time counted from the pop start is at most 0.29 s (got %.3f)" % [c.label, longest])
 
 
 # ---------------------------------------------------------------- 8 (ADDED 26 Dec 2026, stale pops; CLARIFIED: "refilled" = a replacement has STARTED, OQ-311 default A)
@@ -226,7 +226,7 @@ func test_IR224_T11_OQ312_a_slot_a_converted_crane_vacates_is_held_until_that_cr
 			if pc.to == slot and float(pc.start) >= landing - EPS:   # a fall earlier than the landing is allowed to wait or not (spec: "may wait"); the check is on the first fall after it
 				first = minf(first, float(pc.start))
 		assert_lte(first, landing + FRAME + EPS, "slot %s: the fall starts within one frame of the landing (start %.4f, landing %.4f, %+.4f s)" % [slot, first, landing, first - landing])
-		assert_lte(first - landing, LIMIT + EPS, "slot %s: empty at most 0.25 s counted from the landing" % slot)
+		assert_lte(first - landing, LIMIT + EPS, "slot %s: empty at most 0.29 s counted from the landing" % slot)
 	assert_gte(takeoffs, 4, "Orb + Crane makes at least 4 Cranes that take off")
 
 
@@ -291,7 +291,7 @@ func test_IR224_T12_OQ312b_a_single_plain_crane_lets_its_slot_column_fall_from_t
 		if pc.to == slot:
 			into_slot = minf(into_slot, float(pc.start))
 	assert_lt(into_slot, INF, "a piece falls into the slot (4,4) (the piece from (3,4))")
-	assert_lte(into_slot - T, LIMIT + EPS, "the slot (4,4) is empty at most 0.25 s counted from T (got %.3f)" % (into_slot - T))
+	assert_lte(into_slot - T, LIMIT + EPS, "the slot (4,4) is empty at most 0.29 s counted from T (got %.3f)" % (into_slot - T))
 	_report("single plain Crane slot", into_slot - T)
 	var sv: Dictionary = P.start_versus_pop(r.steps)
 	assert_eq(P.violators_text(sv), "", "every fall starts 0 to one frame after the pop start of its cells (the slot's pop start is T)")
@@ -318,7 +318,7 @@ func test_IR224_T13_OQ312b_a_crane_aimed_at_its_own_column_above_the_slot_also_l
 	assert_lt(into_slot, INF, "a piece falls into the slot (4,4) (the piece from (3,4))")
 	assert_gte(into_slot, T - EPS, "the piece into the slot never starts before the take-off frame T=%.4f" % T)
 	assert_lte(into_slot, T + FRAME + EPS, "it starts in the frame T or within 1/60 s after it (T=%.4f, start %.4f), not after the landing %.4f" % [T, into_slot, L])
-	assert_lte(into_slot - T, LIMIT + EPS, "the slot (4,4) is empty at most 0.25 s counted from T (got %.3f)" % (into_slot - T))
+	assert_lte(into_slot - T, LIMIT + EPS, "the slot (4,4) is empty at most 0.29 s counted from T (got %.3f)" % (into_slot - T))
 	_report("Crane aimed above its slot", into_slot - T)
 	if PA.need(self, "board_at"):
 		var pics: Array = PA.pictures_at(r.steps, Vector2i(4, 2), L + EPS, r.before)
@@ -352,7 +352,7 @@ func test_IR224_T14_crane_crane_each_slot_falls_from_its_own_take_off_frame() ->
 				first = minf(first, float(pc.start))
 		assert_lt(first, INF, "a piece falls into the slot %s after its Crane took off" % slot)
 		assert_lte(first, t0 + FRAME + EPS, "slot %s: the first piece starts within 1/60 s of that Crane's take-off frame %.4f (start %.4f), not at its landing %.4f" % [slot, t0, first, float(landing_of[slot])])
-		assert_lte(first - t0, LIMIT + EPS, "slot %s is empty at most 0.25 s counted from its own take-off frame" % slot)
+		assert_lte(first - t0, LIMIT + EPS, "slot %s is empty at most 0.29 s counted from its own take-off frame" % slot)
 	JM.assert_events_unchanged(self, "crane_crane")
 
 

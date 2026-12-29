@@ -4,11 +4,11 @@
 extends RefCounted
 
 const STILL_LIMIT: float = 0.4
-const EMPTY_LIMIT: float = 0.25
+const EMPTY_LIMIT: float = 0.29   # IR-287 (28 Dec 2026): was 0.25; must equal AnimationSteps.EMPTY_LIMIT (test_pace_ir285_288.gd checks)
 const SAMPLE: float = 0.01
 const OVERLAP_LIMIT: float = 0.25   # IR-233 (1): a cell is empty while no live picture overlaps it by more than this share of its area (PROVISIONAL, OQ-313 e)
 const IDLE_TYPES: Array[String] = ["wait", "sync", "pop_span", "outcome"]
-const STRICT: Array[String] = ["swap", "clear", "fall", "spawn", "fire", "special", "convert", "wave", "crane_react", "crane_knock", "crane_thud", "special_hop", "shuffle", "collect", "spin", "pop_in", "invalid_swap"]
+const STRICT: Array[String] = ["swap", "clear", "fall", "spawn", "fire", "special", "convert", "wave", "crane_react", "crane_knock", "crane_thud", "special_hop", "shuffle", "collect", "spin", "pop_in", "invalid_swap", "light_up"]   # CHANGED 29 Dec 2026 (IR-274 (4), IR-288): a lantern float (the OB08 light_up step, about 0.47 s) counts as movement for the standstill
 const SAVE_PATH: String = "user://zf_fuzz_plan_save.json"
 
 
@@ -211,6 +211,13 @@ static func _cells(steps: Array[Dictionary], starts: Array[float], before: Dicti
 	var overlaps: int = 0
 	var holes: int = 0
 	var detail: PackedStringArray = []
+	# OQ-376 default (28 Dec 2026): a lit lantern's picture occupies its cell until its float ends; the empty clock of that cell starts then.
+	var float_end: Dictionary = {}
+	var ft_scan: float = 0.0
+	while ft_scan <= total + 1.5:
+		for fl in PictureTimeline.lantern_floats_at(steps, ft_scan):
+			float_end[fl.cell] = ft_scan
+		ft_scan += SAMPLE
 	for v in vacated:
 		var c3: Vector2i = v.cell
 		if float(v.start) < min_start - 0.0001:
@@ -218,7 +225,13 @@ static func _cells(steps: Array[Dictionary], starts: Array[float], before: Dicti
 		if not after.has(c3):
 			holes += 1
 			continue   # the model holds no piece there at the end (a hole by design): not an animation gap
-		var t: float = float(v.start)
+		var clock0: float = maxf(float(v.start), float(float_end.get(c3, -1.0)))
+		# CHANGED 29 Dec 2026 (OWNER DECISION, IR-273 (1a), IR-296): only the cell DIRECTLY above a held lantern (its piece must enter the lantern's cell) is not empty while it waits for the float;
+		# other cells higher in the column are no longer exempt.
+		for fc in float_end:
+			if (fc as Vector2i).x == c3.x and (fc as Vector2i).y - 1 == c3.y:
+				clock0 = maxf(clock0, float(float_end[fc]))
+		var t: float = clock0
 		var arrived: float = -1.0
 		while t <= total + 0.5:
 			var occ: bool = false
@@ -232,7 +245,7 @@ static func _cells(steps: Array[Dictionary], starts: Array[float], before: Dicti
 				arrived = t
 				break
 			t += SAMPLE
-		var empty_for: float = (arrived - float(v.start)) if arrived >= 0.0 else (total - float(v.start))
+		var empty_for: float = (arrived - clock0) if arrived >= 0.0 else (total - clock0)
 		if empty_for > worst:
 			worst = empty_for
 			worst_cell = c3

@@ -47,7 +47,7 @@ static func show_unlimited_badge(save: SaveService) -> bool:
 
 ## What Play does now: {"level", "allowed", "reason", "flow"}.
 ## level = the next level (0 once level 50 is won); reason "no_lives" or "finished" when not allowed;
-## flow = "before_board_story" (level 1 / 15 scene unseen), "booster_choice" (level 16 and up) or "board".
+## flow = "booster_choice" (level 16 and up) or "board" (IR-302: no scene plays between Play and the board).
 static func play_target(save: SaveService) -> Dictionary:
 	var level: int = save.next_level()
 	if level > MetaRules.LAST_LEVEL:
@@ -55,9 +55,7 @@ static func play_target(save: SaveService) -> Dictionary:
 	if not save.can_start(level):
 		return {"level": level, "allowed": false, "reason": "no_lives", "flow": ""}
 	var flow: String = "board"
-	if MetaRules.story_moment(level) == "before_board" and save.should_play_story_beat(level):
-		flow = "before_board_story"
-	elif PreLevelChoice.is_offered(level):
+	if PreLevelChoice.is_offered(level):
 		flow = "booster_choice"
 	return {"level": level, "allowed": true, "reason": "", "flow": flow}
 
@@ -114,21 +112,19 @@ static func areas(save: SaveService) -> Array[Dictionary]:
 	return out
 
 
-# ---------------------------------------------------------------- New game (reset), debug builds only (IR-138)
+# ---------------------------------------------------------------- New game (reset), every build (IR-309)
 
-## The small "New game (reset)" button shows only in a debug build.
-static func reset_button_visible(is_debug: bool) -> bool:
-	return is_debug
-
-
-## Resets the save to a new player's (tutorial_seen and beats too) when confirmed in a debug build.
-## Returns {"ok": bool, "reason": "" | "not_confirmed" | "refused"}. A release build never changes anything.
-static func request_reset(save: SaveService, confirmed: bool, is_debug: bool = DebugGate.enabled()) -> Dictionary:
-	if not is_debug:
-		return {"ok": false, "reason": "refused"}
+## Resets the save to a new player's (tutorial_seen and beats too) when confirmed. Works in EVERY build (IR-309): the third argument no longer matters.
+## The three audio switches keep their values (OQ-374 e). Returns {"ok": bool, "reason": "" | "not_confirmed"}.
+static func request_reset(save: SaveService, confirmed: bool, _is_debug: bool = true) -> Dictionary:
 	if not confirmed:
 		return {"ok": false, "reason": "not_confirmed"}
+	var kept: Dictionary = {}
+	for key in AudioSwitches.KEYS:
+		kept[key] = save.setting(key)
 	save.debug_reset()
+	for key in kept:
+		save.set_setting(key, kept[key])
 	return {"ok": true, "reason": ""}
 
 

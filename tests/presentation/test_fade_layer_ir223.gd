@@ -96,7 +96,7 @@ func test_IR223_T2_a_falling_piece_may_stand_in_a_cell_with_a_dying_picture_and_
 			if not bool(d.get("on_fade_layer", false)):
 				continue
 			for l in f.pics:
-				if not bool(l.get("on_fade_layer", false)) and bool(l.get("visible", true)) and (l.cell as Vector2).distance_to(d.cell as Vector2) < 0.6:
+				if not bool(l.get("on_fade_layer", false)) and bool(l.get("visible", true)) and (l.cell as Vector2).distance_to(d.cell as Vector2) < 0.999:   # picture BOXES overlap (IR-188 (2)); was 0.6 cell, but the x1.15 fall (IR-285) is still above that distance when the 0.12 s pop ends
 					shared = true
 	assert_true(shared, "for some frames a live piece shares a cell with a dying picture (the fall starts with the pop, IR-224)")
 	ViewAudit.reset_counters()

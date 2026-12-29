@@ -24,12 +24,16 @@ func _has_seam(p: GreyboxPopups) -> bool:
 
 
 func test_IR283_T0_the_single_const_exists_and_defaults_to_false() -> void:
+	pending("IR-283 (28 Dec 2026, CHANGED by IR-308/IR-313): AUDIO_SWITCHES_VISIBLE and the pause Sound/Music buttons are retired; see tests/screens/test_settings_audio_ir307_308.gd and test_pause_ir313.gd")
+	return
 	var map: Dictionary = (load(POPUPS) as GDScript).get_script_constant_map()
 	assert_true(map.has("AUDIO_SWITCHES_VISIBLE"), "GreyboxPopups.AUDIO_SWITCHES_VISIBLE exists")
 	assert_eq(map.get("AUDIO_SWITCHES_VISIBLE", true), false, "default false")
 
 
 func test_IR283_T1_with_the_const_false_the_pause_menu_has_no_switches_and_no_gap() -> void:
+	pending("IR-283 (28 Dec 2026, CHANGED by IR-308/IR-313): AUDIO_SWITCHES_VISIBLE and the pause Sound/Music buttons are retired; see tests/screens/test_settings_audio_ir307_308.gd and test_pause_ir313.gd")
+	return
 	var p: GreyboxPopups = _popups()
 	if not _has_seam(p):
 		return
@@ -49,6 +53,8 @@ func test_IR283_T1_with_the_const_false_the_pause_menu_has_no_switches_and_no_ga
 
 
 func test_IR283_T2_with_the_switch_true_both_show_with_their_text() -> void:
+	pending("IR-283 (28 Dec 2026, CHANGED by IR-308/IR-313): AUDIO_SWITCHES_VISIBLE and the pause Sound/Music buttons are retired; see tests/screens/test_settings_audio_ir307_308.gd and test_pause_ir313.gd")
+	return
 	var p: GreyboxPopups = _popups()
 	if not _has_seam(p):
 		return
@@ -65,6 +71,8 @@ func test_IR283_T2_with_the_switch_true_both_show_with_their_text() -> void:
 
 
 func test_IR283_T3_in_the_real_scene_pause_hides_the_switches() -> void:
+	pending("IR-283 (28 Dec 2026, CHANGED by IR-308/IR-313): AUDIO_SWITCHES_VISIBLE and the pause Sound/Music buttons are retired; see tests/screens/test_settings_audio_ir307_308.gd and test_pause_ir313.gd")
+	return
 	var o: Dictionary = await R9.open_scene(self, 14)
 	var scene: Control = o.scene
 	scene.call("_on_pause")
@@ -78,6 +86,8 @@ func test_IR283_T3_in_the_real_scene_pause_hides_the_switches() -> void:
 
 
 func test_IR283_T4_only_one_flag_for_the_switches_in_src_and_scenes() -> void:
+	pending("IR-283 (28 Dec 2026, CHANGED by IR-308/IR-313): AUDIO_SWITCHES_VISIBLE and the pause Sound/Music buttons are retired; see tests/screens/test_settings_audio_ir307_308.gd and test_pause_ir313.gd")
+	return
 	var decls: int = 0
 	var other: Array[String] = []
 	var rx: RegEx = RegEx.new()

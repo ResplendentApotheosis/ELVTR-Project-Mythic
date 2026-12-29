@@ -70,7 +70,7 @@ func test_texture_is_null_for_a_missing_key() -> void:
 
 func test_table_has_exactly_the_expected_number_of_keys() -> void:
 	# 36 guardians + 28 heroes + 1 gourd pose + 6 monkey + 10 backgrounds + 5 single pictures
-	assert_eq(CharacterArt.TEXTURES.size(), 94)
+	assert_eq(CharacterArt.TEXTURES.size(), 96)   # +2 IR-304 story poses: HERO_kancil_ready1, HERO_peafowl_fan
 
 
 # ---------------------------------------------------------------- background_key

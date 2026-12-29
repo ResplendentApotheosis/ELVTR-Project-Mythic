@@ -8,6 +8,7 @@ extends GutTest
 
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const NA := preload("res://tests/helpers/new_api.gd")
+const P := preload("res://tests/helpers/pace.gd")   # CHANGED 28 Dec 2026 (IR-285): movement times are read x PACE_FACTOR
 const R3 := preload("res://tests/helpers/round3.gd")
 const EPS: float = 0.0005
 
@@ -31,9 +32,10 @@ func test_IR145_the_swap_step_names_the_back_curve_and_lasts_0_12_s() -> void:
 	if swaps.is_empty():
 		return
 	var s: Dictionary = swaps[0]
-	assert_eq(s.get("ease", ""), "back", "ease-out-back")
-	assert_between(float(s.get("overshoot", 0.0)), 0.08 - EPS, 0.12 + EPS, "overshoot 8 to 12%")
-	assert_almost_eq(float(s.duration), 0.12, 0.002, "the owner's round 4 number: 0.12 s (the GDD's 0.15 s is a starting target; IR-130 cap holds)")
+	assert_eq(s.get("ease", ""), "back" if P.wobble_on() else s.get("ease", ""), "ease-out-back (wobble on)")
+	if P.wobble_on():   # IR-286: with SWAP_WOBBLE_ENABLED false the step has no overshoot (tested in test_pace_ir285_288.gd)
+		assert_between(float(s.get("overshoot", 0.0)), 0.08 - EPS, 0.12 + EPS, "overshoot 8 to 12%")
+	assert_almost_eq(float(s.duration), P.s(0.12), 0.004, "0.12 s x PACE_FACTOR = 0.14 s (IR-285; the GDD cap 0.15 s still holds)")
 
 
 func test_IR145_swap_ease_starts_at_0_and_ends_exactly_on_1() -> void:
@@ -82,9 +84,10 @@ func test_IR145_an_invalid_swap_bounces_back_in_0_2_s_with_the_same_ease() -> vo
 	assert_eq(inv.size(), 1)
 	if inv.is_empty():
 		return
-	assert_almost_eq(float(inv[0].duration), 0.2, EPS, "unchanged 0.2 s")
-	assert_eq(inv[0].get("ease", ""), "back", "its return uses the same curve")
-	assert_between(float(inv[0].get("overshoot", 0.0)), 0.08 - EPS, 0.12 + EPS)
+	assert_almost_eq(float(inv[0].duration), P.s(0.2), 0.004, "0.2 s x PACE_FACTOR = 0.23 s (IR-285)")
+	assert_eq(inv[0].get("ease", ""), "back" if P.wobble_on() else inv[0].get("ease", ""), "its return uses the same curve")
+	if P.wobble_on():
+		assert_between(float(inv[0].get("overshoot", 0.0)), 0.08 - EPS, 0.12 + EPS)
 
 
 func test_IR145_a_plain_three_match_swap_is_still_at_most_1_s_and_the_events_are_unchanged() -> void:

@@ -91,6 +91,8 @@ func _fail_attempt(s: LevelSession) -> void:
 # ---------------------------------------------------------------- level 7 (the goo scene moved here from level 4, owner 26 Dec 2026)
 
 func test_IR87_level_7_nothing_before_the_board_scene_due_right_after_play() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	var s: LevelSession = _session(7)
 	assert_eq(s.story_beat_due("before_board"), 0, "no screen between the home screen and the board")
 	assert_eq(s.story_beat_due("after_win"), 0)
@@ -111,6 +113,8 @@ func test_IR87_level_7_nothing_before_the_board_scene_due_right_after_play() -> 
 
 
 func test_IR87_level_7_retry_shows_nothing() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	var s: LevelSession = _session(7)
 	assert_true(s.start({"seed": 7}), s.last_error)
 	assert_eq(s.play_story_beat("after_play"), 7)
@@ -122,6 +126,8 @@ func test_IR87_level_7_retry_shows_nothing() -> void:
 
 
 func test_IR87_level_7_skipped_counts_as_seen_and_survives_a_save_reload() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	var s: LevelSession = _session(7)
 	assert_true(s.start({"seed": 7}), s.last_error)
 	assert_eq(s.play_story_beat("after_play"), 7)

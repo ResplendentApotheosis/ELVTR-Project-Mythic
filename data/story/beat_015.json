@@ -21,7 +21,7 @@
     {
       "speaker": "Binturong",
       "sprites": [
-        {"key": "HERO_binturong_worried", "x": 300},
+        {"key": "HERO_binturong_worried", "x": 300, "mirror": true},
         {"key": "HERO_peafowl_surprised", "x": 780, "mirror": true}
       ],
       "text": "It is huge! How do we ever get past it?"

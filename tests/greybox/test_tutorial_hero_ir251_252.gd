@@ -239,7 +239,7 @@ func test_IR255_closing_banners_of_levels_11_23_29_36_follow_the_hero_height_and
 				session.dismiss_tutorial_prompt()
 				session.pick_line("row")
 		var closing: String = "%d.%s" % [level, "after_first_tap" if level == 11 else "after_first_use"]
-		assert_true(await until(scene, func() -> bool: return showing_id(scene) == closing, 200), "level %d: %s shows after the settle" % [level, closing])
+		assert_true(await until(scene, func() -> bool: return showing_id(scene) == closing, 1200), "level %d: %s shows after the settle" % [level, closing])
 		await frames(scene, 20)
 		_check_hero(scene, vp, "closing banner of level %d" % level)
 

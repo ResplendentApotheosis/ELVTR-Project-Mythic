@@ -316,7 +316,10 @@ func debug_set(values: Dictionary) -> void:
 	for key in values:
 		var v: Variant = values[key]
 		match key:
-			"next_level": _data.level = int(v)
+			"next_level":
+				_data.level = int(v)
+				_data.open_attempt = {}   # jumping to a level drops any attempt left open on another one
+				_tracker = null
 			"coins": _data.coins = int(v)
 			"lives":
 				_data.lives = int(v)

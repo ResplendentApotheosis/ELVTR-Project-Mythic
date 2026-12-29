@@ -1,4 +1,4 @@
-# IR-225: when a hit changes an obstacle's picture (a bramble 3 -> 2, a lantern closed -> torn, a pillar's next crack), the old picture fades out while the new one fades in
+# IR-225: when a hit changes an obstacle's picture (a bramble 3 -> 2, a lantern closed -> open, a pillar's next crack), the old picture fades out while the new one fades in
 # over 0.12 s and the cell pops 1.0 -> 1.08 -> 1.0. Cells that change in the same frame start 0.03 s apart (reading order); a pillar's blocks start 0.03 s apart, top block first.
 # Pure numbers and picture lists (no nodes). Check: run res://tests/presentation/test_obstacle_fade_ir225.gd
 class_name ObstacleFade

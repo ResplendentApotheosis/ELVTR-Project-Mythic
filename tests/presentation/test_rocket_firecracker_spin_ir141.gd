@@ -68,7 +68,7 @@ func test_IR141_centre_of_the_board_spins_0_4_s_then_six_beams_start_together() 
 		else:
 			cols.append(int(b.index))
 		assert_almost_eq(float(b.start), float(spin.duration), 0.002, "all six lines start together as the spin ends")
-		assert_almost_eq(float(b.duration), 0.35, EPS, "each line takes 0.35 s to the edge")
+		assert_almost_eq(float(b.duration), AnimationSteps.BEAM_TIME, EPS, "each line takes 0.35 s to the edge")
 		var ends: Array = b.get("ends", [])
 		assert_eq(ends.size(), 2, "each beam runs to both edges")
 		if ends.size() == 2:
@@ -110,14 +110,14 @@ func test_IR141_a_cell_pops_when_its_line_front_reaches_it() -> void:
 	var spin_at: float = st[R3.idx(r.steps, "spin")[0]]
 	var beams_start: float = spin_at + float(spin.duration)
 	assert_almost_eq(_pop_time(r, Vector2i(4, 4)), beams_start, 0.01, "the centre cell pops at once, as the lines start")
-	assert_almost_eq(_pop_time(r, Vector2i(6, 4)), beams_start + 0.35 * 2.0 / 4.0, 0.01, "2 cells out on a 4-cell side: 0.35 s x 2/4 after the lines start")
-	assert_almost_eq(_pop_time(r, Vector2i(2, 4)), beams_start + 0.35 * 2.0 / 4.0, 0.01, "the same on the other side (the same time both ways)")
-	assert_almost_eq(_pop_time(r, Vector2i(4, 7)), beams_start + 0.35 * 3.0 / 4.0, 0.01, "3 cells down the column: 0.35 s x 3/4")
-	assert_almost_eq(_pop_time(r, Vector2i(8, 4)), beams_start + 0.35, 0.01, "the edge cell pops as the front reaches the edge")
+	assert_almost_eq(_pop_time(r, Vector2i(6, 4)), beams_start + AnimationSteps.BEAM_TIME * 2.0 / 4.0, 0.01, "2 cells out on a 4-cell side: 0.35 s x 2/4 after the lines start")
+	assert_almost_eq(_pop_time(r, Vector2i(2, 4)), beams_start + AnimationSteps.BEAM_TIME * 2.0 / 4.0, 0.01, "the same on the other side (the same time both ways)")
+	assert_almost_eq(_pop_time(r, Vector2i(4, 7)), beams_start + AnimationSteps.BEAM_TIME * 3.0 / 4.0, 0.01, "3 cells down the column: 0.35 s x 3/4")
+	assert_almost_eq(_pop_time(r, Vector2i(8, 4)), beams_start + AnimationSteps.BEAM_TIME, 0.01, "the edge cell pops as the front reaches the edge")
 	for c in R3.cleared(r.events):
 		var t: float = _pop_time(r, c)
 		assert_gte(t, beams_start - 0.002, "no cell pops before the lines start: %s" % c)
-		assert_lte(t, beams_start + 0.35 + 0.01, "no cell pops after the front has reached the edge: %s" % c)
+		assert_lte(t, beams_start + AnimationSteps.BEAM_TIME + 0.01, "no cell pops after the front has reached the edge: %s" % c)
 
 
 func test_IR141_the_spin_comes_before_the_beams_and_the_clear() -> void:
@@ -173,7 +173,7 @@ func test_IR141_removing_the_spin_and_beams_changes_no_logic() -> void:
 	assert_true((R3.idx(stripped, "spin")).is_empty(), "no spin step is left")
 	var a: Dictionary = (stripped as Array)[(stripped as Array).size() - 1]
 	assert_eq(a.get("grid", {}), BoardSnapshot.piece_grid(r.board), "the same finished board")
-	assert_lte(JM.total(r.steps), JM.total(stripped) + 0.4 + 0.35 + EPS, "the spin and lines add at most their own time (0.4 s + 0.35 s)")
+	assert_lte(JM.total(r.steps), JM.total(stripped) + 0.4 + AnimationSteps.BEAM_TIME + EPS, "the spin and lines add at most their own time (0.4 s + 0.35 s)")
 	assert_gte(JM.total(r.steps), JM.total(stripped) - EPS)
 
 

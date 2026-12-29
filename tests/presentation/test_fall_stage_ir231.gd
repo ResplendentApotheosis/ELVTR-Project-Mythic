@@ -1,10 +1,11 @@
 # GUT tests for IR-231 (NEW 27 Dec 2026, playtest B part 8, cause C2): all gravity passes of one resolve stage are ONE overlapping flow. A piece of pass k+1 starts in the frame its target cell is vacated by
-# pass k (0 to 1/60 s later, never before), the stage lasts at most 0.4 s from its first start to its last landing, and a squash plays once per piece that comes to rest.
+# pass k (0 to 1/60 s later, never before), the stage lasts at most 0.46 s (IR-285) from its first start to its last landing, and a squash plays once per piece that comes to rest.
 # Seams: tests/helpers/fall_stage.gd builds plans from hand-made `fall` events (one per pass), the L6 staircase `6,2>7,3`, `6,1>7,2`, `6,0>6,1` (Vector2i(x, y): x = COLUMN, y = ROW, as the timing probe prints them; in (row, column) form (2,6)>(3,7), (1,6)>(2,7), (0,6)>(1,6); IR-231 test 1 notation, OQ-313 h), a 7-pass column and a 60-pass serpentine.
 # The "vacated" test and the squeeze are PROVISIONAL (OQ-313 a, b): the tests that depend on them carry OQ313 in their name.
 # Check: run res://tests/presentation/test_fall_stage_ir231.gd. API: tests/API_CONTRACT.md section 57.
 extends GutTest
 
+const P := preload("res://tests/helpers/pace.gd")   # CHANGED 28 Dec 2026 (IR-285): the stage cap 0.4 s is read 0.46 s, the move cap 3.0 s 3.45 s, the plan cap 2.5 s 2.9 s
 const FS := preload("res://tests/helpers/fall_stage.gd")
 const FP := preload("res://tests/helpers/fuzz_plan.gd")
 const R3 := preload("res://tests/helpers/round3.gd")
@@ -54,7 +55,7 @@ func test_IR231_T1_OQ313_staircase_pieces_start_when_the_target_cell_is_vacated_
 
 func test_IR231_T1_staircase_stage_lasts_at_most_0_4_s_and_has_three_squashes() -> void:
 	var r: Dictionary = FS.staircase()
-	assert_lte(FS.stage_length(r.steps), 0.4 + EPS, "the stage from the first start to the last landing is at most 0.4 s (was 0.75 s here, 2.89 s in the clip)")
+	assert_lte(FS.stage_length(r.steps), P.s(0.4) + EPS, "the stage from the first start to the last landing is at most 0.46 s (IR-285) (was 0.75 s here, 2.89 s in the clip)")
 	var sq: Array[Vector2i] = FS.squashes(r.steps)
 	assert_eq(sq.size(), 3, "one squash per piece at its final cell, 3 in all")
 	for c in [Vector2i(7, 3), Vector2i(7, 2), Vector2i(6, 1)]:
@@ -64,7 +65,7 @@ func test_IR231_T1_staircase_stage_lasts_at_most_0_4_s_and_has_three_squashes() 
 # ---------------------------------------------------------------- 2
 func test_IR231_T2_OQ313_a_column_of_seven_one_piece_passes_is_one_stage_of_at_most_0_4_s() -> void:
 	var r: Dictionary = FS.serpentine(7)
-	assert_lte(FS.stage_length(r.steps), 0.4 + EPS, "7 passes in series: the stage is at most 0.4 s (durations shortened to the floor)")
+	assert_lte(FS.stage_length(r.steps), P.s(0.4) + EPS, "7 passes in series: the stage is at most 0.46 s (IR-285) (durations shortened to the floor)")
 	var snapped: int = 0
 	for s in r.steps:
 		if bool(s.get("snap", false)):
@@ -83,8 +84,8 @@ func test_IR231_T3_OQ313_a_stage_of_60_passes_lasts_at_most_0_4_s_or_is_snapped_
 		if bool(s.get("snap", false)) and ["fall", "spawn", "clear"].has(String(s.type)):
 			snapped += 1
 	var length: float = FS.stage_length(r.steps)
-	assert_true(length <= 0.4 + EPS or snapped > 0, "60 passes: either the stage is at most 0.4 s (got %.3f s) or it is snapped (IR-171 (4a)) and counted by IR-232 (snapped %d)" % [length, snapped])
-	assert_lte(AnimationSteps.total_duration(r.steps), 3.0 + EPS, "the plan stays within 3.0 s")
+	assert_true(length <= P.s(0.4) + EPS or snapped > 0, "60 passes: either the stage is at most 0.46 s (IR-285) (got %.3f s) or it is snapped (IR-171 (4a)) and counted by IR-232 (snapped %d)" % [length, snapped])
+	assert_lte(AnimationSteps.total_duration(r.steps), P.s(3.0) + EPS, "the plan stays within 3.45 s")
 	assert_lte(snapped, 9, "a 60-pass stage does not snap 10 or more fall steps (IR-232 (4))")
 
 
@@ -116,7 +117,7 @@ func test_IR231_T5_a_piece_with_two_passes_is_one_continuous_move_with_one_squas
 	ps.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.start) < float(b.start))
 	if ps.size() >= 2:
 		assert_lte(absf(float(ps[1].start) - float(ps[0].land)), FRAME + EPS, "the second leg starts when the first ends (one continuous move, no zero-movement frame)")
-	assert_lte(FS.stage_length(r.steps), 0.4 + EPS, "the stage is at most 0.4 s")
+	assert_lte(FS.stage_length(r.steps), P.s(0.4) + EPS, "the stage is at most 0.46 s (IR-285)")
 
 
 # ---------------------------------------------------------------- 6
@@ -167,5 +168,5 @@ func test_IR231_T1_OQ313_the_real_L6_seed_2_move_3_plays_its_falls_as_one_flow_o
 			stage_first = minf(stage_first, st[i])
 			stage_last = maxf(stage_last, st[i] + float(m.steps[i].duration))
 	worst = maxf(worst, stage_last - stage_first if stage_first < INF else 0.0)
-	assert_lte(worst, 0.4 + 0.12 + EPS, "the longest fall stage of L6 seed 2 move 3 is at most 0.4 s plus the 0.12 s squash tail (got %.3f s)" % worst)
-	assert_lte(float(m.m.total), 2.5 + EPS, "the move plans at most 2.5 s (IR-232 test 4)")
+	assert_lte(worst, P.s(0.4) + 0.12 + EPS, "the longest fall stage of L6 seed 2 move 3 is at most 0.46 s (IR-285) plus the 0.12 s squash tail (got %.3f s)" % worst)
+	assert_lte(float(m.m.total), 2.9 + EPS, "the move plans at most 2.9 s (IR-232 test 4, IR-285)")

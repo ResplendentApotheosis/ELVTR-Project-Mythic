@@ -166,7 +166,7 @@ func test_IR147_six_columns_reach_the_0_05_s_cap_and_none_waits_longer() -> void
 		for k in range(1, 6):
 			var gap: float = float(delays[k]) - float(delays[k - 1])
 			assert_gte(gap, -EPS, "column place %d does not start before the one before it" % k)
-			assert_lte(gap, 0.05 + EPS, "column place %d waits at most 0.05 s after the column before it (IR-130 cap per step)" % k)
+			assert_lte(gap, 0.05 * AnimationSteps.PACE_FACTOR + EPS, "column place %d waits at most 0.05 s x1.15 after the column before it (IR-130 cap per step; the beam that sets the delays is paced x1.15, IR-285)" % k)
 
 
 func test_IR147_a_plain_three_match_is_at_most_1_s_with_the_0_12_s_swap_and_the_landing_motion() -> void:
@@ -174,7 +174,7 @@ func test_IR147_a_plain_three_match_is_at_most_1_s_with_the_0_12_s_swap_and_the_
 	JM.assert_events_unchanged(self, "plain")
 	assert_lte(JM.total(r.steps), 1.0 + EPS, "a plain 3-match swap to still is at most 1.0 s")
 	var swaps: Array = JM.of_type(r.steps, "swap")
-	assert_almost_eq(float(swaps[0].duration) if not swaps.is_empty() else -1.0, 0.12, 0.002, "with the 0.12 s swap")
+	assert_almost_eq(float(swaps[0].duration) if not swaps.is_empty() else -1.0, 0.12 * AnimationSteps.PACE_FACTOR, 0.002, "with the 0.12 s swap x1.15 (IR-285)")
 	var falls: Array = JM.of_type(r.steps, "fall")
 	var spawns: Array = JM.of_type(r.steps, "spawn")
 	assert_false(falls.is_empty())

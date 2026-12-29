@@ -1,0 +1,605 @@
+{
+	"beat_001.json": [
+		[],
+		[],
+		[],
+		[]
+	],
+	"beat_004.json": [
+		[
+			{
+				"key": "HERO_binturong_gourd",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_kancil_idle",
+				"mirror": true,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "HERO_binturong_gourd",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_ready",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_peafowl_surprised",
+				"mirror": true,
+				"x": 780.0
+			}
+		]
+	],
+	"beat_007.json": [
+		[
+			{
+				"key": "HERO_peafowl_surprised",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_red_panda_concern",
+				"mirror": false,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "HERO_red_panda_solemn",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_binturong_concern",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_kancil_idle",
+				"mirror": true,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_ready",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_peafowl_cheer",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_kancil_ready",
+				"mirror": true,
+				"x": 780.0
+			}
+		]
+	],
+	"beat_015.json": [
+		[
+			{
+				"key": "HERO_kancil_surprised",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_red_panda_worried",
+				"mirror": false,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "VILLAIN_CREEP_WRAITH",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_binturong_worried",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_peafowl_surprised",
+				"mirror": true,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_ready",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_booster",
+				"mirror": false,
+				"x": 540.0
+			}
+		]
+	],
+	"beat_016.json": [
+		[
+			{
+				"key": "HERO_kancil_surprised",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_red_panda_surprised",
+				"mirror": false,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "STORY_SLEEPING_PANGOLIN",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_binturong_solemn",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_peafowl_solemn",
+				"mirror": true,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_ready",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_red_panda_ready",
+				"mirror": true,
+				"x": 780.0
+			}
+		]
+	],
+	"beat_017.json": [
+		[
+			{
+				"key": "PANGOLIN_freed",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "PANGOLIN_freed",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_red_panda_ready",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_kancil_idle",
+				"mirror": true,
+				"x": 780.0
+			}
+		]
+	],
+	"beat_020.json": [
+		[
+			{
+				"key": "HERO_peafowl_surprised",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_binturong_worried",
+				"mirror": false,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "VILLAIN_CREEP_WRAITH",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_ready",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_red_panda_ready",
+				"mirror": true,
+				"x": 780.0
+			}
+		]
+	],
+	"beat_025.json": [
+		[
+			{
+				"key": "HERO_kancil_surprised",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_red_panda_solemn",
+				"mirror": false,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "HERO_binturong_surprised",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_peafowl_solemn",
+				"mirror": true,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "MENTOR_MONKEY_surprised",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_idle",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_idle",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_binturong_idle",
+				"mirror": true,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_idle",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_red_panda_idle",
+				"mirror": false,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_idle",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_peafowl_idle",
+				"mirror": true,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_solemn",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "MENTOR_MONKEY_idle",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "MENTOR_MONKEY_approving",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "MENTOR_MONKEY_pointing",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "MENTOR_MONKEY_reveal",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "MENTOR_MONKEY_pointing",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_ready",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "MENTOR_MONKEY_idle",
+				"mirror": true,
+				"x": 780.0
+			}
+		]
+	],
+	"beat_030.json": [
+		[
+			{
+				"key": "HERO_binturong_solemn",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "MENTOR_MONKEY_idle",
+				"mirror": true,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_ready",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_red_panda_ready",
+				"mirror": true,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "MENTOR_MONKEY_approving",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_binturong_idle",
+				"mirror": true,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "HERO_binturong_gourd",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "MENTOR_MONKEY_reveal",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_ready",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_binturong_gourd",
+				"mirror": false,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "MENTOR_MONKEY_approving",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "FRAGMENT",
+				"mirror": false,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "HERO_binturong_cheer",
+				"mirror": false,
+				"x": 540.0
+			}
+		]
+	],
+	"beat_035.json": [
+		[
+			{
+				"key": "HERO_red_panda_surprised",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_peafowl_worried",
+				"mirror": true,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "VILLAIN_CREEP_WRAITH",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_ready",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_red_panda_ready",
+				"mirror": true,
+				"x": 780.0
+			}
+		]
+	],
+	"beat_040.json": [
+		[
+			{
+				"key": "HERO_binturong_surprised",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_peafowl_worried",
+				"mirror": true,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "VILLAIN_STONE_GOLEM",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_ready",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_red_panda_ready",
+				"mirror": true,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_booster",
+				"mirror": false,
+				"x": 540.0
+			}
+		]
+	],
+	"beat_045.json": [
+		[
+			{
+				"key": "HERO_peafowl_surprised",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_red_panda_worried",
+				"mirror": false,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "VILLAIN_STONE_GOLEM",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_ready",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_peafowl_cheer",
+				"mirror": false,
+				"x": 780.0
+			}
+		]
+	],
+	"beat_050.json": [
+		[
+			{
+				"key": "MENTOR_MONKEY_surprised",
+				"mirror": true,
+				"x": 300.0
+			},
+			{
+				"key": "GUARDIAN_rat_cracked",
+				"mirror": true,
+				"x": 780.0
+			}
+		],
+		[
+			{
+				"key": "GUARDIAN_rat_restored",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "GUARDIAN_rat_restored",
+				"mirror": false,
+				"x": 540.0
+			}
+		],
+		[
+			{
+				"key": "HERO_kancil_cheer",
+				"mirror": false,
+				"x": 300.0
+			},
+			{
+				"key": "HERO_red_panda_cheer",
+				"mirror": false,
+				"x": 780.0
+			}
+		]
+	]
+}

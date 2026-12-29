@@ -16,6 +16,7 @@ var _to: Vector2 = Vector2.ZERO       # free: where the piece flies to (parent p
 var _from: Vector2 = Vector2.ZERO
 var _board: Rect2 = Rect2()           # roll: the board's box in the parent's pixels
 var _roll_to: String = "left"
+var _owned: bool = true               # roll: the move still owns it (kind "roll"); after the move it plays on alone (kind "free")
 
 
 ## A freed piece: `footprint` = the cart's footprint, `slot` = the compartment, `to` = where the piece flies (a point above the board).
@@ -124,3 +125,34 @@ func _draw_free(k: float) -> void:
 
 func _pic(name: String, at: Vector2, px: float, tint: Color) -> void:
 	draw_texture_rect(FxArt.texture_for_size(name, px), Rect2(at - Vector2(px, px) * 0.5, Vector2(px, px)), false, tint)
+
+
+## IR-297: what this node draws now: "roll" (the finished cart rolling off) or "free" (a freed piece flying out). Looks only; read by the tests and the probes.
+func kind() -> String:
+	if _kind == "roll" and not _owned:
+		return "free"
+	return _kind
+
+
+## IR-297: the turning of the cart's wheels now, in radians (0 for a freed piece).
+func wheel_rotation() -> float:
+	if _kind != "roll":
+		return 0.0
+	return float(CartView.roll_frame(_footprint, _board, _roll_to, _time).wheel_rotation)
+
+
+## IR-297: the centre of the picture now, in the parent's pixels (the footprint's centre for a freed piece).
+func center_x() -> float:
+	if _kind != "roll":
+		return _footprint.get_center().x
+	return float(CartView.roll_frame(_footprint, _board, _roll_to, _time).center_x)
+
+
+## IR-243 (iv): true only for the finished cart's roll (a freed piece's CartFx also has kind "free" once the move is over).
+func is_cart_roll() -> bool:
+	return _kind == "roll"
+
+
+## IR-243 (iv): the move that started this roll is over; it goes on alone and frees itself when it ends.
+func let_go() -> void:
+	_owned = false

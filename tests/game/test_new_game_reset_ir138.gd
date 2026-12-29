@@ -60,6 +60,8 @@ func _call(fn: String, args: Array) -> Variant:
 
 
 func test_IR138_button_shows_in_debug_builds_only() -> void:
+	pending("IR-138 / IR-309 (28 Dec 2026): the debug-only home button is retired; New game lives in Settings behind a confirm step for every build; see tests/screens/test_new_game_ir309.gd")
+	return
 	assert_true(bool(_call("reset_button_visible", [true])))
 	assert_false(bool(_call("reset_button_visible", [false])))
 
@@ -100,6 +102,8 @@ func test_IR138_confirmed_in_debug_makes_the_save_a_new_players_with_empty_marks
 
 
 func test_IR138_release_build_refuses_and_leaves_the_save_identical() -> void:
+	pending("IR-138 / IR-309 (28 Dec 2026): the debug-only home button is retired; New game lives in Settings behind a confirm step for every build; see tests/screens/test_new_game_ir309.gd")
+	return
 	var s: SaveService = _progressed()
 	var before: Dictionary = SaveFile.read(_file)
 	var r: Variant = _call("request_reset", [s, true, false])

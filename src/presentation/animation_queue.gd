@@ -53,6 +53,8 @@ func is_playing() -> bool:
 
 ## Skip (IR-109): the rest of the move is not drawn; the board is shown as it ends and `finished` is sent.
 func skip() -> void:
+	if stage != null and stage.has_method("free_cart_rolls"):
+		stage.free_cart_rolls()   # IR-243 (iv): Skip removes a roll left over from the move before too
 	if _playing:
 		_skip = true
 
@@ -168,7 +170,7 @@ func play_steps(steps: Array[Dictionary], gen: int = 0, keep_skip: bool = false)
 		_announce_unplayed(steps, true)
 	else:
 		# Let the last step finish drawing before saying we are done.
-		var still: float = AnimationSteps.still_time(steps)   # IR-133: flying debris does not hold the next swap back
+		var still: float = AnimationSteps.still_time(steps)   # IR-133: flying debris does not hold the next swap back; IR-243 (iv): nor does the rolling cart (it plays on by itself)
 		if still > clock:
 			await _wait_until(began_ms + int(still * slow_motion * 1000.0), gen)
 			if gen != _generation:
@@ -190,6 +192,15 @@ func _announce_unplayed(steps: Array[Dictionary], with_sync: bool) -> void:
 
 ## The move is over: the queue is free again and `finished` is sent.
 func _finish() -> void:
+	if stage != null and stage.has_method("release_cart_rolls"):
+		var ended: bool = false
+		for st in current_plan:
+			if String(st.get("type", "")) == "outcome":
+				ended = true
+		if ended and stage.has_method("free_cart_rolls"):
+			stage.free_cart_rolls()   # the move won or lost: the result popup never shows over a rolling cart
+		else:
+			stage.release_cart_rolls()   # the roll plays on by itself (IR-243 (iv))
 	_playing = false
 	_deadline_ms = 0
 	FxPool.end_playback()
@@ -225,6 +236,8 @@ func _snap_to_final(announce: bool = true) -> void:
 
 ## IR-176: the outer watchdog ended this move already: stop playing it, quietly (no `finished`).
 func abort_playback() -> void:
+	if stage != null and stage.has_method("free_cart_rolls"):
+		stage.free_cart_rolls()   # IR-297 (7): even when no move is playing
 	if _playing:
 		_snap_to_final(false)
 

@@ -20,6 +20,7 @@ const SAVE_PATH: String = "user://greybox_save.json"
 const MILESTONE_LEVELS: Array[int] = [20, 50]
 ## View pixels between the board's frame and the tutorial banner under it.
 const BANNER_PAD: float = 8.0
+const BOOSTER_BANNER_LEVELS: Array[int] = [11, 23, 29, 36]   # IR-300: Hoof Tap, Tail Slam, Peach Toss, Feather Fan tutorial levels
 
 @onready var board_view: Control = $BoardHost            # holds the board grid; shown and hidden as one (home screen vs level)
 @onready var board_grid: GreyboxBoardView = $BoardHost/BoardView
@@ -88,14 +89,14 @@ var watchdog: MoveWatchdog = null     # IR-176: the outer safety net for the boa
 var booster_nudge: Label = null           # IR-178: "Tap the Tail Slam first!" - ONE node, reused (built in _ready)
 var _nudge_left: float = 0.0            # seconds the nudge still shows
 var _nudge_booster: String = ""         # the booster the nudge hand points at ("" = no hand)
-var _sound_on: bool = true
-var _music_on: bool = true
+var screens: GreyboxScreens = null      # the Journal, Guardians, How to play, Settings, Credits and AI use pages (IR-306, built in _ready)
 
 
 func _ready() -> void:
 	theme = UiKit.theme()
 	_style_debug_panel()
 	save = SaveService.new(save_path, Callable(self, "_now"))
+	AudioSwitches.apply(save)   # IR-308: the saved music and sound switches take effect before anything can play
 	session = LevelSession.new(LEVEL_PATH, save)
 	queue.stage = board_grid
 	queue.finished.connect(_on_queue_finished)
@@ -171,8 +172,7 @@ func _connect_popups() -> void:
 	story_view.skip_pressed.connect(_on_story_skip)
 	popups.resume_button.pressed.connect(_on_resume)
 	popups.quit_button.pressed.connect(_on_quit)
-	popups.sound_button.pressed.connect(_on_sound_toggle)
-	popups.music_button.pressed.connect(_on_music_toggle)
+	popups.restart_button.pressed.connect(_on_restart)
 	for line in popups.line_buttons:
 		var b: Button = popups.line_buttons[line]
 		b.pressed.connect(_on_pick_line.bind(line))
@@ -211,7 +211,7 @@ func _layout() -> void:
 	var frame: Rect2 = rect.grow(UiLayout.FRAME_THICKNESS)
 	board_frame.position = frame.position
 	board_frame.size = frame.size
-	board_frame.visible = board != null and (home_view == null or not home_view.visible) and BoardFrame.is_full(BoardFrame.rows_of(board))   # IR-184: a shaped board draws its own outline
+	board_frame.visible = board != null and (home_view == null or not _landing_up()) and BoardFrame.is_full(BoardFrame.rows_of(board))   # IR-184: a shaped board draws its own outline
 	_place_skip_button(frame)
 	if board != null and (input == null or not is_equal_approx(input.cell_size, board_grid.cell_size)):
 		input = BoardInput.new(board.width, board.height, board_grid.cell_size)   # touches map to the new cells
@@ -244,7 +244,7 @@ func board_scale() -> float:
 ## True while: the IR-119 forced booster step is pending (levels 11, 23, 29, 36), the showing prompt points at a booster
 ## button, a hero booster is armed, or the Peach Toss line pop-up is open. Otherwise the banner may cover the row.
 func booster_needed() -> bool:
-	if session == null or session.board() == null or (home_view != null and home_view.visible):
+	if session == null or session.board() == null or (home_view != null and _landing_up()):
 		return false
 	if session.booster_tutorial_pending() != "" or session.armed_hero_booster() != "":
 		return true
@@ -335,7 +335,8 @@ func show_home(mark_welcome: bool = true) -> void:
 	hud.visible = false
 	background_art.visible = false
 	popups.show_page("")
-	home_view.set_debug(session.debug_enabled)   # IR-138: the New game button exists in debug builds only
+	if screens != null:
+		screens.close_all()   # a page (Settings, Journal...) never stays up behind the landing page
 	home_view.show_home(save, mark_welcome)
 	_layout()
 
@@ -349,9 +350,10 @@ func play_next(path: String = "") -> void:
 		if String(target.reason) == "no_lives":
 			_show_refill()
 		return
-	# IR-238: a won level 25 whose scene was never finished plays it again first, from page 1, before anything else
-	if save.next_level() > 25 and save.should_play_story_beat(25) and StoryPlayer.new(25, save).is_loaded():
-		_show_story(25, play_next.bind(path))
+	# IR-238, OQ-367 (c): an unseen scene of an earlier win plays first, from page 1, before anything else
+	var missed: int = StoryFlow.catch_up_beat(save, int(target.level))
+	if missed > 0 and StoryPlayer.new(missed, save).is_loaded():
+		_show_story(missed, play_next.bind(path))
 		return
 	if path == "":
 		path = LevelLoader.level_path(int(target.level))
@@ -417,10 +419,6 @@ func _begin_attempt(is_retry: bool) -> void:
 	_enter_level()
 	_show_background()   # the picture shows even before the board exists (story card, booster choice)
 	_layout()
-	var beat: int = session.play_story_beat("before_board")
-	if beat > 0:
-		_show_story(beat, _begin_attempt.bind(is_retry))
-		return
 	var level: int = _level_number()
 	if PreLevelChoice.is_offered(level):
 		_choosing = true
@@ -461,10 +459,6 @@ func _start_with(pre_boosters: Array, is_retry: bool) -> void:
 	_hint_dirty = true
 	_show_board()
 	_refresh()
-	# Levels 17, 20 (and the later mid-chapter beats): the card plays right after Play, on the board (IR-87).
-	var beat: int = session.play_story_beat("after_play")
-	if beat > 0:
-		_show_story(beat, Callable())
 
 
 ## Opens another level file as a new LevelSession. `debug_jump` moves the save to it first (debug only);
@@ -572,7 +566,7 @@ func _use_hero_booster(cell: Vector2i) -> void:
 
 
 func _can_play() -> bool:
-	return not home_view.visible and input != null and session.state == LevelSession.PLAYING and not queue.is_playing() and _story == null and not _paused
+	return not _landing_up() and input != null and session.state == LevelSession.PLAYING and not queue.is_playing() and _story == null and not _paused
 
 
 func _do(intent: Dictionary) -> void:
@@ -818,7 +812,50 @@ func _build_home_view() -> void:
 	move_child(home_view, popups.get_index())
 	home_view.play_pressed.connect(play_next)
 	home_view.second_passed.connect(func() -> void: home_view.refresh(save))
-	home_view.new_game_confirmed.connect(_on_reset_progress)
+	home_view.screen_requested.connect(show_screen)
+	screens = GreyboxScreens.new()   # IR-306: the pages the bottom row opens, just above the landing page and below the story view
+	screens.save_getter = func() -> SaveService: return save
+	add_child(screens)
+	move_child(screens, popups.get_index())
+	screens.closed.connect(_on_screens_closed)
+	screens.replay_requested.connect(_show_replay)
+	screens.new_game_confirmed.connect(_on_reset_progress)
+
+
+## IR-317: opens one of "journal", "guardians", "how_to_play", "settings", "credits", "ai_use" over the landing page (the page needs no save write).
+func show_screen(screen: String) -> void:
+	if screens == null or home_view == null or (not home_view.visible and not screens.is_open()):
+		return   # screens open from the landing page only, never mid-level (OQ-371 c)
+	home_view.visible = false
+	screens.open(screen)
+
+
+## The page name now showing: "home" (the landing page), a page name, or "level" while a level is on screen.
+func current_screen() -> String:
+	if screens != null and screens.is_open():
+		return screens.current()
+	return "home" if home_view != null and home_view.visible else "level"
+
+
+## True while the landing page or one of its pages is up (no level is on screen).
+func _landing_up() -> bool:
+	return home_view != null and (home_view.visible or (screens != null and screens.is_open()))
+
+
+func _on_screens_closed() -> void:
+	home_view.visible = true   # unchanged: nothing is refreshed or marked
+	home_view.place_welcome()
+
+
+## Plays a story beat again (Journal Replay, Settings Replay the opening story): the same panels, no progress changed, back to the page.
+func _show_replay(beat: int) -> void:
+	_story = JournalModel.replay_player(beat, save)
+	_after_story = Callable()
+	if not _story.is_open():
+		_close_story()
+		return
+	_show_story_panel()
+	_refresh()
 
 
 ## Makes the combo word layer: above the board and HUD, below the pop-ups, story and debug panel.
@@ -894,9 +931,9 @@ func _on_forget_story() -> void:
 	_refresh()
 
 
-## DEBUG BUILDS ONLY (IR-138): New game (reset). The save becomes a new player's (tutorial marks and beats too), the home page
+## IR-138, IR-309: New game (reset), from Settings after the confirm box, in every build. The save becomes a new player's (tutorial marks and beats too), the home page
 ## shows, and the level 1 comic plays over it. After the comic the home page shows with the hand on Play; no attempt is open.
-## Refused unless session.debug_enabled. Only this scene's own save object is written.
+## The level 1 comic is marked seen when it ends (IR-309: a new player has no seen beats while it plays). Only this scene's own save object is written.
 func _on_reset_progress() -> void:
 	var result: Dictionary = HomeScreen.request_reset(save, true, session.debug_enabled)
 	if not bool(result.ok):
@@ -917,9 +954,8 @@ func _on_reset_progress() -> void:
 	session = next
 	_level_path = "res://levels/level_001.json"
 	show_home(false)   # the first-visit line is marked seen only when it shows after the comic
-	var plan: Dictionary = HomeScreen.launch_plan(save)   # IR-127: the level 1 comic plays first, once
-	if plan.comic:
-		_show_story(int(plan.beat), show_home)
+	if save.should_play_story_beat(1):   # the level 1 comic plays first; the player marks it seen when it ends
+		_show_story(1, show_home)
 	else:
 		show_home()
 
@@ -950,23 +986,43 @@ func _on_quit() -> void:
 	_refresh()
 
 
-func _on_sound_toggle() -> void:
-	_sound_on = not _sound_on
-	_mute_bus("SFX", not _sound_on)
+## IR-313: Restart level = a quit (one life lost, logged as a quit) and a new attempt with a new seed. At 0 lives after the loss
+## no attempt starts and the player lands on the home page.
+func _on_restart() -> void:
+	if _story != null or queue.is_playing() or session.state != LevelSession.PLAYING:
+		return
+	_paused = false
+	_note = ""
+	_choosing = false
+	if PreLevelChoice.is_offered(_level_number()):
+		# IR-313 / OQ-371 (a2): from level 16 a restart quits, then opens the booster choice (nothing picked, nothing paid).
+		# The new attempt starts only on Start (_on_pre_start). No Back button here (OQ-378 A).
+		if not session.quit():
+			_refresh()
+			return
+		if not save.can_start(_level_number()):
+			show_home()   # 0 lives after the loss: no choice, no attempt
+			return
+		_choosing = true
+		_choosing_retry = true
+		_pre_selected = []
+		popups.pre_message.text = ""
+		_show_pre_labels(_level_number())
+		_refresh()
+		return
+	if not session.restart({"pre_boosters": []}):   # below level 16: a new attempt at once
+		if session.state == LevelSession.RETRY:
+			show_home()   # 0 lives after the loss: no new attempt
+		else:
+			_refresh()
+		return
+	_allies_played = 0
+	_clear_prompt_views()
+	_was_done.clear()
+	_done_now.clear()
+	_hint_dirty = true
+	_show_board()
 	_refresh()
-
-
-func _on_music_toggle() -> void:
-	_music_on = not _music_on
-	_mute_bus("Music", not _music_on)
-	_refresh()
-
-
-## PROVISIONAL: mutes a bus only if the project has one with that name (none exist yet).
-func _mute_bus(bus: String, mute: bool) -> void:
-	var i: int = AudioServer.get_bus_index(bus)
-	if i >= 0:
-		AudioServer.set_bus_mute(i, mute)
 
 
 # ---------------------------------------------------------------- pop-up buttons
@@ -1150,16 +1206,23 @@ func _on_queue_finished() -> void:
 	_show_combo_word()
 	# Levels 25 and 50: the scene plays after the win finale, before the win result screen (IR-87); after 50 the
 	# celebration plays first (PROVISIONAL placeholder).
+	_play_win_scenes()
+
+
+## IR-234: every scene due after this win (level 16: 16, then 17), one after the other, before "Next level" works.
+func _play_win_scenes() -> void:
 	var beat: int = session.play_story_beat("after_win")
 	if beat > 0:
-		_show_story(beat, _celebrate if StoryScene.celebration_after(beat) else Callable())
+		_show_story(beat, _celebrate if StoryScene.celebration_after(beat) else _play_win_scenes)
+	else:
+		_refresh()
 
 
 ## Which pop-up is up now ("" = none): the story and pause cards first, nothing while a move plays.
 func _current_page() -> String:
 	if _refill_open:
 		return "refill"
-	if home_view.visible:
+	if _landing_up():
 		return "story" if _story != null else ""   # no level pop-up on home; the level 1 comic does play there (else it hid itself yet still blocked input)
 	if _celebrating:
 		return "celebrate"   # no pop-up while the confetti plays
@@ -1181,7 +1244,7 @@ func _current_page() -> String:
 
 
 func _refresh() -> void:
-	if not home_view.visible and session.state == LevelSession.RETRY and _last_attempt_was_a_quit():
+	if not _choosing and not _landing_up() and session.state == LevelSession.RETRY and _last_attempt_was_a_quit():
 		show_home()   # a quit (even one made straight through the session) lands home, with no retry screen
 		return
 	_show_hero_buttons()
@@ -1201,8 +1264,7 @@ func _refresh() -> void:
 		"retry":
 			_fill_retry()
 		"pause":
-			popups.sound_button.text = "Sound: %s" % ("on" if _sound_on else "off")
-			popups.music_button.text = "Music: %s" % ("on" if _music_on else "off")
+			popups.life_line.visible = not (GoalTracker.FINALE_LEVELS.has(session.level_id()) or save.unlimited_lives_active())   # IR-313
 	popups.show_page(page)   # "story" is not a pop-up: the story view shows it
 	if page != "story":
 		story_view.hide_story()
@@ -1263,7 +1325,7 @@ func _process(delta: float) -> void:
 	_run_booster_nudge(delta)
 	if input == null:
 		return
-	var in_level: bool = not home_view.visible and session.board() != null and session.state == LevelSession.PLAYING
+	var in_level: bool = not _landing_up() and session.board() != null and session.state == LevelSession.PLAYING
 	var calm: bool = in_level and not queue.is_playing() and not _celebrating
 	idle.set_playing(calm)
 	var covered: bool = _current_page() != "" or _story != null or _paused or _choosing or combo_callout.is_showing() \
@@ -1291,18 +1353,32 @@ func _fill_win() -> void:
 	if _tally_t < 0.0 and CoinTally.visible_for("win"):
 		_tally_t = 0.0   # IR-134: the count starts when the win screen opens (the coins are already saved)
 	GreyboxPopups.set_row_value(popups.win_coins, "+%d" % CoinTally.value_at(session.win_coins, maxf(_tally_t, 0.0)))
-	popups.win_rockets.text = "%d finale Rockets" % session.finale_rockets
+	var filled: int = MetaRules.STREAK_FOR_CHEST if save.chest_waiting() else save.streak()   # IR-314: the streak after this win
+	var texts: Dictionary = ResultTexts.win(session.finale_rockets, maxi(filled - 1, 0))
+	popups.win_line.text = String(texts.level_line)
+	popups.win_rockets.text = String(texts.bonus_line)
+	popups.win_rockets.visible = String(texts.bonus_line) != ""
+	popups.win_quip.text = String(texts.quip)
+	popups.win_hero.texture = CharacterArt.texture(String(texts.hero_key))
+	popups.win_streak.text = "Win streak %d / %d%s" % [filled, int(texts.streak_total), "  Chest next!" if save.chest_waiting() else ""]
+	popups.next_button.text = String(texts.button)
 	popups.win_milestone.visible = MILESTONE_LEVELS.has(level)
 	popups.next_button.visible = FileAccess.file_exists(LevelLoader.level_path(level + 1))
 	popups.play_again_button.visible = session.debug_enabled
 
 
 func _fill_offer() -> void:
-	GreyboxPopups.set_row_value(popups.offer_price, str(session.offer_price()))
+	var texts: Dictionary = ResultTexts.offer(session.offer_number(), session.coins())
+	if texts.is_empty():
+		return
+	popups.offer_buy_label.text = String(texts.buy_text)
+	popups.offer_count.text = String(texts.count_line)
+	GreyboxPopups.set_row_value(popups.offer_price, str(texts.price))
 	GreyboxPopups.set_row_value(popups.offer_held, str(session.coins()))
-	popups.offer_warning.text = session.offer_message()
+	popups.offer_warning.text = String(texts.short_line)
 	popups.offer_warning.visible = popups.offer_warning.text != ""
-	popups.accept_button.disabled = not session.can_accept_offer()
+	popups.accept_button.disabled = not bool(texts.buy_enabled)
+	popups.decline_button.text = String(texts.decline_text)
 
 
 func _fill_retry() -> void:
@@ -1312,13 +1388,16 @@ func _fill_retry() -> void:
 	popups.check_again_button.visible = choices.has("wait")
 	popups.retry_held.visible = choices.has("buy_lives")
 	GreyboxPopups.set_row_value(popups.retry_held, str(session.coins()))
-	popups.retry_lives.text = "Lives: %d" % session.lives()
+	var texts: Dictionary = ResultTexts.fail(save)   # IR-316
+	popups.retry_lives.text = String(texts.lives_line)
+	popups.retry_title.text = String(texts.title_line)
+	popups.retry_hero.texture = CharacterArt.texture(String(texts.hero_key))
+	popups.retry_quip.text = "" if bool(texts.no_lives) else String(texts.quip)
+	popups.retry_countdown.text = "Next life in %s" % texts.countdown_text
+	popups.retry_countdown.visible = bool(texts.no_lives)
 	var lines: Array[String] = []
-	if choices.has("retry"):
-		popups.retry_title.text = "Level failed"
-	else:
-		popups.retry_title.text = "No lives left"
-		lines.append("Wait for a life to come back, or buy all 5.")
+	if bool(texts.no_lives):
+		lines.append("Wait for a life to come back, or buy them all.")
 	if _note != "":
 		lines.append(_note)
 	popups.retry_text.text = "\n".join(lines)
@@ -1471,7 +1550,7 @@ func _stop_pointer() -> void:
 func _update_prompt() -> void:
 	if session == null or home_view == null or prompt_bubble == null:
 		return
-	if home_view.visible or session.board() == null:
+	if _landing_up() or session.board() == null:
 		_clear_prompt_views()
 		return
 	var page: String = _current_page()
@@ -1598,8 +1677,7 @@ func _apply_pointer(want: Dictionary, covered: bool) -> void:
 				return
 			prompt_hand.show_swap(swap.mover, swap.other, board_grid.cell_size, swap.looks, board_grid.to_global(Vector2.ZERO))
 			_demo_owner = prompt_hand
-			board_grid.start_swap_demo(swap.mover, swap.other)
-			_show_arrow(UiArt.arrow_key_for_cells(cells[0], cells[1]), (_cell_point(cells[0]) + _cell_point(cells[1])) / 2.0, board_grid.cell_size * 1.7)
+			board_grid.start_swap_demo(swap.mover, swap.other)   # IR-298: the hand and the swap loop only, no arrow picture
 		"cell":
 			prompt_hand.tap(_cell_point(cells[0]))
 		"button":
@@ -1611,6 +1689,12 @@ func _apply_pointer(want: Dictionary, covered: bool) -> void:
 
 
 var _arrow_key: String = ""
+
+
+## IR-167, IR-298: true while the real pieces slide in the swap loop at a tutorial pointer.
+func swap_demo_running() -> bool:
+	return board_grid != null and board_grid.swap_demo_running()
+
 
 ## The kit's arrow picture centred on `centre` (view pixels), its long side `long_side` pixels.
 func _show_arrow(key: String, centre: Vector2, long_side: float) -> void:
@@ -1731,7 +1815,7 @@ func _keep_clear(target: Dictionary) -> Array[Rect2]:
 			"button":
 				points.append(hud.booster_rect(String(_ptr.button)).get_center())
 		for p in points:   # the fingertip is near the picture's top-left corner, the hand reaches right and down (and dips a little)
-			out.append(Rect2(p - Vector2(0.15, 0.1) * hand_size, Vector2(hand_size * 1.15, hand_size * 1.3)))
+			out.append(Rect2(p - Vector2(0.15, 0.1) * hand_size, Vector2(hand_size * (1.0 + 0.15), hand_size * 1.3)))
 		if prompt_arrow.visible and prompt_arrow.texture != null:
 			var sz: Vector2 = prompt_arrow.texture.get_size() * prompt_arrow.scale
 			out.append(Rect2(prompt_arrow.global_position - sz / 2.0, sz))
@@ -1747,6 +1831,7 @@ func _place_prompt_bubble(target: Dictionary) -> void:
 	var band_top: float = board.end.y + UiLayout.FRAME_THICKNESS + BANNER_PAD
 	var band_bottom: float = hud.booster_bar_top() if _band_state else size.y - _safe_margins().y - 16.0
 	prompt_bubble.set_viewport_size(size)
+	prompt_bubble.set_large(BOOSTER_BANNER_LEVELS.has(_level_number()))   # IR-300: big words on the four hero-booster tutorial levels
 	prompt_bubble.place_tutorial(size, board, board_grid.cell_size, band_top, band_bottom - 0.5, _hero_side_for(target), _keep_clear(target))
 
 
@@ -1884,7 +1969,7 @@ func _run_booster_nudge(delta: float) -> void:
 	if booster_nudge == null:
 		return
 	if _nudge_booster != "" and (session == null or session.booster_tutorial_pending() != _nudge_booster or session.armed_hero_booster() == _nudge_booster \
-			or home_view.visible or session.board() == null):
+			or _landing_up() or session.board() == null):
 		_clear_booster_nudge()
 		return
 	if _nudge_left > 0.0:

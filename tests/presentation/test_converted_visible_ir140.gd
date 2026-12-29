@@ -23,6 +23,8 @@ const R3 := preload("res://tests/helpers/round3.gd")
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const NA := preload("res://tests/helpers/new_api.gd")
 const EPS: float = 0.0005
+const GROW: float = 0.35 * AnimationSteps.PACE_FACTOR   # IR-187 / IR-285: the grow is read 0.4025 s
+const CAP: float = 3.0 * AnimationSteps.PACE_FACTOR   # IR-171 / IR-285: 3.45 s
 
 const ROCKET_TOKENS: Dictionary = {"O": [[4, 4]], "R|": [[5, 4]], "R": [[1, 6], [4, 3], [7, 2]]}
 const FIRECRACKER_TOKENS: Dictionary = {"O": [[4, 4]], "RF": [[5, 4]], "R": [[0, 0], [2, 0], [4, 0], [6, 0], [8, 0], [0, 2], [2, 2], [6, 2], [8, 2], [0, 6], [2, 6], [8, 8]]}
@@ -53,7 +55,7 @@ func _check_slot_step(r: Dictionary, i: int, label: String) -> void:
 	assert_almost_eq(float(s.get("wind_up", 0.0)), 0.0, EPS, "%s: no wind-up any more (the 0.08 s is now the gap between take-offs)" % label)
 	var grow: Dictionary = s.get("grow", {})
 	assert_false(s.has("pop_in"), "%s: no 1.2 pop-in any more (IR-187)" % label)
-	assert_almost_eq(float(grow.get("duration", -1.0)), 0.35, EPS, "%s: growth lasts 0.35 s" % label)
+	assert_almost_eq(float(grow.get("duration", -1.0)), GROW, EPS, "%s: growth lasts 0.35 s" % label)
 	assert_almost_eq(float(grow.get("from", -1.0)), 0.4, EPS, "%s: from 0.4" % label)
 	assert_lte(float(grow.get("peak", 9.0)), 1.04 + EPS, "%s: peak at most 1.04" % label)
 	assert_lte(float(s.get("fire_gap", 9.0)), 0.08 + EPS, "%s: fire_gap is at most 0.08 s" % label)
@@ -89,11 +91,11 @@ func test_IR140_the_growth_curve_goes_0_4_to_1_0_in_0_35_s_with_no_1_2_peak() ->
 		var v: Variant = NA.call_static(self, R3.AS_PATH, "grow_scale", [t])
 		return float(v) if v != null else -999.0
 	assert_almost_eq(f.call(0.0), 0.4, 0.02, "starts at 0.4")
-	assert_almost_eq(f.call(0.35), 1.0, 0.005, "ends at 1.0")
+	assert_almost_eq(f.call(GROW), 1.0, 0.005, "ends at 1.0")
 	assert_almost_eq(f.call(1.0), 1.0, EPS, "and stays")
 	var best: float = -999.0
 	for i in range(101):
-		best = maxf(best, f.call(0.35 * float(i) / 100.0))
+		best = maxf(best, f.call(GROW * float(i) / 100.0))
 	assert_lte(best, 1.04 + EPS, "the largest of 100 samples is at most 1.04 (was 1.2)")
 	assert_gt(f.call(0.1), 0.4, "growing early")
 
@@ -109,7 +111,7 @@ func test_IR140_orb_plus_rocket_three_rockets_stay_visible_and_take_off_0_08_s_a
 		var s: Dictionary = r.steps[i]
 		order.append(s.cell)
 		_check_slot_step(r, i, "rocket at %s" % s.cell)
-		last_pop_end = maxf(last_pop_end, float(s.get("visible_from", 0.0)) + 0.35)   # CHANGED (IR-187 (8)): 0.35 s growth
+		last_pop_end = maxf(last_pop_end, float(s.get("visible_from", 0.0)) + GROW)   # CHANGED (IR-187 (8)): 0.35 s growth
 		assert_between(float(s.get("travel", 0.0)), 0.15 - EPS, 0.40 + EPS, "the picture moves 0.15 to 0.40 s")
 		var pos0: Variant = NA.call_static(self, R3.AS_PATH, "mark_positions", [s, 0.0])
 		if pos0 is Array:
@@ -125,7 +127,7 @@ func test_IR140_orb_plus_rocket_three_rockets_stay_visible_and_take_off_0_08_s_a
 		assert_almost_eq(st[fires[1]] - st[fires[0]], 0.08, 0.002, "the second fire starts 0.08 s after the first")
 		assert_almost_eq(st[fires[2]] - st[fires[1]], 0.08, 0.002, "the third 0.08 s after the second")
 		assert_gte(st[fires[0]], last_pop_end - 0.002, "the first fire starts when the last growth has ended (0.35 s after the last landing)")
-	assert_lte(JM.total(r.steps), 3.0 + EPS)
+	assert_lte(JM.total(r.steps), CAP + EPS)
 
 
 func test_IR140_the_rocket_mark_is_never_drawn_before_its_special_is_there() -> void:
@@ -160,7 +162,7 @@ func test_IR140_orb_plus_rocket_with_40_converted_pieces_shrinks_the_gaps_and_dr
 		if k > 0:
 			assert_lte(st[fires[k]] - st[fires[k - 1]], 0.08 + EPS, "each fire starts at most 0.08 s after the one before")
 		latest_end = maxf(latest_end, st[fires[k]] + float(s.duration))
-	assert_lte(latest_end, 3.0 + EPS, "the fires are over inside 3.0 s (the gaps shrank)")
+	assert_lte(latest_end, CAP + EPS, "the fires are over inside 3.0 s (the gaps shrank)")
 
 
 func test_IR140_orb_plus_firecracker_twelve_swell_on_their_slot_then_blast() -> void:
@@ -184,7 +186,7 @@ func test_IR140_orb_plus_firecracker_twelve_swell_on_their_slot_then_blast() -> 
 		assert_gte(float(s.duration), 0.20 - EPS, "the blast shows at least 0.20 s")
 		if k > 0:
 			assert_lte(st[blasts[k]] - st[blasts[k - 1]], 0.08 + EPS, "fires start at most 0.08 s apart")
-	assert_lte(JM.total(r.steps), 3.0 + EPS, "the plan is at most 3.0 s with 12 converted pieces")
+	assert_lte(JM.total(r.steps), CAP + EPS, "the plan is at most 3.0 s with 12 converted pieces")
 
 
 func test_IR140_a_cell_whose_converted_special_has_not_fired_gets_no_refill_picture() -> void:
@@ -242,9 +244,9 @@ func test_IR140_orb_plus_firecracker_three_converted_firecrackers_use_the_rocket
 	for i in blasts:
 		var s: Dictionary = r.steps[i]
 		var grow: Dictionary = s.get("grow", {})   # CHANGED (IR-187): grow 0.4 -> 1.0 in 0.35 s, no 1.2 pop-in
-		assert_almost_eq(float(grow.get("duration", -1.0)), 0.35, EPS, "firecracker at %s: grow duration 0.35" % s.cell)
+		assert_almost_eq(float(grow.get("duration", -1.0)), GROW, EPS, "firecracker at %s: grow duration 0.35" % s.cell)
 		assert_almost_eq(float(grow.get("from", -1.0)), 0.4, EPS, "firecracker at %s: grow from 0.4" % s.cell)
-		last_pop_end = maxf(last_pop_end, float(s.get("visible_from", 0.0)) + 0.35)
+		last_pop_end = maxf(last_pop_end, float(s.get("visible_from", 0.0)) + GROW)
 	if conv.size() == 1:
-		assert_lte(last_pop_end - st[conv[0]], 0.65 + EPS, "swap to the last growth end is at most 0.65 s (CHANGED: 0.60 s + 0.05 s of the longer growth, question to rules-keeper)")
-	assert_lte(JM.total(r.steps), 3.0 + EPS)
+		assert_lte(last_pop_end - st[conv[0]], 0.65 * AnimationSteps.PACE_FACTOR + EPS, "swap to the last growth end is at most 0.65 s (CHANGED: 0.60 s + 0.05 s of the longer growth, question to rules-keeper)")
+	assert_lte(JM.total(r.steps), CAP + EPS)

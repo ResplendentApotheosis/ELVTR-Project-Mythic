@@ -14,6 +14,7 @@ const R10 := preload("res://tests/helpers/round10.gd")
 const PA := preload("res://tests/helpers/picture_api.gd")
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const NA := preload("res://tests/helpers/new_api.gd")
+const P := preload("res://tests/helpers/pace.gd")   # CHANGED 28 Dec 2026 (IR-285): growth 0.35 s is read 0.40 s, glide 0.15 s is read 0.17 s
 const BB := preload("res://tests/helpers/board_builder.gd")
 const FRAME: float = 1.0 / 60.0
 const EPS: float = 0.0005
@@ -45,19 +46,19 @@ func _pair(steps: Array) -> Array[int]:
 
 func test_IR187_the_numbers_and_the_curve_are_the_owners() -> void:
 	assert_almost_eq(_const("GROW_FROM"), 0.4, EPS)
-	assert_almost_eq(_const("GROW_TIME"), 0.35, EPS)
+	assert_almost_eq(_const("GROW_TIME"), P.s(0.35), 0.004)
 	assert_lte(_const("GROW_PEAK_MAX"), 1.04 + EPS)
-	assert_almost_eq(_const("GLIDE_TIME"), 0.15, EPS)
+	assert_almost_eq(_const("GLIDE_TIME"), P.s(0.15), 0.004)
 	assert_almost_eq(_const("QUIET_TIME"), 0.5, EPS)
 	assert_almost_eq(_grow(0.0), 0.4, 0.02, "starts at 0.4")
 	assert_gte(_grow(0.175), 0.70, "at half time it is at least 0.70")
-	assert_almost_eq(_grow(0.35), 1.0, 0.005, "1.0 at 0.35 s")
+	assert_almost_eq(_grow(P.s(0.35)), 1.0, 0.005, "1.0 at 0.40 s (IR-285)")
 	assert_almost_eq(_grow(0.5), 1.0, EPS, "and stays 1.0")
 	var peak: float = 0.0
 	var prev: float = _grow(0.0)
 	var drops: int = 0
 	var t: float = 0.0
-	while t <= 0.35 + 0.0001:
+	while t <= P.s(0.35) + 0.0001:
 		var v: float = _grow(t)
 		peak = maxf(peak, v)
 		if v < prev - 0.0001:
@@ -70,7 +71,7 @@ func test_IR187_the_numbers_and_the_curve_are_the_owners() -> void:
 	var going_down: bool = false
 	prev = _grow(0.0)
 	t = 0.005
-	while t <= 0.35 + 0.0001:
+	while t <= P.s(0.35) + 0.0001:
 		var v2: float = _grow(t)
 		if v2 < prev - 0.0001:
 			going_down = true
@@ -93,11 +94,11 @@ func test_IR187_T1_a_four_line_rocket_plan_grows_with_its_clear_and_nothing_pops
 	assert_almost_eq(st[p[1]], st[p[0]], FRAME, "the special's picture appears in the frame the match starts to clear (t0)")
 	var grow: Dictionary = sp.get("grow", {})
 	assert_almost_eq(float(grow.get("from", -1.0)), 0.4, EPS, "grows from 0.4")
-	assert_almost_eq(float(grow.get("duration", -1.0)), 0.35, EPS, "in 0.35 s")
+	assert_almost_eq(float(grow.get("duration", -1.0)), P.s(0.35), 0.004, "in 0.40 s (IR-285)")
 	assert_lte(float(grow.get("peak", 9.0)), 1.04 + EPS, "peak at most 1.04")
 	assert_almost_eq(float(sp.get("quiet_until", -1.0)), 0.5, EPS, "quiet until 0.5 s after it appears")
 	assert_gte(R10.first_of(r.steps, "spark"), 0, "an fx_spark step")
-	assert_gte(PA.plan_end(r.steps), st[p[0]] + 0.35 - EPS, "the plan ends no earlier than t0 + 0.35 s")
+	assert_gte(PA.plan_end(r.steps), st[p[0]] + P.s(0.35) - 0.004, "the plan ends no earlier than t0 + 0.40 s")
 	assert_lte(PA.plan_end(r.steps), 3.0 + EPS)
 
 
@@ -118,7 +119,7 @@ func test_IR187_T2_the_other_pieces_glide_in_0_15_s_without_a_pop_and_go_at_t0_p
 	assert_almost_eq(float(fade.get("duration", -1.0)), 0.05, EPS, "and lasts 0.05 s")
 	assert_almost_eq(float(fade.get("scale_to", -1.0)), 0.6, EPS, "scale 1.0 to 0.6")
 	assert_almost_eq(float(fade.get("alpha_to", -1.0)), 0.0, EPS, "alpha 1 to 0")
-	assert_almost_eq(float(clear.duration), 0.15, EPS, "removed at t0 + 0.15 s")
+	assert_almost_eq(float(clear.duration), P.s(0.15), 0.004, "removed at t0 + 0.17 s (IR-285)")
 	var glide: Array = clear.get("glide_cells", [])
 	var want: Array = []
 	for c in clear.cells:
@@ -139,7 +140,7 @@ func test_IR187_T2_the_other_pieces_glide_in_0_15_s_without_a_pop_and_go_at_t0_p
 		prev_d = d
 		t += 0.005
 	assert_eq(NA.call_static(self, R3.AS_PATH, "glide_pos", [from, special_cell, 0.0]), Vector2(from), "starts on its own cell")
-	assert_lt((NA.call_static(self, R3.AS_PATH, "glide_pos", [from, special_cell, 0.15]) as Vector2).distance_to(Vector2(special_cell)), 0.02, "ends on the special's cell")
+	assert_lt((NA.call_static(self, R3.AS_PATH, "glide_pos", [from, special_cell, P.s(0.15)]) as Vector2).distance_to(Vector2(special_cell)), 0.02, "ends on the special's cell")
 	# the timeline: gliders are moving copies with scale 1.0 until t0 + 0.15 s, then gone
 	if not PA.need(self, "moving_at"):
 		return
@@ -152,7 +153,7 @@ func test_IR187_T2_the_other_pieces_glide_in_0_15_s_without_a_pop_and_go_at_t0_p
 			assert_almost_eq(float(mv.get("scale", 0.0)), 1.0, EPS, "a gliding piece keeps scale 1.0 (no pop)")
 			assert_true(mv.has("pos"), "and reports its position")
 	assert_eq(gliders, want.size(), "the 3 gliders are moving copies at t0 + 0.07 s")
-	for mv in PA.moving_at(r.steps, t0 + 0.15 + 0.01, r.before):
+	for mv in PA.moving_at(r.steps, t0 + P.s(0.15) + 0.01, r.before):
 		assert_false(String(mv.get("id", "")).begins_with("glide:"), "none after t0 + 0.15 s")
 
 
@@ -167,7 +168,7 @@ func test_IR187_T3_one_fx_spark_per_special_at_most_0_35_s_pooled_and_it_delays_
 		if sparks.size() == 1:
 			var s: Dictionary = sparks[0]
 			assert_eq(s.get("cell", Vector2i(-9, -9)), made, "%s: on the special's cell" % kind)
-			assert_lte(float(s.get("duration", 9.0)), 0.35 + EPS, "%s: at most 0.35 s" % kind)
+			assert_lte(float(s.get("duration", 9.0)), P.s(0.35) + 0.004, "%s: at most 0.40 s (IR-285)" % kind)
 			assert_eq(String(s.get("art", "")), "fx_spark", "%s: the fx_spark picture from assets/fx" % kind)
 			assert_false(bool(s.get("blocks", true)), "%s: an effect, it holds nothing back" % kind)
 			var p: Array[int] = _pair(r.steps)
@@ -216,13 +217,13 @@ func test_IR187_T5_orb_combos_grow_each_converted_special_from_its_own_landing()
 		var grow: Dictionary = s.get("grow", {})
 		assert_false(s.has("pop_in"), "no 1.2 pop-in any more")
 		assert_almost_eq(float(grow.get("from", -1.0)), 0.4, EPS, "rocket at %s grows from 0.4" % s.cell)
-		assert_almost_eq(float(grow.get("duration", -1.0)), 0.35, EPS, "in 0.35 s")
+		assert_almost_eq(float(grow.get("duration", -1.0)), P.s(0.35), 0.004, "in 0.40 s (IR-285)")
 		assert_lte(float(grow.get("peak", 9.0)), 1.04 + EPS, "no 1.2 peak")
 		assert_gte(float(s.get("idle_pulse", {}).get("starts_after", -1.0)), 0.5 - EPS, "no pulse for 0.5 s after its own landing")
-		last_growth_end = maxf(last_growth_end, float(s.get("visible_from", 0.0)) + 0.35)
+		last_growth_end = maxf(last_growth_end, float(s.get("visible_from", 0.0)) + P.s(0.35))
 	if not fires.is_empty():
 		assert_gte(st[fires[0]], last_growth_end - 0.002, "the first fire starts at or after the last growth's end")
-	assert_lte(JM.total(r.steps), 3.0 + EPS, "the whole plan is at most 3.0 s")
+	assert_lte(JM.total(r.steps), P.s(3.0) + EPS, "the whole plan is at most 3.45 s (IR-285)")
 	# Orb + Crane: converted Cranes grow too; Crane + Crane's extra Crane grows
 	var oc: Dictionary = JM.run("orb_crane")
 	var takeoffs: Array = []
@@ -317,9 +318,9 @@ func test_IR187_T9_on_the_screen_the_rocket_grows_0_4_to_1_0_the_others_glide_an
 			after_peak_rise += 1
 		prev = p.y
 		var rel: float = p.x - t_a
-		if rel >= 0.17 and rel <= 0.19:
-			assert_gte(p.y, 0.70, "at about 0.175 s the scale is at least 0.70")
-		if rel >= 0.37 and rel <= 0.47:
+		if rel >= 0.20 and rel <= 0.22:
+			assert_gte(p.y, 0.70, "at about 0.21 s (half the 0.40 s growth, IR-285) the scale is at least 0.70")
+		if rel >= 0.42 and rel <= 0.47:
 			assert_almost_eq(p.y, 1.0, 0.002, "from 0.35 s to 0.5 s the scale is exactly 1.0 (no pulse yet), t=%.3f" % rel)
 		if rel > 0.5 and rel <= 1.0:
 			assert_between(p.y, 0.999, 1.031, "after 0.5 s the pulse stays within 1.00 to 1.03")
@@ -337,7 +338,7 @@ func test_IR187_T9_on_the_screen_the_rocket_grows_0_4_to_1_0_the_others_glide_an
 	var min_dist: Dictionary = {}
 	var max_scale: Dictionary = {}
 	for f in rec.frames:
-		if float(f.t) > t_a + 0.14:
+		if float(f.t) > t_a + AnimationSteps.GLIDE_TIME - 0.01:
 			break
 		for id in glide_ids:
 			if f.dying.has(id):
@@ -368,16 +369,16 @@ func test_IR187_T9_on_the_screen_the_rocket_grows_0_4_to_1_0_the_others_glide_an
 		var k2: int = int(last_idx[id])
 		var seen_t: float = float(rec.frames[k2].t)
 		assert_lte(float(last_seen[id].alpha), 0.34 + 1e-4, "the last rendered frame of a glider has alpha at most 0.34 (got %.3f)" % float(last_seen[id].alpha))
-		assert_lt(seen_t, t_a + 0.15 + 1e-4, "the last frame showing the glider is before t0 + 0.15 s (t0 + %.4f)" % (seen_t - t_a))
+		assert_lt(seen_t, t_a + P.s(0.15) + 0.004, "the last frame showing the glider is before t0 + 0.15 s (t0 + %.4f)" % (seen_t - t_a))
 		if k2 + 1 < rec.frames.size():
 			var free_t: float = float(rec.frames[k2 + 1].t)
-			assert_gte(free_t, t_a + 0.15 - 1e-4, "the glider is freed in the first frame at or after t0 + 0.15 s, never earlier (freed at t0 + %.4f)" % (free_t - t_a))
+			assert_gte(free_t, t_a + P.s(0.15) - 0.004, "the glider is freed in the first frame at or after t0 + 0.15 s, never earlier (freed at t0 + %.4f)" % (free_t - t_a))
 			var alpha_free: float = clampf(1.0 - (free_t - t_a - 0.10) / 0.05, 0.0, 1.0)
 			var scale_free: float = 1.0 - 0.4 * (1.0 - alpha_free)
 			assert_lte(alpha_free, 0.05 + 1e-4, "nothing is freed above alpha 0.05 (fade value in the freeing frame %.3f)" % alpha_free)
 			assert_lte(scale_free, 0.7 + 1e-4, "nor above scale 0.7 (%.3f)" % scale_free)
 	for f in rec.frames:
-		if float(f.t) < t_a + 0.15 + 0.045:
+		if float(f.t) < t_a + P.s(0.15) + 0.045:
 			continue
 		var left: int = 0
 		for id in f.dying:
@@ -387,7 +388,7 @@ func test_IR187_T9_on_the_screen_the_rocket_grows_0_4_to_1_0_the_others_glide_an
 	# the gliding pictures sit below every live piece and the special is above them (the fade layer lies under the live layer)
 	var checked_order: int = 0
 	for f in rec.frames:
-		if float(f.t) > t_a + 0.14:
+		if float(f.t) > t_a + AnimationSteps.GLIDE_TIME - 0.01:
 			break
 		for gid in f.dying:
 			var g: Dictionary = f.dying[gid]

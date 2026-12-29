@@ -22,16 +22,12 @@ const KEYS: Dictionary = {
 	"OB11": "res://assets/board/obstacle_ob11.png",
 	# CHANGED 25 Dec 2026 (IR-204, IR-205): the three old lantern keys are replaced by twelve colour keys (details in tests/theme/test_lantern_keys_ir204.gd).
 	"OB08_r_closed": "res://assets/board/obstacle_ob08_r_closed.png",
-	"OB08_r_torn": "res://assets/board/obstacle_ob08_r_torn.png",
 	"OB08_r_open": "res://assets/board/obstacle_ob08_r_open.png",
 	"OB08_b_closed": "res://assets/board/obstacle_ob08_b_closed.png",
-	"OB08_b_torn": "res://assets/board/obstacle_ob08_b_torn.png",
 	"OB08_b_open": "res://assets/board/obstacle_ob08_b_open.png",
 	"OB08_g_closed": "res://assets/board/obstacle_ob08_g_closed.png",
-	"OB08_g_torn": "res://assets/board/obstacle_ob08_g_torn.png",
 	"OB08_g_open": "res://assets/board/obstacle_ob08_g_open.png",
 	"OB08_y_closed": "res://assets/board/obstacle_ob08_y_closed.png",
-	"OB08_y_torn": "res://assets/board/obstacle_ob08_y_torn.png",
 	"OB08_y_open": "res://assets/board/obstacle_ob08_y_open.png",
 	# CHANGED 28 Dec 2026 (IR-275): the four `lit` pictures (16 in all; details in tests/theme/test_lantern_v2_ir270.gd).
 	"OB08_r_lit": "res://assets/board/obstacle_ob08_r_lit.png",
@@ -102,7 +98,7 @@ func test_moss_wash_colour() -> void:
 	assert_eq(ObstacleTheme.MOSS_WASH, Color(0.69, 0.67, 0.80))
 
 
-# CHANGED 25 Dec 2026 (IR-204, IR-205): the two one-argument lantern_key tests (old closed/torn/open keys) moved to tests/theme/test_lantern_keys_ir204.gd (colour + state, 12 keys).
+# CHANGED 25 Dec 2026 (IR-204, IR-205): the two one-argument lantern_key tests (old lantern keys) moved to tests/theme/test_lantern_keys_ir204.gd (colour + state, 12 keys).
 
 
 

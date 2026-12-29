@@ -1,5 +1,5 @@
 # NOTE 27 Dec 2026 (IR-233): the on-screen "empty" test is the 25 percent overlap (FuzzPlan.overlap); the plan measure f - g here is unchanged; both must pass (IR-188 (5)). Re-read: no number changed.
-# GUT tests for IR-180 (owner round 9 item 5, 23 Dec 2026; MEASURE CHANGED 26 Dec 2026, owner decision OQ-308 (c), as IR-224 (3)): a cell the logic clears is without a live board picture for at most 0.25 s, counted from g(cell)
+# GUT tests for IR-180 (owner round 9 item 5, 23 Dec 2026; MEASURE CHANGED 26 Dec 2026, owner decision OQ-308 (c), as IR-224 (3)): a cell the logic clears is without a live board picture for at most 0.29 s, counted from g(cell)
 # (the later of its own POP START and the pop start of the cleared cell below it) to the first frame a piece stands in it or falls into it; each fall starts at the pop start, at most one frame later.
 # The test MEASURES the plan frame by frame with PictureTimeline.board_at (standing pictures) and moving_at (falling copies, id "piece:<cell>"), so it needs no new function.
 # Cells that never fill again before the plan ends are exempt (blocked refill, OQ-263 / IR-180 (4)). Sampling slack: one frame (1/60 s). Presentation only: R3.check_events in every case.
@@ -13,7 +13,7 @@ const JM := preload("res://tests/helpers/juice_moves.gd")
 const BB := preload("res://tests/helpers/board_builder.gd")
 const P := preload("res://tests/helpers/p2p4.gd")
 const FRAME: float = 1.0 / 60.0
-const LIMIT: float = 0.25
+const LIMIT: float = 0.29   # CHANGED 28 Dec 2026 (IR-287): was 0.25 s
 
 
 ## Empty windows counted from the START of the pop (CHANGED 26 Dec 2026, owner decision OQ-308 (c), IR-224 (3)): [{"cell", "r" (the pop start p), "f" (first live piece falls in or stands), "g" (the later of p and the pop start of the cleared cell below)}].
@@ -31,7 +31,7 @@ func _assert_all_under(label: String, r: Dictionary) -> Array[Dictionary]:
 		if e > worst:
 			worst = e
 			worst_cell = w.cell
-	assert_lte(worst, LIMIT + FRAME + 0.0001, "%s: the longest empty time is %.3f s at %s (limit 0.25 s)" % [label, worst, worst_cell])
+	assert_lte(worst, LIMIT + FRAME + 0.0001, "%s: the longest empty time is %.3f s at %s (limit 0.29 s)" % [label, worst, worst_cell])
 	return ws
 
 
@@ -95,7 +95,7 @@ func test_IR180_T6_orb_plus_orb_every_cell_counts_from_its_own_gravity_ready_tim
 	var worst: float = 0.0
 	for w in ws:
 		worst = maxf(worst, float(w.f) - float(w.g))
-	assert_lte(worst, LIMIT + FRAME + 0.0001, "Orb + Orb: longest empty time %.3f s (limit 0.25 s)" % worst)
+	assert_lte(worst, LIMIT + FRAME + 0.0001, "Orb + Orb: longest empty time %.3f s (limit 0.29 s)" % worst)
 	var waves: Array = JM.of_type(r.steps, "wave")
 	assert_eq(waves.size(), 1, "one wave")
 	if waves.size() == 1:

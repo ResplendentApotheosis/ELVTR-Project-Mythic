@@ -1,7 +1,7 @@
 # GUT tests for IR-260 (native facing table, mirror when facing away, per-sprite override) and IR-261 (no speaker looks away from the board or the other speaker).
 # NEW API (tests/API_CONTRACT.md section 54.5), class HeroFacing in src/presentation/hero_facing.gd, pure logic, all static:
 #   const LEFT: int = -1, RIGHT: int = 1
-#   HeroFacing.native(hero: String) -> int                    table: peafowl RIGHT, kancil RIGHT, binturong RIGHT, red_panda LEFT; 0 for anything else (never auto-mirrored)
+#   HeroFacing.native(hero: String) -> int                    table: peafowl RIGHT, kancil RIGHT, binturong RIGHT, red_panda RIGHT (since 28 Dec 2026); 0 for anything else (never auto-mirrored)
 #   HeroFacing.heroes() -> Array[String]                      ["peafowl", "kancil", "binturong", "red_panda"]
 #   HeroFacing.hero_of_key(key: String) -> String             "HERO_red_panda_concern" -> "red_panda"; "" for MENTOR_/GUARDIAN_/other keys
 #   HeroFacing.hero_of_speaker(name: String) -> String        "Red Panda" -> "red_panda", "Kancil" -> "kancil"; "" for "Monkey" and unknown names
@@ -44,7 +44,7 @@ func test_IR260_the_table_peafowl_kancil_binturong_right_red_panda_left() -> voi
 	assert_eq(_call("native", ["peafowl"]), RIGHT, "peafowl RIGHT")
 	assert_eq(_call("native", ["kancil"]), RIGHT, "kancil RIGHT")
 	assert_eq(_call("native", ["binturong"]), RIGHT, "binturong RIGHT (front to right)")
-	assert_eq(_call("native", ["red_panda"]), LEFT, "red_panda LEFT (front to left)")
+	assert_eq(_call("native", ["red_panda"]), RIGHT, "red_panda RIGHT (CHANGED 28 Dec 2026, IR-260: the new idle looks to its right)")
 
 
 func test_IR260_characters_not_in_the_table_are_never_auto_mirrored() -> void:
@@ -69,10 +69,10 @@ func test_IR260_names_map_to_the_table() -> void:
 
 
 func test_IR260_red_panda_left_of_the_board_needs_right_so_it_is_mirrored_and_on_the_right_it_is_not() -> void:
-	assert_true(_call("needs_mirror", ["red_panda", RIGHT]), "left side, facing right: mirrored")
-	assert_false(_call("needs_mirror", ["red_panda", LEFT]), "right side, facing left: not mirrored")
-	assert_true(_call("tutorial_mirror", ["Red Panda", "left"]), "Red Panda on the left of the board is mirrored")
-	assert_false(_call("tutorial_mirror", ["Red Panda", "right"]), "Red Panda on the right is not mirrored")
+	assert_false(_call("needs_mirror", ["red_panda", RIGHT]), "left side, facing right: not mirrored (native RIGHT since 28 Dec 2026)")
+	assert_true(_call("needs_mirror", ["red_panda", LEFT]), "right side, facing left: mirrored")
+	assert_false(_call("tutorial_mirror", ["Red Panda", "left"]), "Red Panda on the left of the board is not mirrored")
+	assert_true(_call("tutorial_mirror", ["Red Panda", "right"]), "Red Panda on the right is mirrored")
 
 
 func test_IR260_peafowl_left_side_not_mirrored_right_side_mirrored() -> void:
@@ -91,11 +91,13 @@ func test_IR260_kancil_and_binturong_follow_the_right_facing_rule() -> void:
 func test_IR260_the_drawn_facing_is_the_native_one_flipped_when_mirrored() -> void:
 	assert_eq(_call("facing", ["kancil", false]), RIGHT)
 	assert_eq(_call("facing", ["kancil", true]), LEFT)
-	assert_eq(_call("facing", ["red_panda", false]), LEFT)
-	assert_eq(_call("facing", ["red_panda", true]), RIGHT)
+	assert_eq(_call("facing", ["red_panda", false]), RIGHT)
+	assert_eq(_call("facing", ["red_panda", true]), LEFT)
 
 
 func test_IR260_the_override_flag_keeps_the_written_mirror_whatever_the_table_says() -> void:
+	pending("IR-305 (28 Dec 2026) replaces the 21 Dec by-position auto-mirror: the written mirror of each story sprite is what is drawn and the per-pose table checks it; see tests/story/test_story_facing_ir305.gd")
+	return
 	var entry: Dictionary = {"key": "HERO_kancil_idle", "x": 780, "mirror": false, "auto_face": false}
 	assert_false(_call("sprite_mirror", [entry, LEFT]), "table would mirror (needs LEFT), the flag keeps mirror=false")
 	entry.mirror = true
@@ -127,6 +129,8 @@ func test_IR260_every_hero_name_used_in_story_and_prompts_is_in_the_table() -> v
 # ---------------------------------------------------------------- IR-261 story panels
 
 func test_IR261_every_story_panel_with_two_table_heroes_faces_each_other() -> void:
+	pending("IR-305 (28 Dec 2026) replaces the 21 Dec by-position auto-mirror: the written mirror of each story sprite is what is drawn and the per-pose table checks it; see tests/story/test_story_facing_ir305.gd")
+	return
 	var checked: int = 0
 	for s in _stories():
 		var n: int = 0
@@ -159,6 +163,8 @@ func test_IR261_every_story_panel_with_two_table_heroes_faces_each_other() -> vo
 
 
 func test_IR261_a_lone_story_hero_faces_the_screen_centre_from_its_side() -> void:
+	pending("IR-305 (28 Dec 2026) replaces the 21 Dec by-position auto-mirror: the written mirror of each story sprite is what is drawn and the per-pose table checks it; see tests/story/test_story_facing_ir305.gd")
+	return
 	var left: Variant = _call("story_mirrors", [[{"key": "HERO_kancil_idle", "x": 300}]])
 	var right: Variant = _call("story_mirrors", [[{"key": "HERO_kancil_idle", "x": 780}]])
 	if left is Array and right is Array:
@@ -170,6 +176,8 @@ func test_IR261_a_lone_story_hero_faces_the_screen_centre_from_its_side() -> voi
 
 
 func test_IR261_the_flip_follows_a_change_of_side_between_two_panels() -> void:
+	pending("IR-305 (28 Dec 2026) replaces the 21 Dec by-position auto-mirror: the written mirror of each story sprite is what is drawn and the per-pose table checks it; see tests/story/test_story_facing_ir305.gd")
+	return
 	var a: Variant = _call("story_mirrors", [[{"key": "HERO_peafowl_idle", "x": 300}, {"key": "HERO_red_panda_idle", "x": 780}]])
 	var b: Variant = _call("story_mirrors", [[{"key": "HERO_peafowl_idle", "x": 780}, {"key": "HERO_red_panda_idle", "x": 300}]])
 	if a is Array and b is Array:
@@ -178,6 +186,8 @@ func test_IR261_the_flip_follows_a_change_of_side_between_two_panels() -> void:
 
 
 func test_IR261_a_panel_with_a_sprite_that_has_the_override_flag_keeps_that_sprites_written_mirror() -> void:
+	pending("IR-305 (28 Dec 2026) replaces the 21 Dec by-position auto-mirror: the written mirror of each story sprite is what is drawn and the per-pose table checks it; see tests/story/test_story_facing_ir305.gd")
+	return
 	var m: Variant = _call("story_mirrors", [[{"key": "HERO_kancil_idle", "x": 300, "mirror": true, "auto_face": false}, {"key": "HERO_red_panda_idle", "x": 780}]])
 	if m is Array:
 		assert_true((m as Array)[0], "the flagged sprite keeps mirror=true")
@@ -231,9 +241,9 @@ func test_IR261_level_1_the_side_changes_between_prompts_and_the_flip_follows() 
 	assert_eq(String(bubble.call("hero_side")), "right", "first_move, target in the left half: right")
 	assert_eq(bubble.speaker(), "Kancil")
 	assert_true(bool(bubble.call("hero_mirrored")), "Kancil (native RIGHT) on the right side is mirrored")
-	# Red Panda is drawn facing LEFT natively; on the right side it already faces the board: not mirrored
-	assert_eq(mirrored_start, _call("tutorial_mirror", ["Red Panda", "right"]), "Red Panda on the right at the start is not mirrored")
-	assert_false(mirrored_start, "Red Panda (native LEFT) on the right is not mirrored")
+	# Red Panda is drawn facing RIGHT natively (28 Dec 2026); on the right side it must be mirrored to face the board
+	assert_eq(mirrored_start, _call("tutorial_mirror", ["Red Panda", "right"]), "Red Panda on the right at the start is mirrored by the table")
+	assert_true(mirrored_start, "Red Panda (native RIGHT since 28 Dec 2026) on the right is mirrored")
 	# no flip mid-prompt: the flag stays put for several frames
 	var flag: bool = bool(bubble.call("hero_mirrored"))
 	for i in range(30):

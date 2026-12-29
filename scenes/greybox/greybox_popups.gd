@@ -6,14 +6,12 @@
 class_name GreyboxPopups
 extends Control
 
-const AUDIO_SWITCHES_VISIBLE: bool = false   # IR-283: pause page Sound and Music switches (hidden for now)
 const PANEL_WIDTH: float = 820.0
 const PRE_ITEMS: Array[String] = ["rocket", "crane", "firecracker"]
 const PRE_LOOKS: Dictionary = {"rocket": "rocket_row", "crane": "crane", "firecracker": "firecracker"}
 const PRE_TILE: float = 190.0
 const LINE_BUTTON: float = 120.0
 
-var audio_switches_override: int = -1   # test seam: -1 = use the const, 0 = hide, 1 = show
 var _dim: ColorRect
 var _panel: PanelContainer
 var _pages: Dictionary = {}   # pop-up name -> its VBoxContainer inside the panel
@@ -23,6 +21,10 @@ var win_coins: HBoxContainer
 var win_rockets: Label
 var win_milestone: Label
 var win_hero: TextureRect
+var win_title: Label
+var win_line: Label
+var win_quip: Label
+var win_streak: Label
 var next_button: Button
 var play_again_button: Button
 var win_home_button: Button
@@ -30,12 +32,17 @@ var win_home_button: Button
 var offer_price: HBoxContainer
 var offer_held: HBoxContainer
 var offer_warning: Label
+var offer_buy_label: Label
+var offer_count: Label
 var accept_button: Button
 var decline_button: Button
 # retry
 var retry_title: Label
 var retry_lives: Label
 var retry_text: Label
+var retry_countdown: Label
+var retry_hero: TextureRect
+var retry_quip: Label
 var retry_held: HBoxContainer
 var retry_button: Button
 var buy_lives_button: Button
@@ -54,8 +61,8 @@ var pre_total: HBoxContainer
 var pre_message: Label
 var pre_start_button: Button
 # pause
-var sound_button: Button
-var music_button: Button
+var restart_button: Button
+var life_line: Label
 var resume_button: Button
 var quit_button: Button
 # Peach Toss line pop-up
@@ -96,10 +103,6 @@ func show_page(page: String) -> void:
 		(_pages[key] as Control).visible = key == page
 	_panel.visible = _pages.has(page)
 	_dim.visible = _pages.has(page)
-	if page == "pause":
-		var show: bool = AUDIO_SWITCHES_VISIBLE if audio_switches_override < 0 else audio_switches_override == 1
-		sound_button.visible = show
-		music_button.visible = show
 
 
 func current_page() -> String:
@@ -149,7 +152,10 @@ static func set_row_value(row: HBoxContainer, text: String) -> void:
 
 func _build_win() -> void:
 	var box: VBoxContainer = _page("win")
-	box.add_child(UiKit.label("Level won!", 0, "TitleLabel"))
+	win_title = UiKit.label("Level won!", 0, "TitleLabel")
+	box.add_child(win_title)
+	win_line = UiKit.label("", UiKit.FONT_BODY, "NumberLabel")   # "Level won +N", from ResultTexts
+	box.add_child(win_line)
 	# Provisional (AI, 19 Dec): Kancil's cheer pose until the owner picks a hero per level or chapter.
 	win_hero = TextureRect.new()
 	win_hero.texture = CharacterArt.texture("HERO_kancil_cheer")
@@ -162,9 +168,13 @@ func _build_win() -> void:
 	box.add_child(win_coins)
 	win_rockets = UiKit.label("", UiKit.FONT_SMALL)
 	box.add_child(win_rockets)
+	win_quip = _wrap(UiKit.label("", UiKit.FONT_SMALL))
+	box.add_child(win_quip)
+	win_streak = UiKit.label("", UiKit.FONT_SMALL, "NumberLabel")
+	box.add_child(win_streak)
 	win_milestone = UiKit.label("Milestone reached!", UiKit.FONT_BODY, "NumberLabel")   # placeholder text
 	box.add_child(win_milestone)
-	next_button = UiKit.button("Next level")
+	next_button = UiKit.button("Next level")   # text set from ResultTexts
 	box.add_child(_centred(next_button))
 	win_home_button = UiKit.button("Home", true)   # IR-107: back to the home screen
 	box.add_child(_centred(win_home_button))
@@ -175,16 +185,19 @@ func _build_win() -> void:
 func _build_offer() -> void:
 	var box: VBoxContainer = _page("offer")
 	box.add_child(UiKit.label("Out of moves!", 0, "TitleLabel"))
-	box.add_child(UiKit.label("+5 moves", 72, "NumberLabel"))
-	offer_price = UiKit.coin_row("300", UiKit.FONT_TITLE)
+	offer_buy_label = UiKit.label("", 60, "NumberLabel")   # the buy line, from ResultTexts
+	box.add_child(offer_buy_label)
+	offer_count = UiKit.label("", UiKit.FONT_SMALL)
+	box.add_child(offer_count)
+	offer_price = UiKit.coin_row("0", UiKit.FONT_TITLE)
 	box.add_child(offer_price)
 	offer_held = _held_row()
 	box.add_child(offer_held)
 	offer_warning = _wrap(UiKit.label("", UiKit.FONT_SMALL, "NumberLabel"))
 	box.add_child(offer_warning)
-	accept_button = UiKit.button("Accept")
+	accept_button = UiKit.button("Buy")
 	box.add_child(_centred(accept_button))
-	decline_button = UiKit.button("Decline", true)
+	decline_button = UiKit.button("No thanks", true)
 	box.add_child(_centred(decline_button))
 
 
@@ -192,6 +205,14 @@ func _build_retry() -> void:
 	var box: VBoxContainer = _page("retry")
 	retry_title = UiKit.label("Level failed", 0, "TitleLabel")
 	box.add_child(retry_title)
+	retry_hero = TextureRect.new()
+	retry_hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	retry_hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	retry_hero.custom_minimum_size = Vector2(0, 300)
+	retry_hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(retry_hero)
+	retry_quip = _wrap(UiKit.label("", UiKit.FONT_SMALL))
+	box.add_child(retry_quip)
 	var lives_row: HBoxContainer = HBoxContainer.new()
 	lives_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	lives_row.add_theme_constant_override("separation", 14)
@@ -204,19 +225,21 @@ func _build_retry() -> void:
 	box.add_child(retry_text)
 	retry_held = _held_row()
 	box.add_child(retry_held)
-	retry_button = UiKit.button("Retry")
+	retry_button = UiKit.button(String(ResultTexts.fail_labels().try_again_text))
 	box.add_child(_centred(retry_button))
-	buy_lives_button = UiKit.button("Buy all 5 lives  %d" % MetaRules.BUY_LIVES_PRICE, false, Vector2(560, 120))
+	buy_lives_button = UiKit.button(String(ResultTexts.fail_labels().refill_text), false, Vector2(700, 120))
 	buy_lives_button.icon = UiKit.icon("UI_COIN", 64)
 	buy_lives_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	box.add_child(_centred(buy_lives_button))
 	check_again_button = UiKit.button("Check lives again", true, Vector2(560, 120))
+	retry_countdown = UiKit.label("", UiKit.FONT_BODY, "NumberLabel")
+	box.add_child(retry_countdown)
 	box.add_child(_centred(check_again_button))
-	retry_home_button = UiKit.button("Home", true)   # IR-107: waiting at 0 lives means going home
+	retry_home_button = UiKit.button(String(ResultTexts.fail_labels().home_text), true)   # IR-107: waiting at 0 lives means going home
 	box.add_child(_centred(retry_home_button))
 
 
-## The refill offer (IR-81, IR-107): buy all 5 lives for 150 coins, or wait.
+## The refill offer (IR-81, IR-107): buy all lives back, or wait.
 func _build_refill() -> void:
 	var box: VBoxContainer = _page("refill")
 	box.add_child(UiKit.label("No lives left", 0, "TitleLabel"))
@@ -233,7 +256,7 @@ func _build_refill() -> void:
 	box.add_child(refill_held)
 	refill_message = _wrap(UiKit.label("", UiKit.FONT_SMALL, "NumberLabel"))
 	box.add_child(refill_message)
-	refill_buy_button = UiKit.button("Buy 5 lives (%d coins)" % MetaRules.BUY_LIVES_PRICE, false, Vector2(620, 120))
+	refill_buy_button = UiKit.button(String(ResultTexts.fail_labels().refill_text), false, Vector2(700, 120))
 	box.add_child(_centred(refill_buy_button))
 	refill_wait_button = UiKit.button("Wait", true)
 	box.add_child(_centred(refill_wait_button))
@@ -281,7 +304,7 @@ func _pre_tile(item: String) -> Control:
 	tick.visible = false
 	b.add_child(tick)
 	col.add_child(b)
-	var price: HBoxContainer = UiKit.coin_row("150", UiKit.FONT_SMALL)
+	var price: HBoxContainer = UiKit.coin_row("", UiKit.FONT_SMALL)
 	col.add_child(price)
 	pre_tiles[item] = {"button": b, "tick": tick, "price": price}
 	return col
@@ -290,14 +313,18 @@ func _pre_tile(item: String) -> Control:
 func _build_pause() -> void:
 	var box: VBoxContainer = _page("pause")
 	box.add_child(UiKit.label("Paused", 0, "TitleLabel"))
-	sound_button = UiKit.button("Sound: on", true, Vector2(460, 110))
-	box.add_child(_centred(sound_button))
-	music_button = UiKit.button("Music: on", true, Vector2(460, 110))
-	box.add_child(_centred(music_button))
-	resume_button = UiKit.button("Resume", true)
+	resume_button = UiKit.button("Resume", false)   # IR-313: no sound, music or vibration control here (they live in Settings)
+	resume_button.name = "ResumeButton"
 	box.add_child(_centred(resume_button))
-	quit_button = UiKit.button("Quit level")
+	restart_button = UiKit.button("Restart level", true)
+	restart_button.name = "RestartButton"
+	box.add_child(_centred(restart_button))
+	quit_button = UiKit.button("Quit level", true)
+	quit_button.name = "QuitButton"
 	box.add_child(_centred(quit_button))
+	life_line = _wrap(UiKit.label("Quitting or restarting uses up a life.", UiKit.FONT_SMALL, "NumberLabel"))
+	life_line.name = "LifeLine"
+	box.add_child(life_line)
 
 
 # ---------------------------------------------------------------- Peach Toss line pop-up (IR-99)

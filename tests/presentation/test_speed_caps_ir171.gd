@@ -17,6 +17,7 @@ const R8 := preload("res://tests/helpers/round8.gd")
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const BB := preload("res://tests/helpers/board_builder.gd")
 const NA := preload("res://tests/helpers/new_api.gd")
+const P := preload("res://tests/helpers/pace.gd")   # CHANGED 28 Dec 2026 (IR-285, OQ-365 (a) default A): chain-step cap 0.46 s, move cap 3.45 s, floors 0.40 / 0.46 s
 const AS_PATH: String = "res://src/presentation/animation_steps.gd"
 const EPS: float = 0.0005
 
@@ -39,9 +40,9 @@ func _compress(steps: Array[Dictionary], cap: float = 3.0, floors: Variant = nul
 
 
 func _check_plan(r: Dictionary, label: String) -> void:
-	assert_lte(JM.total(r.steps), 3.0 + EPS, "%s: the whole move is at most 3.0 s" % label)
+	assert_lte(JM.total(r.steps), P.s(3.0) + EPS, "%s: the whole move is at most 3.45 s (3.0 s x PACE_FACTOR)" % label)
 	for l in R8.links(r.steps):
-		assert_lte(float(l.link), 0.4 + EPS, "%s: link %s %s (step %d after %d) is at most 0.4 s" % [label, l.type, l.name, l.i, l.from])
+		assert_lte(float(l.link), P.s(0.4) + EPS, "%s: link %s %s (step %d after %d) is at most 0.46 s" % [label, l.type, l.name, l.i, l.from])
 		assert_gte(float(l.link), -EPS, "%s: a step never starts before the step it depends on" % label)
 
 
@@ -59,8 +60,8 @@ func test_IR171_a_four_special_chain_has_every_link_at_most_0_4_s_and_ends_by_3_
 	assert_false(off.is_empty(), "the Crane flies")
 	if not off.is_empty():
 		var react: Array[int] = R3.idx(r.steps, "crane_react")
-		assert_almost_eq(float(r.steps[react[0]].hop_time) + float(r.steps[react[0]].flap_time), 0.35, EPS, "the Crane reaction is still 0.35 s")
-		assert_almost_eq(float(r.steps[off[0]].duration), 0.40, 0.001, "the 0.5 s arc is shortened to the 0.40 s the link cap allows (still IR-132's minimum)")
+		assert_almost_eq(float(r.steps[react[0]].hop_time) + float(r.steps[react[0]].flap_time), P.s(0.35), 0.004, "the Crane reaction is still 0.40 s (IR-285)")
+		assert_almost_eq(float(r.steps[off[0]].duration), P.s(0.40), 0.003, "the arc is shortened to the 0.46 s the link cap allows (IR-132 minimum x PACE_FACTOR)")
 
 
 func test_IR171_a_long_cascade_has_every_link_at_most_0_4_s() -> void:
@@ -123,13 +124,13 @@ func test_IR171_beyond_the_floors_the_unfinished_steps_snap_at_3_s_in_event_orde
 		assert_eq(flights.size(), 12, "12 Cranes: every flight stays in the plan")
 		for i in range(12):
 			assert_eq(int(flights[i].n), i, "in event order")
-			assert_true(bool(flights[i].get("snap", false)) or float(flights[i].duration) >= 0.40 - EPS, "a flight is a snap or at least 0.40 s, never in between")
+			assert_true(bool(flights[i].get("snap", false)) or float(flights[i].duration) >= P.s(0.40) - EPS, "a flight is a snap or at least 0.46 s, never in between")
 
 
 func test_IR171_the_orb_orb_wave_is_exempt_from_the_step_cap_but_not_from_3_s() -> void:
 	var r: Dictionary = JM.run("orb_orb")
 	assert_eq(JM.of_type(r.steps, "wave").size(), 1, "one wave step")
-	assert_between(JM.total(r.steps), 0.8 - EPS, 3.0 + EPS, "the wave lasts 0.8 to 3.0 s")
+	assert_between(JM.total(r.steps), 0.8 - EPS, P.s(3.0) + EPS, "the wave lasts 0.8 to 3.45 s")
 	for s in JM.of_type(r.steps, "wave"):
 		assert_gte(float(s.duration), 0.8 - EPS, "not cut below 0.8 s by the 0.4 s step cap")
 
@@ -141,8 +142,8 @@ func test_IR171_step_floors_is_one_table_and_changing_it_changes_the_result() ->
 		return
 	var floors: Dictionary = consts["STEP_FLOORS"]
 	assert_almost_eq(float(floors.get("default", -1.0)), 0.12, EPS, "default floor 0.12 s")
-	assert_almost_eq(float(floors.get("crane_react", -1.0)), 0.35, EPS, "the Crane reaction is never compressed")
-	assert_almost_eq(float(floors.get("crane_takeoff", -1.0)), 0.40, EPS, "a Crane flight is never under 0.40 s")
+	assert_almost_eq(float(floors.get("crane_react", -1.0)), P.s(0.35), 0.006, "the Crane reaction is never compressed")
+	assert_almost_eq(float(floors.get("crane_takeoff", -1.0)), P.s(0.40), 0.006, "a Crane flight is never under 0.46 s")
 	assert_almost_eq(float(floors.get("snap", -1.0)), 0.0, EPS, "snaps have no floor")
 	var base: Array[Dictionary] = _plain(20, 0.3)   # 6.0 s, x 0.5 = 0.15 each
 	var a: Array[Dictionary] = _compress(base, 3.0, floors)
@@ -176,8 +177,8 @@ func test_IR171_two_hundred_seeded_moves_of_every_kind_never_pass_3_s_or_0_4_s_p
 		var total: float = JM.total(r.steps)
 		worst_total = maxf(worst_total, total)
 		worst_link = maxf(worst_link, R8.worst_link(r.steps))
-		assert_lte(total, 3.0 + EPS, "seed %d: the move ends by 3.0 s (%.2f)" % [sd, total])
-		assert_lte(R8.worst_link(r.steps), 0.4 + EPS, "seed %d: no link over 0.4 s" % sd)
+		assert_lte(total, P.s(3.0) + EPS, "seed %d: the move ends by 3.45 s (%.2f)" % [sd, total])
+		assert_lte(R8.worst_link(r.steps), P.s(0.4) + EPS, "seed %d: no link over 0.46 s" % sd)
 		var skipped: Dictionary = AnimationSteps.skip_at(r.steps, 0.1)
 		assert_eq(skipped.get("grid"), BoardSnapshot.piece_grid(logic), "seed %d: Skip shows the same board" % sd)
 		if get_fail_count() > 8:

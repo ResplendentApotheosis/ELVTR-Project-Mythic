@@ -109,7 +109,7 @@ static func _all_pictures(snap: Dictionary, t: float) -> Array[Dictionary]:
 		if bool(e.get("lifted", false)) or token.begins_with("pop:") or token.begins_with("glide:") or String(e.phase) == "hidden":
 			continue   # a lifted Crane, a popping or gliding piece are listed from their own tables
 		var dissolving: bool = String((e.get("anim", {}) as Dictionary).get("kind", "")) == "pop_out"
-		var layer: String = "fading" if dissolving else ("moving" if e.phase == "moving" else "standing")
+		var layer: String = "fading" if dissolving else ("sliding" if e.phase == "moving" and bool(e.get("slide", false)) else ("moving" if e.phase == "moving" else "standing"))
 		out.append(_pic_dict(e.get("id", ""), e.look, _slot_cell(e, cell, t), cell, layer, _scale_of(e.get("anim", {}), t), 2 if bool(e.get("made", false)) else 0, e.phase == "held", snap, t))
 	for cell in snap.ghosts:
 		var g: Dictionary = snap.ghosts[cell]
@@ -567,7 +567,7 @@ static func _spawn_ops(ops: Array[Dictionary], s: Dictionary, t0: float) -> void
 			continue
 		var c: Vector2i = p.cell
 		var delay: float = float(delays.get(c, columns.get(c.x, 0.0)))
-		ops.append(_op(t0 + (delay if bool(s.get("staggered", false)) else 0.0), 1, "spawn", {"cell": c, "look": p.look, "show_at": t0 + delay, "end": t0 + delay + float(s.get("fall_time", 0.25))}))
+		ops.append(_op(t0 + (delay if bool(s.get("staggered", false)) else 0.0), 1, "spawn", {"cell": c, "rise": maxi(int((s.get("rise", {}) as Dictionary).get(c.x, 1)), 1), "look": p.look, "show_at": t0 + delay, "end": t0 + delay + float(s.get("fall_time", 0.25))}))
 
 
 ## A fire step. Returns the number of flights seen so far (the k-th take-off lands on the k-th landing step).
@@ -658,6 +658,8 @@ static func _event_ops(events: Array, steps: Array) -> Array[Dictionary]:
 		var found: int = -1
 		for j in range(index, typed.size()):
 			var s: Dictionary = typed[j]
+			if bool(s.get("lantern_hold", false)):
+				continue   # held pieces are read with their fall / refill event below
 			if (wants[e.type] as Array).has(String(s.type)) and (String(s.type) != "fire" or String(s.name) == String(e.type)) \
 					and not (String(s.type) == "special" and s.get("launch", "") == "edge"):
 				found = j
@@ -686,13 +688,41 @@ static func _event_ops(events: Array, steps: Array) -> Array[Dictionary]:
 				_finale_remove_op(ops, s, e.cell)   # IR-168
 				ops.append(_op(t0, 0 if s.has("grow") else 1, "set_slot", {"cell": e.cell, "look": {"kind": e.kind, "color": e.color, "item": ""}, "anim": {}}))
 			"fall":
-				_fall_ops(ops, {"moves": e.data.get("moves", []), "column_delays": s.get("column_delays", {}), "move_delays": s.get("move_delays", {}), "fall_time": s.get("fall_time", d), "staggered": s.get("staggered", false)}, t0)
+				var all_moves: Array = e.data.get("moves", [])
+				var rest_moves: Array = all_moves.duplicate()
+				for k in range(found + 1, typed.size()):   # OQ-376: pieces held back by a floating lantern fall in a step of their own
+					var hs: Dictionary = typed[k]
+					if String(hs.type) == "clear" and not hs.has("with"):
+						break
+					if not (bool(hs.get("lantern_hold", false)) and String(hs.type) == "fall"):
+						continue
+					var mine_moves: Array = []
+					for m in all_moves:
+						for hm in hs.moves:
+							if hm["to"] == m["to"] and hm["from"] == m["from"]:
+								mine_moves.append(m)
+								rest_moves.erase(m)
+					if not mine_moves.is_empty():
+						_fall_ops(ops, {"moves": mine_moves, "column_delays": hs.get("column_delays", {}), "move_delays": hs.get("move_delays", {}), "fall_time": hs.get("fall_time", hs.get("duration", 0.0)), "staggered": hs.get("staggered", false)}, st[k])
+				_fall_ops(ops, {"moves": rest_moves, "column_delays": s.get("column_delays", {}), "move_delays": s.get("move_delays", {}), "fall_time": s.get("fall_time", d), "staggered": s.get("staggered", false)}, t0)
 			"refill":
 				var pieces: Array = []
 				for p in s.pieces:
 					if not bool(p.get("held", false)) and e.cells.has(p.cell):
 						pieces.append(p)
 				_spawn_ops(ops, {"pieces": pieces, "cell_delays": s.get("cell_delays", {}), "column_delays": s.get("column_delays", {}), "fall_time": s.get("fall_time", 0.25), "staggered": s.get("staggered", false)}, t0)
+				for k in range(found + 1, typed.size()):   # OQ-376: held new pieces
+					var hs2: Dictionary = typed[k]
+					if String(hs2.type) == "clear" and not hs2.has("with"):
+						break
+					if not (bool(hs2.get("lantern_hold", false)) and String(hs2.type) == "spawn"):
+						continue
+					var held_pieces: Array = []
+					for p in hs2.pieces:
+						if not bool(p.get("held", false)) and e.cells.has(p.cell):
+							held_pieces.append(p)
+					if not held_pieces.is_empty():
+						_spawn_ops(ops, {"pieces": held_pieces, "cell_delays": hs2.get("cell_delays", {}), "column_delays": hs2.get("column_delays", {}), "fall_time": hs2.get("fall_time", 0.25), "staggered": hs2.get("staggered", false)}, st[k])
 			"shuffle":
 				for p in s.pieces:
 					ops.append(_op(t0, 1, "set_slot", {"cell": p.cell, "look": p.look, "anim": {}}))
@@ -804,10 +834,10 @@ static func _apply(state: Dictionary, o: Dictionary, hands: Dictionary, extra: A
 			slots.erase(o.a)
 			slots.erase(o.b)
 			if eb != null:
-				slots[o.a] = {"look": eb.look, "phase": "moving", "anim": {}, "land_at": float(o.end), "id": eb.get("id", ""), "from": o.b, "go": float(o.t)}
+				slots[o.a] = {"look": eb.look, "phase": "moving", "anim": {}, "land_at": float(o.end), "id": eb.get("id", ""), "from": o.b, "go": float(o.t), "slide": true}
 				extra.append(_op(float(o.end), 1, "land", {"cell": o.a}))
 			if ea != null:
-				slots[o.b] = {"look": ea.look, "phase": "moving", "anim": {}, "land_at": float(o.end), "id": ea.get("id", ""), "from": o.a, "go": float(o.t)}
+				slots[o.b] = {"look": ea.look, "phase": "moving", "anim": {}, "land_at": float(o.end), "id": ea.get("id", ""), "from": o.a, "go": float(o.t), "slide": true}
 				extra.append(_op(float(o.end), 1, "land", {"cell": o.b}))
 			for c in o.get("arm", []):   # IR-219 (1) / IR-220 (1): a swapped Orb that fires or starts a combo glows from the swap's first frame
 				if slots.has(c) and not armed.has(slots[c].get("id", "")):
@@ -815,7 +845,7 @@ static func _apply(state: Dictionary, o: Dictionary, hands: Dictionary, extra: A
 		"bounce":
 			for c in [o.a, o.b]:
 				if slots.has(c) and slots[c].phase == "standing":
-					slots[c] = {"look": slots[c].look, "phase": "moving", "anim": {}, "land_at": float(o.end), "id": slots[c].get("id", ""), "from": c, "go": float(o.t), "back": o.a if c == o.b else o.b}
+					slots[c] = {"look": slots[c].look, "phase": "moving", "anim": {}, "land_at": float(o.end), "id": slots[c].get("id", ""), "from": c, "go": float(o.t), "slide": true, "back": o.a if c == o.b else o.b}
 					extra.append(_op(float(o.end), 1, "land", {"cell": c}))
 		"land":
 			var e: Variant = slots.get(o.cell)
@@ -923,7 +953,7 @@ static func _apply(state: Dictionary, o: Dictionary, hands: Dictionary, extra: A
 				extra.append(_op(float(o.end), 1, "land", {"cell": key, "to": o.to}))
 		"spawn":
 			slots[o.cell] = {"look": o.look, "phase": "moving" if float(o.show_at) <= float(o.t) + 0.0 else "hidden", "anim": {}, "land_at": float(o.end),
-				"id": "n%d,%d@%f" % [(o.cell as Vector2i).x, (o.cell as Vector2i).y, float(o.t)], "from": (o.cell as Vector2i) + Vector2i(0, -1), "go": float(o.show_at)}
+				"id": "n%d,%d@%f" % [(o.cell as Vector2i).x, (o.cell as Vector2i).y, float(o.t)], "from": (o.cell as Vector2i) + Vector2i(0, -int(o.get("rise", 1))), "go": float(o.show_at)}   # the same start as the board view: above the board, in a line (step.rise new pieces in the column)
 			extra.append(_op(float(o.show_at), 1, "show", {"cell": o.cell, "end": float(o.end)}))
 			extra.append(_op(float(o.end), 1, "land", {"cell": o.cell}))
 		"show":
@@ -1081,7 +1111,7 @@ static func _is_lantern_step(step: Dictionary) -> bool:
 ## The pictures [{key, alpha}] a content copy entry of a lantern draws now.
 static func _lantern_layers_of(entry: Dictionary) -> Array[Dictionary]:
 	var hp: int = int(entry.get("hp", 1))
-	return ObstacleTheme.lantern_layers(String(entry.get("color", "")), int(entry.get("hp_start", hp)), hp + 1)
+	return ObstacleTheme.lantern_picture(String(entry.get("color", "")), hp + 1)
 
 
 ## One job of the obstacle timeline for a lantern step: starts its cross-fade record (or lets a merged hit pass: its light-up fades the picture to `lit`)

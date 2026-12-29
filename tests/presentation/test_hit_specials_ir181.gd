@@ -6,6 +6,7 @@
 # Check: run res://tests/presentation/test_hit_specials_ir181.gd.
 extends GutTest
 
+const P := preload("res://tests/helpers/pace.gd")   # CHANGED 28 Dec 2026 (IR-285, IR-290): take-off at contact + 0.40 s
 const R3 := preload("res://tests/helpers/round3.gd")
 const R8 := preload("res://tests/helpers/round8.gd")
 const RW := preload("res://tests/helpers/rocket_wait.gd")
@@ -62,7 +63,7 @@ func test_IR181_T1_a_row_rocket_beam_over_a_crane_knocks_it_at_contact_and_it_ta
 	if react.is_empty() or off.is_empty():
 		return
 	_check_knock(r, Vector2i(6, 4), react[0], c, st[off[0]], "Crane in a Rocket line")
-	assert_almost_eq(st[off[0]], c + 0.35, 0.02, "take-off at contact + 0.35 s with no pause")
+	assert_almost_eq(st[off[0]], c + P.s(0.35), 0.02, "take-off at contact + 0.40 s with no pause (IR-285, IR-290)")
 	assert_gt(float(steps[react[0]].hop_px), 0.0, "it hops")
 	assert_gt(float(steps[react[0]].flap_time), 0.0, "and flaps before the flight")
 

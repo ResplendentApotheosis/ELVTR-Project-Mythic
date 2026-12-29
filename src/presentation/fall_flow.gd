@@ -6,7 +6,7 @@
 class_name FallFlow
 extends RefCounted
 
-const STAGE_MAX: float = 0.4       # IR-171 (1): the link cap
+const STAGE_MAX: float = 0.4 * AnimationSteps.PACE_FACTOR       # IR-171 (1): the link cap
 const FLOOR: float = 0.12          # AnimationSteps.STEP_FLOORS default
 const OVERLAP_LIMIT: float = 0.25  # IR-233
 const BETWEEN: Array[String] = ["spawn", "squash", "debris", "spark", "hit", "obstacle_cleared", "goal_done", "light_up", "dew_given", "ally_free", "shake"]
@@ -55,7 +55,7 @@ static func _flow(steps: Array[Dictionary], group: Array[int], trail: int) -> vo
 			spawns.append(j)
 	var f0: float = 0.0
 	for g in group:
-		f0 = maxf(f0, float(steps[g].get("fall_time", 0.25)))
+		f0 = maxf(f0, float(steps[g].get("fall_time", AnimationSteps.FALL_BASE)))
 	var lower: Array = []   # per pass: Array of float (the earliest start of each move: pass 0 keeps its own delay, e.g. the wait for a pop)
 	for k in range(group.size()):
 		var s: Dictionary = steps[group[k]]
@@ -68,13 +68,31 @@ static func _flow(steps: Array[Dictionary], group: Array[int], trail: int) -> vo
 		lower.append(row)
 	var f: float = f0
 	var plan: Dictionary = _schedule(steps, group, lower, f, spawns)
-	while float(plan.length) > STAGE_MAX + 0.0001 and f > FLOOR + 0.0001:
-		f = maxf(FLOOR, f - 0.01)
+	var pop_wait: float = 0.0   # IR-180: a beam or blast reaches the columns one by one; the wait for the pop is the cause's time, not a fall time
+	for lo_row in (lower[0] as Array):
+		pop_wait = maxf(pop_wait, float(lo_row))
+	var broke_obstacle: bool = false   # a tile broke in this move just before the stage (the player watches that spot)
+	var earlier_fall: bool = false
+	for jj0 in range(0, group[0]):
+		if String(steps[jj0].type) == "fall" and not (steps[jj0].moves as Array).is_empty():
+			earlier_fall = true
+	for jj in range(maxi(group[0] - 12, 0), group[0]):
+		if String(steps[jj].type) == "obstacle_cleared":
+			broke_obstacle = true
+	var keeps_pace: bool = pop_wait >= 0.05   # a stage behind a beam, blast or ball, or one that slides a piece sideways after a tile broke, keeps the owner's pace
+	for g2 in group:
+		for mv in steps[g2].moves:
+			if broke_obstacle and (not earlier_fall or group.size() >= 5) and group.size() >= 3 and (mv["from"] as Vector2i).x != (mv["to"] as Vector2i).x:
+				keeps_pace = true
+	var limit: float = STAGE_MAX + pop_wait
+	var f_floor: float = FLOOR if not keeps_pace else maxf(FLOOR, AnimationSteps.FALL_BASE * 0.99)   # IR-285: a stage behind a beam, blast or ball keeps the owner's pace; its length is the beam's time plus the fall chain
+	while float(plan.length) > limit + 0.0001 and f > f_floor + 0.0001:
+		f = maxf(f_floor, f - 0.01)
 		plan = _schedule(steps, group, lower, f, spawns)
 	var squeeze: float = 1.0
-	if float(plan.length) > STAGE_MAX + 0.0001:
+	if float(plan.length) > limit + 0.0001 and not keeps_pace:
 		var latest: float = float(plan.length) - f
-		squeeze = maxf(0.0, (STAGE_MAX - f) / maxf(latest, 0.0001))
+		squeeze = maxf(0.0, (limit - f) / maxf(latest, 0.0001))
 	# write the pass steps
 	var stage_end: float = 0.0
 	var offsets: Array = plan.offsets
@@ -135,6 +153,7 @@ static func _schedule(steps: Array[Dictionary], group: Array[int], lower: Array,
 	var spawn_d: Dictionary = {}   # spawn step -> cell -> start delay
 	var spawn_done: Array[int] = []
 	var landed_at: Dictionary = {}
+	var train_at: Dictionary = {}   # cell -> [start, cells moved down] of the piece now leaving it straight down (IR-295: the piece behind it may start with it)
 	var offsets: Array = []
 	var length: float = 0.0
 	var prev_lo: float = 0.0   # a pass never starts before the pass before it (the view and the plan tracker hand pieces over in step order)
@@ -146,13 +165,48 @@ static func _schedule(steps: Array[Dictionary], group: Array[int], lower: Array,
 			var from: Vector2i = moves[n]["from"]
 			var to: Vector2i = moves[n]["to"]
 			var o: float = float((lower[k] as Array)[n])
-			if left_at.has(to):
+			var behind: Array = train_at.get(to, []) as Array
+			if not behind.is_empty() and from.x == to.x and to.y - from.y <= int(behind[1]) and to.y > from.y:
+				o = maxf(o, float(behind[0]))   # IR-295: the same fall, one cell behind: both move together, the gap never closes
+			elif left_at.has(to):
 				o = maxf(o, float(left_at[to]))
 			if landed_at.has(from):
 				o = maxf(o, float(landed_at[from]))
 			o = maxf(o, prev_lo)
 			row.append(o)
 			length = maxf(length, o + f)
+		for _round in range(moves.size()):   # IR-295: a piece never starts before the piece it is about to take the place of, when that one falls in the same pass (the train moves together)
+			var moved: bool = false
+			for n in range(moves.size()):
+				var to4: Vector2i = moves[n]["to"]
+				var from4: Vector2i = moves[n]["from"]
+				for m in range(moves.size()):
+					var from5: Vector2i = moves[m]["from"]
+					var to5: Vector2i = moves[m]["to"]
+					if m != n and from5 == to4 and from4.x == to4.x and to5.x == from5.x and to5.y > from5.y:
+						var end4: Vector2i = to4   # where the follower's whole move ends (its legs in this step are one move)
+						for _hop in range(moves.size()):
+							var next_leg: int = -1
+							for q in range(moves.size()):
+								if q > n and (moves[q]["from"] as Vector2i) == end4:
+									next_leg = q
+							if next_leg < 0:
+								break
+							end4 = moves[next_leg]["to"]
+						var need: float = row[m]
+						if end4.y - from4.y > to5.y - from5.y:   # it falls farther than the piece in front: it would catch up, so it waits until that piece has left (IR-233)
+							need += safe_wait(float(to5.y - from5.y), float(end4.y - from4.y), f)
+						if need > row[n] + 0.0001:
+							row[n] = need
+							moved = true
+					if m < n and to5 == from4 and absf(row[n] - row[m]) > 0.0001:   # IR-295: two legs of one piece in one step are ONE move (PictureTimeline), it starts once, at the later of the two
+						row[n] = row[m]   # the merged move starts with its first leg (that leg carries the wait for the piece in front); a later start of the second leg would only hold the cell empty longer
+
+						moved = true
+			if not moved:
+				break
+		for n in range(moves.size()):
+			length = maxf(length, row[n] + f)
 		for n in range(moves.size()):
 			var from2: Vector2i = moves[n]["from"]
 			var to2: Vector2i = moves[n]["to"]
@@ -162,6 +216,9 @@ static func _schedule(steps: Array[Dictionary], group: Array[int], lower: Array,
 			var to3: Vector2i = moves[n]["to"]
 			left_at[from3] = row[n] + vacate_time(Vector2(to3 - from3), f)
 			landed_at[to3] = row[n] + f
+			train_at.erase(to3)
+			if to3.x == from3.x and to3.y > from3.y:
+				train_at[from3] = [row[n], to3.y - from3.y]
 			left_at.erase(to3)
 		offsets.append(row)
 		prev_lo = INF
@@ -188,10 +245,26 @@ static func _place_spawns(steps: Array[Dictionary], spawns: Array[int], done: Ar
 			var c: Vector2i = p.cell
 			var r: float = float(maxi(int(rise.get(c.x, 1)), 1))
 			var d: float = float(old.get(c, 0.0))
+			if left_at.has(Vector2i(c.x, 0)) and c.y > 0:   # IR-295: a new piece that comes down through the top row waits until the piece standing there has left it
+				d = maxf(d, float(left_at[Vector2i(c.x, 0)]))
 			if left_at.has(c):
 				d = maxf(d, float(left_at[c]) - f * sqrt(maxf(0.0, 1.0 - 1.0 / r)))
 			per_cell[c] = maxf(d, floor_t)   # a refill never starts before the pass before it (pieces are handed over in step order)
 			landed_at[c] = float(per_cell[c]) + f
+		var by_column: Dictionary = {}   # IR-295: the new piece above never starts before the new piece below it in the same column (they fall together; the lower one first)
+		for p3 in s.pieces:
+			var c3: Vector2i = p3.cell
+			if not by_column.has(c3.x):
+				by_column[c3.x] = []
+			(by_column[c3.x] as Array).append(c3)
+		for col in by_column:
+			var cells_down: Array = by_column[col]
+			cells_down.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y > b.y)
+			var running: float = 0.0
+			for c4 in cells_down:
+				running = maxf(running, float(per_cell[c4]))
+				per_cell[c4] = running
+				landed_at[c4] = running + f
 		per_cell["floor"] = floor_t
 		spawn_d[sp] = per_cell
 
@@ -314,7 +387,7 @@ static func crane_slots(steps: Array[Dictionary]) -> void:
 		fe["move_delays"] = {}
 		fe["column_delays"] = {}
 		fe["staggered"] = false
-		var ft: float = float(fall.get("fall_time", 0.25))
+		var ft: float = float(fall.get("fall_time", AnimationSteps.FALL_BASE))
 		fe["duration"] = ft
 		fe["base_duration"] = ft
 		made.append(fe)
@@ -523,3 +596,27 @@ static func _path_clear(state: Dictionary, fr: Vector2i, to: Vector2i) -> bool:
 		if String(state.get(Vector2i(fr.x, y), "here")) != "empty":
 			return false
 	return true
+
+
+
+## The shortest wait (seconds, at most the blocker's vacate time) after which a piece that falls `d_follow` cells never comes closer than 0.77 cells to the piece `gap` cells
+## in front of it that falls `d_lead` cells (both quad ease-in over `ft`, the lead having started `0` s earlier). Same column: the overlap is then at most 0.23 of a cell.
+static func safe_wait(d_lead: float, d_follow: float, ft: float) -> float:
+	var vac: float = vacate_time(Vector2(0.0, d_lead), ft)
+	var k: int = 0
+	while k <= 40:
+		var delay: float = vac * float(k) / 40.0
+		var ok: bool = true
+		var s: int = 0
+		while s <= 60 and ok:
+			var t: float = ft * float(s) / 60.0 * 1.3
+			var u_lead: float = clampf(t / ft, 0.0, 1.0)
+			var u_follow: float = clampf((t - delay) / ft, 0.0, 1.0)
+			var gap: float = 1.0 + d_lead * u_lead * u_lead - d_follow * u_follow * u_follow
+			if gap < 0.77:
+				ok = false
+			s += 1
+		if ok:
+			return delay
+		k += 1
+	return vac

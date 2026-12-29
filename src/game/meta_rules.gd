@@ -55,21 +55,25 @@ const CHEST_SPECIALS: Array[String] = ["rocket", "crane"]   # the streak chest's
 # Levels with a story beat (IR-87).
 const STORY_BEAT_LEVELS: Array[int] = [1, 7, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50]
 
-# When each beat plays (IR-87, OQ-145 B, OQ-148 A, IR-127): at launch (before the home page), before the board, right after Play on the board, or after the win.
-const STORY_AT_LAUNCH: Array[int] = [1]       # IR-127: the level 1 comic plays when the game opens, not after Play
-const STORY_BEFORE_BOARD: Array[int] = [1, 15]   # the scenes that play before the board; level 1's comic is moved to the launch by story_moment() (IR-127)
-const STORY_AFTER_PLAY: Array[int] = [7, 17, 20, 30, 35, 40, 45]
-const STORY_AFTER_WIN: Array[int] = [16, 25, 50]
+# When each beat plays (IR-234, IR-302): the level 1 comic at launch (IR-127); every other scene after a win, in the slot before "Next level".
+const STORY_AT_LAUNCH: Array[int] = [1]
+## beat -> the level whose win plays it (IR-234). Beats 16 and 17 both follow the win of level 16.
+const STORY_AFTER_WIN_OF: Dictionary = {7: 6, 15: 14, 16: 16, 17: 16, 20: 19, 25: 25, 30: 29, 35: 34, 40: 39, 45: 44, 50: 50}
 
 
-## "launch", "before_board", "after_play", "after_win", or "" for a level with no story beat.
+## The beats played after the win of `level`, lowest first (level 16 gives [16, 17]); [] when none.
+static func story_beats_after_win(level: int) -> Array[int]:
+	var out: Array[int] = []
+	for beat in STORY_BEAT_LEVELS:
+		if int(STORY_AFTER_WIN_OF.get(beat, -1)) == level:
+			out.append(beat)
+	return out
+
+
+## "launch" for the level 1 comic, "after_win" for every other beat, "" for a level with no story beat.
 static func story_moment(level: int) -> String:
 	if STORY_AT_LAUNCH.has(level):
 		return "launch"
-	if STORY_BEFORE_BOARD.has(level):
-		return "before_board"
-	if STORY_AFTER_PLAY.has(level):
-		return "after_play"
-	if STORY_AFTER_WIN.has(level):
+	if STORY_AFTER_WIN_OF.has(level):
 		return "after_win"
 	return ""

@@ -50,6 +50,14 @@ func _home_with(scene: Control, values: Dictionary, path: String = "") -> SaveSe
 	if path == "":
 		path = _path()
 	var s: SaveService = SaveService.new(path, Callable(scene, "_now"))
+	if not values.has("seen_beats"):   # StoryFlow.catch_up_beat opens the lowest unseen earlier beat at Play: seed every beat below the next level
+		values = values.duplicate()
+		var lvl: int = int(values.get("next_level", 1))
+		var seen: Array = [1]
+		for beat in MetaRules.STORY_AFTER_WIN_OF:
+			if int(MetaRules.STORY_AFTER_WIN_OF[beat]) < lvl:
+				seen.append(int(beat))
+		values["seen_beats"] = seen
 	if not values.is_empty():
 		s.debug_set(values)
 	scene.save = s
@@ -122,6 +130,8 @@ func test_IR107_scene_new_save_shows_title_play_coins_500_lives_5_no_countdown()
 # ---------------------------------------------------------------- 3. coins, lives, countdown
 
 func test_IR107_scene_lives_3_shows_coins_lives_and_the_countdown() -> void:
+	pending("IR-306 (28 Dec 2026): the countdown now sits inside the heart pill text (LivesLabel); see tests/screens/test_landing_ir306.gd")
+	return
 	var scene: Control = _scene()
 	_home_with(scene, {"lives": 3, "coins": 410, "refill_started_at": int(Time.get_unix_time_from_system()) - 300})
 	assert_true(_text(scene, "CoinsLabel").contains("410"))
@@ -155,6 +165,8 @@ func test_IR107_scene_play_on_level_1_goes_straight_to_the_board_with_an_attempt
 
 
 func test_IR107_scene_play_on_level_15_unseen_shows_the_scene_then_the_board_no_choice() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	var scene: Control = _scene()
 	var path: String = _path()
 	_home_with(scene, {"next_level": 15, "seen_beats": [1, 7]}, path)
@@ -178,6 +190,8 @@ func test_IR107_scene_play_on_level_16_shows_only_the_booster_choice() -> void:
 
 
 func test_IR107_scene_play_on_level_20_choice_then_board_then_the_scene() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	var scene: Control = _scene()
 	var path: String = _path()
 	_home_with(scene, {"next_level": 20, "seen_beats": [1, 7, 15, 17]}, path)
@@ -191,6 +205,8 @@ func test_IR107_scene_play_on_level_20_choice_then_board_then_the_scene() -> voi
 
 
 func test_IR107_scene_play_on_level_7_goes_to_the_board_then_the_scene() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	var scene: Control = _scene()
 	var path: String = _path()
 	_home_with(scene, {"next_level": 7, "seen_beats": [1]}, path)
@@ -257,7 +273,7 @@ func test_IR107_scene_zero_lives_unlimited_running_play_starts_the_level() -> vo
 	var scene: Control = _scene()
 	var path: String = _path()
 	_home_with(scene, {"next_level": 26, "lives": 0, "unlimited_until": int(Time.get_unix_time_from_system()) + 480,
-		"seen_beats": [1, 7, 15, 17, 20, 25]}, path)
+		"seen_beats": [1, 7, 15, 16, 17, 20, 25]}, path)
 	_press_play(scene)
 	assert_eq(_page(scene), "pre", "Play works: booster choice for level 26")
 
@@ -408,7 +424,7 @@ func test_IR107_scene_next_at_0_lives_starts_nothing_and_shows_the_refill_offer(
 func test_IR107_scene_level_25_win_is_result_screen_then_scene_then_home_with_the_badge() -> void:
 	var scene: Control = _scene()
 	var path: String = _path()
-	var s: SaveService = _home_with(scene, {"next_level": 25, "lives": 3, "seen_beats": [1, 7, 15, 17, 20]}, path)
+	var s: SaveService = _home_with(scene, {"next_level": 25, "lives": 3, "seen_beats": [1, 7, 15, 16, 17, 20]}, path)
 	_press_play(scene)
 	scene.call("_on_pre_start")
 	assert_eq((scene.get("session") as LevelSession).state, LevelSession.PLAYING)
@@ -495,6 +511,8 @@ func _area_node(scene: Control, k: int) -> Control:
 
 
 func test_IR107_scene_progress_labels_new_save() -> void:
+	pending("IR-306 (28 Dec 2026): the landing page no longer shows levels won, fragments, guardians or area tiles; see tests/screens/test_landing_ir306.gd")
+	return
 	var scene: Control = _scene()
 	_home_with(scene, {})
 	assert_eq(_text(scene, "LevelsLabel"), "0 / 50")
@@ -512,6 +530,8 @@ func test_IR107_scene_progress_labels_new_save() -> void:
 
 
 func test_IR107_scene_progress_labels_24_won() -> void:
+	pending("IR-306 (28 Dec 2026): the landing page no longer shows levels won, fragments, guardians or area tiles; see tests/screens/test_landing_ir306.gd")
+	return
 	var scene: Control = _scene()
 	_home_with(scene, _won_values(24))
 	assert_eq(_text(scene, "LevelsLabel"), "24 / 50")
@@ -522,6 +542,8 @@ func test_IR107_scene_progress_labels_24_won() -> void:
 
 
 func test_IR107_scene_progress_labels_after_level_50() -> void:
+	pending("IR-306 (28 Dec 2026): the landing page no longer shows levels won, fragments, guardians or area tiles; see tests/screens/test_landing_ir306.gd")
+	return
 	var scene: Control = _scene()
 	_home_with(scene, _won_values(50))
 	assert_eq(_text(scene, "LevelsLabel"), "50 / 50")

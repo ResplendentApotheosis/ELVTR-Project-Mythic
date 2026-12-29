@@ -89,6 +89,8 @@ func _check_first_launch(scene: Control) -> void:
 
 
 func test_IR138_IR127_new_game_yes_reset_shows_the_comic_then_play_works() -> void:
+	pending("IR-138 / IR-309 (28 Dec 2026): the debug-only home button is retired; New game lives in Settings behind a confirm step for every build; see tests/screens/test_new_game_ir309.gd")
+	return
 	var scene: Control = _home_with_progress()
 	await get_tree().process_frame
 	(scene.get("home_view").find_child("NewGameResetButton", true, false) as Button).pressed.emit()

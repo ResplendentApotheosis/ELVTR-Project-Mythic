@@ -49,8 +49,8 @@ func test_invalid_swap_step() -> void:
 
 
 func test_GDD_timings() -> void:
-	assert_eq(AnimationSteps.SWAP, 0.12, "IR-145: the swap slides 0.12 s")
-	assert_eq(AnimationSteps.INVALID_SWAP, 0.2)
+	assert_almost_eq(AnimationSteps.SWAP, 0.12 * AnimationSteps.PACE_FACTOR, 0.0001, "IR-145 / IR-285: the swap slides 0.12 s x1.15 = 0.138 s")
+	assert_almost_eq(AnimationSteps.INVALID_SWAP, 0.2 * AnimationSteps.PACE_FACTOR, 0.0001, "IR-285: bounce back 0.2 s x1.15 = 0.23 s")
 	assert_eq(AnimationSteps.CLEAR, 0.12)
 	assert_eq(AnimationSteps.SPECIAL, 0.25)
 	assert_eq(AnimationSteps.BLAST, 0.2)
@@ -386,7 +386,7 @@ func test_crane_steps_carry_target_colour_and_durations() -> void:
 	assert_eq(steps[1].name, "crane_takeoff")
 	assert_eq(steps[1].target, Vector2i(5, 5))
 	assert_eq(steps[1].color, "Y")
-	assert_eq(steps[1].duration, 0.5, "IR-151: the Crane flies its arc in 0.5 s")
+	assert_almost_eq(float(steps[1].duration), 0.5 * AnimationSteps.PACE_FACTOR, 0.0001, "IR-151 / IR-285: the Crane arc 0.5 s x1.15 = 0.575 s")
 	assert_eq(steps[2].name, "crane_landing")
 	assert_eq(steps[2].target, Vector2i(5, 5))
 

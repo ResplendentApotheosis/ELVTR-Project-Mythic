@@ -159,7 +159,7 @@ func _prepare(session: LevelSession) -> void:
 			_every = 2
 			_per_tap = 10
 			_crop = _rect_of(2, 2, 6, 6)
-		"lanterns":   # rows: closed (3 hits), torn (1), open (0); columns: R, B, G, Y
+		"lanterns":   # rows: closed (3 hits), open (1), lit (0); columns: R, B, G, Y
 			var letters: Array[String] = ["R", "B", "G", "Y"]
 			for k in range(4):
 				for row in range(3):

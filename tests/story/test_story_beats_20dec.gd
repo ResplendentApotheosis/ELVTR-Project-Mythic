@@ -35,6 +35,8 @@ func _beat_files() -> Array[String]:
 # ---------------------------------------------------------------- IR-87 lists and moments
 
 func test_IR87_beat_levels_are_exactly_the_twelve() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	assert_eq(MetaRules.STORY_BEAT_LEVELS, LEVELS)
 	assert_eq(MetaRules.STORY_BEAT_LEVELS, [1, 7, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50] as Array[int])
 	assert_eq(MetaRules.STORY_BEFORE_BOARD, [1, 15] as Array[int])
@@ -44,6 +46,8 @@ func test_IR87_beat_levels_are_exactly_the_twelve() -> void:
 
 
 func test_IR87_story_moment_for_every_level_1_to_50() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	assert_eq(MetaRules.story_moment(1), "launch")
 	assert_eq(MetaRules.story_moment(16), "after_win")
 	for lv in range(1, 51):

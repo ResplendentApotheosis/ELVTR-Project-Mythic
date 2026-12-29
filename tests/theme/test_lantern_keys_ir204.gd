@@ -1,4 +1,4 @@
-# GUT tests for IR-204 (25 Dec 2026, GDD row 501): the paper-screen lantern picture is chosen by colour and state: 12 keys OB08_{r,b,g,y}_{closed,torn,open}.
+# GUT tests for IR-204 (25 Dec 2026, GDD row 501), now under IR-270 and IR-275 (28 Dec 2026): the paper-screen lantern picture is chosen by colour and stage: 12 keys OB08_{r,b,g,y}_{closed,open,lit}.
 # CHANGES ObstacleTheme.lantern_key (old signature: screen_hp only). OQ-300: the goal icon uses the colour of the first lantern of the level, state closed.
 # NEW API (tests/API_CONTRACT.md section 51): ObstacleTheme.lantern_key(screen_hp: int, color: String) -> String; ObstacleTheme.content_keys(content, rect) -> Array[String];
 #   GoalIcon.key_for(id, is_fragment, lantern_color = "") -> String; GoalIcon.first_lantern_color(level: Dictionary) -> String (board letter of the first OB08 in "objects", "" if none).
@@ -14,7 +14,7 @@ const LETTER: Dictionary = {"R": "r", "B": "b", "G": "g", "Y": "y"}
 const CELL: Rect2 = Rect2(0, 0, 64, 64)
 
 
-# CHANGED 28 Dec 2026 (IR-270, IR-275, OQ-360 option A): tests 1 to 3 of IR-204 are SUPERSEDED. T1 and T2 moved to tests/theme/test_lantern_v2_ir270.gd (16 keys, new
+# CHANGED 28 Dec 2026 (IR-270, IR-275): tests 1 to 3 of IR-204 are SUPERSEDED. T1 and T2 moved to tests/theme/test_lantern_v2_ir270.gd (12 keys, new
 # lantern_key(colour, stage)); T3 and T3b stay (they still hold under IR-270 when hp_start is absent or equal to hp); T4 and T5 stay, T5 uses the new signature.
 func _key(color: String, stage: String) -> String:
 	return LV2.key(self, color, stage)
@@ -27,21 +27,21 @@ func _keys(content: Dictionary) -> Array:
 	return NA.script(OT).call("content_keys", content, CELL) as Array
 
 
-func test_IR204_T3_a_red_lantern_is_closed_then_torn_then_open() -> void:
+func test_IR204_T3_a_red_lantern_is_closed_then_open_then_lit() -> void:
 	assert_eq(_keys({"id": "OB08", "hp": 2, "color": "R"}), ["OB08_r_closed"])
-	assert_eq(_keys({"id": "OB08", "hp": 1, "color": "R"}), ["OB08_r_torn"])
-	assert_eq(_keys({"id": "OB08", "hp": 0, "color": "R"}), ["OB08_r_open"], "screen gone, not yet lit")
+	assert_eq(_keys({"id": "OB08", "hp": 1, "color": "R"}), ["OB08_r_open"])
+	assert_eq(_keys({"id": "OB08", "hp": 0, "color": "R"}), ["OB08_r_lit"], "screen gone, not yet lit: H = 1, the lit picture rests (IR-270)")
 
 
-func test_IR204_T3b_a_real_lantern_walks_the_three_pictures_through_the_snapshot() -> void:
+func test_IR204_T3b_a_real_lantern_walks_closed_open_lit_through_the_snapshot() -> void:
 	var board: BoardModel = BB.blank()
 	BB.add_lantern(board, 4, 4, 2, "B")
 	var obstacles: Dictionary = BoardSnapshot.obstacle_grid(board)
 	assert_eq(_keys(obstacles.content[Vector2i(4, 4)]), ["OB08_b_closed"])
 	BoardSnapshot.apply_hit(obstacles, "content", Vector2i(4, 4), "OB08", 1)
-	assert_eq(_keys(obstacles.content[Vector2i(4, 4)]), ["OB08_b_torn"])
-	BoardSnapshot.apply_hit(obstacles, "content", Vector2i(4, 4), "OB08", 0)
 	assert_eq(_keys(obstacles.content[Vector2i(4, 4)]), ["OB08_b_open"])
+	BoardSnapshot.apply_hit(obstacles, "content", Vector2i(4, 4), "OB08", 0)
+	assert_eq(_keys(obstacles.content[Vector2i(4, 4)]), ["OB08_b_lit"])
 
 
 func test_IR204_T4_two_colours_draw_two_keys_and_the_picture_is_deterministic() -> void:
@@ -59,7 +59,7 @@ func test_IR204_T4_two_colours_draw_two_keys_and_the_picture_is_deterministic() 
 
 func test_IR204_T5_an_unknown_colour_gives_empty_key_no_error() -> void:
 	assert_eq(_key("P", "closed"), "")
-	assert_eq(_key("", "torn"), "")
+	assert_eq(_key("", "lit"), "")
 	assert_eq(_key("red", "open"), "", "level words are mapped to letters by the loader; the theme takes the letter only")
 
 

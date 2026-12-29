@@ -33,7 +33,7 @@ const ART_SCALE: float = 0.86
 ##   Obstacles: the OB id ("OB02"). Add "_<hp>" for one hit-point level ("OB02_3" = bramble with 3 layers left);
 ##   the plain id is used when that level has no image. Pillar (OB06) is built from blocks: "OB06_cap" (top),
 ##   "OB06_mid" (middle), "OB06_base" (bottom); a sideways pillar shows them turned on their side.
-##   Paper-screen lantern (OB08) is named by colour and look: "OB08_<r|b|g|y>_<closed|torn|open|lit>" (lantern_key). Pillar blocks add a stage: "OB06_cap_cracked", "OB06_mid_crumbling" ...
+##   Paper-screen lantern (OB08) is named by colour and look: "OB08_<r|b|g|y>_<closed|open|lit>" (lantern_key). Pillar blocks add a stage: "OB06_cap_cracked", "OB06_mid_crumbling" ...
 ##   Drop items: "OB11" = the hatchling; "FRAGMENT" = the soul fragment, as a drop item and inside a cocoon alike.
 ##   Floor: "floor_light" and "floor_dark" make a checkerboard; "floor" is used for any square without its own.
 const TEXTURES: Dictionary = {
@@ -77,19 +77,15 @@ const TEXTURES: Dictionary = {
 	"OB10": "res://assets/board/underlay_ob10.png",
 	# paper-screen lantern: colour and look (see lantern_key)
 	"OB08_r_closed": "res://assets/board/obstacle_ob08_r_closed.png",
-	"OB08_r_torn": "res://assets/board/obstacle_ob08_r_torn.png",
 	"OB08_r_open": "res://assets/board/obstacle_ob08_r_open.png",
 	"OB08_r_lit": "res://assets/board/obstacle_ob08_r_lit.png",
 	"OB08_b_closed": "res://assets/board/obstacle_ob08_b_closed.png",
-	"OB08_b_torn": "res://assets/board/obstacle_ob08_b_torn.png",
 	"OB08_b_open": "res://assets/board/obstacle_ob08_b_open.png",
 	"OB08_b_lit": "res://assets/board/obstacle_ob08_b_lit.png",
 	"OB08_g_closed": "res://assets/board/obstacle_ob08_g_closed.png",
-	"OB08_g_torn": "res://assets/board/obstacle_ob08_g_torn.png",
 	"OB08_g_open": "res://assets/board/obstacle_ob08_g_open.png",
 	"OB08_g_lit": "res://assets/board/obstacle_ob08_g_lit.png",
 	"OB08_y_closed": "res://assets/board/obstacle_ob08_y_closed.png",
-	"OB08_y_torn": "res://assets/board/obstacle_ob08_y_torn.png",
 	"OB08_y_open": "res://assets/board/obstacle_ob08_y_open.png",
 	"OB08_y_lit": "res://assets/board/obstacle_ob08_y_lit.png",
 	# hatchling (drop item), frozen idol by hits left, soul fragment
@@ -163,43 +159,54 @@ static func moss_wash_alpha(hp: int) -> float:
 	return 0.0
 
 
-## The paper-screen lantern's image key by colour letter and stage (IR-275): "OB08_<r|b|g|y>_<closed|torn|open|lit>". A colour that is not
-## R, B, G or Y (either case) or a stage that is not one of the four gives "" (the placeholder).
+## The paper-screen lantern's image key by colour letter and stage (IR-275): "OB08_<r|b|g|y>_<closed|open|lit>". A colour that is not
+## R, B, G or Y (either case) or a stage that is not one of the three gives "" (the placeholder).
 static func lantern_key(colour: String, stage: String) -> String:
 	var letter: String = colour.to_lower()
-	if colour.length() != 1 or not ["r", "b", "g", "y"].has(letter) or not ["closed", "torn", "open", "lit"].has(stage):
+	if colour.length() != 1 or not ["r", "b", "g", "y"].has(letter) or not ["closed", "open", "lit"].has(stage):
 		return ""
 	return "OB08_%s_%s" % [letter, stage]
 
 
-## Which lantern picture shows (IR-270). `h` = hits still needed (screen hp + 1 while the lantern stands). "closed" (h 3 or more),
-## "blend" (h 3 of a lantern that started with 3 screen hp: closed and torn at half each), "torn" (2), "open" (1), "lit" (0).
-static func lantern_stage(start_hp: int, h: int) -> String:
+## Which lantern picture shows (IR-270). `h` = hits still needed (screen hp + 1 while the lantern stands):
+## "closed" (3 or more), "open" (2), "lit" (1), "" (0: the lantern has floated away).
+static func lantern_stage(h: int) -> String:
 	if h <= 0:
-		return "lit"
+		return ""
 	if h == 1:
-		return "open"
+		return "lit"
 	if h == 2:
-		return "torn"
-	if h == 3 and start_hp >= 3:
-		return "blend"
+		return "open"
 	return "closed"
 
 
-## The pictures one lantern draws: [{key, alpha}]; two entries (closed and torn at 0.5) in the blend, one otherwise. Empty for an unknown colour.
-static func lantern_layers(colour: String, start_hp: int, h: int) -> Array[Dictionary]:
+## The picture key for a colour letter and the hits still needed, e.g. ("r", 2) -> "OB08_r_open".
+static func lantern_key_for_hits(colour: String, h: int) -> String:
+	return lantern_key(colour, lantern_stage(h))
+
+
+## The one picture a lantern draws, as [{key, alpha}] (empty for an unknown colour). `h` = hits still needed.
+static func lantern_picture(colour: String, h: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var stage: String = lantern_stage(start_hp, h)
-	if stage == "blend":
-		for st in ["closed", "torn"]:
-			var k: String = lantern_key(colour, st)
-			if k != "":
-				out.append({"key": k, "alpha": 0.5})
-		return out
-	var key: String = lantern_key(colour, stage)
+	var key: String = lantern_key_for_hits(colour, h)
 	if key != "":
 		out.append({"key": key, "alpha": 1.0})
 	return out
+
+
+## IR-318: the lantern art is drawn this many times the cell side (about 24 percent bigger).
+## Each of the four neighbours is overlapped by (scale - 1) / 2 of a cell, so 0.12 at 48, 64 and 96 px.
+const LANTERN_SPRITE_SCALE: float = 1.24
+
+
+static func lantern_sprite_scale() -> float:
+	return LANTERN_SPRITE_SCALE
+
+
+## The box the lantern picture is drawn in for a lantern on `cell`: centred on the cell, the same for every colour and stage.
+static func lantern_rect(cell: Rect2) -> Rect2:
+	var size: Vector2 = cell.size * LANTERN_SPRITE_SCALE
+	return Rect2(cell.get_center() - size / 2.0, size)
 
 
 ## The pillar's damage stage (IR-200): "fresh" while hp is what it started with, "crumbling" when 1 hp is left, else "cracked".
@@ -221,7 +228,7 @@ static func content_keys(content: Dictionary, rect: Rect2) -> Array[String]:
 		for block in pillar_plan(rect, hp, int(content.get("hp_start", hp))):
 			out.append(String(block["key"]))
 	elif id == "OB08":
-		for layer in lantern_layers(String(content.get("color", "")), int(content.get("hp_start", hp)), hp + 1):
+		for layer in lantern_picture(String(content.get("color", "")), hp + 1):
 			if has_art(String(layer.key)):
 				out.append(String(layer.key))
 	elif id == "OB05":
@@ -383,12 +390,12 @@ static func draw_content(canvas: CanvasItem, rect: Rect2, content: Dictionary, f
 			for block in plan:
 				_draw_art(canvas, String(block["key"]), block["rect"] as Rect2, bool(block["rotate"]))
 	elif id == "OB08":
-		var lantern: Array[Dictionary] = lantern_layers(String(content.get("color", "")), int(content.get("hp_start", hp)), hp + 1)
+		var lantern: Array[Dictionary] = lantern_picture(String(content.get("color", "")), hp + 1)
 		if not lantern.is_empty() and has_art(String(lantern[0].key)):
 			for layer in lantern:
 				var tex: Texture2D = _texture(String(layer.key))
 				if tex != null:
-					canvas.draw_texture_rect(tex, rect, false, Color(1, 1, 1, float(layer.alpha)))
+					canvas.draw_texture_rect(tex, lantern_rect(rect), false, Color(1, 1, 1, float(layer.alpha)))
 		else:
 			_draw_content_placeholder(canvas, rect, content, font, fragment_art)
 	elif id == "OB05" and has_art("CART_open"):

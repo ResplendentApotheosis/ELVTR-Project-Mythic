@@ -7,6 +7,7 @@ extends GutTest
 
 const FP := preload("res://tests/helpers/fuzz_plan.gd")
 const R3 := preload("res://tests/helpers/round3.gd")
+const P := preload("res://tests/helpers/pace.gd")   # CHANGED 28 Dec 2026 (IR-285): growth 0.40 s
 const EPS: float = 0.0005
 const FLOOR: float = 0.12
 const LEVELS: Array[int] = [2, 3, 6, 10, 15, 18, 20, 21, 25]
@@ -41,7 +42,7 @@ func test_IR187_T9_OQ313_a_cascade_or_effect_clear_made_special_grows_from_its_m
 		assert_true(s.has("grow") or _compressed(s), "step %d: the special made at %s grows in (no pop-in with scale 0.3)" % [i, s.get("cell")])
 		if s.has("grow"):
 			assert_almost_eq(float((s.grow as Dictionary).get("from", 0.0)), 0.4, EPS, "from 0.4")
-			assert_almost_eq(float((s.grow as Dictionary).get("duration", 0.0)), 0.35, EPS, "over 0.35 s")
+			assert_almost_eq(float((s.grow as Dictionary).get("duration", 0.0)), P.s(0.35), 0.004, "over 0.40 s (IR-285)")
 	for i in range(steps.size()):
 		var c: Dictionary = steps[i]
 		if String(c.type) == "clear" and c.has("glide_to"):

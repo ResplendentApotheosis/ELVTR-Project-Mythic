@@ -9,7 +9,7 @@ const OT: String = "res://src/theme/obstacle_theme.gd"
 const PT: String = "res://src/presentation/picture_timeline.gd"
 const CELL: Rect2 = Rect2(0, 0, 64, 64)
 const COLOURS: Array[String] = ["r", "b", "g", "y"]
-const STAGES: Array[String] = ["closed", "torn", "open", "lit"]
+const STAGES: Array[String] = ["closed", "open", "lit"]   # CHANGED 28 Dec 2026 (IR-275): three stages, no retired third picture, no blend
 const FRAME: float = 1.0 / 60.0
 
 
@@ -28,14 +28,14 @@ static func has_v2_key() -> bool:
 ## Calls a static ObstacleTheme / PictureTimeline function; fails the test and returns null when it is missing.
 static func call_fn(t: GutTest, path: String, fn: String, args: Array = []) -> Variant:
 	if not NA.has_fn(path, fn):
-		t.fail_test("missing API: %s.%s (tests/API_CONTRACT.md section 61)" % [path.get_file(), fn])
+		t.fail_test("missing API: %s.%s (tests/API_CONTRACT.md section 61 and 70.5)" % [path.get_file(), fn])
 		return null
 	return NA.script(path).callv(fn, args)
 
 
 static func key(t: GutTest, colour: String, stage: String) -> String:
 	if not has_v2_key():
-		t.fail_test("missing API: ObstacleTheme.lantern_key(colour: String, stage: String) (tests/API_CONTRACT.md section 61)")
+		t.fail_test("missing API: ObstacleTheme.lantern_key(colour: String, stage: String) (tests/API_CONTRACT.md section 61 and 70.5)")
 		return "<missing>"
 	return String(NA.script(OT).call("lantern_key", colour, stage))
 
@@ -46,14 +46,20 @@ static func keys(t: GutTest, content: Dictionary) -> Array:
 	return [] if r == null else (r as Array)
 
 
-## [{"key", "alpha"}] drawn for a lantern (two entries in the blend state, one otherwise).
-static func layers(t: GutTest, colour: String, start_hp: int, h: int) -> Array:
-	var r: Variant = call_fn(t, OT, "lantern_layers", [colour, start_hp, h])
-	return [] if r == null else (r as Array)
+## ObstacleTheme.lantern_stage(h) for the hits still needed h (IR-270): "closed" (3 or more), "open" (2), "lit" (1), "" (0: no picture rests, the lantern floats away).
+static func stage(t: GutTest, h: int) -> String:
+	if NA.has_fn(OT, "lantern_stage"):
+		for m in NA.script(OT).get_script_method_list():
+			if String(m.name) == "lantern_stage" and (m.args as Array).size() != 1:
+				t.fail_test("missing API: ObstacleTheme.lantern_stage(h: int) with ONE argument (the old two-argument form had a blend) (tests/API_CONTRACT.md section 70.5)")
+				return "<missing>"
+	var r: Variant = call_fn(t, OT, "lantern_stage", [h])
+	return "<missing>" if r == null else String(r)
 
 
-static func stage(t: GutTest, start_hp: int, h: int) -> String:
-	var r: Variant = call_fn(t, OT, "lantern_stage", [start_hp, h])
+## The picture key for a colour letter and the hits still needed (IR-270 test 4), ObstacleTheme.lantern_key_for_hits(colour, h).
+static func key_for_hits(t: GutTest, colour: String, h: int) -> String:
+	var r: Variant = call_fn(t, OT, "lantern_key_for_hits", [colour, h])
 	return "<missing>" if r == null else String(r)
 
 
@@ -155,3 +161,54 @@ static func end_without_float(steps: Array) -> float:
 			continue
 		latest = maxf(latest, st[i] + float(steps[i].get("duration", 0.0)))
 	return latest
+
+
+## (NEW 29 Dec 2026, IR-273 / IR-296) The first and last plan time (half-frame steps) at which the float of the lantern on `cell` is drawn, and its largest rise in cells.
+static func float_span(steps: Array, cell: Vector2i, until: float) -> Dictionary:
+	var first: float = INF
+	var last: float = -1.0
+	var worst_rise: float = 0.0
+	var t: float = 0.0
+	while t <= until:
+		for p in PictureTimeline.lantern_floats_at(steps, t):
+			if (p.cell as Vector2i) == cell:
+				first = minf(first, t)
+				last = maxf(last, t)
+				worst_rise = maxf(worst_rise, float(p.rise_cells))
+		t += FRAME / 2.0
+	return {"first": first, "last": last, "worst_rise": worst_rise}
+
+
+## (NEW 29 Dec 2026, IR-296) First plan time a live piece picture is on its way INTO `cell` (layer moving, home = the cell), or INF.
+static func piece_enter(steps: Array, before: Dictionary, cell: Vector2i, until: float) -> float:
+	var t: float = 0.0
+	while t <= until:
+		for p in PictureTimeline.all_pictures_at(steps, t, before):
+			if String(p.layer) == "moving" and (p.home as Vector2i) == cell:
+				return t
+		t += FRAME / 2.0
+	return INF
+
+
+## (NEW 29 Dec 2026, IR-273 test 6, IR-296) While the float of `cell` is drawn: the worst share of the lantern's own cell box covered by a live piece picture (standing or moving, scale over 0.5)
+## and the worst overlap of a piece picture with the FLOATING picture (cell moved up by rise_cells). {"in_cell", "with_float"}.
+static func worst_overlaps(steps: Array, before: Dictionary, cell: Vector2i, until: float) -> Dictionary:
+	var in_cell: float = 0.0
+	var with_float: float = 0.0
+	var t: float = 0.0
+	while t <= until:
+		var drawn_floats: Array = []
+		for f in PictureTimeline.lantern_floats_at(steps, t):
+			if (f.cell as Vector2i) == cell:
+				drawn_floats.append(f)
+		if not drawn_floats.is_empty():
+			for p in PictureTimeline.all_pictures_at(steps, t, before):
+				var layer: String = String(p.layer)
+				if (layer == "standing" or layer == "moving") and not bool(p.get("hidden", false)) and float(p.scale) > 0.5:
+					var pos: Vector2 = Vector2(p.cell)
+					in_cell = maxf(in_cell, maxf(0.0, 1.0 - absf(pos.x - float(cell.x))) * maxf(0.0, 1.0 - absf(pos.y - float(cell.y))))
+					for f in drawn_floats:
+						var at: Vector2 = Vector2(cell) - Vector2(0.0, float(f.rise_cells))
+						with_float = maxf(with_float, maxf(0.0, 1.0 - absf(pos.x - at.x)) * maxf(0.0, 1.0 - absf(pos.y - at.y)))
+		t += FRAME
+	return {"in_cell": in_cell, "with_float": with_float}

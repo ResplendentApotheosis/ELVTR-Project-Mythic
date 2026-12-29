@@ -67,6 +67,8 @@ func _press(scene: Control, node_name: String) -> void:
 
 
 func test_IR138_debug_home_shows_the_button_with_the_panel_closed_and_clear_of_play() -> void:
+	pending("IR-138 / IR-309 (28 Dec 2026): the debug-only home button is retired; New game lives in Settings behind a confirm step for every build; see tests/screens/test_new_game_ir309.gd")
+	return
 	var scene: Control = _scene()
 	_home(scene)
 	await get_tree().process_frame
@@ -93,6 +95,8 @@ func test_IR138_release_home_has_no_such_node() -> void:
 
 
 func test_IR138_tap_shows_confirm_cancel_changes_nothing_confirm_resets() -> void:
+	pending("IR-138 / IR-309 (28 Dec 2026): the debug-only home button is retired; New game lives in Settings behind a confirm step for every build; see tests/screens/test_new_game_ir309.gd")
+	return
 	var scene: Control = _scene()
 	var s: SaveService = _home(scene)
 	await get_tree().process_frame
@@ -121,6 +125,8 @@ func test_IR138_tap_shows_confirm_cancel_changes_nothing_confirm_resets() -> voi
 
 
 func test_IR138_after_confirm_the_comic_plays_then_home_shows_the_hand_on_play_then_play_starts_level_1_with_its_prompt() -> void:
+	pending("IR-138 / IR-309 (28 Dec 2026): the debug-only home button is retired; New game lives in Settings behind a confirm step for every build; see tests/screens/test_new_game_ir309.gd")
+	return
 	var scene: Control = _scene()
 	var s: SaveService = _home(scene)
 	await get_tree().process_frame

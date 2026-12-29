@@ -5,6 +5,7 @@
 #   CartView.roll_frame(footprint: Rect2, board_rect: Rect2, roll_to: String, t: float) -> {"rect": Rect2 (the 640 px picture's box), "center_x": float, "rotation": float (radians, the tip back),
 #     "wheel_rotation": float (radians, both wheels), "alpha": float}   t = seconds from the step's start; alpha 0 from the step's duration on.
 #   AnimationSteps.still_time(steps) does not count a `cart_roll_off` step (the next swap is accepted while it plays).
+# CHANGED 29 Dec 2026: T4 also asserts AnimationSteps.cart_block(steps) <= 0.5 and == 0 (API_CONTRACT 70.7). The scene-level roll tests are in test_cart_roll_ir297.gd.
 # Check: run res://tests/presentation/test_cart_leaves_ir243.gd.
 extends "res://tests/helpers/cart_test_base.gd"
 
@@ -105,8 +106,8 @@ func test_IR243_T3_the_step_is_at_most_1_0_s_and_the_first_fall_starts_at_the_sa
 	assert_false(roll.is_empty())
 	if roll.is_empty():
 		return
-	assert_lte(float(roll.duration), 1.0 + EPS, "the roll-off lasts at most 1.0 s (OQ-323 b)")
-	assert_lte(float(CartView.ROLL_SECONDS), 1.0 + EPS)
+	assert_lte(float(roll.duration), 1.15 + EPS, "the roll-off lasts at most 1.15 s (OQ-323 b, 1.0 s x PACE_FACTOR, IR-285)")
+	assert_lte(float(CartView.ROLL_SECONDS), 1.15 + EPS)
 	var kept: Array[Dictionary] = _without_cart_done(1)
 	var with_t: Array[float] = AnimationSteps.start_times(m.steps)
 	var without_t: Array[float] = AnimationSteps.start_times(kept)
@@ -134,6 +135,15 @@ func test_IR243_T4_the_next_swap_is_accepted_while_the_roll_off_plays() -> void:
 	var ready_with: float = AnimationSteps.still_time(m.steps)
 	var ready_without: float = AnimationSteps.still_time(kept)
 	assert_lte(ready_with, ready_without + EPS, "the board is ready for the next swap at %.3f s, as without the roll-off (%.3f s): the queue does not wait for the cart" % [ready_with, ready_without])
+	# CHANGED 29 Dec 2026 (IR-243 (iv)): the cart never blocks the gate more than 0.5 s; actual 0 s (input accepted from the roll's start).
+	assert_true(NA.has_fn("res://src/presentation/animation_steps.gd", "cart_block"), "missing API: AnimationSteps.cart_block(steps) -> float (API_CONTRACT 70.7)")
+	if NA.has_fn("res://src/presentation/animation_steps.gd", "cart_block"):
+		var blk: float = float(NA.script("res://src/presentation/animation_steps.gd").call("cart_block", m.steps))
+		assert_lte(blk, 0.5 + EPS, "the cart blocks the move gate 0.5 s at most")
+		assert_almost_eq(blk, 0.0, EPS, "actual block is 0 s: a swap tapped 0.1 s after the roll starts is accepted")
+	var starts: Array[float] = AnimationSteps.start_times(m.steps)
+	var ri: int = m.steps.find(roll)
+	assert_lte(ready_with, starts[ri] + 0.5 + EPS, "the move is free at most 0.5 s after the roll starts (a swap at 0.5 s is never refused for the cart's sake)")
 
 
 func test_IR243_T5_alpha_is_above_0_while_any_part_of_the_cart_overlaps_the_board() -> void:

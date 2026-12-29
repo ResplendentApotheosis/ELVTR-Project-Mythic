@@ -8,6 +8,7 @@ extends GutTest
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const BB := preload("res://tests/helpers/board_builder.gd")
 const NA := preload("res://tests/helpers/new_api.gd")
+const P := preload("res://tests/helpers/pace.gd")   # CHANGED 28 Dec 2026 (IR-285): flight 0.40-0.80 s is 0.46-0.92 s, launch gap 0.10 s is 0.115 s
 const AS_PATH: String = "res://src/presentation/animation_steps.gd"
 const EPS: float = 0.0001
 
@@ -21,7 +22,7 @@ func _off_line(p: Vector2, a: Vector2, b: Vector2) -> float:
 
 
 func _check_flight(s: Dictionary, label: String) -> void:
-	assert_between(float(s.duration), 0.40 - EPS, 0.80 + EPS, "%s lasts 0.40 to 0.80 s" % label)
+	assert_between(float(s.duration), P.s(0.40) - EPS, P.s(0.80) + EPS, "%s lasts 0.46 to 0.92 s (IR-132 x PACE_FACTOR)" % label)
 	assert_gte(float(s.get("trail", 0.0)), 0.15 - EPS, "%s has a trail of at least 0.15 s" % label)
 	var curve: Array = s.get("curve", [])
 	assert_gte(curve.size(), 3, "%s is drawn at 3 or more positions" % label)
@@ -48,7 +49,7 @@ func test_IR132_crane_plus_crane_three_flights_overlap_with_trails_and_curves() 
 	for k in range(offs.size()):
 		_check_flight(r.steps[offs[k]], "flight %d" % k)
 		if k > 0:
-			assert_lte(st[k] - st[k - 1], 0.10 + EPS, "flight %d starts at most 0.10 s after flight %d" % [k, k - 1])
+			assert_lte(st[k] - st[k - 1], P.s(0.10) + EPS, "flight %d starts at most 0.115 s after flight %d" % [k, k - 1])
 			assert_lt(st[k], st[k - 1] + float(r.steps[offs[k - 1]].duration), "flight %d starts while flight %d is still in the air" % [k, k - 1])
 	var takeoffs: Array = JM.of_type(r.events, "crane_takeoff")
 	var landings: Array = JM.of_type(r.events, "crane_landing")
@@ -140,4 +141,4 @@ func test_IR132_dotted_previews_of_a_combo_show_together_and_last_at_most_0_3_s(
 	var st: Array[float] = JM.starts(r.steps, targets)
 	for k in range(targets.size()):
 		assert_lte(float(r.steps[targets[k]].duration), 0.30 + EPS, "each preview lasts at most 0.3 s")
-	assert_lte(JM.max_start_gap(r.steps, targets), 0.10 + EPS, "previews start together")
+	assert_lte(JM.max_start_gap(r.steps, targets), P.s(0.10) + EPS, "previews start together (launch gap 0.115 s, IR-285)")

@@ -82,6 +82,8 @@ func _fail_attempt(s: LevelSession) -> void:
 
 
 func test_IR87_level_16_scene_plays_after_the_win_finale_once() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	var s: LevelSession = _started()
 	assert_eq(s.story_beat_due("before_board"), 0)
 	assert_eq(s.story_beat_due("after_play"), 0, "nothing at the start")

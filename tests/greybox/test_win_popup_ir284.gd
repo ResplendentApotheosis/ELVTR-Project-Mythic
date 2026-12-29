@@ -16,6 +16,14 @@ func after_each() -> void:
 	_paths = []
 
 
+## Every beat below this level: StoryFlow.catch_up_beat opens any lower unseen beat at Play, so only the level own scene (25 / 50) stays unseen.
+func _beats_before(id: int) -> Array:
+	var a: Array = []
+	for i in range(1, id):
+		a.append(i)
+	return a
+
+
 func _all_beats() -> Array:
 	var a: Array = []
 	for i in range(1, 51):
@@ -25,7 +33,7 @@ func _all_beats() -> Array:
 
 ## Opens throwaway level `id` ready for the primed winning swap. `beats_seen` false leaves the story beats unseen (levels 25 / 50).
 func _open(id: int, moves: int, beats_seen: bool = true) -> Control:
-	var o: Dictionary = await UF.open(self, id, moves, UF.NEAR, {}, _all_beats() if beats_seen else [])
+	var o: Dictionary = await UF.open(self, id, moves, UF.NEAR, {}, _all_beats() if beats_seen else _beats_before(id))
 	_paths.append_array(o.paths)
 	var scene: Control = o.scene
 	var guard: int = 0

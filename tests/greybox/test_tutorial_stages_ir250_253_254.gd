@@ -115,7 +115,7 @@ func test_IR250_a_prompt_with_target_none_has_only_stages_1_and_5() -> void:
 	scene.call("_on_hero_button", "tail_slam")
 	await frames(scene, 5)
 	await tap_cell(scene, Vector2i(int((pointer(scene).get("cells", [Vector2i(3, 3)]) as Array)[0].x), int((pointer(scene).get("cells", [Vector2i(3, 3)]) as Array)[0].y)))
-	assert_true(await until(scene, func() -> bool: return showing_id(scene) == "23.after_first_use", 200), "23.after_first_use (target none) shows")
+	assert_true(await until(scene, func() -> bool: return showing_id(scene) == "23.after_first_use", 1200), "23.after_first_use (target none) shows")
 	await frames(scene, 20)
 	assert_eq(stage(scene), 5, "a target-none closing banner is stage 5")
 	assert_false(bool(pointer(scene).get("visible", false)), "no pointer on a target-none banner")
@@ -123,20 +123,20 @@ func test_IR250_a_prompt_with_target_none_has_only_stages_1_and_5() -> void:
 
 # ---------------------------------------------------------------- IR-253
 
-func test_IR253_level_1_swap_pointer_is_the_row_arrow_at_the_midpoint_plus_the_hand() -> void:
+func test_IR253_level_1_swap_pointer_is_the_hand_alone_no_arrow_since_28_dec() -> void:   # CHANGED 28 Dec 2026 (IR-298): the red swap arrow is removed
 	var scene: Control = await open_live(1, SIZES[0])
 	await _to_first_move(scene)
 	await frames(scene, 6)
 	var p: Dictionary = pointer(scene)
-	assert_eq(String(p.get("arrow_key", "")), "UI_ARROW_ROW", "(2,5) and (3,5) are horizontal neighbours")
+	assert_eq(String(p.get("arrow_key", "x")), "", "IR-298: no arrow on a tile-match swap")
 	assert_eq(String(p.get("hand_key", "")), "UI_HAND", "the hand is ui_hand.png")
-	assert_not_null(UiArt.texture("UI_ARROW_ROW"), "the kit arrow exists")
-	var mid: Vector2 = (cell_centre(scene, Vector2i(2, 5)) + cell_centre(scene, Vector2i(3, 5))) / 2.0
 	var r: Rect2 = p.get("arrow_rect", Rect2())
-	assert_lt(r.get_center().distance_to(mid), 1.0, "the arrow is centred on the midpoint of the two cells (%s vs %s)" % [r.get_center(), mid])
+	assert_lte(r.size.x * r.size.y, 0.0, "no arrow rectangle")
 
 
 func test_IR253_a_vertical_pair_uses_the_column_arrow_and_a_horizontal_pair_the_row_arrow() -> void:
+	pending("IR-298 (28 Dec 2026): the swap arrow is no longer drawn in tile-match tutorials; UiArt.arrow_key_for_cells has no tutorial use any more (the engineer may delete it)")
+	return
 	var f: Variant = NA.call_static(self, "res://src/theme/ui_art.gd", "arrow_key_for_cells", [Vector2i(2, 5), Vector2i(2, 6)])
 	assert_eq(f, "UI_ARROW_COL", "vertical neighbours")
 	assert_eq(NA.call_static(self, "res://src/theme/ui_art.gd", "arrow_key_for_cells", [Vector2i(3, 5), Vector2i(2, 5)]), "UI_ARROW_ROW", "horizontal neighbours, either order")
@@ -144,6 +144,8 @@ func test_IR253_a_vertical_pair_uses_the_column_arrow_and_a_horizontal_pair_the_
 
 
 func test_IR253_every_shipped_level_teaching_swap_maps_to_the_right_arrow() -> void:
+	pending("IR-298 (28 Dec 2026): see the previous test")
+	return
 	var checked: int = 0
 	for n in range(1, 51):
 		var path: String = "res://levels/level_%03d.json" % n

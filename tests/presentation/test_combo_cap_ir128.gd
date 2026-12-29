@@ -41,7 +41,7 @@ func _same_events_twice(partner: String, cells: Array) -> void:
 func test_IR128_orb_plus_rocket_7_pieces_fits_3_seconds_with_close_fire_starts() -> void:
 	var r: Dictionary = _swap(_orb_board("B-", SEVEN))
 	_same_events_twice("B-", SEVEN)
-	assert_lte(JM.total(r.steps), 3.0 + EPS, "swap to still at most 3.0 s")
+	assert_lte(JM.total(r.steps), 3.0 * AnimationSteps.PACE_FACTOR + EPS, "swap to still at most 3.0 s")
 	var conv: Array = JM.of_type(r.steps, "convert")
 	assert_eq(conv.size(), 1)
 	if not conv.is_empty():
@@ -55,7 +55,7 @@ func test_IR128_orb_plus_rocket_7_pieces_fits_3_seconds_with_close_fire_starts()
 func test_IR128_orb_plus_firecracker_fits_3_seconds_with_close_blast_starts() -> void:
 	var r: Dictionary = JM.run("orb_firecracker")
 	JM.assert_events_unchanged(self, "orb_firecracker")
-	assert_lte(JM.total(r.steps), 3.0 + EPS)
+	assert_lte(JM.total(r.steps), 3.0 * AnimationSteps.PACE_FACTOR + EPS)
 	var blasts: Array[int] = JM.fire_indexes(r.steps, "blast")
 	assert_eq(blasts.size(), EV.count(r.events, "blast"), "one blast step per blast event")
 	assert_gt(blasts.size(), 1)
@@ -66,7 +66,7 @@ func test_IR128_orb_plus_crane_4_pieces_flights_overlap_and_fit() -> void:
 	var cells: Array = [[0, 0], [2, 1], [6, 1], [8, 2]]
 	var r: Dictionary = _swap(_orb_board("BC", cells))
 	_same_events_twice("BC", cells)
-	assert_lte(JM.total(r.steps), 3.0 + EPS, "was 19.01 s")
+	assert_lte(JM.total(r.steps), 3.0 * AnimationSteps.PACE_FACTOR + EPS, "was 19.01 s")
 	var conv: Array = JM.of_type(r.steps, "convert")
 	if not conv.is_empty():
 		assert_lte(float(conv[0].duration), 0.60 + EPS, "conversion at most 0.60 s (owner round 5)")
@@ -88,7 +88,7 @@ func test_IR128_orb_plus_crane_12_pieces_still_fits_3_seconds_and_drops_nothing(
 	_same_events_twice("BC", TWELVE)
 	var offs: Array[int] = JM.fire_indexes(r.steps, "crane_takeoff")
 	assert_eq(offs.size(), 12, "all 12 flights exist")
-	assert_lte(JM.total(r.steps), 3.0 + EPS, "the gaps shrink so that the plan ends by 3.0 s")
+	assert_lte(JM.total(r.steps), 3.0 * AnimationSteps.PACE_FACTOR + EPS, "the gaps shrink so that the plan ends by 3.0 s")
 	assert_lte(JM.max_start_gap(r.steps, offs), 0.10 + EPS)
 	var seen: Dictionary = {}
 	for i in offs:
@@ -108,7 +108,7 @@ func test_IR128_crane_plus_crane_worst_seed_fits_3_seconds_and_flights_overlap()
 			var st: Array[float] = JM.starts(r.steps, offs)
 			assert_lt(st[1], st[0] + float(r.steps[offs[0]].duration), "seed %d: 2nd takes off before the 1st lands" % seed_value)
 			assert_lt(st[2], st[1] + float(r.steps[offs[1]].duration), "seed %d: 3rd takes off before the 2nd lands" % seed_value)
-	assert_lte(worst, 3.0 + EPS, "worst seed at most 3.0 s (was 7.04 s)")
+	assert_lte(worst, 3.0 * AnimationSteps.PACE_FACTOR + EPS, "worst seed at most 3.0 s (was 7.04 s)")
 	JM.assert_events_unchanged(self, "crane_crane", 1)
 
 
@@ -143,4 +143,4 @@ func test_IR128_other_swapped_combos_also_fit() -> void:
 		BB.put(board, c[0], [[4, 4]])
 		BB.put(board, c[1], [[5, 4]])
 		var r: Dictionary = _swap(board)
-		assert_lte(JM.total(r.steps), 3.0 + EPS, "%s + %s at most 3.0 s" % [c[0], c[1]])
+		assert_lte(JM.total(r.steps), 3.0 * AnimationSteps.PACE_FACTOR + EPS, "%s + %s at most 3.0 s" % [c[0], c[1]])

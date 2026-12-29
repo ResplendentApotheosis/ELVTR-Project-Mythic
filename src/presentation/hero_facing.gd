@@ -9,7 +9,7 @@ const RIGHT: int = 1
 const SCREEN_CENTRE_X: float = 540.0   # story panels are laid out in a 1080 wide design
 
 ## The one place the table lives: hero -> the way the unmirrored picture looks (the owner's reading by eye, 27 Dec 2026).
-const NATIVE: Dictionary = {"peafowl": RIGHT, "kancil": RIGHT, "binturong": RIGHT, "red_panda": LEFT}
+const NATIVE: Dictionary = {"peafowl": RIGHT, "kancil": RIGHT, "binturong": RIGHT, "red_panda": RIGHT}
 
 
 ## The four heroes of the table.
@@ -50,33 +50,64 @@ static func facing(hero: String, mirrored: bool) -> int:
 	return -native(hero) if mirrored else native(hero)
 
 
-## A story sprite entry: its written "mirror" when it has "auto_face": false or is not a table hero, else what the table says.
-static func sprite_mirror(entry: Dictionary, needed: int) -> bool:
-	var written: bool = bool(entry.get("mirror", false))
-	var hero: String = hero_of_key(String(entry.get("key", "")))
-	if entry.get("auto_face", true) == false or hero == "":
-		return written
-	return needs_mirror(hero, needed)
+## A story sprite entry: its WRITTEN "mirror" (IR-305: no auto-mirror by position; the table only checks it). `_needed` is kept for old callers.
+static func sprite_mirror(entry: Dictionary, _needed: int = 0) -> bool:
+	return bool(entry.get("mirror", false))
 
 
-## One flag per sprite of a story panel: each table hero looks at the other sprite's x (several others: their mean x); a lone sprite looks at the screen centre.
+## One flag per sprite of a story panel: what each sprite's entry says (IR-305).
 static func story_mirrors(sprites: Array) -> Array[bool]:
 	var out: Array[bool] = []
-	for i in range(sprites.size()):
-		var me: Dictionary = sprites[i] as Dictionary
-		var others: Array[float] = []
-		for j in range(sprites.size()):
-			if j != i:
-				others.append(float((sprites[j] as Dictionary).get("x", SCREEN_CENTRE_X)))
-		var target_x: float = SCREEN_CENTRE_X
-		if not others.is_empty():
-			target_x = 0.0
-			for x in others:
-				target_x += x
-			target_x /= float(others.size())
-		var needed: int = RIGHT if target_x > float(me.get("x", SCREEN_CENTRE_X)) else LEFT
-		out.append(sprite_mirror(me, needed))
+	for s in sprites:
+		out.append(sprite_mirror(s as Dictionary))
 	return out
+
+
+## IR-305: native facing of the story pictures that are not "RIGHT" ("LEFT" or "FRONT"). Every other character picture looks RIGHT.
+const POSE_FACING: Dictionary = {
+	"HERO_peafowl_cheer": "LEFT", "HERO_peafowl_fan": "FRONT",
+	"HERO_binturong_worried": "LEFT", "HERO_binturong_concern": "FRONT", "HERO_binturong_solemn": "FRONT", "HERO_binturong_cheer": "FRONT",
+	"HERO_red_panda_surprised": "FRONT", "HERO_red_panda_worried": "FRONT", "HERO_red_panda_concern": "FRONT",
+	"HERO_red_panda_solemn": "FRONT", "HERO_red_panda_cheer": "FRONT",
+}
+
+
+## "RIGHT", "LEFT" or "FRONT" for a character picture key; "" for a key that is not a character (statue, villain, fragment...).
+static func pose_facing(key: String) -> String:
+	if POSE_FACING.has(key):
+		return String(POSE_FACING[key])
+	if key.begins_with("HERO_") or key.begins_with("MENTOR_MONKEY_"):
+		return "RIGHT"
+	return ""
+
+
+## The facing the picture shows: its native one, reversed when mirrored (FRONT stays FRONT).
+static func shown_facing(key: String, mirrored: bool) -> String:
+	var n: String = pose_facing(key)
+	if mirrored and n == "RIGHT":
+		return "LEFT"
+	if mirrored and n == "LEFT":
+		return "RIGHT"
+	return n
+
+
+## True when no character of a two-sprite panel looks away from its partner (left slot shows RIGHT or FRONT, right slot LEFT or FRONT).
+static func panel_faces_inward(sprites: Array) -> bool:
+	if sprites.size() != 2:
+		return true
+	var a: Dictionary = sprites[0] as Dictionary
+	var b: Dictionary = sprites[1] as Dictionary
+	var ax: float = float(a.get("x", SCREEN_CENTRE_X))
+	var bx: float = float(b.get("x", SCREEN_CENTRE_X))
+	if ax == bx:
+		return true
+	var left: Dictionary = a if ax < bx else b
+	var right: Dictionary = b if ax < bx else a
+	if shown_facing(String(left.get("key", "")), bool(left.get("mirror", false))) == "LEFT":
+		return false
+	if shown_facing(String(right.get("key", "")), bool(right.get("mirror", false))) == "RIGHT":
+		return false
+	return true
 
 
 ## A tutorial hero standing on `hero_side` ("left" or "right" of the board) must look toward the board.

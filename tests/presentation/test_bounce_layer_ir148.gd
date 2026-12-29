@@ -45,13 +45,13 @@ func test_IR148_the_caps_of_ir128_and_ir130_hold_with_bounce_on() -> void:
 		elif id == "cascade":
 			assert_lte(total, 1.5 + EPS, "cascade at most 1.5 s")
 		elif id.begins_with("orb") or id.contains("crane") or id == "rocket" or id == "firecracker":
-			assert_lte(total, 3.0 + EPS, "%s: combo at most 3.0 s" % id)
+			assert_lte(total, 3.0 * AnimationSteps.PACE_FACTOR + EPS, "%s: combo at most 3.0 s x1.15 = 3.45 s (IR-171 / IR-285)" % id)
 		for s in JM.of_type(r.steps, "swap"):
 			assert_lte(float(s.duration), 0.15 + EPS, "%s: swap at most 0.15 s (0.12 s since IR-145 round 4)" % id)
 		for s in JM.of_type(r.steps, "clear"):
 			assert_lte(float(s.duration), 0.12 + EPS, "%s: pop at most 0.12 s" % id)
 		for s in JM.of_type(r.steps, "invalid_swap"):
-			assert_almost_eq(float(s.duration), 0.2, EPS, "%s: invalid swap stays 0.2 s" % id)
+			assert_almost_eq(float(s.duration), 0.2 * AnimationSteps.PACE_FACTOR, EPS, "%s: invalid swap stays 0.2 s x1.15 = 0.23 s (IR-285)" % id)
 
 
 func test_IR148_no_event_changes_in_any_timing_table_plan() -> void:

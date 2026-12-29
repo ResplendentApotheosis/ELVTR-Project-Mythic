@@ -26,9 +26,9 @@ static func level_file(id: int, moves: int, creature: Vector2i) -> String:
 	return path
 
 
-## Opens the greybox screen on a throwaway level `id` and starts it (every booster unlocked and past its tutorial, only the key-scene beats 7, 17, 25, 30 seen by default (so play_next does not replay a won level's scene) unless
+## Opens the greybox screen on a throwaway level `id` and starts it (every booster unlocked and past its tutorial, every story beat seen by default (StoryFlow.catch_up_beat would otherwise open the lowest unseen earlier beat at Play) (so play_next does not replay a won level's scene) unless
 ## `seen_beats` says so). Returns {"scene", "paths": Array[String] to delete with cleanup()}.
-static func open(test: GutTest, id: int, moves: int, creature: Vector2i, extra: Dictionary = {}, seen_beats: Array = [7, 17, 25, 30]) -> Dictionary:
+static func open(test: GutTest, id: int, moves: int, creature: Vector2i, extra: Dictionary = {}, seen_beats: Array = [1, 7, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50]) -> Dictionary:
 	var level_path: String = level_file(id, moves, creature)
 	var scene: Control = (load(SCENE) as PackedScene).instantiate() as Control
 	var save_path: String = "user://zf_uifix_%d.json" % Time.get_ticks_usec()

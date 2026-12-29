@@ -5,6 +5,7 @@
 # Check: run res://tests/presentation/test_orb_fire_ir219.gd
 extends GutTest
 
+const P := preload("res://tests/helpers/pace.gd")   # CHANGED 28 Dec 2026 (IR-285, IR-287): the 0.22 s ball is read 0.25 s, the 0.4 s step 0.46 s
 const SF := preload("res://tests/helpers/specials_frames.gd")
 const R3 := preload("res://tests/helpers/round3.gd")
 const JM := preload("res://tests/helpers/juice_moves.gd")
@@ -40,7 +41,7 @@ func _check_fire(r: Dictionary, want_count: int, label: String) -> Dictionary:
 	var first_pop: float = INF
 	for b in balls:
 		last_land = maxf(last_land, float(b.end))
-		assert_almost_eq(float(b.p.duration), 0.22, 0.002, "%s: PROVISIONAL OQ-306 (e): flight 0.22 s" % label)
+		assert_almost_eq(float(b.p.duration), P.s(0.22), 0.004, "%s: PROVISIONAL OQ-306 (e): flight 0.22 s x PACE_FACTOR" % label)
 		var found: bool = false
 		for i in R3.idx(r.steps, "clear"):
 			var d: float = _delay_of(r.steps[i], b.p.to)
@@ -52,7 +53,7 @@ func _check_fire(r: Dictionary, want_count: int, label: String) -> Dictionary:
 				assert_lte(pop, float(b.end) + 0.05 + EPS, "%s: PROVISIONAL OQ-306 (e): and starts within 0.05 s of the landing (%s)" % [label, b.p.to])
 		assert_true(found, "%s: a clear step names %s with a delay" % [label, b.p.to])
 	assert_lte(last_launch - first, 0.15 + EPS, "%s: PROVISIONAL OQ-306 (e): launches spread at most 0.15 s" % label)
-	assert_lte(last_land - first, 0.4 + EPS, "%s: PROVISIONAL OQ-306 (b): first launch to last landing at most 0.4 s" % label)
+	assert_lte(last_land - first, P.s(0.4) + EPS, "%s: PROVISIONAL OQ-306 (b): first launch to last landing at most 0.46 s (IR-285)" % label)
 	var fire_start: float = st[int(balls[0].step)]
 	assert_gte(first, fire_start + 0.15 - EPS, "%s: the 0.15 s pulse comes before the first ball" % label)
 	assert_gte(first_pop, fire_start + 0.15 - EPS, "%s: the first pop is after the pulse" % label)

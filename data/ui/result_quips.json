@@ -1,0 +1,5 @@
+{
+  "note": "PLACEHOLDER quips for the Level won and Level failed pop-ups (engineer, 28 Dec 2026); the owner can rewrite them. Keep each under 12 words.",
+  "win": {"hero": "HERO_kancil_cheer", "lines": ["We did it! On to the next one.", "Clever plan, great swaps!", "The forest feels a little brighter."]},
+  "fail": {"hero": "HERO_kancil_try_again", "lines": ["Not this time. Let's try again!", "Every try teaches us something.", "We can do this. One more go?"]}
+}

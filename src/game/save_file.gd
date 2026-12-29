@@ -5,7 +5,7 @@ class_name SaveFile
 extends RefCounted
 
 const SCHEMA_VERSION: int = 4   # 2 = stored hero booster uses and tutorial marks (IR-120); 3 = tutorial_seen (IR-125); 4 = settings (IR-174)
-const DEFAULT_SETTINGS: Dictionary = {"pangolin_bubble": true}   # IR-174: player settings, no screen toggle yet
+const DEFAULT_SETTINGS: Dictionary = {"pangolin_bubble": true, "music": true, "sfx": true, "vibration": true}   # IR-174, IR-307: player settings
 
 static var last_read_migrated: bool = false   # true when the last read() found an older file (SaveService then writes it back)
 

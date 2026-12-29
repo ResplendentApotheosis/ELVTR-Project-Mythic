@@ -48,16 +48,21 @@ static func _tap_cell(board: BoardModel, tutorial: Dictionary) -> Array[Vector2i
 static func _best_swap(board: BoardModel, teach: String) -> Array[Vector2i]:
 	var goal_ids: Array[String] = _unfinished_goal_ids(board)
 	var has_gourd: bool = _has_gourd(board)
+	var drops_matter: bool = goal_ids.has("OB11") and _drop_rows(board).size() > 0   # IR-299: a hatchling goal counts a swap that brings it down
 	var best: Array[Vector2i] = []
 	var best_score: Array = []
 	for y in range(board.height):
 		for x in range(board.width):
 			var a: Vector2i = Vector2i(x, y)
 			for b in [a + Vector2i.RIGHT, a + Vector2i.DOWN]:
+				if drops_matter and (board.get_kind(a.x, a.y) == "drop" or (board.in_bounds(b.x, b.y) and board.get_kind(b.x, b.y) == "drop")):
+					continue   # never point at the hatchling itself
 				var events: Array[BoardEvent] = _events_of(board, a, b)
 				if events.is_empty():
 					continue
 				var score: Array = _score(events, teach, goal_ids, has_gourd)
+				if drops_matter:
+					score.append(1 if _drop_progress(board, a, b) else 0)
 				if best.is_empty() or _better(score, best_score):
 					best = [a, b] as Array[Vector2i]
 					best_score = score
@@ -84,9 +89,35 @@ static func _score(events: Array[BoardEvent], teach: String, goal_ids: Array[Str
 
 
 static func _better(a: Array, b: Array) -> bool:
-	if a[0] != b[0]:
-		return a[0] > b[0]
-	return a[1] > b[1]
+	for i in range(mini(a.size(), b.size())):
+		if a[i] != b[i]:
+			return a[i] > b[i]
+	return false
+
+
+## IR-299: the rows of every drop item (hatchling), sorted.
+static func _drop_rows(board: BoardModel) -> Array[int]:
+	var rows: Array[int] = []
+	for y in range(board.height):
+		for x in range(board.width):
+			if board.get_drop_item(x, y) != "":
+				rows.append(y)
+	rows.sort()
+	return rows
+
+
+## True when, after the whole swap resolves on a copy, a drop item is lower than before or was collected.
+static func _drop_progress(board: BoardModel, a: Vector2i, b: Vector2i) -> bool:
+	var before: Array[int] = _drop_rows(board)
+	var copy: BoardModel = board.copy()
+	MatchResolver.swap(copy, a, b)
+	var after: Array[int] = _drop_rows(copy)
+	if after.size() < before.size():
+		return true
+	for i in range(mini(before.size(), after.size())):
+		if after[i] > before[i]:
+			return true
+	return false
 
 
 ## True when the first resolve shows the thing the level teaches.

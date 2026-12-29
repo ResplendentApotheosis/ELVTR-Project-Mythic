@@ -1,0 +1,26 @@
+{
+  "note": "Every text of the How to play screen (IR-312). Wording comes from the GDD's special pieces table, Combos table and hero table; fix a line here and the screen changes. 'picture' is the piece kind drawn as the shape's small picture.",
+  "specials": [
+    {"name": "Bamboo Rocket", "shape": "4 in a line", "picture": "rocket_row", "text": "Match 4 in a line to make it. Tap it or swap it and it clears its whole row or column."},
+    {"name": "Firecracker", "shape": "L or T", "picture": "firecracker", "text": "Match 5 in an L or T shape to make it. It sets off one 3 by 3 blast."},
+    {"name": "Paper Crane", "shape": "2 by 2", "picture": "crane", "text": "Match a 2 by 2 square to make it. It flies to a goal tile, and a dotted path shows where it will land. A Crane touching another Crane sets that Crane off too."},
+    {"name": "Jade Orb", "shape": "5 in a line", "picture": "orb", "text": "Match 5 in a line to make it. Swap it with a colour and it clears every free piece of that colour. Specials and pieces under moss are left alone."}
+  ],
+  "combos": [
+    {"name": "Rocket + Rocket", "text": "Clears a whole row and a whole column at once, in a cross."},
+    {"name": "Rocket + Firecracker", "text": "Clears a row 3 pieces wide and a column 3 pieces wide."},
+    {"name": "Firecracker + Firecracker", "text": "One big 5 by 5 blast."},
+    {"name": "Paper Crane + Firecracker", "text": "The Crane picks up the Firecracker, flies to its usual target, and the 3 by 3 blast goes off where it lands."},
+    {"name": "Paper Crane + Rocket", "text": "The Crane carries the Rocket to its usual target, and the Rocket fires its line through the landing tile."},
+    {"name": "Paper Crane + Paper Crane", "text": "The best combo: 3 Paper Cranes fly, one after another, each to its own target."},
+    {"name": "Paper Crane + Jade Orb", "text": "Every free piece of the most common colour turns into a Paper Crane, and the Cranes fly one at a time to their own targets."},
+    {"name": "Jade Orb + any special", "text": "Every free piece of the most common colour becomes that special, and each one goes off, one at a time."},
+    {"name": "Jade Orb + Jade Orb", "text": "Clears the whole board and hits the top layer of every tile once."}
+  ],
+  "boosters": [
+    {"name": "Hoof Tap", "level": 11, "text": "Kancil's booster: removes one single tile. Arm it, then tap the tile."},
+    {"name": "Tail Slam", "level": 23, "text": "Binturong's booster: smashes a 3 by 3 block of tiles."},
+    {"name": "Peach Toss", "level": 29, "text": "Red Panda's booster: clears one full line in any direction. Tap a tile, then pick the line."},
+    {"name": "Feather Fan", "level": 36, "text": "Peafowl's booster: reshuffles the board."}
+  ]
+}

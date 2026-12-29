@@ -79,3 +79,13 @@ func has_event_prefix(events: Array, prefix: String) -> bool:
 
 func is_seen(level: int) -> bool:
 	return (save.seen_story_beats() as Array).has(level)
+
+
+## The beat number of the open scene, or -1 when none is open (so a missing scene fails an assert instead of a script error).
+func scene_level(f: Variant) -> int:
+	return f.scene().level() if f.scene() != null else -1
+
+
+## The page index of the open scene, or -1 when none is open.
+func scene_index(f: Variant) -> int:
+	return f.scene().current_index() if f.scene() != null else -1

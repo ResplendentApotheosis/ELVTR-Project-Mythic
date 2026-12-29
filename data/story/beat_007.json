@@ -30,14 +30,14 @@
     {
       "speaker": "Kancil",
       "sprites": [
-        {"key": "HERO_kancil_ready", "x": 540}
+        {"key": "HERO_kancil_ready1", "x": 540}
       ],
       "text": "That is the Nian's Creep Wraith. Its trail spoils the ground. But goo can't stand a good match on top of it!"
     },
     {
       "speaker": "Peafowl",
       "sprites": [
-        {"key": "HERO_peafowl_cheer", "x": 300},
+        {"key": "HERO_peafowl_fan", "x": 300},
         {"key": "HERO_kancil_ready", "x": 780, "mirror": true}
       ],
       "text": "Then let's scrub it clean!"

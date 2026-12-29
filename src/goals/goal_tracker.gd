@@ -164,6 +164,11 @@ func moves_ran_out(_board: BoardModel) -> void:
 		_end_in_fail()
 
 
+## Which continue offer is showing (1 to 5; the next one after each purchase).
+func offer_number() -> int:
+	return _offers_accepted + 1
+
+
 ## Price of the continue offer shown now; 0 = no offer.
 func offer_price() -> int:
 	return _offer_price

@@ -29,6 +29,7 @@ var debug_moves: int = 0         # debug only: moves for the NEXT start or retry
 const HERO_BOOSTERS_IN_LEVEL: Array[String] = ["hoof_tap", "tail_slam", "peach_toss"]
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 const SWAP_HINT_LEVELS: Array[int] = [2, 3, 6, 8, 12, 31]   # levels whose `start` prompt points at the teaching swap or tap (IR-124)
+const NEW_ITEM_LEVELS: Array[int] = [4, 10, 17, 26, 34]   # IR-299: their `start` prompt points at the helping swap, never at the new item
 
 var _armed: String = ""          # the hero booster waiting for a cell tap ("" = none)
 var _line_cell: Vector2i = NO_CELL   # Peach Toss: the cell its line pop-up is open over (NO_CELL = closed)
@@ -411,23 +412,15 @@ func _after_move(events: Array[BoardEvent]) -> void:
 
 # ---------------------------------------------------------------- story beats (IR-87)
 
-## The beat level to play at `moment` ("before_board", "after_play", "after_win"), else 0. Marks nothing.
-## before_board: only before the board exists; after_play: board up and PLAYING; after_win: state WON.
+## The beat to play at `moment`, else 0. Marks nothing. Only "after_win" ever has one (IR-234, IR-302): the lowest unseen beat of this level's win, once the state is WON.
 func story_beat_due(moment: String) -> int:
 	var level: int = _level_id if _level_id > 0 else _read_level_id()
-	if level <= 0 or MetaRules.story_moment(level) != moment:
+	if level <= 0 or moment != "after_win" or state != WON:
 		return 0
-	var right_time: bool = false
-	match moment:
-		"before_board":
-			right_time = attempt == null and state == NOT_STARTED
-		"after_play":
-			right_time = attempt != null and state == PLAYING
-		"after_win":
-			right_time = state == WON
-	if not right_time or not _save.should_play_story_beat(level):
-		return 0
-	return level
+	for beat in MetaRules.story_beats_after_win(level):
+		if _save.should_play_story_beat(beat):
+			return beat
+	return 0
 
 
 ## If a beat is due at `moment`, marks it seen (not a key beat, IR-237) and returns its level (the scene then shows it); else 0.
@@ -545,6 +538,11 @@ func _moment_ready(moment: String, id: String) -> bool:
 			return _moves_made == 0 and _save.is_tutorial_seen("%d.start" % _level_id)
 		"after_first_match":
 			return _matched
+		"after_first_collect":   # IR-301: level 26's second step, once the fragment goal is done
+			for row in goal_rows():
+				if bool(row.fragment) and int(row.total) > 0 and int(row.done) >= int(row.total):
+					return true
+			return false
 		"after_gourd_open":
 			return _gourd_opened
 		"hint":
@@ -586,6 +584,10 @@ func _prompt_target(moment: String) -> Dictionary:
 		if found.kind != "none":
 			return {"kind": found.kind, "cells": found.cells, "button": ""}
 		return target
+	if moment == "start" and NEW_ITEM_LEVELS.has(_level_id):   # IR-299: the swap the hint algorithm picks; the old pointer on the item itself is only the fallback
+		var helping: Dictionary = HintFinder.find(attempt.board, attempt.level)
+		if helping.kind == "swap":
+			return {"kind": "swap", "cells": helping.cells, "button": ""}
 	if moment == "start" and _level_id == 26:   # IR-195: the soul fragment's own cocoon
 		var cocoon: Vector2i = _first_cell(func(x: int, y: int) -> bool: return attempt.board.get_content(x, y) != null and attempt.board.get_content(x, y).fragment)
 		if cocoon != NO_CELL:
@@ -654,6 +656,11 @@ func offer_price() -> int:
 	return attempt.tracker.offer_price() if state == OFFER else 0
 
 
+## Which continue offer is on screen: 1 to 5 (IR-315).
+func offer_number() -> int:
+	return attempt.tracker.offer_number() if state == OFFER else 0
+
+
 func can_accept_offer() -> bool:
 	return state == OFFER and attempt.tracker.coins >= offer_price()
 
@@ -687,6 +694,14 @@ func quit() -> bool:
 	_save.end_attempt("quit")
 	state = RETRY
 	return true
+
+
+## IR-313: "Restart level" = quit() (one life lost, logged as a quit) then a new attempt with a new seed. False when the quit is refused,
+## or at 0 lives after the loss (the state stays RETRY and the player goes home).
+func restart(options: Dictionary = {}) -> bool:
+	if not quit():
+		return false
+	return retry(options)
 
 
 ## Ends the attempt as a fail (a life lost, IR-60) and goes to the retry screen.

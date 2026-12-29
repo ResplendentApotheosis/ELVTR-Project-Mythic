@@ -30,7 +30,10 @@
       "unlock": {"speaker": "Binturong", "target": "button+cell", "text": "This is my Tail Slam! Tap the button, then tap a spot to smash a 3x3 block. Try it!"},
       "after_first_use": {"speaker": "Binturong", "target": "none", "text": "Boom! You have 2 more free tries. Use it when you are stuck."}
     },
-    "26": {"start": {"speaker": "Monkey", "target": "cell", "text": "The Rat's soul fragment is lying loose. Bring it to the bottom row to collect it."}},
+    "26": {
+      "start": {"speaker": "Monkey", "target": "cell", "text": "This glowing fragment is a piece of the Rat's soul. It is lying loose, so bring it down to the bottom row to collect it."},
+      "after_first_collect": {"speaker": "Monkey", "target": "none", "text": "One piece of the Rat's soul is safe! Gather them all and a guardian can wake."}
+    },
     "29": {
       "unlock": {"speaker": "Red Panda", "target": "button", "text": "This is my Peach Toss! It clears a whole line. Tap the button first."},
       "tap_piece": {"speaker": "Red Panda", "target": "cell", "text": "Now tap any piece."},

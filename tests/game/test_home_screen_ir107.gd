@@ -117,6 +117,8 @@ func test_IR107_play_from_level_16_goes_to_the_booster_choice_only() -> void:
 
 
 func test_IR107_level_15_unseen_plays_the_scene_then_the_board_no_booster_choice() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	var hs: Variant = _hs()
 	if hs == null:
 		return
@@ -126,6 +128,8 @@ func test_IR107_level_15_unseen_plays_the_scene_then_the_board_no_booster_choice
 
 
 func test_IR107_level_20_unseen_goes_to_the_booster_choice_scene_comes_after_the_board() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	var hs: Variant = _hs()
 	if hs == null:
 		return

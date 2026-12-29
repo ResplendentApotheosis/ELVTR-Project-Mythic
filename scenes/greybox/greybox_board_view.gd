@@ -21,6 +21,7 @@ var _fade_layer: Node2D            # IR-223: pictures that are popping, gliding 
 var _pieces_layer: Node2D
 var _overlay_layer: Node2D
 var _fx_layer: Node2D
+var _roll_layer: Node2D   # the finished cart's roll (IR-243 (iv)): lives on after the move, freed by itself, by skip, abort, setup
 var _ghosts: Dictionary = {}       # cell -> GreyboxPieceTile of a lifted special waiting to fire
 var _ghost_layer: Node2D
 var _markers: Array = []            # the Crane targets shown while Cranes are in the air (first in, first landed)
@@ -73,6 +74,10 @@ func _ready() -> void:
 	_fx_layer = Node2D.new()
 	_fx_layer.name = "Effects"
 	add_child(_fx_layer)
+	_roll_layer = Node2D.new()   # IR-243 (iv): the finished cart rolls here, above the board and apart from the piece nodes, so a new move never disturbs it
+	_roll_layer.name = "CartRolls"
+	_roll_layer.z_index = 7
+	add_child(_roll_layer)
 	tree_exiting.connect(_hand_back_effects)
 	_make_bubble_label()
 
@@ -263,6 +268,7 @@ func setup(new_board: BoardModel) -> void:
 	board = new_board
 	_make_bubble_label()
 	selected = NO_CELL
+	free_cart_rolls()   # IR-297 (7): a leftover roll never survives into a new attempt
 	_free_every_picture()
 	sync_to_board()
 
@@ -392,6 +398,7 @@ func warm_draw() -> void:
 
 ## Skip (IR-109): ends every effect and tween at once, so nothing keeps playing after the board is shown as it ends.
 func cancel_effects() -> void:
+	free_cart_rolls()   # IR-297: Skip and the snap remove the cart at once
 	_fades.clear()
 	_lantern_fades.clear()
 	_redraw_all()
@@ -722,7 +729,7 @@ func _play_light_up(step: Dictionary) -> void:
 		var lit: String = ObstacleTheme.lantern_key(String(content.get("color", "")), "lit")
 		var hp: int = int(content.get("hp", 0))
 		if lit != "" and float(step.get("duration", 0.0)) > 0.0:
-			_lantern_fades[key] = {"from": ObstacleTheme.lantern_layers(String(content.get("color", "")), int(content.get("hp_start", hp)), hp + 1),
+			_lantern_fades[key] = {"from": ObstacleTheme.lantern_picture(String(content.get("color", "")), hp + 1),
 				"to": [{"key": lit, "alpha": 1.0}], "start": _now(), "pop": false}
 		var rect: Rect2i = content.rect
 		footprint = Rect2(Vector2(rect.position) * cell_size, Vector2(rect.size) * cell_size)
@@ -732,7 +739,7 @@ func _play_light_up(step: Dictionary) -> void:
 		return
 	var fx: LightUpFx = LightUpFx.new()
 	_fx_layer.add_child(fx)
-	fx.start(footprint.grow(-3.0), String(step.get("key", "")), step.float as Dictionary, cell_size)
+	fx.start(ObstacleTheme.lantern_rect(footprint.grow(-3.0)), String(step.get("key", "")), step.float as Dictionary, cell_size)
 
 
 ## IR-272: a lantern hit. The old layers fade out and the new ones in over 0.12 s (the blend is two half-strength pictures); the cell pops to 1.08.
@@ -760,14 +767,14 @@ func _lantern_hit(step: Dictionary) -> void:
 
 func _lantern_layers(content: Dictionary) -> Array[Dictionary]:
 	var hp: int = int(content.get("hp", 1))
-	return ObstacleTheme.lantern_layers(String(content.get("color", "")), int(content.get("hp_start", hp)), hp + 1)
+	return ObstacleTheme.lantern_picture(String(content.get("color", "")), hp + 1)
 
 
 ## Draws every running lantern cross-fade (a lit lantern is already gone from the copy, so this is what shows it).
 func _draw_lantern_fades(canvas: CanvasItem) -> void:
 	for cell in _lantern_fades:
 		var fade: Dictionary = _lantern_fades[cell]
-		var r: Rect2 = _cell_rect(cell).grow(-3.0)
+		var r: Rect2 = ObstacleTheme.lantern_rect(_cell_rect(cell).grow(-3.0))
 		var pivot: Vector2 = r.get_center()
 		for p in PictureTimeline.lantern_fade_shown(fade, _now()):
 			ObstacleTheme.draw_faded(canvas, String(p.key), r, false, float(p.alpha), float(p.scale), pivot)
@@ -2253,7 +2260,7 @@ func _play_cart_free(step: Dictionary) -> void:
 	if _fx_layer == null:
 		return
 	var to: Vector2 = Vector2(footprint.get_center().x, -cell_size * 1.5)
-	CartFx.free_piece(_fx_layer, footprint, int(step.slot), String(step.color), to, cell_size, float(step.get("duration", 0.5)))
+	CartFx.free_piece(_roll_layer if _roll_layer != null else _fx_layer, footprint, int(step.slot), String(step.color), to, cell_size, float(step.get("duration", 0.5)))
 
 
 ## The finished cart: it leaves the picture and an effect copy rolls off to the nearer side.
@@ -2264,7 +2271,7 @@ func _play_cart_roll_off(step: Dictionary) -> void:
 	if _fx_layer == null:
 		return
 	var board_rect: Rect2 = Rect2(Vector2.ZERO, board_pixel_size())
-	CartFx.roll_off(_fx_layer, footprint, board_rect, String(step.get("roll_to", "left")), cell_size, float(step.get("duration", CartView.ROLL_SECONDS)))
+	CartFx.roll_off(_roll_layer if _roll_layer != null else _fx_layer, footprint, board_rect, String(step.get("roll_to", "left")), cell_size, float(step.get("duration", CartView.ROLL_SECONDS)))
 
 
 # ---------------------------------------------------------------- the fade layer (IR-223)
@@ -2478,3 +2485,21 @@ func _play_peach(step: Dictionary, flight: Dictionary) -> void:
 	]
 	_booster_node({"seq": seq, "path": {"points": points, "times": times}, "rotation": float(flight.rotation),
 		"fade": {"start": burst_end, "duration": float(frames[3].fade)}, "end": burst_end + float(frames[3].fade)})
+
+
+## IR-243 (iv) / IR-297: frees every rolling-cart node (Skip, the 3 s snap, abort, setup). Looks only.
+func free_cart_rolls() -> void:
+	if _roll_layer == null:
+		return
+	for n in _roll_layer.get_children():
+		n.queue_free()
+		_roll_layer.remove_child(n)
+
+
+## IR-243 (iv): the move is over (or the next one starts): the rolls go on by themselves as free effects (kind "free").
+func release_cart_rolls() -> void:
+	if _roll_layer == null:
+		return
+	for n in _roll_layer.get_children():
+		if n is CartFx:
+			(n as CartFx).let_go()

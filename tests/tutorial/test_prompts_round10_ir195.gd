@@ -25,7 +25,8 @@ const TEXTS: Dictionary = {
 	"36.unlock": ["Peafowl", "This is my Feather Fan! Tap it to shuffle the whole board when you are stuck."],
 	"36.after_first_use": ["Peafowl", "A fresh board! You have 2 more free tries."],
 	# Level 38 wording is the owner's FINAL text (28 Dec 2026); owner approved the reword on 26 Dec 2026.
-	"26.start": ["Monkey", "The Rat's soul fragment is lying loose. Bring it to the bottom row to collect it."],
+	"26.start": ["Monkey", "This glowing fragment is a piece of the Rat's soul. It is lying loose, so bring it down to the bottom row to collect it."],   # CHANGED 28 Dec 2026 (IR-301)
+	"26.after_first_collect": ["Monkey", "One piece of the Rat's soul is safe! Gather them all and a guardian can wake."],   # NEW 28 Dec 2026 (IR-301); the id is the engineer's default, OQ-369 (d)
 	"34.start": ["Red Panda", "A lost hatchling! Clear the pieces under it. Bring it to the bottom row to save it."],
 	"38.start": ["Monkey", "This soul fragment is clinging to a piece. Bring that piece to the bottom row to collect it."],
 	"11.after_first_tap": ["Kancil", "Use this whenever you are stuck!"],
@@ -71,7 +72,7 @@ func _call(fn: String, args: Array) -> Variant:
 # ---------------------------------------------------------------- the data
 
 func test_IR195_T1_the_twelve_entries_hold_the_owners_exact_text_and_speaker() -> void:
-	assert_eq(TEXTS.size(), 12, "twelve strings in the table (11 new + the changed 11.after_first_tap)")
+	assert_eq(TEXTS.size(), 13, "thirteen strings in the table (11 new + the changed 11.after_first_tap + 26.after_first_collect, IR-301)")
 	for id in TEXTS:
 		var e: Dictionary = _entry(id)
 		assert_false(e.is_empty(), "%s exists in data/tutorial/prompts.json" % id)
@@ -119,7 +120,8 @@ func test_IR195_T1c_the_table_and_the_check_know_the_new_rows() -> void:
 		for lv in ["23", "36"]:
 			assert_eq((table as Dictionary).get(lv, []), ["unlock", "after_first_use"], "level %s: unlock, after_first_use" % lv)
 		assert_eq((table as Dictionary).get("29", []), ["unlock", "tap_piece", "pick_line", "after_first_use"], "level 29: four moments (NEW 24 Dec 2026)")
-		for lv in ["26", "34", "38"]:
+		assert_eq((table as Dictionary).get("26", []), ["start", "after_first_collect"], "level 26: two steps (CHANGED 28 Dec 2026, IR-301; the second id is the engineer's default, OQ-369 (d))")
+		for lv in ["34", "38"]:
 			assert_eq((table as Dictionary).get(lv, []), ["start"], "level %s: the start prompt only" % lv)
 	assert_eq(TA.problems(self, TA.valid_data()), [], "valid data with the new rows passes")
 	var shipped_problems: Variant = _call("check_file", [""])

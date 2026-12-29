@@ -13,6 +13,7 @@ extends GutTest
 const R3 := preload("res://tests/helpers/round3.gd")
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const NA := preload("res://tests/helpers/new_api.gd")
+const P := preload("res://tests/helpers/pace.gd")   # CHANGED 28 Dec 2026 (IR-285): hop 0.23, flap 0.17, reaction 0.40, arc 0.575, flight floor 0.46
 const EPS: float = 0.0005
 
 
@@ -43,9 +44,9 @@ func _check_react(r: Dictionary, i: int, label: String) -> void:
 	assert_eq(s.get("hop_ease", ""), "back", "%s: ease back" % label)
 	assert_eq(s.get("flap_scale", []), [1.0, 1.25, 1.0], "%s: one flap, scale x 1.0 -> 1.25 -> 1.0" % label)
 	# owner round 5 (OQ-243 (b) ANSWERED): never played faster; the take-off waits for the whole 0.35 s
-	assert_gte(float(s.get("take_off", -1.0)), float(s.get("start", 0.0)) + 0.35 - 0.002, "%s: take_off >= hit start + 0.35 s" % label)
-	assert_almost_eq(float(s.get("hop_time", -1.0)), 0.2, EPS, "%s: hop 0.2 s, never played faster" % label)
-	assert_almost_eq(float(s.get("flap_time", -1.0)), 0.15, EPS, "%s: flap 0.15 s, never played faster" % label)
+	assert_gte(float(s.get("take_off", -1.0)), float(s.get("start", 0.0)) + P.s(0.35) - 0.004, "%s: take_off >= hit start + 0.35 s" % label)
+	assert_almost_eq(float(s.get("hop_time", -1.0)), P.s(0.2), 0.004, "%s: hop 0.2 s, never played faster" % label)
+	assert_almost_eq(float(s.get("flap_time", -1.0)), P.s(0.15), 0.004, "%s: flap 0.15 s, never played faster" % label)
 
 
 ## Eight Cranes in the 3x3 around a Firecracker at (4,4): its blast sets all of them off.
@@ -64,7 +65,7 @@ func _check_all_reacts(r: Dictionary, n: int, label: String) -> void:
 		var off: int = _takeoff_of(r.steps, r.steps[i].cell)
 		assert_gte(off, 0, "%s: the Crane at %s flies" % [label, r.steps[i].cell])
 		if off >= 0:
-			assert_gte(st[off], st[i] + 0.35 - 0.002, "%s: the flight at %s starts at least 0.35 s after its hit" % [label, r.steps[i].cell])
+			assert_gte(st[off], st[i] + P.s(0.35) - 0.004, "%s: the flight at %s starts at least 0.35 s after its hit" % [label, r.steps[i].cell])
 			assert_almost_eq(st[off], float(r.steps[i].take_off), 0.002, "%s: take_off names the flight's start" % label)
 
 
@@ -89,7 +90,7 @@ func test_IR151_a_rocket_line_over_a_crane_makes_it_hop_flap_and_fly_a_0_5_s_arc
 	if off >= 0:
 		assert_almost_eq(float(r.steps[ri].get("take_off", -1.0)), st[off], 0.002, "take_off names the flight's start")
 		assert_gte(st[off], st[ri] + float(r.steps[ri].hop_time) + float(r.steps[ri].flap_time) - 0.002, "it takes off after its reaction")
-		assert_gte(float(r.steps[off].duration), 0.40 - EPS, "the flight is never under 0.40 s")
+		assert_gte(float(r.steps[off].duration), P.s(0.40) - EPS, "the flight is never under 0.46 s (IR-285)")
 		assert_gte((r.steps[off].get("curve", []) as Array).size(), 3, "an arc: 3 or more positions")
 
 
@@ -102,14 +103,14 @@ func test_IR151_with_time_to_spare_the_crane_flies_exactly_0_5_s_and_the_reactio
 	if ri < 0:
 		return
 	var s: Dictionary = r.steps[ri]
-	assert_gte(float(s.get("take_off", 0.0)) - float(s.get("start", 0.0)), 0.35 - EPS, "the Crane's turn comes at least 0.35 s after the hit")
-	assert_almost_eq(float(s.get("hop_time", 0.0)), 0.2, EPS, "hop 0.2 s")
-	assert_almost_eq(float(s.get("flap_time", 0.0)), 0.15, EPS, "flap 0.15 s")
+	assert_gte(float(s.get("take_off", 0.0)) - float(s.get("start", 0.0)), P.s(0.35) - 0.004, "the Crane's turn comes at least 0.35 s after the hit")
+	assert_almost_eq(float(s.get("hop_time", 0.0)), P.s(0.2), 0.004, "hop 0.2 s x PACE_FACTOR")
+	assert_almost_eq(float(s.get("flap_time", 0.0)), P.s(0.15), 0.004, "flap 0.15 s x PACE_FACTOR")
 	_check_react(r, ri, "full time")
 	var off: int = _takeoff_of(r.steps, Vector2i(7, 4))
 	assert_gte(off, 0)
 	if off >= 0:
-		assert_almost_eq(float(r.steps[off].duration), 0.5, 0.01, "the flight lasts 0.5 s (no cap shortens it here)")
+		assert_almost_eq(float(r.steps[off].duration), P.s(0.5), 0.01, "the flight lasts 0.5 s x PACE_FACTOR = 0.575 s (no cap shortens it here)")
 	var hops: int = R3.idx(r.steps, "special_hop").size()
 	assert_eq(hops, 1, "the Firecracker hops (IR-142), the Crane does not")
 
@@ -133,7 +134,7 @@ func test_IR151_a_firecracker_blast_over_two_cranes_gives_two_reactions_at_the_b
 		# owner round 5: no 0.10 s upper bound on take-off gaps of set-off Cranes (a target only); each waits for its own 0.35 s
 		assert_gte(st[offs[1]], st[offs[0]] - EPS, "the take-offs follow the list order")
 		for k in offs:
-			assert_gte(st[k], st[blasts[0]] + 0.35 - 0.002, "each take-off is at least 0.35 s after the blast's start")
+			assert_gte(st[k], st[blasts[0]] + P.s(0.35) - 0.004, "each take-off is at least 0.35 s after the blast's start")
 		var order: Array = [r.steps[offs[0]].from, r.steps[offs[1]].from]
 		assert_eq(order, [Vector2i(3, 4), Vector2i(5, 4)], "in list order: lowest, then left-most")
 
@@ -186,8 +187,8 @@ func test_IR151_a_crane_whose_turn_is_0_20_s_after_the_hit_waits_for_the_full_re
 	assert_gte(off, 0)
 	if off >= 0:
 		var st: Array[float] = R3.starts(r.steps)
-		assert_gte(st[off], float(s.start) + 0.35 - 0.002, "the take-off is not earlier than hit start + 0.35 s")
-		assert_almost_eq(float(s.hop_time) + float(s.flap_time), 0.35, EPS, "the reaction lasts its full 0.35 s, not shortened")
+		assert_gte(st[off], float(s.start) + P.s(0.35) - 0.004, "the take-off is not earlier than hit start + 0.35 s")
+		assert_almost_eq(float(s.hop_time) + float(s.flap_time), P.s(0.35), 0.004, "the reaction lasts its full 0.40 s, not shortened")
 
 
 ## Owner round 5, the 3.0 s target: 8 Cranes under one Firecracker blast.

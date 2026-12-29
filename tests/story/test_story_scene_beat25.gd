@@ -53,7 +53,7 @@ func test_beat_25_darken_only_on_pages_1_and_2() -> void:
 			assert_false(p.has("darken"), "page %d has no darken" % (i + 1))
 
 
-func test_beat_25_right_facing_sprites_on_the_right_are_mirrored_on_pages_2_5_7_and_14() -> void:
+func test_beat_25_right_facing_sprites_on_the_right_are_mirrored_on_pages_2_5_6_7_and_14() -> void:
 	# Facing rule (IR-98): page 2 Peafowl worried (right), page 5 Binturong idle (right), page 7 Peafowl idle (right), page 14 Monkey idle (right) at x=780.
 	var ps: Array = _panels()
 	var mirrored: Array = []
@@ -61,7 +61,7 @@ func test_beat_25_right_facing_sprites_on_the_right_are_mirrored_on_pages_2_5_7_
 		for s in ps[i].get("sprites", []):
 			if bool(s.get("mirror", false)):
 				mirrored.append(i + 1)
-	assert_eq(mirrored, [2, 5, 7, 14])
+	assert_eq(mirrored, [2, 5, 6, 7, 14])   # IR-303 row 4 (28 Dec 2026): panel 6 is now mirrored too
 
 
 func test_beat_25_first_and_last_lines() -> void:

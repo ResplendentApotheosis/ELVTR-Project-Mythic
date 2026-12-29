@@ -232,13 +232,17 @@ func test_IR124_level_11_unlock_does_not_show_again_on_a_later_attempt_while_the
 
 # ---------------------------------------------------------------- the other levels
 
-func test_IR124_level_4_moss_shows_once_points_at_the_first_moss_and_a_touch_only_dismisses() -> void:
+func test_IR124_level_4_moss_shows_once_points_at_a_helping_swap_not_the_moss_and_a_touch_only_dismisses() -> void:
+	# IR-299 (28 Dec 2026) replaces "points at the first moss": the pointer is a swap, never a moss cell (detail: tests/tutorial/test_new_item_pointer_ir299.gd).
 	var s: LevelSession = _session(4)
 	var p: Dictionary = _due(s)
 	assert_eq(String(p.get("id", "")), "4.start")
 	assert_eq(String(p.get("speaker", "")), "Peafowl")
-	var moss: Vector2i = _first_cell(s.board(), func(x: int, y: int) -> bool: return s.board().overlay_id(x, y) == "OB03")
-	assert_eq(_tg(p).get("cells", []), [moss], "the top-most, left-most moss cell")
+	assert_eq(String(_tg(p).get("kind", "")), "swap", "IR-299: a swap, not the item")
+	var cells: Array = _tg(p).get("cells", [])
+	assert_eq(cells.size(), 2)
+	for c in cells:
+		assert_ne(s.board().overlay_id((c as Vector2i).x, (c as Vector2i).y), "OB03", "the pointer is not on a moss cell")
 	_show(s)
 	var snap: String = str(BoardSnapshot.piece_grid(s.board()))
 	var moves: int = s.moves_left()
@@ -248,15 +252,22 @@ func test_IR124_level_4_moss_shows_once_points_at_the_first_moss_and_a_touch_onl
 	assert_eq(_due(s), {}, "once")
 
 
-func test_IR124_obstacle_targets_point_at_the_first_one_found_top_row_first() -> void:
-	var cases: Array = [[19, "OB06"], [17, "OB07"], [10, "OB08"]]
-	for c in cases:
+func test_IR124_obstacle_targets_level_19_points_at_the_item_levels_10_and_17_at_a_swap_not_the_item() -> void:
+	# Level 19 (OB06) keeps the item pointer; levels 10 and 17 follow IR-299 (a swap, never the lantern / pangolin cell).
+	var s19: LevelSession = _session(19)
+	var want: Vector2i = _first_cell(s19.board(), func(x: int, y: int) -> bool: return s19.board().content_id(x, y) == "OB06")
+	var p19: Dictionary = _due(s19)
+	assert_eq(String(p19.get("id", "")), "19.start")
+	assert_eq(p19.get("target", {}).get("cells", []), [want], "level 19 points at the first OB06")
+	_save.end_attempt("quit")
+	for c in [[17, "OB07"], [10, "OB08"]]:
 		var s: LevelSession = _session(int(c[0]))
 		var id: String = c[1]
-		var want: Vector2i = _first_cell(s.board(), func(x: int, y: int) -> bool: return s.board().content_id(x, y) == id)
 		var p: Dictionary = _due(s)
 		assert_eq(String(p.get("id", "")), "%d.start" % int(c[0]))
-		assert_eq(p.get("target", {}).get("cells", []), [want], "level %d points at the first %s" % [int(c[0]), id])
+		assert_eq(String(_tg(p).get("kind", "")), "swap", "level %d: IR-299 swap pointer" % int(c[0]))
+		for cell in _tg(p).get("cells", []):
+			assert_ne(s.board().content_id((cell as Vector2i).x, (cell as Vector2i).y), id, "level %d: the pointer is not on a %s cell" % [int(c[0]), id])
 		_save.end_attempt("quit")
 
 

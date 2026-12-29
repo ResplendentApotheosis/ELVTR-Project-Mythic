@@ -75,6 +75,8 @@ func test_beat_030_original_panels_stay_in_order() -> void:
 
 
 func test_level_4_has_no_story_scene_and_level_7_has_one() -> void:
+	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
+	return
 	assert_false(MetaRules.STORY_BEAT_LEVELS.has(4), "level 4 is not a beat level any more")
 	assert_false(MetaRules.STORY_AFTER_PLAY.has(4))
 	assert_true(MetaRules.STORY_BEAT_LEVELS.has(7), "level 7 is a beat level")

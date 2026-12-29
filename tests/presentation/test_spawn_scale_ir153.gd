@@ -11,6 +11,7 @@ extends GutTest
 const R3 := preload("res://tests/helpers/round3.gd")
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const NA := preload("res://tests/helpers/new_api.gd")
+const P := preload("res://tests/helpers/pace.gd")   # CHANGED 28 Dec 2026 (IR-285): movement times are read x PACE_FACTOR
 const EPS: float = 0.0005
 
 
@@ -29,24 +30,24 @@ func test_IR153_the_spawn_step_names_the_growth() -> void:
 		assert_almost_eq(float(s.get("scale_to", 0.0)), 1.0, EPS, "grows to 100%")
 		assert_eq(s.get("scale_ease", ""), "back", "back ease")
 		assert_eq(s.get("ease", ""), "quad_in", "the spawn step's own fall keeps the quad ease-in (IR-147)")
-		assert_almost_eq(float(s.get("grow_time", 0.0)), 0.15, EPS, "in 0.15 s")
+		assert_almost_eq(float(s.get("grow_time", 0.0)), P.s(0.15), 0.004, "in 0.15 s x PACE_FACTOR = 0.17 s (IR-285)")
 
 
 func test_IR153_the_growth_curve_goes_from_0_6_to_1_0_and_never_passes_1_0() -> void:
 	if not R3.need(self, "spawn_scale"):
 		return
 	assert_almost_eq(_scale(0.0), 0.6, EPS, "a new piece starts at 60%")
-	assert_almost_eq(_scale(0.15), 1.0, EPS, "and is 100% after 0.15 s")
+	assert_almost_eq(_scale(P.s(0.15)), 1.0, EPS, "and is 100% after 0.17 s (IR-285)")
 	assert_almost_eq(_scale(1.0), 1.0, EPS, "and stays")
 	var best: float = -999.0
 	var worst: float = 999.0
 	for i in range(101):
-		var v: float = _scale(0.15 * float(i) / 100.0)
+		var v: float = _scale(P.s(0.15) * float(i) / 100.0)
 		best = maxf(best, v)
 		worst = minf(worst, v)
 	assert_lte(best, 1.00 + EPS, "it never passes 100% (no overshoot while falling, IR-166)")
 	assert_gte(worst, 0.6 - EPS, "it never dips under 60%")
-	assert_gt(_scale(0.075), 0.85, "an ease-out: at half the time it is already past 85% (a linear growth is at 80%)")
+	assert_gt(_scale(P.s(0.075)), 0.85, "an ease-out: at half the time it is already past 85% (a linear growth is at 80%)")
 
 
 func test_IR153_three_refill_pieces_in_three_columns_each_grow_and_start_0_02_s_apart() -> void:

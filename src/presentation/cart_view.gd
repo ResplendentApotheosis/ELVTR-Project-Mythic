@@ -11,7 +11,7 @@ const TIED_TINT: Color = Color(0.82, 0.80, 0.80)   # a little darker than a free
 const SHAKE_SECONDS: float = 0.3
 const SHAKE_PX: float = 4.0
 const FREE_SECONDS: float = 0.5        # a freed piece flies out for about this long
-const ROLL_SECONDS: float = 0.95       # the finished cart leaves in four beats (IR-243) in this long (at most 1.0 s, OQ-323 b)
+const ROLL_SECONDS: float = 0.95 * AnimationSteps.PACE_FACTOR       # the finished cart leaves in four beats (IR-243) in this long (at most 1.0 s, OQ-323 b)
 
 ## Where each compartment's bars, ropes and bolts are in the 640 px picture (x, y, width, height). The bars are not a separate
 ## picture: they are what the tied picture has and the open picture lacks (see ObstacleTheme.cart_bars_texture).
@@ -88,10 +88,10 @@ static func shake_offset(seconds: float, px: float, duration: float) -> float:
 
 ## The four beats of the roll-off, start and length in seconds from the step's start (they follow each other and end at ROLL_SECONDS).
 const BEATS: Array[Dictionary] = [
-	{"name": "settle", "start": 0.0, "duration": 0.14},   # the opened cart drops a little and bounces once
-	{"name": "tip", "start": 0.14, "duration": 0.16},      # it tips back, as if about to go
-	{"name": "roll", "start": 0.30, "duration": 0.47},     # it rolls out sideways, away from the board's centre, wheels turning
-	{"name": "fade", "start": 0.77, "duration": 0.18},     # it keeps going past the board edge while it fades
+	{"name": "settle", "start": 0.0, "duration": 0.14 * AnimationSteps.PACE_FACTOR},   # the opened cart drops a little and bounces once
+	{"name": "tip", "start": 0.14 * AnimationSteps.PACE_FACTOR, "duration": 0.16 * AnimationSteps.PACE_FACTOR},      # it tips back, as if about to go
+	{"name": "roll", "start": 0.30 * AnimationSteps.PACE_FACTOR, "duration": 0.47 * AnimationSteps.PACE_FACTOR},     # it rolls out sideways, away from the board's centre, wheels turning
+	{"name": "fade", "start": 0.77 * AnimationSteps.PACE_FACTOR, "duration": 0.18 * AnimationSteps.PACE_FACTOR},     # it keeps going past the board edge while it fades
 ]
 const SETTLE_DROP: float = 0.05        # the settle's dip and bounce, as a share of the footprint's height
 const TIP_RADIANS: float = 0.14        # about 8 degrees, tipped back against the direction of travel

@@ -350,7 +350,7 @@ func test_IR165_events_and_the_caps_of_ir128_and_ir130_are_unchanged() -> void:
 	assert_lte(JM.total(JM.run("plain").steps), 1.0 + EPS, "a plain 3-match stays within 1.0 s")
 	assert_lte(JM.total(JM.run("cascade").steps), 1.5 + EPS, "a cascade of 3 stays within 1.5 s")
 	for id in ["rocket", "firecracker", "orb_rocket", "orb_orb", "crane_crane"]:
-		assert_lte(JM.total(JM.run(id).steps), 3.0 + EPS, "%s: combo cap 3.0 s" % id)
+		assert_lte(JM.total(JM.run(id).steps), 3.0 * AnimationSteps.PACE_FACTOR + EPS, "%s: combo cap 3.0 s x1.15 = 3.45 s (IR-171 / IR-285)" % id)
 
 
 func test_IR165_the_dead_time_check_catches_an_unmarked_wait_and_accepts_a_named_hold() -> void:

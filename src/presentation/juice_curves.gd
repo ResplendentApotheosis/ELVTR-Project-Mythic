@@ -11,7 +11,7 @@ const RETURN_TIME: float = 0.10
 const SETTLE_TIME: float = 0.12
 const DROP_PEAK: float = 0.04
 const SPAWN_FROM: float = 0.6
-const SPAWN_TIME: float = 0.15
+const SPAWN_TIME: float = 0.15 * AnimationSteps.PACE_FACTOR   # IR-285: 0.17 s
 const POP_IN_PEAK_AT: float = 0.18
 const POP_IN_TIME: float = 0.3
 const THUD_TIME: float = 0.18
@@ -127,8 +127,9 @@ static func thud_offset(t: float, direction: Vector2) -> Vector2:
 
 ## Reaction timing of a hit Crane: 0.2 s hop and 0.15 s flap, squeezed in the same proportion when less than 0.35 s is available.
 static func react_timing(available: float) -> Dictionary:
-	var fit: float = 1.0 if available >= 0.35 else maxf(available, 0.0) / 0.35
-	return {"hop_time": 0.2 * fit, "flap_time": 0.15 * fit}
+	var full: float = 0.35 * AnimationSteps.PACE_FACTOR   # IR-285: hop 0.23 s + flap 0.17 s = 0.40 s
+	var fit: float = 1.0 if available >= full else maxf(available, 0.0) / full
+	return {"hop_time": 0.2 * AnimationSteps.PACE_FACTOR * fit, "flap_time": 0.15 * AnimationSteps.PACE_FACTOR * fit}
 
 
 ## Degrees turned at `share` of the Rocket + Firecracker spin: 0 -> 360, speeding up.
@@ -142,6 +143,8 @@ static func tween_curve(name: String) -> Dictionary:
 	match name:
 		"back":
 			return {"trans": Tween.TRANS_BACK, "ease": Tween.EASE_OUT}
+		"out":   # IR-286: the swap with the wobble switched off: a plain ease-out that never passes its target
+			return {"trans": Tween.TRANS_CUBIC, "ease": Tween.EASE_OUT}
 		"bounce":
 			return {"trans": Tween.TRANS_BOUNCE, "ease": Tween.EASE_OUT}
 		"elastic":
