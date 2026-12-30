@@ -190,13 +190,28 @@ static func _all_pictures(snap: Dictionary, t: float) -> Array[Dictionary]:
 				pop_scale = lerpf(1.0, 1.35, share / 0.4) if share < 0.4 else lerpf(1.35, 0.0, (share - 0.4) / 0.6)
 			out.append(_pic_dict(e.id, e.look, pos + (Vector2(0.0, 0.45) if carried else Vector2.ZERO), e.home, "fading" if landing else "flying", 0.45 if carried else pop_scale, 3, false, snap, t))
 		elif name.begins_with("mark:"):
-			out.append(_pic_dict(e.id, e.look, Vector2(e.get("home", NO_CELL)), e.get("home", NO_CELL), "flying", 1.0, 3, false, snap, t))
+			if not _piece_over(out, Vector2(e.get("home", NO_CELL))):   # IR-179: the fired special's picture leaves in the frame a piece comes into its cell (never two pictures on one spot)
+				out.append(_pic_dict(e.id, e.look, Vector2(e.get("home", NO_CELL)), e.get("home", NO_CELL), "flying", 1.0, 3, false, snap, t))
 	var order: Dictionary = {}
 	for k in range(out.size()):
 		order[out[k].id] = k
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:   # on top first; the same height keeps its order
 		return int(order[a.id]) < int(order[b.id]) if int(a.z) == int(b.z) else int(a.z) > int(b.z))
 	return out
+
+
+## True when a live piece picture (not an effect mark, not fading) covers more than a quarter of the cell at `cell` (same measure as IR-233).
+static func _piece_over(listed: Array[Dictionary], cell: Vector2) -> bool:
+	for p in listed:
+		if str(p.id).begins_with("mark:") or bool(p.get("on_fade_layer", false)) or String(p.get("layer", "")) == "fading" or bool(p.get("hidden", false)):
+			continue
+		var xy: Vector2 = p.cell
+		var half: float = float(p.scale) * 0.5
+		var w: float = maxf(0.0, minf(xy.x + half, cell.x + 0.5) - maxf(xy.x - half, cell.x - 0.5))
+		var h: float = maxf(0.0, minf(xy.y + half, cell.y + 0.5) - maxf(xy.y - half, cell.y - 0.5))
+		if w * h > 0.25:
+			return true
+	return false
 
 
 static func _pop_scale(pop: Dictionary, t: float) -> float:
