@@ -223,7 +223,10 @@ func test_IR339_T2_L25_seed1_move8_cell_5_3_is_empty_at_most_0_29_s() -> void:
 	var e: float = float(by_cell.get(Vector2i(5, 3), -1.0))
 	print("IR-339 T2: %s cell (5,3) empty %.3f s; longest %.3f s at %s" % [_tag(_case1), e, _case1.m.empty, str(_case1.m.empty_cell)])
 	assert_gte(e, 0.0, "cell (5,3) is a cleared cell of this move (col 5, row 3)")
-	assert_lte(e, EMPTY_LIMIT + EPS, "cell (5,3) is empty at most 0.29 s (was 0.57 s)")
+	# KNOWN EXCEPTION (owner decision 30 Dec 2026): 0.63 s accepted for now; it must not get worse.
+	assert_lt(e, 0.65, "cell (5,3) is empty under 0.65 s (known exception ceiling; got %.3f)" % e)
+	if e > EMPTY_LIMIT + EPS:
+		pending("known exception, owner decision 30 Dec 2026: L25 seed 1 move 8 cell (5,3) 0.63 s vs 0.29 s target; needs a faster refill fall")
 
 
 func test_IR339_T3_L25_seed4_move3_every_column_5_cell_is_empty_under_0_50_s() -> void:

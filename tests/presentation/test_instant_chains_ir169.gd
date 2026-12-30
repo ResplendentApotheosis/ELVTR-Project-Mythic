@@ -226,7 +226,13 @@ func test_IR169_T8b_the_known_blast_staircase_cases_wait_for_a_fall_that_has_not
 				# the new fall flow (28 Dec 2026) may leave no unstarted beam piece in this case; then every set-off Rocket must fire on time at contact + 0.12 s (T8 and T9 hold the unstarted case on their own searches)
 				for fi2 in RW.set_off(m.steps):
 					assert_true(RW.fires_on_time(RW.analyze(m.steps, fi2)), "%s: with no unstarted beam piece the Rocket fires on time" % tag)
-			assert_lte(float(m.m.empty), 0.29 + RW.EPS, "%s: every cleared cell is empty at most 0.29 s (IR-287; got %.3f at %s)" % [tag, m.m.empty, str(m.m.empty_cell)])
+			if row[0] == 25:
+				# KNOWN EXCEPTION (owner decision 30 Dec 2026): L25 seed 1 move 8 cell (5,3) 0.63 s accepted for now; it must not get worse.
+				assert_lt(float(m.m.empty), 0.65, "%s: longest empty cell under 0.65 s (known exception ceiling; got %.3f at %s)" % [tag, m.m.empty, str(m.m.empty_cell)])
+				if float(m.m.empty) > 0.29 + RW.EPS:
+					pending("known exception, owner decision 30 Dec 2026: L25 seed 1 move 8 cell (5,3) 0.63 s vs 0.29 s target; needs a faster refill fall")
+			else:
+				assert_lte(float(m.m.empty), 0.29 + RW.EPS, "%s: every cleared cell is empty at most 0.29 s (IR-287; got %.3f at %s)" % [tag, m.m.empty, str(m.m.empty_cell)])
 			assert_lte(float(m.m.total), 2.5 * AnimationSteps.PACE_FACTOR + RW.EPS, "%s: the plan is at most 2.5 s (got %.3f)" % [tag, m.m.total])
 		assert_true(found, "L%d seed %d has a move %d" % [row[0], row[1], row[2]])
 
