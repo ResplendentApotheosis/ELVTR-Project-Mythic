@@ -347,6 +347,17 @@ static func cap_links(steps: Array[Dictionary], floors: Dictionary) -> void:
 					continue
 				var want: float = maxf(d * f, minf(floor_of(steps[p], floors), d))
 				if want < d - 0.0005:
+					if bool(steps[p].get("staggered", false)) and steps[p].has("with") and steps[p].has("fall_time"):   # IR-355: a fall that times itself to its pops keeps its start and delays (the pops do not move); only its own flight time shrinks
+						var ft: float = float(steps[p].fall_time)
+						var wait_part: float = maxf(d - ft, 0.0)
+						var new_ft: float = maxf(want - wait_part, minf(floor_of(steps[p], floors), ft))
+						if new_ft < ft - 0.0005:
+							steps[p]["fall_time"] = new_ft
+							steps[p]["duration"] = wait_part + new_ft
+							if steps[p].has("base_duration"):
+								steps[p]["base_duration"] = wait_part + new_ft
+							changed = true
+						continue
 					steps[p] = scaled(steps[p], want / d, 1.0)
 					changed = true
 		if not changed:
@@ -489,6 +500,8 @@ static func stamp_cause_done(steps: Array[Dictionary]) -> void:
 			done = starts[i]
 		if ["special_bounce", "crane_react"].has(String(steps[i].type)):   # a reaction starts at the contact
 			done = starts[i]
+		if String(steps[i].type) == "fire" and String(steps[d].type) == "special_bounce" and not String(steps[i].get("name", "")).begins_with("crane"):   # IR-354 (4): a set-off special fires when its hop has ended
+			done = maxf(done, starts[d] + AnimationSteps.HOP)
 		steps[i]["cause_done"] = done
 		if i > 0 and String(steps[i - 1].type) == "wait" and bool(steps[i - 1].get("hold", false)) and starts[i] - done > 1.0 / 60.0:
 			steps[i]["hold_rule"] = String(steps[i - 1].get("hold_rule", ""))

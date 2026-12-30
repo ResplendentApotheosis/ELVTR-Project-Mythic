@@ -42,26 +42,17 @@ func test_IR220_T1_orb_plus_orb_both_orbs_glow_from_the_swaps_end_every_cell_has
 			assert_eq(String(p.get("state", "")), SF.GLOW, "t=%.3f: each Orb is in the glow state" % float(f.t))
 		if get_fail_count() > 5:
 			return
-	# a ball per cleared cell (but the origin) and its pop at the landing, at most 0.05 s after
-	var by_cell: Dictionary = {}
-	for p in w.projectiles:
-		by_cell[p.to] = p
+	# IR-349 (30 Dec 2026, CHANGES IR-139 for Orb + Orb only): there are no projectile balls; the blast throws every piece outward, each cell pops at its own pop delay
+	assert_eq((w.projectiles as Array).size(), 0, "IR-349: Orb + Orb has no balls")
 	var last_pop_start: float = 0.0
 	for k in range(w.cells.size()):
-		var c: Vector2i = w.cells[k]
-		if c == w.origin:
-			continue
-		assert_true(by_cell.has(c), "cell %s has a ball" % c)
-		if not by_cell.has(c):
-			continue
-		var landing: float = float(by_cell[c].start) + float(by_cell[c].duration)
 		var pop: float = float(w.pop_delays[k])
-		assert_gte(pop, landing - SF.EPS, "the pop of %s is not before its ball lands" % c)
-		assert_lte(pop, landing + 0.05 + SF.EPS, "and at most 0.05 s after it (%s)" % c)
+		assert_gte(pop, 0.0, "cell %s has a pop delay (IR-349)" % w.cells[k])
 		last_pop_start = maxf(last_pop_start, st[wi] + pop)
 	var gone: float = SF.gone_at(frames, "orb")
 	assert_lt(gone, INF, "the Orbs are removed")
-	assert_gte(gone, last_pop_start - SF.EPS, "PROVISIONAL OQ-306 (g): both Orb pictures are removed at or after the last pop's start (gone %.3f, last pop %.3f)" % [gone, last_pop_start])
+	# IR-349: the Orbs fly outward as part of the blast and are gone when it ends. IR-220 (OQ-306 g) "the Orbs leave last" is no longer read for Orb + Orb (ambiguity reported to rules-keeper)
+	assert_lte(gone, st[wi] + float(w.duration) + SF.EPS, "IR-349: both Orb pictures are gone by the end of the blast (gone %.3f)" % gone)
 	assert_between(JM.total(r.steps), 0.8 - EPS, 3.0 + EPS, "the plan is 0.8 to 3.0 s (IR-129)")
 
 

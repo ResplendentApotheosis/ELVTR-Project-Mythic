@@ -42,6 +42,7 @@ func _init() -> void:
 	_start_over_button.name = "StartOverButton"
 	_start_over_button.pressed.connect(_open_dialog)
 	content.add_child(_start_over_button)
+	_add_test_switches()
 	var version: Label = UiKit.label("Version %s" % ProjectSettings.get_setting("application/config/version", ""), UiKit.FONT_SMALL - 4)
 	version.name = "VersionLabel"
 	content.add_child(version)
@@ -165,3 +166,24 @@ func _input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if (what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT) and _dialog != null:
 		close_start_over()
+
+
+## The owner's playtest switches (IR-359): "Wobble (test)" and "Landing squash (test)", in debug builds only. They set the DebugPanel switches and are never saved.
+func _add_test_switches() -> void:
+	if not DebugPanel.available():
+		return
+	var panel: DebugPanel = DebugPanel.new()
+	for pair in [["WobbleTestSwitch", "SWAP_WOBBLE_ENABLED", "Wobble (test)"], ["LandingTestSwitch", "LANDING_JUICE_ENABLED", "Landing squash (test)"]]:
+		var b: Button = UiKit.button("", true, Vector2(0, 110))
+		b.name = String(pair[0])
+		b.toggle_mode = true
+		b.button_pressed = panel.is_on(String(pair[1]))
+		b.text = "%s: %s" % [pair[2], "on" if b.button_pressed else "off"]
+		var switch_name: String = String(pair[1])
+		var label: String = String(pair[2])
+		b.toggled.connect(func(on: bool) -> void:
+			panel.set_switch(switch_name, on)
+			b.text = "%s: %s" % [label, "on" if on else "off"])
+		content.add_child(b)
+	content.add_child(panel)   # kept in the tree so the switches can apply to the window; it has no rows of its own
+	panel.visible = false

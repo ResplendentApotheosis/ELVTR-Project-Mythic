@@ -657,3 +657,8 @@ static func draw_faded(canvas: CanvasItem, key: String, rect: Rect2, turned: boo
 		canvas.draw_set_transform_matrix(base * Transform2D(-PI / 2.0, Vector2.ONE, 0.0, rect.get_center() - pivot))
 		canvas.draw_texture_rect(texture, Rect2(-rect.size.y / 2.0, -rect.size.x / 2.0, rect.size.y, rect.size.x), false, tint)
 	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## IR-367 (7), OQ-391 (d): the tint of the floor tile of a cell nothing can fill (a dead cell): a plain colour multiply, so it is simple. The board view draws the same darkening as a black layer of alpha 1 - tint.
+static func dead_cell_tint() -> Color:
+	return Color(0.72, 0.72, 0.72, 1.0)

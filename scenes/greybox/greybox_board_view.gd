@@ -58,6 +58,9 @@ var _cart_wobble: Dictionary = {}           # IR-214: cart top-left cell -> {"sl
 
 
 func _ready() -> void:
+	_held_layer = Node2D.new()   # IR-367: made once here so the node count never changes mid-game (IR-173)
+	_held_layer.name = "Held"
+	add_child(_held_layer)
 	_fade_layer = Node2D.new()
 	_fade_layer.name = "Fading"
 	add_child(_fade_layer)
@@ -101,6 +104,7 @@ func _process(delta: float) -> void:
 	for g in _ghosts.values():
 		face_rocket(g as GreyboxPieceTile)
 	_run_fades()
+	_update_held()   # IR-367
 	_pulse_fragments(delta)
 	_run_cart_wobble(delta)
 	_idle_pulse()
@@ -603,15 +607,20 @@ func board_pictures_at(cell: Vector2i) -> Array:
 
 # ---------------------------------------------------------------- playing steps (called by AnimationQueue)
 
+## IR-359: the queue calls this at the start of each move; the two juice switches are read once here, so a tick during a move changes the next move.
+func begin_move() -> void:
+	JuiceCurves.latch()
+
+
 func play_step(step: Dictionary) -> void:
 	var d: float = float(step.get("duration", 0.0))
 	match String(step.type):
 		"swap":
 			stop_swap_demo()   # IR-167 (5): the pictures snap home first, then the real swap plays from rest
-			_play_swap(step.from, step.to, d, String(step.get("ease", "back")), step.get("lift", []), step.get("arm", []))
+			_play_swap(step.from, step.to, d, JuiceCurves.view_swap_ease_name(), step.get("lift", []), step.get("arm", []))
 		"invalid_swap":
 			stop_swap_demo()
-			_play_bounce(step.from, step.to, d, String(step.get("ease", "back")))
+			_play_bounce(step.from, step.to, d, JuiceCurves.view_swap_ease_name())
 		"clear":
 			var lifted: Array = step.get("lifted", [])
 			var delays: Array = step.get("delays", [])
@@ -1379,6 +1388,8 @@ func _drop(tile: GreyboxPieceTile, target: Vector2, d: float, delay: float, ease
 	# IR-224: the fall follows the real clock, like the pops (IR-188) and the queue that starts it. A long frame (the one that starts the move) would otherwise push
 	# every fall ahead of its pop and a piece would cover its cell before the old picture has left. The tween is only the heartbeat; the callback finishes the piece itself.
 	var began: int = Time.get_ticks_msec()
+	if DebugSwitches.LANDING_SETTLE_GUARD and tile.has_meta("landing_target"):   # IR-360: a new fall replaces a settle still running; it starts from where the piece is now
+		tile.remove_meta("landing_target")
 	var from_pos: Vector2 = tile.position
 	var land_total: float = 0.0 if land.is_empty() else float(land.squash_time) + float(land.return_time)
 	var state: Dictionary = {"shown": not reveal or delay <= 0.0, "dust": false}
@@ -1427,7 +1438,7 @@ func _drop(tile: GreyboxPieceTile, target: Vector2, d: float, delay: float, ease
 func _land_piece(t: float, tile: GreyboxPieceTile, target: Vector2) -> void:
 	if not is_instance_valid(tile):
 		return
-	var o: Dictionary = JuiceCurves.land_offset(t)
+	var o: Dictionary = JuiceCurves.view_land_offset(t)
 	tile.scale = o.scale
 	tile.position = target + Vector2(0.0, float(o.drop) * cell_size)
 
@@ -1948,6 +1959,7 @@ func _draw() -> void:
 	_draw_frame_lines()
 	for c in drawn_background_cells():   # IR-184: a background only under a playable cell
 		ObstacleTheme.draw_floor(self, _cell_rect(c), c.x, c.y)
+	_draw_dead_cells()
 	for cell in _obstacles.underlay:
 		var u: Dictionary = _obstacles.underlay[cell]
 		var u_fade: Dictionary = _fade_of("underlay", cell)
@@ -2120,6 +2132,7 @@ func _free_dying() -> void:
 
 ## Empties the piece layers completely, orphans the table lost included (a level ends or restarts).
 func _free_every_picture() -> void:
+	end_plan()
 	_tiles.clear()
 	_free_dying()
 	for layer in [_fade_layer, _pieces_layer, _ghost_layer]:
@@ -2669,3 +2682,99 @@ func release_cart_rolls() -> void:
 func _whirl_to(t: GreyboxPieceTile, from: Vector2i, other: Vector2i, share: float, d: float, rounds: int) -> void:
 	if is_instance_valid(t):
 		t.position = _center(Vector2i.ZERO) + AnimationSteps.whirl_pos(from, other, share * d, d, rounds) * cell_size
+
+
+# ---------------------------------------------------------------- IR-367: held pictures (a cell is never drawn bare while a move plays)
+# The queue hands over the plan; every frame the held pictures of PictureTimeline.held_pictures_at (the same list the gate measures) are drawn on a layer UNDER the fading and live pictures:
+# a cleared piece keeps its normal picture slightly dimmed (alpha 0.50 or more) until the next picture covers its cell; the lit lantern stays; a dead cell shows a darker floor tile.
+# When the next picture takes over, the held one fades out under it in HELD_FADE seconds (looks only; the list itself hands over in one frame). Held tiles are not "piece_pictures" (the audit does not count them).
+const HELD_FADE: float = 0.12
+const HELD_DIM: Color = Color(0.86, 0.86, 0.9)
+var _held_layer: Node2D
+var _held_tiles: Dictionary = {}   # cell -> GreyboxPieceTile
+var _held_dead: Dictionary = {}    # cell -> true: cells drawn with the darker floor
+var _hplan: Array = []
+var _hbefore: Dictionary = {}
+var _hbegan_ms: int = 0
+var _hslow: float = 1.0
+
+
+## Called by the AnimationQueue when a plan starts to play.
+func begin_plan(steps: Array, before: Dictionary, began_ms: int, slow_motion: float) -> void:
+	_hplan = steps
+	_hbefore = before
+	_hbegan_ms = began_ms
+	_hslow = maxf(slow_motion, 0.0001)
+
+
+## Called by the AnimationQueue when the move is over, skipped or snapped: the board draws only what is really on it.
+func end_plan() -> void:
+	_hplan = []
+	_hbefore = {}
+	_clear_held()
+
+
+func _clear_held() -> void:
+	for c in _held_tiles.keys():
+		var n: Node = _held_tiles[c]
+		if is_instance_valid(n):
+			n.queue_free()
+	_held_tiles.clear()
+	if not _held_dead.is_empty():
+		_held_dead.clear()
+		queue_redraw()
+
+
+func _update_held() -> void:
+	if _hplan.is_empty() or board == null:
+		return
+	var t: float = float(Time.get_ticks_msec() - _hbegan_ms) / 1000.0 / _hslow
+	var seen: Dictionary = {}
+	var dead: Dictionary = {}
+	for e in PictureTimeline.held_pictures_at(_hplan, t, _hbefore):
+		var c: Vector2i = e.cell
+		var kind: String = String(e.kind)
+		if kind == "floor":
+			dead[c] = true
+			continue
+		if kind == "obstacle":
+			continue   # the obstacle's own picture stays on the board layer until the piece takes over (ObstacleFade)
+		seen[c] = true
+		var tile: GreyboxPieceTile = _held_tiles.get(c) as GreyboxPieceTile
+		if tile == null or not is_instance_valid(tile):
+			tile = GreyboxPieceTile.new()
+			tile.size = cell_size - 6.0
+			_held_layer.add_child(tile)
+			_held_tiles[c] = tile
+			if kind == "lantern":
+				var key: String = ObstacleTheme.lantern_key(String((e.look as Dictionary).get("color", "")), "lit")
+				if key != "" and ObstacleTheme.has_art(key):
+					tile.set_override(ObstacleTheme.texture_for(key))
+			else:
+				var look: Dictionary = (e.look as Dictionary).duplicate()
+				if look.has("kind"):
+					look["item"] = String(look.get("item", ""))
+					tile.set_look(look)
+			tile.position = (Vector2(c) + Vector2(0.5, 0.5)) * cell_size
+		tile.modulate = Color(HELD_DIM.r, HELD_DIM.g, HELD_DIM.b, float(e.alpha))
+	for c in _held_tiles.keys():
+		if seen.has(c):
+			continue
+		var gone: GreyboxPieceTile = _held_tiles[c] as GreyboxPieceTile
+		_held_tiles.erase(c)
+		if is_instance_valid(gone):
+			var fade: Tween = gone.create_tween()
+			fade.tween_property(gone, "modulate:a", 0.0, HELD_FADE)
+			fade.tween_callback(gone.queue_free)
+	if dead != _held_dead:
+		_held_dead = dead
+		queue_redraw()
+
+
+## IR-367 (7): a cell nothing can fill shows its floor tile a little darker (ObstacleTheme.dead_cell_tint, a plain multiply drawn as black of alpha 1 - tint).
+func _draw_dead_cells() -> void:
+	if _held_dead.is_empty():
+		return
+	var a: float = 1.0 - ObstacleTheme.dead_cell_tint().r
+	for c in _held_dead:
+		draw_rect(_cell_rect(c), Color(0.0, 0.0, 0.0, a))

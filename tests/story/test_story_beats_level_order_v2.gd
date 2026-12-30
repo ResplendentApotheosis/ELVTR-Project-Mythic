@@ -1,6 +1,6 @@
 # GUT tests for the story data of level order v2 (owner decision 26 Dec 2026): the goo scene is beat_007, the water-gourd scene is
 # folded into beat_030, and level 4 no longer has a scene. The game decides which levels have scenes with MetaRules.STORY_BEAT_LEVELS
-# (plus STORY_AFTER_PLAY / story_moment). Check: run res://tests/story.
+# (plus story_moment (STORY_AFTER_PLAY was removed, IR-234)). Check: run res://tests/story.
 extends GutTest
 
 const FOLDER: String = "res://data/story/"
@@ -78,9 +78,8 @@ func test_level_4_has_no_story_scene_and_level_7_has_one() -> void:
 	pending("IR-234/IR-302 (28 Dec 2026): every scene now plays after the win of the level before it; replaced by tests/story/test_story_slot_ir302.gd and test_story_flow_order_ir234.gd")
 	return
 	assert_false(MetaRules.STORY_BEAT_LEVELS.has(4), "level 4 is not a beat level any more")
-	assert_false(MetaRules.STORY_AFTER_PLAY.has(4))
 	assert_true(MetaRules.STORY_BEAT_LEVELS.has(7), "level 7 is a beat level")
-	assert_true(MetaRules.STORY_AFTER_PLAY.has(7), "plays right after Play, as the level 4 scene did (assumed; beat_007 is delivered like beat_004 was)")
+	assert_eq(MetaRules.story_moment(7), "after_win", "IR-234: beat 7 plays after the win of level 6 (STORY_AFTER_PLAY was removed)")
 	assert_true(MetaRules.STORY_BEAT_LEVELS.has(30))
 
 

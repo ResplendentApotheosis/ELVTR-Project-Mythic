@@ -19,12 +19,14 @@ const MIN_TEXT_SIZE: int = 18   # IR-161: the classic (home) bubble shrinks its 
 const NAME_SIZE: int = 32
 const TUTORIAL_TEXT_PX: float = 50.0   # IR-300: a tutorial banner's words are this high in view pixels: 18 px or more on a 390 px wide window (50 * 390 / 1080 = 18.05), at every window size
 const LARGE_TEXT_LEFT: float = 40.0   # a large banner's words start near the box edge (the hero stands beside the board, not over the box)
-const LARGE_PAD: float = 22.0   # IR-345: a tutorial banner: the same space above the first line (under the ribbon) and below the last line, inside the box
+const LARGE_PAD: float = 16.0   # IR-345: a tutorial banner: the same space above the first line (under the ribbon) and below the last line, inside the box
+const FRAME_BORDER: float = 30.0   # the gold border of the UI_PANEL art inside the box, bottom edge (bubble px): the cream area ends this far above the box bottom. Tests: visible gap below the text = LARGE_PAD, measured to box bottom minus FRAME_BORDER * scale
 const NAME_OUTLINE: Color = Color("2E1A0A")
 const RIBBON_GREEN: Color = Color("38A36B")
 const RIBBON_WIDTH: float = 330.0
 const RIBBON_HEIGHT: float = RIBBON_WIDTH * 183.0 / 528.0
 const BANNER_SHARE: float = 0.90      # IR-300: the banner's width as a share of the screen width (tolerance 0.87 to 0.93)
+const HERO_EDGE_GAP: float = 8.0   # view px: the hero stands this far in from the screen edge, so its tail tip and the picture edge are never cut
 const PORTRAITS: Dictionary = {
 	"Kancil": "HERO_kancil_idle", "Binturong": "HERO_binturong_idle", "Red Panda": "HERO_red_panda_idle",
 	"Peafowl": "HERO_peafowl_idle", "Monkey": "MENTOR_MONKEY_idle",
@@ -340,7 +342,7 @@ func _place_hero(view: Vector2, board: Rect2, keep_clear: Array[Rect2]) -> void:
 
 
 func _hero_rect_at(s: float, ow: float, oh: float, feet_y: float, view_width: float) -> Rect2:
-	var x: float = 0.0 if _hero_side == "left" else view_width - ow * s
+	var x: float = HERO_EDGE_GAP if _hero_side == "left" else view_width - ow * s - HERO_EDGE_GAP
 	return Rect2(x, feet_y - oh * s, ow * s, oh * s)
 
 
@@ -396,7 +398,7 @@ func _fit_large(text_w: float) -> void:
 	_text.size = Vector2(maxf(text_w, 1.0), 1.0)
 	_line_count = maxi(_text.get_line_count(), 1)
 	_line_h = float(_text.get_line_height())
-	_box_h = RIBBON_HEIGHT / 2.0 + 2.0 * LARGE_PAD + float(_line_count) * _line_h
+	_box_h = RIBBON_HEIGHT / 2.0 + 2.0 * LARGE_PAD + FRAME_BORDER + float(_line_count) * _line_h
 
 
 ## The wrapped lines the words really take at the current placement and font (IR-345).

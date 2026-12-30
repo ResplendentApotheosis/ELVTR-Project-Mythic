@@ -84,7 +84,7 @@ func test_IR345_2_the_named_levels_are_taller_than_a_two_line_box_with_equal_pad
 			var label: String = _label(e, i)
 			_glyphs_inside(m, label)
 			var gap_top: float = (m.block as Rect2).position.y - (m.ribbon as Rect2).end.y
-			var gap_bottom: float = (m.box as Rect2).end.y - (m.block as Rect2).end.y
+			var gap_bottom: float = (m.box as Rect2).end.y - (m.block as Rect2).end.y - PromptBubble.FRAME_BORDER * PromptBubble.TUTORIAL_TEXT_PX / float(PromptBubble.TEXT_SIZE)   # to the visible cream area
 			assert_almost_eq(gap_top, gap_bottom, PAD_TOLERANCE, "%s: ribbon-to-first-line gap %.1f equals last-line-to-bottom gap %.1f" % [label, gap_top, gap_bottom])
 			assert_gt(gap_top, -0.01, "%s: the text starts below the ribbon's bottom edge" % label)
 			if int(m.lines) >= 3:
@@ -150,3 +150,31 @@ func test_IR345_5_every_banner_has_the_same_bottom_edge_at_one_size_and_the_text
 			assert_almost_eq(end_y, bottom, 0.5, "%s: the same bottom edge y (the box grows upward)" % _label(e, i))
 			var window_w: float = 412.0 if i == 0 else 538.0
 			assert_gte(float(m.text_px) * window_w / SIZES[i].x, 18.0 - 0.01, "%s: text at least 18 px" % _label(e, i))
+
+
+## HERO_EDGE_GAP (8 view px): the tutorial hero's picture never touches the screen edge, at levels 1, 13, 26, 38, both sizes, both sides.
+func test_IR345_6_the_tutorial_hero_does_not_touch_the_screen_edge() -> void:
+	var entries: Array[Dictionary] = _entries()
+	var checked: int = 0
+	for i in range(SIZES.size()):
+		for lv in ["1", "13", "26", "38"]:
+			for e in entries:
+				if String(e.level) != lv:
+					continue
+				for side in ["left", "right"]:
+					var b: PromptBubble = PromptBubble.new()
+					add_child_autofree(b)
+					b.show_line(e.speaker, e.text)
+					var vp: Vector2 = SIZES[i]
+					b.place_tutorial(vp, Rect2(30.0, 300.0, vp.x - 60.0, vp.x - 60.0), vp.y - 40.0, side)
+					await get_tree().process_frame
+					var hero: Rect2 = b.hero_rect()
+					if hero.size.x <= 0.0:
+						continue
+					checked += 1
+					var label: String = "level %s %s side %s at %s" % [lv, e.key, side, SIZE_NAMES[i]]
+					assert_gte(hero.position.x, PromptBubble.HERO_EDGE_GAP - 0.01, "%s: hero %s is in from the left edge" % [label, hero])
+					assert_lte(hero.end.x, vp.x - PromptBubble.HERO_EDGE_GAP + 0.01, "%s: hero %s is in from the right edge" % [label, hero])
+				break
+	if checked == 0:
+		pending("no tutorial hero picture is exposed (hero_rect empty)")

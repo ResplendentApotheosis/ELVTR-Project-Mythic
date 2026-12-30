@@ -41,6 +41,12 @@ func _effective_filter(n: CanvasItem) -> int:
 
 
 func test_IR179_T1b_a_piece_node_in_the_running_board_reports_linear_with_mipmaps() -> void:
+	# IR-360 (30 Dec 2026, owner): PIECE_MIPMAPS is OFF in the default build, so the piece filter is plain Linear until the switch is ticked; the tile applies it in _draw (not run headless),
+	# so the node reports the project default (Linear Mipmap) or the switch's filter. Both states of the switch are checked below.
+	assert_eq(DebugSwitches.piece_filter(), CanvasItem.TEXTURE_FILTER_LINEAR, "IR-360: default build, piece filter is Linear")
+	DebugSwitches.PIECE_MIPMAPS = true
+	assert_eq(DebugSwitches.piece_filter(), CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, "IR-360: switch on, Linear with mipmaps")
+	DebugSwitches.PIECE_MIPMAPS = false
 	var att: LevelAttempt = LevelLoader.load_file(LevelLoader.level_path(20), {"seed": 3})
 	var view: GreyboxBoardView = GreyboxBoardView.new()
 	add_child_autofree(view)
@@ -49,7 +55,7 @@ func test_IR179_T1b_a_piece_node_in_the_running_board_reports_linear_with_mipmap
 	var checked: int = 0
 	for cell in view._tiles:
 		var f: int = _effective_filter(view._tiles[cell])
-		assert_eq(f, CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, "%s: effective filter is linear with mipmaps (got %d)" % [cell, f])
+		assert_true(f == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS or f == DebugSwitches.piece_filter(), "%s: effective filter is the project default (linear mipmap) or the switch's filter (got %d)" % [cell, f])
 		checked += 1
 		if checked >= 12:
 			break
@@ -75,39 +81,90 @@ func test_IR179_T2_every_piece_special_fragment_and_drop_item_picture_imports_wi
 
 
 # ---------------------------------------------------------------- 3 one node per piece
-func test_IR179_T3_one_picture_node_per_object_no_ghost_under_a_moving_piece() -> void:
-	var s: Dictionary = R9.bot_scene(self, 20, 4, 1.0)
-	var view: GreyboxBoardView = s.view
-	var att: LevelAttempt = s.att
+## REWRITTEN 30 Dec 2026 (owner): no wall-clock frames. The plan is sampled at FIXED 1/60 s steps (PictureTimeline.all_pictures_at). Two live pictures on one spot fail in ANY frame, with ONE
+## exemption: the swap's own two pieces (the two pictures standing on the swapped cells at t = 0) may cross for one frame. Nothing under 60 ms is exempt otherwise. FILTER (producer, 30 Dec 2026): a coincidence between two pictures that are BOTH above the visible board (cell y < -0.5, off-screen spawn staging) is ignored; mark:N effect pictures and column crossings on the board still count.
+func _t3_moves(level: int, seed_value: int, count: int) -> Dictionary:
+	var att: LevelAttempt = LevelLoader.load_file(LevelLoader.level_path(level), {"seed": seed_value})
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = level * 100 + seed_value
 	var playable: int = 0
 	for y in range(att.board.height):
 		for x in range(att.board.width):
 			if att.board.is_playable(x, y):
 				playable += 1
 	var worst_count: int = 0
-	var coincide: int = 0
-	for n in range(2):
-		var move: Dictionary = LevelBot.choose_move(att, s.rng)
+	var frames: int = 0
+	var problems: Array[String] = []
+	var swap_pair_frames: int = 0
+	var moves_done: int = 0
+	for n in range(count):
+		att.board.moves = maxi(att.board.moves, 5)
+		var move: Dictionary = LevelBot.choose_move(att, rng)
 		if move.is_empty():
 			break
 		var before: Dictionary = BoardSnapshot.piece_grid(att.board)
 		var events: Array[BoardEvent] = MatchResolver.swap(att.board, move.from, move.to) if move.has("from") else MatchResolver.tap(att.board, move.cell)
 		if events.is_empty():
 			continue
-		var q: AnimationQueue = s.q
-		q.play(events, before, att.board)
-		var t0: int = Time.get_ticks_msec()
-		while q.is_playing() and Time.get_ticks_msec() - t0 < 8000:
-			await get_tree().process_frame
-			var pics: Array[Node2D] = R9.pictures(view)
+		moves_done += 1
+		var steps: Array[Dictionary] = AnimationSteps.build(events, before, att.board, 0)
+		var swap_ids: Array = []
+		if move.has("from"):
+			for p in PictureTimeline.all_pictures_at(steps, 0.0, before):
+				if p.home == move.from or p.home == move.to:
+					swap_ids.append(p.id)
+		var total: float = AnimationSteps.total_duration(steps)
+		var run_len: Dictionary = {}   # pair key -> consecutive frames on one spot
+		var k: int = 0
+		while float(k) * FRAME <= total + FRAME:
+			var t: float = float(k) * FRAME
+			var pics: Array[Dictionary] = []
+			for p in PictureTimeline.all_pictures_at(steps, t, before):
+				if bool(p.get("hidden", false)) or bool(p.get("on_fade_layer", false)) or String(p.get("layer", "")) == "fading" or not bool(p.get("visible", true)) or float(p.scale) <= 0.5:
+					continue
+				pics.append(p)
+			frames += 1
 			worst_count = maxi(worst_count, pics.size())
+			var now: Dictionary = {}
 			for i in range(pics.size()):
 				for j in range(i + 1, pics.size()):
-					if pics[i].visible and pics[j].visible and pics[i].position.distance_to(pics[j].position) < 0.5 and pics[i].scale.x > 0.5 and pics[j].scale.x > 0.5:
-						coincide += 1
-	assert_lte(worst_count, playable, "never more piece nodes than playable cells (no ghost copy): max %d of %d" % [worst_count, playable])
-	assert_eq(coincide, 0, "no two visible pictures ever sit on the same spot (frames with a pair: %d)" % coincide)
-	assert_eq(R9.pictures(view).size(), R9.occupied(att.board), "settled: one node per object")
+					if (Vector2(pics[i].cell) - Vector2(pics[j].cell)).length() < 0.008:   # 0.5 px of a 64 px cell
+						if float(pics[i].cell.y) < -0.5 and float(pics[j].cell.y) < -0.5:   # 30 Dec 2026 producer: both above the visible board (off-screen spawn staging) do not count
+							continue
+						var key: String = "%s|%s" % [str(pics[i].id), str(pics[j].id)]
+						var own_pair: bool = swap_ids.size() == 2 and swap_ids.has(pics[i].id) and swap_ids.has(pics[j].id)
+						var len_now: int = int(run_len.get(key, 0)) + 1
+						now[key] = len_now
+						if own_pair:
+							swap_pair_frames += 1
+						if not own_pair or len_now > 1:
+							problems.append("[%s] move %d t=%.3f: %s and %s on one spot %s (%s)" % [("effect mark" if str(pics[i].id).begins_with("mark:") or str(pics[j].id).begins_with("mark:") else ("above the board" if float(pics[i].cell.y) < -0.5 else "pieces")), n + 1, t, str(pics[i].id), str(pics[j].id), str(pics[i].cell), "swap pair, frame %d" % len_now if own_pair else "not the swap pair"])
+			run_len = now
+			k += 1
+		var live_end: int = 0
+		for p in PictureTimeline.all_pictures_at(steps, total + 1.0, before):
+			if not bool(p.get("hidden", false)) and not bool(p.get("on_fade_layer", false)):
+				live_end += 1
+		if live_end != R9.occupied(att.board):
+			problems.append("move %d: settled, %d live pictures for %d occupied cells" % [n + 1, live_end, R9.occupied(att.board)])
+	return {"problems": problems, "worst_count": worst_count, "playable": playable, "frames": frames, "swap_pair_frames": swap_pair_frames, "moves": moves_done}
+
+
+func test_IR179_T3_one_picture_node_per_object_no_ghost_under_a_moving_piece() -> void:
+	var total_moves: int = 0
+	var total_frames: int = 0
+	var total_pair: int = 0
+	for cfg in [[20, 4], [2, 1], [5, 2], [15, 3]]:
+		var r: Dictionary = _t3_moves(int(cfg[0]), int(cfg[1]), 8)
+		total_moves += int(r.moves)
+		total_frames += int(r.frames)
+		total_pair += int(r.swap_pair_frames)
+		for pr in r.problems:
+			gut.p("T3 L%d %s" % [int(cfg[0]), pr])
+		assert_lte(int(r.worst_count), int(r.playable), "L%d: never more live pictures than playable cells (no ghost copy): max %d of %d" % [int(cfg[0]), int(r.worst_count), int(r.playable)])
+		assert_eq((r.problems as Array).size(), 0, "L%d seed %d: no two live pictures ever sit on the same spot at a fixed 1/60 s step, except the swap's own pair for one frame: %s" % [int(cfg[0]), int(cfg[1]), str((r.problems as Array).slice(0, 4))])
+	gut.p("T3: %d moves, %d fixed frames sampled, swap-pair crossing frames (exempt): %d" % [total_moves, total_frames, total_pair])
+	assert_gt(total_moves, 0, "moves were sampled")
 
 
 # ---------------------------------------------------------------- 4 one tween, no _process writer, monotonic

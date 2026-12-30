@@ -6,6 +6,7 @@ class_name PictureTimeline
 extends RefCounted
 
 const NO_CELL: Vector2i = Vector2i(-1, -1)
+const Held := preload("res://src/presentation/held_pictures.gd")
 const EPS: float = 0.000001
 const KIND_OF_FIRE: Dictionary = {"rocket_fire": "rocket", "blast": "firecracker", "orb_fire": "orb", "crane_takeoff": "crane"}
 
@@ -1294,3 +1295,16 @@ static func lantern_floats_at(steps: Array, t: float) -> Array[Dictionary]:
 ## Skip and the 3.0 s snap show the finished board: no lantern floats are left (IR-274).
 static func lantern_floats_after_skip(_steps: Array) -> Array:
 	return []
+
+
+# ---------------------------------------------------------------- IR-367: held pictures (a SEPARATE read; never part of all_pictures_at or pictures_at)
+
+## The HELD pictures at plan time `t`: [{cell, class, alpha, kind, pos, scale}] (tests/API_CONTRACT_d.md D1). kind: lantern | obstacle | fading | special_slot | crane_slot | floor.
+## A cell with no live picture keeps its last picture (alpha 0.50 or more) until the first frame another picture covers it. Reads the plan only: no event, no draw, no change to the plan.
+static func held_pictures_at(steps: Array, t: float, before: Dictionary = {}) -> Array[Dictionary]:
+	return Held.at(steps, t, before)
+
+
+## The first frame (s) in which a filling piece starts to move after the Orb + Orb blast; -1.0 when the plan has no blast (IR-367 (6)).
+static func blast_refill_start(steps: Array) -> float:
+	return Held.blast_refill_start(steps)

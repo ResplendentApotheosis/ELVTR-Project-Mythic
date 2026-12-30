@@ -5,7 +5,7 @@ class_name HeroScale
 extends RefCounted
 
 ## Screen pixels per picture pixel of the 512 px canvas in the 1080 x 1920 design view (PROVISIONAL, AI: the owner may change this one number).
-const HERO_PICTURE_SCALE: float = 0.85
+const HERO_PICTURE_SCALE: float = 0.7225
 ## Each screen draws the heroes at this share of HERO_PICTURE_SCALE (pop-up and landing are PROVISIONAL, OQ-386 a).
 const SCREEN_FACTOR: Dictionary = {"story": 1.0, "tutorial": 0.80, "popup": 1.0, "landing": 1.0}
 ## The Proboscis Monkey is drawn this many times a hero.

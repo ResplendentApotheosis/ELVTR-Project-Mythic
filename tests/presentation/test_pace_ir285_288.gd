@@ -186,6 +186,7 @@ func test_IR286_T0_the_switch_exists_once_and_is_false_by_default() -> void:
 func test_IR286_T1_T2_the_swap_step_keeps_its_keys_and_the_view_curve_follows_the_switch() -> void:
 	# IR-286 test 1 is run with the switch set to TRUE in the test (IR-359); the plan keeps its numbers in both positions, the view reads the switch (JuiceCurves.view_swap_ease)
 	assert_true(JS.set_switch(P.AS_PATH, "SWAP_WOBBLE_ENABLED", true), "the switch can be set at run time (static var, IR-359)")
+	JC.call("latch")   # a move starts: the view reads the latched state (IR-359)
 	var sw_on: Dictionary = _first(JM.run("plain").steps, "swap")
 	var inv_on: Dictionary = _first(JM.run("invalid").steps, "invalid_swap")
 	assert_between(float(sw_on.get("overshoot", 0.0)), 0.08 - EPS, 0.12 + EPS, "ON: overshoot 8 to 12 percent (IR-145)")
@@ -195,6 +196,7 @@ func test_IR286_T1_T2_the_swap_step_keeps_its_keys_and_the_view_curve_follows_th
 		peak_on = maxf(peak_on, JC.call("view_swap_ease", float(i) / 100.0, 0.10))
 	assert_gt(peak_on, 1.08, "ON: the view curve passes its target (IR-145)")
 	JS.set_switch(P.AS_PATH, "SWAP_WOBBLE_ENABLED", false)
+	JC.call("latch")
 	var sw_off: Dictionary = _first(JM.run("plain").steps, "swap")
 	assert_eq(sw_off, sw_on, "OFF: the swap step has the same keys and numbers (IR-359: the view ignores them)")
 	assert_eq(_first(JM.run("invalid").steps, "invalid_swap"), inv_on, "OFF: the refused bounce too")

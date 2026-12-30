@@ -212,3 +212,45 @@ static func worst_overlaps(steps: Array, before: Dictionary, cell: Vector2i, unt
 						with_float = maxf(with_float, maxf(0.0, 1.0 - absf(pos.x - at.x)) * maxf(0.0, 1.0 - absf(pos.y - at.y)))
 		t += FRAME
 	return {"in_cell": in_cell, "with_float": with_float}
+
+
+## (NEW 30 Dec 2026, IR-367 (3a), IR-296, OQ-393 option A, OWNER confirmed) Like worst_overlaps, but ONLY in the FLOATING phase (the lantern at full alpha: every frame with alpha 1.0 and the first frame with an
+## alpha below 1.0) and measured at the piece's CENTRE: the depth by which the piece's centre lies inside the box (the lantern's cell, or the floating picture's box) as a share of a cell, 0 when the centre is
+## outside. Later frames (the lantern fading, the piece entering over it) are not measured here: they are covered by "bare = 0 in every frame". {"in_cell", "with_float", "frames"}.
+static func worst_centre_depth_full_alpha(steps: Array, before: Dictionary, cell: Vector2i, until: float) -> Dictionary:
+	var in_cell: float = 0.0
+	var with_float: float = 0.0
+	var frames: int = 0
+	var past_full: bool = false
+	var t: float = 0.0
+	while t <= until and not past_full:
+		var cur: Array = []
+		for f in PictureTimeline.lantern_floats_at(steps, t):
+			if (f.cell as Vector2i) == cell:
+				cur.append(f)
+		if not cur.is_empty():
+			var full: bool = true
+			for f in cur:
+				if float(f.alpha) < 0.999:
+					full = false
+			if not full:
+				past_full = true   # this is the first frame below alpha 1.0: still measured, the last one
+			frames += 1
+			for p in PictureTimeline.all_pictures_at(steps, t, before):
+				var layer: String = String(p.layer)
+				if (layer == "standing" or layer == "moving") and not bool(p.get("hidden", false)) and float(p.scale) > 0.5:
+					var pos: Vector2 = Vector2(p.cell)
+					in_cell = maxf(in_cell, _centre_depth(pos, Vector2(cell)))
+					for f in cur:
+						with_float = maxf(with_float, _centre_depth(pos, Vector2(cell) - Vector2(0.0, float(f.rise_cells))))
+		t += FRAME
+	return {"in_cell": in_cell, "with_float": with_float, "frames": frames}
+
+
+## How far (as a share of a cell, 0 to 0.5) the point `pos` lies inside the unit box centred on `box`; 0 when outside.
+static func _centre_depth(pos: Vector2, box: Vector2) -> float:
+	var dx: float = 0.5 - absf(pos.x - box.x)
+	var dy: float = 0.5 - absf(pos.y - box.y)
+	if dx <= 0.0 or dy <= 0.0:
+		return 0.0
+	return minf(dx, dy)

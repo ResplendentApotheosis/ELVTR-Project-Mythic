@@ -207,8 +207,9 @@ func test_IR161_the_band_is_the_same_for_every_prompt_of_a_size() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var second: Rect2 = bubble.call("box_rect")
-	assert_almost_eq(first.position.y, second.position.y, 0.5, "1.start and 1.first_move: the bubble does not jump")
-	assert_almost_eq(first.size.y, second.size.y, 0.5)
+	# IR-345 (30 Dec 2026): the box height follows the line count and grows upward; the BOTTOM edge stays at the same y for every banner (IR-326)
+	assert_almost_eq(first.end.y, second.end.y, 0.5, "1.start and 1.first_move: the bubble bottom does not jump")
+	assert_gt(first.size.y, 0.0, "IR-345: the height follows the line count, so two banners may differ in height; both have a box")
 
 
 # ---------------------------------------------------------------- hint hand and drag path (test case 3)

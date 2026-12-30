@@ -1715,6 +1715,7 @@ effective filter of a piece tile = LINEAR_WITH_MIPMAPS (tile's own texture_filte
 FlickerProbe (tools/timing/flicker_probe.gd, class_name FlickerProbe, static): return_share(frames: Array of Image) -> float; report(per_move: Dictionary name -> share) -> {"worst", "worst_share", "ok" (all <= 0.01)}
 ```
 Spec question for rules-keeper: IR-179 (5) says a slide's progress never decreases, yet IR-145's swap overshoot (0.10) is not in the listed `bounce` windows; the test allows ONE direction change in the swap ease (as IR-165 (3) does).
+T3 (30 Dec 2026, producer decision): sampled at fixed 1/60 s steps; two live pictures on one spot fail in any frame, except (a) the swap's own two pieces for one frame and (b) two pictures that are BOTH above the visible board (cell y < -0.5, off-screen spawn staging), which are ignored. mark:N effect pictures on a piece and column crossings on the board still count.
 ### 48.5 IR-180 empty cells
 No new function. The plan removes each cleared piece at contact + 0.12 s (row Rocket: s + j x travel / 9 + 0.12 for column j; a column Rocket one cell after another) and starts the fall / refill per cell; measured by tests/presentation/test_empty_cells_ir180.gd with PictureTimeline.board_at + moving_at (falling copy id "piece:<destination cell>").
 ### 48.6 IR-181 hit specials

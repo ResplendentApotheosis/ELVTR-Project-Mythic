@@ -172,3 +172,38 @@ static func bounce_offset(t: float, distance: float, overshoot: float, out: floa
 	if u < 0.7:
 		return lerpf(distance, -overshoot, 0.5 - 0.5 * cos(u / 0.7 * PI))
 	return lerpf(-overshoot, 0.0, 0.5 - 0.5 * cos((u - 0.7) / 0.3 * PI))
+
+
+# ---------------------------------------------------------------- IR-359: what the VIEW draws, by the two debug switches
+
+## The two switches as the current move uses them. latch() copies them at the start of a move; a tick during a move changes the next move only.
+static var _latched: Dictionary = {}
+
+
+## The view calls this once at the start of each move.
+static func latch() -> void:
+	_latched = {"swap_wobble": AnimationSteps.SWAP_WOBBLE_ENABLED, "landing_juice": AnimationSteps.LANDING_JUICE_ENABLED}
+
+
+## {"swap_wobble": bool, "landing_juice": bool}: the latched state (the live switches before the first latch).
+static func latched() -> Dictionary:
+	if _latched.is_empty():
+		return {"swap_wobble": AnimationSteps.SWAP_WOBBLE_ENABLED, "landing_juice": AnimationSteps.LANDING_JUICE_ENABLED}
+	return _latched
+
+
+## The swap slide: with the wobble on the plan's overshoot curve, off a plain ease-out that never passes 1.0.
+static func view_swap_ease(t: float, overshoot: float) -> float:
+	return swap_ease(t, overshoot if bool(latched().swap_wobble) else 0.0)
+
+
+## The name of the tween curve the view slides a swap with ("back" with the wobble, else "out"). The plan's own ease is ignored.
+static func view_swap_ease_name() -> String:
+	return "back" if bool(latched().swap_wobble) else "out"
+
+
+## The landing: with the juice on land_offset(t), off a flat piece (scale 1, no dip).
+static func view_land_offset(t: float) -> Dictionary:
+	if bool(latched().landing_juice):
+		return land_offset(t)
+	return {"scale": Vector2.ONE, "drop": 0.0}

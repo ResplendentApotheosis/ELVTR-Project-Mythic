@@ -1,5 +1,5 @@
 # GUT tests for IR-356 (30 Dec 2026, producer's slow-move scan): the 153 moves of tools/timing/slow_moves_report.txt section A are the regression set. A FROZEN copy is kept in tests/data/slow_moves_153_frozen.txt
-# (level, seed, move, producer's bare time); every move is replayed by level/seed/move with FP.run (tests/helpers/picture_bare.gd) and passes only when no cell is bare by picture 0.50 s or more (exempt: lantern float wait,
+# (level, seed, move, producer's bare time); every move is replayed by level/seed/move with FP.run (tests/helpers/picture_bare.gd) and passes only when no cell is DRAWN bare (live or held picture, IR-367) 0.50 s or more or over 2 frames (CHANGED 30 Dec 2026: the lantern is not exempt, only the named list of IR-367 (5a); exempt: the
 # Orb + Orb whirl, finale, cells the logic leaves empty, Skip). Before the fixes 153 fail, after: 0. The 229 plans over 2.5 s are only COUNTED (printed before and after, OQ-387 e: no pass limit).
 # A move that cannot be reproduced is listed and FAILS the replay test (it is never dropped). Tests 2 to 5 FAIL today. Check: run this file with -gselect=test_slow_moves_regression_ir356 (about 5 minutes).
 extends GutTest
@@ -51,7 +51,7 @@ func test_IR356_2_every_one_of_the_153_moves_has_no_cell_bare_0_50_s_by_picture(
 		var line: String = "%s: longest bare %.2f s at row %d col %d (producer's reading %.2f s at %s; plan %.2f s)" % [tag, r.worst, (r.cell as Vector2i).y, (r.cell as Vector2i).x, e.bare_s, str(e.cell), r.total]
 		if float(e.bare_s) > 1.0 or float(e.row8_s) >= 0.5:
 			named.append(line)
-		if PB.fails(float(r.worst), 0.0):
+		if PB.fails_move(r):
 			bad.append(line)
 	for l in named:
 		print("IR356 named move: %s" % l)
@@ -104,3 +104,21 @@ func test_IR356_5_plans_over_2_5_s_are_counted_before_and_after_no_pass_limit() 
 	print("IR356 plans over 2.5 s: before %d (spec says 229), after %d; per level after: %s" % [before_total, after_total, str(per_level)])
 	assert_gt(before_total, 200, "the before counts are on file")
 	pending("IR356 (3): plans over 2.5 s printed only (OQ-387 e): before %d, after %d" % [before_total, after_total])
+
+
+func test_IR356_5_CHANGED_a_lantern_float_wait_passes_because_the_lantern_is_drawn_not_because_it_is_exempt() -> void:
+	# CHANGED 30 Dec 2026 (IR-367): the lantern's picture is held in its cell through the float and the wait: `bare` 0, `live_bare` printed; the move passes the same gate as any other.
+	var L := preload("res://tests/helpers/lantern_v2.gd")
+	var b: BoardModel = L.board_with([[4, 4, 0, "R"]])
+	var before: Dictionary = BoardSnapshot.piece_grid(b)
+	var events: Array[BoardEvent] = L.match_beside(b, "R")
+	var steps: Array[Dictionary] = AnimationSteps.build(events, before, b)
+	assert_eq(L.count(events, "lantern_lit"), 1, "precondition: a lantern is lit")
+	assert_true(PB.held_api(), "PictureTimeline.held_pictures_at exists (tests/API_CONTRACT_d.md)")
+	var r: Dictionary = PB.measure(steps, before, BoardSnapshot.piece_grid(b))
+	var cell: Vector2i = Vector2i(4, 4)
+	print("IR356 lantern move: bare %.3f s, live_bare %.3f s, held %s" % [PB.bare_of(r, cell), float((r.live_by_cell as Dictionary).get(cell, 0.0)), str((r.held_by_cell as Dictionary).get(cell, []))])
+	assert_false(PB.fails_move(r), "the lantern move passes: %s" % str(PB.failing_runs(r)))
+	assert_almost_eq(PB.bare_of(r, cell), 0.0, 0.0001, "the lantern cell is drawn at every frame (bare 0)")
+	assert_gt(float((r.live_by_cell as Dictionary).get(cell, 0.0)), 0.20, "live_bare is printed: the cell has no live piece for the float's length at least")
+	assert_true(((r.held_by_cell as Dictionary).get(cell, []) as Array).has("lantern"), "the held kind is lantern")

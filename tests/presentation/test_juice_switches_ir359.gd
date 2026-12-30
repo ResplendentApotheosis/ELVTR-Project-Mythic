@@ -89,6 +89,7 @@ func test_IR359_3_both_on_overshoot_squash_and_dip_are_as_before() -> void:
 	if not _need_view_api():
 		return
 	_set_both(true)
+	JC.call("latch")   # a move starts: the view reads the latched state (IR-359)
 	var peak: float = 0.0
 	for i in range(101):
 		peak = maxf(peak, float(JC.call("view_swap_ease", float(i) / 100.0, 0.10)))
@@ -111,10 +112,12 @@ func test_IR359_3b_each_switch_is_independent() -> void:
 		return
 	assert_true(JS.set_switch(AS, SWAP_NAME, true))
 	assert_true(JS.set_switch(AS, LAND_NAME, false))
+	JC.call("latch")
 	assert_gt(float(JC.call("view_swap_ease", 0.8, 0.10)), 1.0, "wobble on, landing off: the swap overshoots")
 	assert_eq(((JC.call("view_land_offset", 0.06) as Dictionary).scale as Vector2), Vector2.ONE, "and the landing is flat")
 	assert_true(JS.set_switch(AS, SWAP_NAME, false))
 	assert_true(JS.set_switch(AS, LAND_NAME, true))
+	JC.call("latch")
 	assert_lte(float(JC.call("view_swap_ease", 0.8, 0.10)), 1.0, "wobble off, landing on: no overshoot")
 	assert_ne(((JC.call("view_land_offset", 0.06) as Dictionary).scale as Vector2), Vector2.ONE, "the landing squashes")
 

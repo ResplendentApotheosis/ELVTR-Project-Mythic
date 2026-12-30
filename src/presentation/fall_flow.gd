@@ -774,13 +774,13 @@ static func _place_spawns(steps: Array[Dictionary], spawns: Array[int], done: Ar
 ## start came out earlier than the pass before it is moved up to it). The view and the plan tracker hand pieces from pass to pass in start order.
 static func keep_order(steps: Array[Dictionary]) -> void:
 	var last: Dictionary = {}   # anchor step -> latest start of its passes so far
+	var starts: Array[float] = AnimationSteps.start_times(steps)   # computed once; only a changed offset makes it stale (the steps before i never change)
 	for i in range(steps.size()):
 		var s: Dictionary = steps[i]
 		var t: String = String(s.type)
 		if (t != "fall" and t != "spawn") or not s.has("with") or bool(s.get("snap", false)):
 			continue
 		var a: int = int(s.with)
-		var starts: Array[float] = AnimationSteps.start_times(steps)
 		var prev: float = float(last.get(a, -1.0))
 		if starts[i] < prev:   # even by one float step: the tracker sorts by exact start, then index
 			s["offset"] = float(s.get("offset", 0.0)) + (prev - starts[i]) + 0.000000001

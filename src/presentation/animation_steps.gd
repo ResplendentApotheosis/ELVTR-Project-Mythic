@@ -12,8 +12,10 @@ extends RefCounted
 
 ## IR-285 (28 Dec 2026, OWNER DECISION): every movement is this much slower, judged per piece. The ONE place for the pace: set it to 1.0 to get the old times back.
 const PACE_FACTOR: float = 1.15
-## IR-286: the swap wobble (the ease-out-back overshoot of IR-145). Owner: change true to false, save, run the game again to compare. Nothing else changes.
-const SWAP_WOBBLE_ENABLED: bool = true
+## IR-286 / IR-359: the swap wobble (the ease-out-back overshoot of IR-145), OFF by default. A debug switch the owner can tick at run time (DebugPanel); the PLAN never reads it, only the view does.
+static var SWAP_WOBBLE_ENABLED: bool = false
+## IR-359: the landing squash, dip and return (IR-147), OFF by default. Same rule: the plan keeps its numbers, the view reads the switch.
+static var LANDING_JUICE_ENABLED: bool = false
 ## IR-287: the longest a cleared cell may stay empty, counted from its pop start (0.25 s plus the pace).
 const EMPTY_LIMIT: float = 0.29
 const EMPTY_CELL_MAX: float = 0.50   # owner 29 Dec 2026 (OQ-377): no single cell stays empty for this long or longer (a lantern's own float wait excepted)
@@ -122,6 +124,8 @@ static func piece_moves(steps: Array[Dictionary]) -> Array[Dictionary]:
 				out[a]["legs"] = legs3
 				out[a]["to"] = out[b].to
 				out[a]["end"] = out[b].end
+				out[a]["step_first"] = int(out[a].get("step_first", out[a].step))   # the first leg's step; "step" is the step of the LAST leg (the one that enters the cell, IR-353)
+				out[a]["step"] = out[b].step
 				out.remove_at(b)
 				merged = true
 				break
@@ -333,11 +337,11 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 					crane_pair = true
 				last_swap = e.cells.duplicate()
 				_swap_looks(looks, e.cells[0], e.cells[1])
-				var swap_step: Dictionary = {"type": "swap", "from": e.cells[0], "to": e.cells[1], "duration": SWAP, "ease": "back" if SWAP_WOBBLE_ENABLED else "out", "overshoot": 0.10 if SWAP_WOBBLE_ENABLED else 0.0}
+				var swap_step: Dictionary = {"type": "swap", "from": e.cells[0], "to": e.cells[1], "duration": SWAP, "ease": "back", "overshoot": 0.10}
 				_mark_swap(swap_step, events, i, looks, combo_swap)   # IR-218 / IR-219: which swapped pictures lift (Cranes) or glow (Orbs)
 				steps.append(swap_step)
 			"invalid_swap":
-				steps.append({"type": "invalid_swap", "from": e.cells[0], "to": e.cells[1], "duration": INVALID_SWAP, "ease": "back" if SWAP_WOBBLE_ENABLED else "out", "overshoot": 0.10 if SWAP_WOBBLE_ENABLED else 0.0})
+				steps.append({"type": "invalid_swap", "from": e.cells[0], "to": e.cells[1], "duration": INVALID_SWAP, "ease": "back", "overshoot": 0.10})
 			"match":
 				for c in e.cells:
 					if looks.has(c) and BoardModel.SPECIAL_KINDS.has(String(looks[c].get("kind", ""))):
@@ -681,6 +685,8 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 	FallFlow.crane_slots(steps)   # IR-233: the columns of a Crane's vacated slot move at the take-off
 	FallFlow.apply(steps)   # IR-231: the gravity passes of one stage are one overlapping flow
 	FallFlow.finish_slots(steps)
+	_column_waits_for_takeoff(steps)   # IR-353 (1)
+	_hold_for_waiting_slots(steps)   # IR-355 (3)
 	_hold_falls_for_stage_clears(steps)
 	PlanTiming.settle_set_offs(steps)
 	PlanTiming.settle_rocket_waits(steps)   # IR-169 (7): a set-off Rocket waits for a piece still falling in its beam
@@ -695,6 +701,10 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 	_hold_lantern_cells(steps)   # IR-296: the lantern lifts before a piece comes into its cell
 	PlanTiming.stamp_cause_done(steps)   # the nudge may have lengthened a fall: the cause of the next step is complete when it is
 	_parallel_crane_target(steps)   # IR-353
+	_blast_with_its_clear(steps)   # IR-354 (4)
+	_relink_landings(steps)   # IR-189
+	PlanTiming.settle_set_offs(steps)   # the blast fall may now end later: the next set-off special still waits for it
+	PlanTiming.stamp_cause_done(steps)   # IR-189: the explosion and its 3x3 moved
 	_final_cap(steps)
 	_early_top_spawns(steps)
 	_stagger_fades(steps)
@@ -2250,6 +2260,27 @@ static func _hold_lantern_cells_raw(steps: Array[Dictionary]) -> void:
 						hits.append({"step": j, "cell": c4, "start": at4})
 						earliest = minf(earliest, at4)
 						grew = true
+		# IR-367 (3a): the piece that enters the lantern's cell starts early enough to be drawn over 25 percent of it in the frame after the float's last frame, and covers it by 25 percent or less
+		# while the float still runs (a fall speeds up: its centre is 0.75 cell above the lantern at the share u^2 of its way).
+		var float_end: float = first
+		var passes_through: bool = false   # a piece that falls THROUGH the lantern's cell to a lower one would cover the floating lantern: no early start then
+		for h0 in hits:
+			if (h0["cell"] as Vector2i).x == cell.x and (h0["cell"] as Vector2i).y > cell.y:
+				passes_through = true
+		for h in hits:
+			if passes_through or h["cell"] != cell or (h.has("from") and (h["from"] as Vector2i).x != cell.x):
+				continue
+			var hs: Dictionary = steps[int(h.step)]
+			var from_y: float = float((h["from"] as Vector2i).y) if h.has("from") else float(cell.y) - float((hs.get("rise", {}) as Dictionary).get(cell.x, 1))
+			if from_y >= float(cell.y) - 0.001:
+				break
+			var share: float = clampf((float(cell.y) - 0.75 - from_y) / (float(cell.y) - from_y), 0.0, 1.0)
+			var t_move: float = move_time(hs, cell) if String(hs.type) == "fall" else float(hs.get("fall_time", hs.get("duration", 0.3)))
+			var lead_in: float = sqrt(share) * t_move - 0.5 / 60.0
+			var want_first: float = float_end - maxf(lead_in, 0.0) - (float(h.start) - earliest)
+			if want_first >= earliest - 0.0005 and want_first < first:
+				first = want_first
+			break
 		if hits.is_empty() or earliest >= first - 0.0005:
 			continue
 		var delta: float = first - earliest
@@ -3044,6 +3075,11 @@ static func _overlay_survives(events: Array[BoardEvent], cell: Vector2i) -> bool
 ## IR-180: after a beam, blast or ball clears cells one by one, each column falls and refills as soon as ITS cells are gone, not after the whole line.
 ## The fall and the refill start with the clear step; each column (each new piece) waits for the removal of the cells above it (their delay + the pop).
 static func _stagger_falls(steps: Array[Dictionary]) -> void:
+	var has_converted_slots: bool = false   # one look: only a plan with a converted special waiting on its slot needs the slot times
+	for s0 in steps:
+		if String(s0.type) == "fire" and bool(s0.get("from_slot", false)):
+			has_converted_slots = true
+			break
 	for f in range(steps.size()):
 		var s: Dictionary = steps[f]
 		var kind: String = String(s.type)
@@ -3099,6 +3135,12 @@ static func _stagger_falls(steps: Array[Dictionary]) -> void:
 		var removed: Dictionary = {}   # cleared cell -> seconds after the clear starts that its picture is gone
 		for k in range(cells.size()):
 			removed[cells[k]] = (float(delays[k]) if k < delays.size() else 0.0) + POP_FALL_GAP   # IR-224: the cell counts as gone at the START of its pop; the dying picture is on the fade layer
+		if has_converted_slots:   # IR-355 (3): a converted special that waits on its slot keeps the cell filled until its own fire leaves it: nothing falls in before (the fire time is absolute)
+			var st_free: Array[float] = start_times(steps)
+			var free_at: Dictionary = _free_map(steps, st_free)
+			for cell_w in free_at:
+				if removed.has(cell_w) and float(free_at[cell_w]) - st_free[c] > float(removed[cell_w]):
+					removed[cell_w] = float(free_at[cell_w]) - st_free[c] + POP_FALL_GAP
 		if clear.has("with"):   # IR-226: a drop item a booster collects leaves its cell at its own contact; what falls into that cell waits for it (like a pop)
 			for j in range(steps.size()):
 				if String(steps[j].type) == "collect" and steps[j].has("with") and int(steps[j].with) == int(clear.with) and steps[j].has("cell"):
@@ -3460,6 +3502,8 @@ static func _early_refill_one(steps: Array[Dictionary], f: int, s_index: int, fi
 		var block_row: int = _later_clear_row(steps, starts, hole, float(h.t), f)
 		if block_row < 0 and not bool(h.get("takeoff", false)) and _clear_shows_later(steps, starts, hole, float(h.t)):
 			continue   # a later clear in this column (after this fall) still has pieces on screen: wait for the real fall
+		if _orb_pops_column_later(steps, f, hole):
+			continue   # IR-355: the Orb's clear (a later step) pops a cell of this column: no piece is dropped into a cell the Orb pops afterwards
 		var shifted: Array[Dictionary] = []
 		var top: int = hole.y
 		for m in entries:
@@ -3550,6 +3594,21 @@ static func _refill_with_wave(steps: Array[Dictionary]) -> void:
 			s["duration"] = longest + 0.2
 			s["base_duration"] = s["duration"]
 			break
+
+
+## IR-355: true when a clear step after step `f` that belongs to an Orb fire pops a cell at or above `hole` in its column.
+static func _orb_pops_column_later(steps: Array[Dictionary], f: int, hole: Vector2i) -> bool:
+	for k in range(f + 1, steps.size()):
+		var s: Dictionary = steps[k]
+		if String(s.type) != "clear" or not s.has("with"):
+			continue
+		var w: int = int(s.get("with", -1))
+		if w < 0 or w >= steps.size() or String(steps[w].type) != "fire" or String(steps[w].get("name", "")) != "orb_fire":
+			continue
+		for c in s.cells:
+			if (c as Vector2i).x == hole.x and (c as Vector2i).y <= hole.y:
+				return true
+	return false
 
 
 ## The lowest row (largest y) of a clear in `hole`'s column, at or above it, that is still on screen after `t` (-1 when there is none): the pieces above it cannot drop yet.
@@ -4133,3 +4192,351 @@ static func whirl_pos(from: Vector2i, other: Vector2i, local: float, duration: f
 	var arm: Vector2 = Vector2(from) - mid
 	var share: float = clampf(local / maxf(duration, 0.001), 0.0, 1.0)
 	return mid + arm.rotated(TAU * float(rounds) * share)
+
+
+
+
+## IR-355 (3): a converted special that waits to fire keeps its slot filled, and nothing falls into it (or out from under it) before its own fire has left the cell. A piece whose
+## path crosses a waiting slot, and every piece behind it in the same column of that fall step, starts when the special leaves. Looks only: the pieces go where the logic puts them.
+static func _hold_for_waiting_slots(steps: Array[Dictionary]) -> void:
+	var starts: Array[float] = start_times(steps)
+	var free: Dictionary = _free_map(steps, starts)
+	if free.is_empty():
+		return
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if String(s.type) != "fall" or (s.moves as Array).is_empty():
+			continue
+		var md: Dictionary = s.get("move_delays", {})
+		var cd: Dictionary = s.get("column_delays", {})
+		var by_col: Dictionary = {}   # column -> its moving pieces
+		for m in s.moves:
+			if m["from"] != m["to"]:
+				var col_list: Array = by_col.get(int(m["from"].x), [])
+				col_list.append(m)
+				by_col[int(m["from"].x)] = col_list
+		var changed: bool = false
+		var new_md: Dictionary = md.duplicate()
+		for col in by_col:
+			var col_moves: Array = by_col[col]
+			col_moves.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["from"].y) > int(b["from"].y))   # the lowest piece first
+			var wait_t: float = 0.0   # a piece waits for the slots on its own path and for every piece below it in the column (those stay put until they may move)
+			for m in col_moves:
+				var from2: Vector2i = m["from"]
+				var to2: Vector2i = m["to"]
+				var begin: float = starts[i] + float(md.get(to2, cd.get(to2.x, 0.0)))
+				for y in range(from2.y + 1, to2.y + 1):
+					var slot: Vector2i = Vector2i(from2.x, y)
+					if free.has(slot) and float(free[slot]) > begin + 0.0005:
+						wait_t = maxf(wait_t, float(free[slot]))
+				if wait_t > 0.0 and wait_t - starts[i] > float(new_md.get(to2, cd.get(to2.x, 0.0))) + 0.0005:
+					new_md[to2] = wait_t - starts[i]
+					changed = true
+		if not changed:
+			continue
+		s["move_delays"] = new_md
+		s["staggered"] = true
+		var longest: float = 0.0
+		for to_k in new_md:
+			longest = maxf(longest, float(new_md[to_k]) + move_time(s, to_k))
+		for dk in ["duration", "base_duration"]:
+			s[dk] = maxf(float(s.get(dk, 0.0)), longest)
+		for j in range(i + 1, steps.size()):   # the spawn that falls with it keeps pace
+			var sp: Dictionary = steps[j]
+			if String(sp.type) == "spawn" and int(sp.get("with", -1)) == i:
+				for dk2 in ["duration", "base_duration"]:
+					sp[dk2] = maxf(float(sp.get(dk2, 0.0)), float(s.duration))
+				break
+
+
+
+
+
+## IR-189: a pinned Crane landing is the end of its flight. _blast_with_its_clear moves every pinned step after the old pop time, which can leave a landing (and its thud) BEFORE its take-off's flight has ended
+## when the take-off itself was re-timed by the set-off pass. The landing goes back to take-off start + flight; the thud and any other step pinned on the same old time move with it. Looks only.
+static func _relink_landings(steps: Array[Dictionary]) -> void:
+	for i in range(steps.size()):
+		var lf: Dictionary = steps[i]
+		if String(lf.type) != "fire" or String(lf.get("name", "")) != "crane_landing" or not lf.has("at"):
+			continue
+		var takeoff: int = -1
+		for j in range(i - 1, -1, -1):
+			if String(steps[j].type) == "fire" and String(steps[j].get("name", "")) == "crane_takeoff" and steps[j].get("target", NO_CELL) == lf.get("target", lf.cell):
+				takeoff = j
+				break
+		if takeoff < 0 or not steps[takeoff].has("at"):
+			continue
+		var want: float = float(steps[takeoff].at) + float(steps[takeoff].duration)
+		var delta: float = want - float(lf.at)
+		if absf(delta) <= 0.0005:
+			continue
+		var old_at: float = float(lf.at)
+		for k in range(steps.size()):
+			if steps[k].has("at") and absf(float(steps[k].at) - old_at) <= 0.0005 and (k == i or String(steps[k].type) == "crane_thud"):
+				steps[k]["at"] = float(steps[k].at) + delta
+
+
+## IR-354 (4): a set-off Firecracker explodes in the frame its hop has ended (contact + 0.12 s) or, when a piece that is earlier in logic order is still falling into its 3x3, in the frame
+## the last such piece lands, and its 3x3 starts to pop in that same frame (the clear plays with the blast step). Whatever was pinned after the old clear time moves by the same amount, so
+## the chain keeps its order and no dead stretch is left. Looks only; the pop's own delays (centre first) are kept.
+static func _blast_with_its_clear(steps: Array[Dictionary]) -> void:
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if String(s.type) != "fire" or String(s.get("name", "")) != "blast" or not s.has("set_off_by") or not s.has("at") or bool(s.get("snap", false)):
+			continue
+		var starts: Array[float] = start_times(steps)
+		var area: Array = s.cells
+		var j_clear: int = -1
+		for j in range(i + 1, steps.size()):
+			var c0: Dictionary = steps[j]
+			if String(c0.type) != "clear" or bool(c0.get("skip_pop", false)) or (c0.has("at") and not (int(c0.get("with", -1)) == i)):
+				continue
+			var cells0: Array = c0.cells
+			if cells0.size() == area.size() and area.all(func(a: Vector2i) -> bool: return cells0.has(a)):
+				j_clear = j
+				break
+		if j_clear < 0:
+			continue
+		var clear: Dictionary = steps[j_clear]
+		var delays: Array = clear.get("delays", [])
+		var centre: int = (clear.cells as Array).find(s.cell)
+		var centre_delay: float = float(delays[centre]) if centre >= 0 and centre < delays.size() else 0.0
+		var old_pop: float = starts[j_clear] + centre_delay
+		var hop: float = -INF
+		for k in range(steps.size()):
+			if String(steps[k].type) == "special_bounce" and steps[k].get("cell", NO_CELL) == s.cell and starts[k] <= starts[i] + 0.0005:
+				hop = maxf(hop, starts[k])
+		var want: float = hop + HOP if hop > -INF else float(s.at)
+		var line: Dictionary = {}
+		for a in area:
+			line[a] = true
+		var own: Array[int] = PlanTiming._moves_with(steps, i)
+		var want_full: float = want   # the same, counting the pieces above the area too (the ones that fall into it after the clear)
+		for j in range(i):
+			if bool(steps[j].get("snap", false)) or own.has(j):
+				continue
+			for pc in PlanTiming._pieces_of(steps[j], starts[j]):
+				if pc.to == s.cell:
+					continue
+				if line.has(pc.to):
+					want = maxf(want, float(pc.land))
+					want_full = maxf(want_full, float(pc.land))
+				elif area.any(func(a: Vector2i) -> bool: return a.x == pc.to.x and pc.to.y < a.y):
+					want_full = maxf(want_full, float(pc.land))
+		if want_full - want > 0.25:   # the columns above would still be waiting for pieces long after the 3x3 was cleared: the cells would stand empty, so the explosion waits for them too
+			want = want_full
+		var old_at: float = float(s.at)
+		var target: float = want
+		if clear.has("with") and int(clear.with) == i:
+			target = want
+		if absf(target - old_pop) <= 0.0005 and int(clear.get("with", -1)) == i:
+			continue
+		var shift: float = target - old_pop   # moves what was pinned after the old clear time
+		var anchor: float = old_pop - 0.0005
+		for k in range(i + 1, steps.size()):
+			if steps[k].has("at") and float(steps[k].at) >= anchor and k != j_clear and int(steps[k].get("with", -1)) != i:
+				for key in PlanTiming.ABSOLUTE_KEYS:
+					if steps[k].has(key):
+						steps[k][key] = float(steps[k][key]) + shift
+		s["at"] = target
+		var natural: float = (hop + HOP) if hop > -INF else old_at   # the frame the hop has ended
+		if target > natural + 0.0005 or target > old_at + 0.0005:
+			s["hold_rule"] = "IR-169"   # the explosion waits for the earlier falls into its area (named hold)
+			s["hold"] = true
+		clear["with"] = i   # the 3x3 pops in the frame the explosion is drawn
+		clear["depends_on"] = i   # IR-189: its cause is the explosion
+		clear["offset"] = centre_delay * 0.0
+		starts = start_times(steps)
+		_hold_columns_for_landings(steps, i, j_clear, target)
+		starts = start_times(steps)
+
+
+## IR-354 (4): the falls that follow a blast's 3x3 may start at the explosion, but a piece of a column starts only when the piece above its own cell (from an earlier fall) has landed there: each
+## column of the follow-up fall and refill waits for the latest such landing. Looks only.
+static func _hold_columns_for_landings(steps: Array[Dictionary], fire_i: int, clear_i: int, explosion: float) -> void:
+	var starts: Array[float] = start_times(steps)
+	var own: Array[int] = PlanTiming._moves_with(steps, fire_i)
+	var chain: Array[int] = []
+	for k in range(clear_i + 1, steps.size()):
+		var w: int = int(steps[k].get("with", -1))
+		if w == clear_i or chain.has(w):
+			if String(steps[k].type) == "fall" or String(steps[k].type) == "spawn":
+				chain.append(k)
+	if chain.is_empty():
+		return
+	var land_in: Dictionary = {}   # cell -> latest landing from steps before the blast
+	for j in range(fire_i):
+		if bool(steps[j].get("snap", false)) or own.has(j):
+			continue
+		for pc in PlanTiming._pieces_of(steps[j], starts[j]):
+			land_in[pc.to] = maxf(float(land_in.get(pc.to, 0.0)), float(pc.land))
+	var col_wait: Dictionary = {}   # column -> time its follow-up pieces may start
+	for k in chain:
+		if String(steps[k].type) != "fall":
+			continue
+		for m in steps[k].moves:
+			var from: Vector2i = m["from"]
+			if land_in.has(from) and float(land_in[from]) > explosion + 0.0005:
+				col_wait[from.x] = maxf(float(col_wait.get(from.x, 0.0)), float(land_in[from]))
+	if col_wait.is_empty():
+		return
+	for k in chain:
+		var s: Dictionary = steps[k]
+		var longest: float = 0.0
+		if String(s.type) == "fall":
+			var md: Dictionary = (s.get("move_delays", {}) as Dictionary).duplicate()
+			var cd: Dictionary = s.get("column_delays", {})
+			for m in s.moves:
+				var to: Vector2i = m["to"]
+				var from2: Vector2i = m["from"]
+				var cur: float = float(md.get(to, cd.get(to.x, 0.0)))
+				if col_wait.has(from2.x):
+					cur = maxf(cur, float(col_wait[from2.x]) - starts[k])
+				md[to] = cur
+				longest = maxf(longest, cur + move_time(s, to))
+			s["move_delays"] = md
+			s["staggered"] = true
+		else:
+			var sd: Dictionary = (s.get("cell_delays", {}) as Dictionary).duplicate()
+			var sc: Dictionary = s.get("column_delays", {})
+			for p in s.pieces:
+				var cell: Vector2i = p.cell
+				var cur2: float = float(sd.get(cell, sc.get(cell.x, 0.0)))
+				if col_wait.has(cell.x):
+					cur2 = maxf(cur2, float(col_wait[cell.x]) - starts[k])
+				sd[cell] = cur2
+				longest = maxf(longest, cur2 + float(p.get("time", s.get("fall_time", 0.25))))
+			s["cell_delays"] = sd
+			s["staggered"] = true
+		for dk in ["duration", "base_duration"]:
+			s[dk] = maxf(float(s.get(dk, 0.0)), longest)
+
+
+## IR-353 (1): when the logic's fall into a flying Crane's slot comes BEFORE the take-off in the step list (the Crane the swap set off is replaced by a special that was just made above it), the column
+## above the slot must not fall into the cell while the Crane's picture still stands there: the column's pieces (and new pieces) start in the take-off frame, in steps of their own that play
+## with the take-off. Looks only: same pieces, same cells, same order.
+static func _column_waits_for_takeoff(steps: Array[Dictionary]) -> void:
+	var takeoffs: Array[int] = []
+	for i in range(steps.size()):
+		var s: Dictionary = steps[i]
+		if String(s.type) == "fire" and String(s.get("name", "")) == "crane_takeoff" and not s.has("at") and not s.has("with") and not bool(s.get("finale", false)) and not bool(s.get("combo", false)) and not bool(s.get("set_off", false)):
+			takeoffs.append(i)
+	if takeoffs.size() != 1:
+		return
+	var o: int = takeoffs[0]
+	var slot: Vector2i = steps[o].get("from", Vector2i(-1, -1))
+	if slot.x < 0:
+		return
+	var falls: Array[int] = []
+	var spawns: Array[int] = []
+	var squashes: Array[int] = []
+	for j in range(o - 1, -1, -1):
+		var t: String = String(steps[j].type)
+		if t == "clear" or t == "swap" or t == "wave" or t == "convert" or t == "shuffle":
+			break
+		if t == "fall" and not steps[j].has("at") and not (steps[j].moves as Array).is_empty():
+			falls.append(j)
+		elif t == "spawn" and not steps[j].has("at"):
+			spawns.append(j)
+		elif t == "squash":
+			squashes.append(j)
+	var fills: bool = false
+	for p in falls:
+		for m in steps[p].moves:
+			if m["to"] == slot:
+				fills = true
+	if not fills:
+		return
+	var made: Array[Dictionary] = []
+	var taken: Array[Vector2i] = []
+	for p in falls:
+		var early: Array = []
+		var rest: Array = []
+		for m in steps[p].moves:
+			if (m["from"] as Vector2i).x == slot.x and (m["from"] as Vector2i).y <= slot.y and m["from"] != m["to"]:
+				early.append((m as Dictionary).duplicate())
+				taken.append(m["to"])
+			else:
+				rest.append(m)
+		if early.is_empty():
+			continue
+		var fe: Dictionary = steps[p].duplicate(true)
+		fe["moves"] = early
+		for key in ["with", "offset", "at", "depends_on", "cause_done", "hold", "hold_rule", "lead"]:
+			fe.erase(key)
+		fe["with"] = o
+		fe["offset"] = 0.0
+		fe["blocks"] = false
+		fe["lead"] = 0.0
+		fe["slot_early"] = true
+		fe["move_delays"] = {}
+		fe["column_delays"] = {}
+		fe["staggered"] = false
+		var ft: float = float(steps[p].get("fall_time", FALL_BASE))
+		fe["duration"] = ft
+		fe["base_duration"] = ft
+		made.append(fe)
+		var md: Dictionary = (steps[p].get("move_delays", {}) as Dictionary).duplicate()
+		for m2 in early:
+			md.erase(m2["to"])
+		steps[p]["moves"] = rest
+		steps[p]["move_delays"] = md
+	for sp in spawns:
+		var keep: Array = []
+		var take: Array = []
+		for pc in steps[sp].pieces:
+			if (pc.cell as Vector2i).x == slot.x:
+				take.append((pc as Dictionary).duplicate(true))
+			else:
+				keep.append(pc)
+		if take.is_empty():
+			continue
+		var se: Dictionary = steps[sp].duplicate(true)
+		se["pieces"] = take
+		for key in ["with", "offset", "at", "depends_on", "cause_done", "hold", "hold_rule", "lead"]:
+			se.erase(key)
+		se["with"] = o
+		se["offset"] = 0.0
+		se["blocks"] = false
+		se["lead"] = 0.0
+		se["slot_early"] = true
+		var cdl: Dictionary = {}
+		for pc2 in take:
+			cdl[pc2.cell] = 0.0
+		se["cell_delays"] = cdl
+		se["column_delays"] = {}
+		se["staggered"] = false
+		var ft2: float = float(steps[sp].get("fall_time", FALL_BASE))
+		se["duration"] = ft2
+		se["base_duration"] = ft2
+		made.append(se)
+		var old_cd: Dictionary = (steps[sp].get("cell_delays", {}) as Dictionary).duplicate()
+		for pc3 in take:
+			old_cd.erase(pc3.cell)
+		steps[sp]["pieces"] = keep
+		steps[sp]["cell_delays"] = old_cd
+	if made.is_empty():
+		return
+	var fall_time: float = float(made[0].get("duration", FALL_BASE))
+	for q in squashes:
+		var q_take: Array = []
+		var q_keep: Array = []
+		for c in steps[q].cells:
+			if taken.has(c):
+				q_take.append(c)
+			else:
+				q_keep.append(c)
+		if q_take.is_empty():
+			continue
+		var qe: Dictionary = steps[q].duplicate(true)
+		qe["cells"] = q_take
+		for key in ["with", "offset", "at", "depends_on", "cause_done", "lead"]:
+			qe.erase(key)
+		qe["with"] = o
+		qe["offset"] = fall_time
+		qe["blocks"] = false
+		qe["lead"] = 0.0
+		made.append(qe)
+		steps[q]["cells"] = q_keep
+	for e in made:
+		steps.append(e)

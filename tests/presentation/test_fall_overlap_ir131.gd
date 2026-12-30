@@ -13,8 +13,9 @@ const EPS: float = 0.0001
 
 ## CHANGED 26 Dec 2026 (IR-131 NOTE and rewritten first test, IR-223, IR-224): "cleared on screen" means the cell's pop has STARTED. For every falling or spawning piece: 0 <= fall start - the latest pop start on its path (and destination) <= 1/60 s
 ## (so it never starts before a cell on its path starts popping and never later than pop start + 0.12 s); a falling picture may share a cell with a DYING picture, never with a live one: the plan never holds two LIVE standing pictures in one cell.
-func _no_fall_through_shown_pieces(steps: Array, before: Dictionary = {}) -> void:
-	var sv: Dictionary = P.start_versus_pop(steps)
+func _no_fall_through_shown_pieces(steps: Array, before: Dictionary = {}, check_pop: bool = true) -> void:
+	# check_pop is false for Orb + Orb only: IR-349 (30 Dec 2026) starts each refill piece BLAST_REFILL_LAG (0.25 s) after its old piece began to leave, so IR-224 / IR-131 start-at-pop does not apply there
+	var sv: Dictionary = P.start_versus_pop(steps) if check_pop else {"violators": [], "checked": 0}
 	assert_eq(P.violators_text(sv), "", "every fall starts 0 to one frame after the pop start that emptied the cell it waits for (so never later than pop start + 0.12 s)")
 	if not before.is_empty() and P.need(self, "res://src/presentation/picture_timeline.gd", "all_pictures_at"):
 		var end: float = PA.plan_end(steps)
@@ -67,7 +68,7 @@ func test_IR131_combos_have_no_dead_stretch_and_keep_the_final_board() -> void:
 	for id in ["orb_rocket", "orb_firecracker", "orb_crane", "orb_orb", "crane_crane"]:
 		var r: Dictionary = JM.run(id)
 		assert_lte(JM.longest_idle(r.steps), 0.05 + EPS, "%s: no dead stretch" % id)
-		_no_fall_through_shown_pieces(r.steps, r.get("before", {}))
+		_no_fall_through_shown_pieces(r.steps, r.get("before", {}), id != "orb_orb")
 		JM.assert_events_unchanged(self, id)
 
 

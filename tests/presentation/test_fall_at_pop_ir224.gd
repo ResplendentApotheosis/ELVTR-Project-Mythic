@@ -149,7 +149,7 @@ func test_IR224_T7_every_fall_starts_0_to_one_frame_after_the_latest_pop_start_o
 		{"label": "row Rocket", "build": R3.builder({"R-": [[0, 4]]}), "move": R3.tap_move(Vector2i(0, 4))},
 		{"label": "Firecracker", "build": R3.builder({"RF": [[4, 4]]}), "move": R3.tap_move(Vector2i(4, 4))},
 		{"label": "Orb tap", "build": R3.builder({"O": [[4, 4]], "R": [[0, 0], [2, 1], [7, 1], [1, 3], [7, 5], [0, 7], [5, 8]]}), "move": R3.tap_move(Vector2i(4, 4))},
-		{"label": "Orb + Orb", "build": R3.builder({"O": [[4, 4], [5, 4]]}), "move": R3.swap_move(Vector2i(4, 4), Vector2i(5, 4))},
+		# Orb + Orb is not here any more: IR-349 (30 Dec 2026) starts each refill piece 0.25 s after its old piece began to leave (tests/presentation/test_orb_orb_blast_ir349.gd)
 	]
 	for c in cases:
 		var r: Dictionary = R3.check_events(self, c.build, c.move, String(c.label))

@@ -1,0 +1,15 @@
+# fall rework before and after (IR-362): bot runs, seeds 1-8, 30 moves per run, winning moves skipped (the finale is not measured); the same moves in both builds (moves_measured matches)
+# before build: a3cae64 (the last commit before the fall rework 28786ce); the same tools/timing/rework_table.gd and tests/helpers/picture_bare.gd were copied into a throwaway worktree of it
+# after build: 4c5ea67 plus the uncommitted IR-357..362 work (this branch final/visuals-test)
+# longest_bare_cell_s = the longest time one playable cell showed no picture (picture based, as the board draws; IR-352); bare_cells_ge_0_50 = how many such runs reached 0.50 s; longest_no_motion_gap_s = the longest time nothing on the board moved inside a move; gaps_ge_0_4 = moves with such a gap of 0.4 s or more
+# build	level	moves_measured	longest_bare_cell_s	bare_cells_ge_0_50	longest_no_motion_gap_s	gaps_ge_0_4
+before	17	60	2.52	86	0.24	0
+before	18	59	2.44	30	0.23	0
+before	25	149	2.53	264	0.18	0
+before	30	143	2.44	309	0.37	0
+before	35	75	2.41	191	0.22	0
+after	17	60	0.98	5	0.25	0
+after	18	59	0.66	1	0.25	0
+after	25	149	0.98	40	0.27	0
+after	30	143	1.29	19	0.26	0
+after	35	75	1.59	19	0.25	0

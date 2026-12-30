@@ -28,3 +28,4 @@ static func set_switch(path: String, name: String, value: bool) -> bool:
 static func restore_juice() -> void:
 	set_switch(AS_PATH, "SWAP_WOBBLE_ENABLED", false)
 	set_switch(AS_PATH, "LANDING_JUICE_ENABLED", false)
+	JuiceCurves.latch()

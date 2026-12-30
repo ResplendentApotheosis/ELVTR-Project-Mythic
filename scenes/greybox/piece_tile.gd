@@ -37,6 +37,8 @@ func set_facing(new_facing: String) -> void:
 
 
 func _draw() -> void:
+	if texture_filter != DebugSwitches.piece_filter():   # IR-360: PIECE_MIPMAPS (trilinear filtering; it shows on pictures imported with mipmaps)
+		texture_filter = DebugSwitches.piece_filter()
 	if glow:   # IR-219: the soft halo is the picture fx_orb_glow (neutral white), tinted here and pulsing
 		var tex: Texture2D = glow_texture()
 		var s: float = size * (1.55 + 0.08 * (0.5 + 0.5 * sin(glow_time * 18.0)))

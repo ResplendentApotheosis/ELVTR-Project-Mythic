@@ -118,11 +118,8 @@ func test_IR355_3_a_converted_special_that_waits_to_fire_keeps_its_slot_filled()
 		# the slot is filled (a picture covers it) at every frame from the end of the conversion up to its pop
 		var tm: float = st[conv[0]] + float(steps[conv[0]].duration)
 		while tm < pop - 0.02:
-			var covered: bool = false
-			for pic in PictureTimeline.all_pictures_at(steps, tm, rk.before):
-				if not bool(pic.hidden) and PB.FP.overlap_scaled(pic.cell, float(pic.scale), cell) > PB.FP.OVERLAP_LIMIT:
-					covered = true
-					break
+			# CHANGED 30 Dec 2026 (IR-367 (2d), IR-355 (3)): the waiting converted special "fills its slot" with a picture that counts as DRAWN: a live picture or its held slot picture (alpha 0.50 or more).
+			var covered: bool = (PB.drawn_at(steps, tm, rk.before).all as Dictionary).has(cell)
 			if not covered:
 				wait_bare.append("%s bare at %.2f (pop %.2f)" % [str(cell), tm, pop])
 				break

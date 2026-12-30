@@ -11,9 +11,6 @@ const TIED_TINT: Color = Color(0.82, 0.80, 0.80)   # a little darker than a free
 const SHAKE_SECONDS: float = 0.3
 const SHAKE_PX: float = 4.0
 const FREE_SECONDS: float = 0.5        # a freed piece flies out for about this long
-## IR-333: how the finished cart leaves. "wheels" = the wheel pictures turn, the body bounces on the ground, it rolls off the board edge. "old" = the old wheel-less cart (no wheel, no dust)
-## that still rolls off. One constant, owner picks after seeing both; "wheels" until then (PROVISIONAL). ObstacleTheme.TEXTURES CART_tied / CART_open must point at the old pictures for "old".
-const CART_STYLE: String = "wheels"
 const ROLL_BOUNCES: int = 3             # IR-333: the cart body bounces this many times while it rolls ...
 const ROLL_BOUNCE_HEIGHT: float = 0.1  # ... each time up to this share of a cell (at most 0.15, "bouncing slightly")
 const ROLL_SECONDS: float = 0.95 * AnimationSteps.PACE_FACTOR       # the finished cart leaves in four beats (IR-243) in this long (at most 1.0 s, OQ-323 b)
@@ -160,8 +157,6 @@ const WHEEL_SQUASH: float = 86.0 / 192.0   # side-on look: the parent node's x s
 ## The two wheels (left, right) for a cart picture drawn in `picture_rect`. Each is a parent node (holds the squash) with a child
 ## sprite (holds the turn): {side, center, parent_scale, parent_rotation, child_scale, child_rotation, radius, draw_order, texture}.
 static func wheel_layout(picture_rect: Rect2, spin: float = 0.0) -> Array[Dictionary]:
-	if CART_STYLE != "wheels":
-		return []   # IR-333: the old cart has no wheel picture at all
 	var k: float = picture_rect.size.x / 640.0
 	var out: Array[Dictionary] = []
 	for i in range(2):
@@ -180,8 +175,6 @@ static func wheel_poses(footprint: Rect2, board_rect: Rect2, roll_to: String, t:
 ## Dust at each wheel's base, only in the roll beat. Never blocks input.
 static func dust_puffs(footprint: Rect2, board_rect: Rect2, roll_to: String, t: float) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if CART_STYLE != "wheels":
-		return out   # IR-333: the dust belongs to the wheels
 	var roll: Dictionary = BEATS[2]
 	if t < float(roll.start) or t > float(roll.start) + float(roll.duration):
 		return out

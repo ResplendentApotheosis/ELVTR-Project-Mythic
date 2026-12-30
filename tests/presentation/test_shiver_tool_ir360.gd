@@ -89,6 +89,8 @@ func test_IR360_2_a_seeded_move_with_both_juice_switches_off_lists_every_reversa
 		for d in lines:
 			assert_ne(String((d as Dictionary).get("writer", "")), "", "%s: every logged reversal names its writer: %s" % [id, d])
 		print("IR360 %s: %d reversal(s) outside planned bounces" % [id, lines.size()])
+		assert_gt((r.steps as Array).size(), 0, "%s: the seeded move has plan steps to scan" % id)
+		assert_ne(String(tool.call("report_text", lines, 1)), "", "%s: the report text is not empty" % id)
 
 
 func test_IR360_3_the_four_switches_exist_once_default_off_and_change_only_drawing() -> void:

@@ -10,6 +10,7 @@ extends GutTest
 
 const FP := preload("res://tests/helpers/fuzz_plan.gd")
 const RW := preload("res://tests/helpers/rocket_wait.gd")
+const PB := preload("res://tests/helpers/picture_bare.gd")
 const LEVELS: Array[int] = [2, 3, 6, 10, 15, 18, 20, 21, 25]
 const SEEDS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8]
 const MAX_MOVES: int = 60
@@ -90,11 +91,12 @@ func test_IR232_T2_the_longest_single_empty_cell_is_under_0_50_s_and_the_0_29_s_
 			worst_tag = "%s col %d row %d" % [_tag(m), (m.m.empty_cell as Vector2i).x, (m.m.empty_cell as Vector2i).y]
 		if e > EMPTY_LIMIT + EPS:
 			over_29.append("%s empty %.2f s at %s (%d cells)" % [_tag(m), e, str(m.m.empty_cell), m.m.empty_n])
-		if _over_cell_max(e):
-			failing.append("%s empty %.3f s at col %d row %d" % [_tag(m), e, (m.m.empty_cell as Vector2i).x, (m.m.empty_cell as Vector2i).y])
+		if PB.fails_move(PB.of_move(m)):   # CHANGED 30 Dec 2026 (IR-367, IR-338): the gate is the drawn reading (live or held picture), the tracker `e` is printed only
+			var fr: Dictionary = PB.failing_runs(PB.of_move(m))[0]
+			failing.append("%s bare %.3f s (%d frames) at col %d row %d (tracker %.3f s)" % [_tag(m), fr.len, fr.frames, (fr.cell as Vector2i).x, (fr.cell as Vector2i).y, e])
 	print("IR-232 T2 PRINTED (not pass/fail): %d of %d non-win moves have a cell empty over 0.29 s: %s" % [over_29.size(), _non_win_count(), _list(over_29)])
 	print("IR-232 T2 (a): longest single empty-cell time %.3f s (%s); limit EMPTY_CELL_MAX %.2f s" % [worst, worst_tag, EMPTY_CELL_MAX])
-	assert_eq(failing.size(), 0, "IR-338 (1): no cell is empty for %.2f s or more (only the lantern float wait and the Orb + Orb whirl excluded): %s" % [EMPTY_CELL_MAX, _list(failing)])
+	assert_eq(failing.size(), 0, "IR-338 (1) as CHANGED by IR-367: no cell is drawn bare for %.2f s or more or over 2 frames (the lantern is not exempt; the whirl and the blast before its refill are): %s" % [EMPTY_CELL_MAX, _list(failing)])
 
 
 ## IR-287 test 5 and the owner's 'about 0.5 s': a cell empty for 0.50 s or more fails, one empty for 0.49 s passes.
@@ -200,7 +202,7 @@ func test_IR232_T2a_the_known_rocket_wait_cases_have_no_cell_empty_over_0_25_s_a
 			var tag: String = _tag(m)
 			var over: bool = float(m.m.empty) > EMPTY_LIMIT + EPS
 			print("IR-232 2a: %s longest empty %.3f s at %s%s (0.29 s count is printed only; limit EMPTY_CELL_MAX 0.50 s)" % [tag, m.m.empty, str(m.m.empty_cell), " (over 0.29 s)" if over else ""])
-			assert_false(_over_cell_max(float(m.m.empty)), "%s: the longest empty cell %.3f s is under 0.50 s (IR-232 2a, CHANGED 29 Dec 2026 second round)" % [tag, m.m.empty])
+			assert_false(PB.fails_move(PB.of_move(m)), "%s: no cell is drawn bare 0.50 s or more or over 2 frames (IR-232 2a, CHANGED 30 Dec 2026 by IR-367; live tracker %.3f s printed only)" % [tag, m.m.empty])
 			var cap: float = ORB_PLAN_LIMIT if _is_orb_plan(m) else PLAN_LIMIT
 			assert_lte(float(m.m.total), cap + EPS, "%s: the plan is at most %.1f s (got %.2f)" % [tag, cap, m.m.total])
 			assert_lte(float(m.m.still2), STILL_LIMIT + EPS, "%s: no standstill over 0.4 s (got %.2f)" % [tag, m.m.still2])
@@ -231,7 +233,7 @@ func test_IR287_T5_the_0_29_s_count_is_printed_and_the_longest_cell_decides() ->
 	for m in _moves:
 		if bool(m.win):
 			continue
-		worst = maxf(worst, float(m.m.empty))
+		worst = maxf(worst, float(PB.of_move(m).worst))   # CHANGED 30 Dec 2026 (IR-367): the bare (drawn) reading decides; `m.m.empty` is the live tracker, printed only
 		if float(m.m.empty) > EMPTY_LIMIT + EPS:
 			n_over += 1
 	print("IR-287 T5 COUNT PRINTED ONLY (OQ-377 DECIDED): %d of %d non-win moves have a cell empty over 0.29 s (about 196 of 894 expected; baseline 41 at the old pace); longest %.3f s" % [n_over, _non_win_count(), worst])

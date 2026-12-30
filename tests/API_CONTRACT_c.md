@@ -30,3 +30,7 @@ Run each file alone with `-gselect=<file name without .gd>`. Names marked NEW ar
 
 ## C4. Owner reports (IR-362). File: `tests/presentation/test_reports_ir362.gd` (pending until each file exists)
 - `reports/timing/fall_rework_before_after.txt`, `reports/timing/worst_30_slow_moves.txt`, `reports/timing/fix_plan.txt`; formats are in the header of the test file (tab separated, `# ` header line with the column names; fix plan lines start `- ` and name an IR or OQ; one line `- level 35 0.90 s move: level=35 seed=N move=M cause=...`).
+
+## C5. Tutorial banner frame border and hero edge gap (IR-345). File: `tests/greybox/test_tutorial_banner_text_ir345.gd`
+- `PromptBubble.FRAME_BORDER: float = 30.0` (bubble px): the gold bottom border inside the box. The visible cream area ends `FRAME_BORDER * (TUTORIAL_TEXT_PX / TEXT_SIZE)` view px above the box bottom. Test 2: ribbon-to-first-line gap equals `box.end.y - block.end.y - FRAME_BORDER * bubble_scale` within 2 px, every prompts.json entry of the named levels, both sizes.
+- `PromptBubble.HERO_EDGE_GAP: float = 8.0` (view px): the tutorial hero's `hero_rect()` stays this far in from the left and right screen edge. Test 6 checks levels 1, 13, 26, 38, both sizes, both sides (pending if `hero_rect()` is empty).

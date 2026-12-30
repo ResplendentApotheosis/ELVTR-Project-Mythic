@@ -10,6 +10,7 @@ const FR := preload("res://tests/helpers/fall_records.gd")
 const R3 := preload("res://tests/helpers/round3.gd")
 const CG := preload("res://tests/helpers/crane_group.gd")
 const ST := preload("res://tests/helpers/stuck.gd")
+const PB := preload("res://tests/helpers/picture_bare.gd")
 const FRAME: float = 1.0 / 60.0
 const EMPTY_MAX: float = 0.50
 const STILL_MAX: float = 0.40
@@ -32,8 +33,12 @@ func _tag(m: Dictionary) -> String:
 func _violations(steps: Array, before: Dictionary, board: BoardModel, tag: String, check_starts: bool = true, check_empty: bool = true) -> Array[String]:
 	var out: Array[String] = []
 	var m: Dictionary = FP.measure(steps, before, BoardSnapshot.piece_grid(board))
-	if check_empty and float(m.empty) >= EMPTY_MAX:
-		out.append("%s: a cell empty %.2f s at %s (IR-338) cause=presentation (animation plan)" % [tag, m.empty, m.empty_cell])
+	if check_empty:
+		# CHANGED 30 Dec 2026 (IR-338 / IR-367, OWNER DECISION): "empty" for the 0.50 s limit is read as `bare` (the drawn reading, held pictures count); the live reading `m.empty` is only the 0.29 s target (printed).
+		var pm: Dictionary = PB.measure(steps, before, BoardSnapshot.piece_grid(board))
+		for run in pm.runs:
+			if float(run.len) >= EMPTY_MAX and not bool(run.get("exempt", false)):
+				out.append("%s: a cell bare %.2f s at %s (IR-338, IR-367) cause=presentation (animation plan)" % [tag, run.len, run.cell])
 	if float(m.still2) > STILL_MAX + 0.0005:
 		out.append("%s: standstill %.2f s at %.2f (IR-232) cause=presentation (animation plan)" % [tag, m.still2, m.still2_at])
 	var last: Dictionary = (steps as Array)[steps.size() - 1]

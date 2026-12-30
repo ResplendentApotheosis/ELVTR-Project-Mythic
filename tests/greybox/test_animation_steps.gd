@@ -323,12 +323,8 @@ func test_one_wait_before_the_fire_of_a_lifted_special_none_for_others() -> void
 		_fire("rocket_fire", Vector2i(6, 0), [Vector2i(6, 0)]),
 	]
 	var steps: Array[Dictionary] = _build(evs, b)
-	var w: Array = _waits(steps)
-	assert_eq(w.size(), 1, "exactly one wait")
-	if w.size() != 1:
-		return
-	assert_eq(steps[w[0]].duration, 0.25)
-	assert_eq(steps[w[0] + 1].name, "blast", "the wait sits right before the lifted special's fire")
+	# IR-354 (30 Dec 2026): a set-off special already standing on its slot has no 0.25 s hold
+	assert_eq(_waits(steps).size(), 0, "IR-354: no wait before a set-off special that was not just made")
 	var rocket2: int = _fire_steps(steps, "rocket_fire")[1]
 	assert_ne(steps[rocket2 - 1].type, "wait", "no wait before a non-lifted fire")
 
@@ -345,9 +341,9 @@ func test_wait_goes_before_each_kind_of_lifted_fire() -> void:
 		]
 		var steps: Array[Dictionary] = _build(evs, b)
 		var i: int = _fire_steps(steps, c[1])[-1]
-		assert_eq(steps[i - 1].type, "wait", "%s: wait before %s" % [c[0], c[1]])
-		assert_eq(steps[i - 1].duration, 0.25)
-		assert_eq(_waits(steps).size(), 1, "%s: exactly one wait" % c[0])
+		var want: int = 1 if c[0] == "GC" else 0   # IR-354 (2): the Crane keeps its reaction wait (IR-151); the others fire with no hold
+		assert_eq(String(steps[i - 1].type) == "wait", want == 1, "%s: wait before %s only for the Crane (IR-354, IR-151)" % [c[0], c[1]])
+		assert_eq(_waits(steps).size(), want, "%s: waits (IR-354)" % c[0])
 
 
 func test_two_chained_specials_order() -> void:
@@ -371,7 +367,7 @@ func test_two_chained_specials_order() -> void:
 			hops += 1
 			continue
 		names.append(s.type if s.type != "fire" else "fire:" + s.name)
-	assert_eq(names, ["fire:rocket_fire", "clear", "fall", "spawn", "wait", "fire:blast", "debris", "clear", "fall", "spawn", "wait", "fire:rocket_fire", "sync"])
+	assert_eq(names, ["fire:rocket_fire", "clear", "fall", "spawn", "fire:blast", "debris", "clear", "fall", "spawn", "fire:rocket_fire", "sync"])
 	assert_gt(hops, 0, "IR-142: the specials hit by the first fire hop")
 	assert_eq(steps[1].lifted.size(), 2, "both chained specials are lifted by the first clear")
 
@@ -411,8 +407,7 @@ func test_set_off_orb_is_lifted_and_waits_before_orb_fire() -> void:
 	var steps: Array[Dictionary] = _build(evs, b)
 	assert_eq(steps[_types(steps).find("clear")].lifted, [Vector2i(4, 0)])
 	var i: int = _fire_steps(steps, "orb_fire")[0]
-	assert_eq(steps[i - 1].type, "wait")
-	assert_eq(steps[i - 1].duration, 0.25)
+	assert_ne(steps[i - 1].type, "wait", "IR-354: a set-off Orb on its slot has no 0.25 s hold")
 
 
 func test_orb_plus_orb_does_not_wait_or_ghost() -> void:

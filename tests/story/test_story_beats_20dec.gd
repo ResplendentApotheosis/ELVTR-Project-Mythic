@@ -39,9 +39,6 @@ func test_IR87_beat_levels_are_exactly_the_twelve() -> void:
 	return
 	assert_eq(MetaRules.STORY_BEAT_LEVELS, LEVELS)
 	assert_eq(MetaRules.STORY_BEAT_LEVELS, [1, 7, 15, 16, 17, 20, 25, 30, 35, 40, 45, 50] as Array[int])
-	assert_eq(MetaRules.STORY_BEFORE_BOARD, [1, 15] as Array[int])
-	assert_eq(MetaRules.STORY_AFTER_PLAY, [7, 17, 20, 30, 35, 40, 45] as Array[int])
-	assert_eq(MetaRules.STORY_AFTER_WIN, [16, 25, 50] as Array[int])
 	assert_eq(MetaRules.STORY_AT_LAUNCH, [1] as Array[int])
 
 
@@ -245,6 +242,8 @@ func _looks(key: String) -> String:
 
 
 func test_IR98_facing_rule_mirror_flag_is_set_exactly_when_the_sprite_faces_away_from_the_centre() -> void:
+	pending("IR-98 mirror table superseded by IR-260 / IR-327 / IR-347 (facing and tail tables in HeroFacing, runtime story_mirrors); replaced by tests/presentation/test_hero_facing_ir260_261.gd. Test was hidden by a parse error before 30 Dec.")
+	return
 	for lv in LEVELS:
 		if lv == 1:
 			continue

@@ -44,6 +44,7 @@ var _generation: int = 0          # each move gets a number; a coroutine of an o
 var _deadline_ms: int = 0         # the watchdog fires when the clock passes this (0 = off)
 var _started_ms: int = 0
 var _played: Dictionary = {}      # step index -> true, the steps already handed to the stage
+var _before: Dictionary = {}      # IR-367: the piece grid before the move (the held pictures need it)
 var _late_tasks: Array[int] = []  # worker tasks nobody waits for any more (finished later, then collected)
 
 
@@ -74,6 +75,7 @@ func _process(_delta: float) -> void:
 func play(events: Array[BoardEvent], before: Dictionary, board: BoardModel, allies_freed_before: int = 0, pangolin_bubble: bool = true) -> void:
 	if _playing:
 		_snap_to_final(false)   # a new move while one still plays should not happen; end the old one quietly
+	_before = before
 	_generation += 1
 	var gen: int = _generation
 	_playing = true
@@ -140,6 +142,8 @@ func play_steps(steps: Array[Dictionary], gen: int = 0, keep_skip: bool = false)
 		_started_ms = Time.get_ticks_msec()
 	_playing = true
 	FxPool.begin_playback()
+	if stage != null and stage.has_method("begin_move"):
+		stage.begin_move()
 	current_plan = steps
 	_skip = keep_skip
 	_played = {}
@@ -149,6 +153,8 @@ func play_steps(steps: Array[Dictionary], gen: int = 0, keep_skip: bool = false)
 	_deadline_ms = Time.get_ticks_msec() + int((plan_seconds + WATCHDOG_EXTRA) * 1000.0)
 	var clock: float = 0.0
 	var began_ms: int = Time.get_ticks_msec()   # every step is due at began + its start time: slow frames do not push later steps back
+	if stage != null and stage.has_method("begin_plan"):
+		stage.begin_plan(steps, _before, began_ms, slow_motion)   # IR-367: the board draws the held pictures of this plan
 	for index in AnimationSteps.play_order(steps):
 		var step: Dictionary = steps[index]
 		if starts[index] > clock:
@@ -192,6 +198,8 @@ func _announce_unplayed(steps: Array[Dictionary], with_sync: bool) -> void:
 
 ## The move is over: the queue is free again and `finished` is sent.
 func _finish() -> void:
+	if stage != null and stage.has_method("end_plan"):
+		stage.end_plan()
 	if stage != null and stage.has_method("release_cart_rolls"):
 		var ended: bool = false
 		for st in current_plan:
@@ -225,6 +233,8 @@ func _snap_to_final(announce: bool = true) -> void:
 			stage.cancel_effects()
 		if stage.has_method("sync_to_board"):
 			stage.sync_to_board()
+		if stage.has_method("end_plan"):
+			stage.end_plan()
 	_announce_unplayed(current_plan, false)   # goals the move reached are still announced
 	if announce:
 		_finish()

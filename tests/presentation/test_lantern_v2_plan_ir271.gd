@@ -9,6 +9,7 @@ extends GutTest
 const L := preload("res://tests/helpers/lantern_v2.gd")
 const BB := preload("res://tests/helpers/board_builder.gd")
 const C44: Vector2i = Vector2i(4, 4)
+const PB := preload("res://tests/helpers/picture_bare.gd")
 const EPS: float = 0.0006
 
 
@@ -205,14 +206,14 @@ func test_IR273_T2_CHANGED_IR296_the_lantern_is_removed_at_once_but_the_fall_int
 					first_fall = minf(first_fall, st[i])
 	var u: Dictionary = L.light_up(r.steps)
 	var f_end: float = s + float(u.get("float", {}).get("start", 0.12)) + float(u.get("float", {}).get("duration", 0.25))
-	assert_gte(first_fall, f_end - L.FRAME - EPS, "CHANGED 29 Dec 2026: the fall into the cell starts no earlier than the float's last frame (%.3f s), got %.3f s" % [f_end, first_fall])
-	var fl: Variant = L.call_fn(self, L.PT, "lantern_floats_at", [r.steps, first_fall + 0.1])
-	assert_eq((fl as Array).size() if fl != null else 0, 0, "the float has finished when the fall has started")
+	# CHANGED 30 Dec 2026 (IR-367 (3a)): the entering piece may start EARLY (the held lantern fills the cell); the order rule is the overlap check below (25 percent or less while the float runs).
+	assert_lt(first_fall, 99.0, "a fall into the lantern cell exists (the float ends at %.3f s, the fall starts at %.3f s)" % [f_end, first_fall])
 	var span: Dictionary = L.float_span(r.steps, C44, AnimationSteps.total_duration(r.steps) + 1.0)
-	var w: Dictionary = L.worst_overlaps(r.steps, r.before, C44, AnimationSteps.total_duration(r.steps) + 1.0)
-	assert_lte(float(w.in_cell), 0.25 + 0.02, "no piece enters or passes through the lantern's cell before the float has finished")
-	assert_lte(float(w.with_float), 0.25 + 0.02, "the floating picture overlaps no neighbour by more than 0.25 at any frame")
+	var w: Dictionary = L.worst_centre_depth_full_alpha(r.steps, r.before, C44, AnimationSteps.total_duration(r.steps) + 1.0)
+	assert_lte(float(w.in_cell), 0.25 + 0.02, "CHANGED 30 Dec 2026 (OQ-393 A): while the lantern is at full alpha no piece centre is inside its cell by more than 0.25")
+	assert_lte(float(w.with_float), 0.25 + 0.02, "at full alpha no piece centre is inside the floating box by more than 0.25")
 	assert_lte(float(span.worst_rise), 0.25 + 0.0001, "the float never rises over 0.25 cell")
+	assert_almost_eq(PB.bare_of(PB.measure(r.steps, r.before, BoardSnapshot.piece_grid(r.board)), C44), 0.0, 0.0001, "`bare` is 0 in every frame of the lantern cell (IR-367)")
 
 
 func test_IR273_T3_events_board_and_next_draw_do_not_depend_on_the_float() -> void:
@@ -260,11 +261,12 @@ func test_IR273_T6_a_bell_above_a_lit_lantern_falls_in_only_after_the_float_and_
 	var enter: float = L.piece_enter(steps, before, C44, end)
 	assert_lt(float(span.first), INF, "the float is drawn")
 	assert_lt(enter, INF, "the bell falls into the lantern's cell")
-	assert_gte(enter, float(span.last) - L.FRAME, "the bell's fall starts no earlier than the float's last frame (last %.3f s, bell %.3f s)" % [span.last, enter])
+	# CHANGED 30 Dec 2026 (IR-367 (3a)): the bell may start early; the overlap asserts below keep IR-296's order. It must be drawn over 25 percent of the cell right after the float (test_lantern_order_ir296.gd).
 	assert_lte(float(span.worst_rise), 0.25 + 0.0001, "the float's offset is at most 0.25 cell at every frame (got %.3f)" % span.worst_rise)
-	var w: Dictionary = L.worst_overlaps(steps, before, C44, end)
-	assert_lte(float(w.in_cell), 0.25 + 0.02, "at no frame is a piece within the lantern's cell box by more than 0.25 (got %.3f)" % w.in_cell)
-	assert_lte(float(w.with_float), 0.25 + 0.02, "no piece overlaps the floating picture by more than 0.25 (got %.3f)" % w.with_float)
+	var w: Dictionary = L.worst_centre_depth_full_alpha(steps, before, C44, end)
+	assert_lte(float(w.in_cell), 0.25 + 0.02, "at full alpha no piece centre is inside the lantern cell by more than 0.25 (got %.3f)" % w.in_cell)
+	assert_lte(float(w.with_float), 0.25 + 0.02, "at full alpha no piece centre is inside the floating box by more than 0.25 (got %.3f)" % w.with_float)
+	assert_almost_eq(PB.bare_of(PB.measure(steps, before, BoardSnapshot.piece_grid(b)), C44), 0.0, 0.0001, "`bare` is 0 in every frame of the lantern cell (IR-367)")
 
 
 ## (NEW 29 Dec 2026, OWNER DECISION) IR-273 test 7: a red lantern lit with a bell above it AND pieces falling in two other columns (a second match in column 2) -> the two other columns' pieces keep moving
@@ -293,4 +295,4 @@ func test_IR273_T7_only_the_bell_waits_the_two_other_columns_keep_moving_during_
 	assert_true(moving_cols.has(2) and moving_cols.has(3), "pieces of columns 2 and 3 keep moving during the float (no whole-board hold); saw columns %s" % str(moving_cols.keys()))
 	var enter: float = L.piece_enter(steps, before, C44, end)
 	assert_lt(enter, INF, "the bell falls into the lantern's cell")
-	assert_gte(enter, float(span.last) - L.FRAME, "only the bell waits: it enters no earlier than the float's last frame (last %.3f s, bell %.3f s)" % [span.last, enter])
+	assert_lt(enter, INF, "only the bell waits for the cell (it may start early, IR-367 (3a))")
