@@ -2428,7 +2428,7 @@ GDD says: Feel and animation › "Swap | 0.15 s, ease-out"; "Match clear | Pop t
 (a) Pop height. Option A (default): keep the GDD's 120%. Option B: use 115%, and the owner edits the GDD row.
 (b) Number of landing bounces. Option A (default): one, as the GDD says. Option B: a second tiny bounce on falls of 4 cells or more.
 (c) Swap overshoot of 10% (inside 8 to 12%): Option A (default) keep; Option B pick another figure.
-(d) Column stagger. The GDD says 0.03 s and the code uses 0.01 s. Option A (default): follow the GDD, 0.03 s, capped at 0.05 s (IR-130). Option B: keep 0.01 s and the owner edits the GDD.
+(d) **CLOSED 30 Dec 2026: stagger removed by owner decision (no stagger at all; GDD edit pending by owner).** Column stagger. The GDD says 0.03 s and the code uses 0.01 s. Option A (default): follow the GDD, 0.03 s, capped at 0.05 s (IR-130). Option B: keep 0.01 s and the owner edits the GDD.
 Owner decides.
 
 ### OQ-237 · Orb projectiles, converted specials and the Rocket + Firecracker spin (IR-139, IR-140, IR-141) — ANSWERED 22 Dec 2026 (owner, rounds 4 and 5; Human decision): (a) conversion cap raised to 0.60 s (round 5, OQ-243 (a)); (b), (d) round 4; (c) round 5: Firecrackers and Cranes use the Rockets' pop-in
@@ -2484,7 +2484,7 @@ GDD says: Feel and animation: swap 0.15 s, "full animations", a Skip only on the
 - Option A (default, caps kept): the hop and flap are played faster to end at the Crane's turn; in the extreme case they are hard to see.
 - Option B: the take-off waits for the whole reaction; a chain of set-off Cranes can then pass the 0.10 s gap, the 3.0 s target holds by shrinking other gaps, and the 5.0 s maximum is the limit.
 The flap time (0.15 s) is not in the owner's note: PROVISIONAL.
-(c) Column stagger 0.02 s per column (IR-147) against the 0.05 s offset cap of IR-130: four or more falling columns would start more than 0.05 s apart (up to 0.16 s for nine).
+(c) **ANSWERED 30 Dec 2026 (owner, chat; Human): the column stagger is REMOVED for good; columns start together when ready, so the 0.05 s cap has nothing to cap (IR-130, IR-147, IR-153, IR-166, IR-224 updated). GDD edit pending by owner.** Original: Column stagger 0.02 s per column (IR-147) against the 0.05 s offset cap of IR-130: four or more falling columns would start more than 0.05 s apart (up to 0.16 s for nine).
 - Option A (default): the offset is 0.02 s × the column's place, at most 0.05 s.
 - Option B: lift the cap to 0.16 s; a plain 3-match is still about 0.9 s at worst, inside 1.0 s.
 (d) Landing squash "(1.12, 0.88) for 0.06 s, then back in 0.1 s". Option A (default): it takes 0.06 s to reach the squash, then 0.10 s back (0.16 s). Option B: the squash is instant, holds 0.06 s, then 0.10 s back (also 0.16 s). Same length, different look.
