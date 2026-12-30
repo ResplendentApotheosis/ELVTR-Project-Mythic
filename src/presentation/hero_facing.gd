@@ -72,7 +72,7 @@ const POSE_FACING: Dictionary = {
 	"HERO_binturong_idle": "SR", "HERO_binturong_ready": "R", "HERO_binturong_try_again": "R", "HERO_binturong_surprised": "R", "HERO_binturong_gourd": "SR",
 	"HERO_binturong_worried": "SR", "HERO_binturong_booster": "L", "HERO_binturong_solemn": "F", "HERO_binturong_concern": "F", "HERO_binturong_cheer": "F",
 	"HERO_peafowl_idle": "R", "HERO_peafowl_ready": "R", "HERO_peafowl_try_again": "R", "HERO_peafowl_worried": "R", "HERO_peafowl_solemn": "R",
-	"HERO_peafowl_concern": "R", "HERO_peafowl_surprised": "R", "HERO_peafowl_cheer": "F", "HERO_peafowl_fan": "F", "HERO_peafowl_booster": "F",
+	"HERO_peafowl_concern": "R", "HERO_peafowl_surprised": "R", "HERO_peafowl_cheer": "L", "HERO_peafowl_fan": "L", "HERO_peafowl_booster": "F",
 	"HERO_red_panda_ready": "R", "HERO_red_panda_try_again": "SR", "HERO_red_panda_idle": "SR", "HERO_red_panda_booster": "SL", "HERO_red_panda_worried": "SL",
 	"HERO_red_panda_concern": "F", "HERO_red_panda_solemn": "F", "HERO_red_panda_surprised": "F", "HERO_red_panda_cheer": "F",
 	"MENTOR_MONKEY_idle": "SR", "MENTOR_MONKEY_lecturing": "R", "MENTOR_MONKEY_pointing": "R", "MENTOR_MONKEY_surprised": "R", "MENTOR_MONKEY_reveal": "SR", "MENTOR_MONKEY_approving": "F",
@@ -119,7 +119,71 @@ static func panel_faces_inward(sprites: Array) -> bool:
 
 
 
-## A tutorial hero standing on `hero_side` ("left" or "right" of the board) must look toward the board.
+## IR-347: the native TAIL side of every picture in POSE_FACING: "L", "R" or "N" (no visible tail side). The producer's by-eye reading, 30 Dec 2026; the owner may correct a row.
+## A mirrored picture swaps L and R. Rule: the left character's shown tail is L (or N), the right one's is R (or N), so the tail is on the outside and the character looks inward.
+const POSE_TAIL: Dictionary = {
+	"HERO_kancil_idle": "L", "HERO_kancil_ready": "L", "HERO_kancil_ready1": "L", "HERO_kancil_surprised": "L", "HERO_kancil_try_again": "L",
+	"HERO_kancil_solemn": "L", "HERO_kancil_concern": "L", "HERO_kancil_worried": "L", "HERO_kancil_booster": "L", "HERO_kancil_cheer": "L",
+	"HERO_binturong_idle": "L", "HERO_binturong_ready": "L", "HERO_binturong_try_again": "L", "HERO_binturong_surprised": "L", "HERO_binturong_gourd": "L",
+	"HERO_binturong_worried": "L", "HERO_binturong_booster": "R", "HERO_binturong_solemn": "R", "HERO_binturong_concern": "R", "HERO_binturong_cheer": "L",
+	"HERO_peafowl_idle": "L", "HERO_peafowl_ready": "L", "HERO_peafowl_try_again": "L", "HERO_peafowl_worried": "L", "HERO_peafowl_solemn": "L",
+	"HERO_peafowl_concern": "L", "HERO_peafowl_surprised": "L", "HERO_peafowl_cheer": "R", "HERO_peafowl_fan": "R", "HERO_peafowl_booster": "N",
+	"HERO_red_panda_ready": "L", "HERO_red_panda_try_again": "L", "HERO_red_panda_idle": "L", "HERO_red_panda_booster": "R", "HERO_red_panda_worried": "R",
+	"HERO_red_panda_concern": "R", "HERO_red_panda_solemn": "R", "HERO_red_panda_surprised": "R", "HERO_red_panda_cheer": "R",
+	"MENTOR_MONKEY_idle": "L", "MENTOR_MONKEY_lecturing": "L", "MENTOR_MONKEY_pointing": "L", "MENTOR_MONKEY_surprised": "L", "MENTOR_MONKEY_reveal": "L", "MENTOR_MONKEY_approving": "L",
+}
+
+
+## "L", "R" or "N" for a picture key; "" for a key with no row.
+static func pose_tail(key: String) -> String:
+	return String(POSE_TAIL.get(key, ""))
+
+
+## The tail side the picture shows: its native one, swapped when mirrored (L<->R, N stays N, no row stays "").
+static func shown_tail(key: String, mirrored: bool) -> String:
+	var t: String = pose_tail(key)
+	if not mirrored:
+		return t
+	return {"L": "R", "R": "L"}.get(t, t)
+
+
+## True when a two-sprite panel has its tails on the outside (IR-347): the left character's shown tail is L or N, the right one's is R or N.
+## Pictures with no tail row (statues, fragments, villains) are objects and are not checked. Other panels pass.
+static func panel_tails_outside(sprites: Array) -> bool:
+	if sprites.size() != 2:
+		return true
+	var a: Dictionary = sprites[0] as Dictionary
+	var b: Dictionary = sprites[1] as Dictionary
+	var ax: float = float(a.get("x", SCREEN_CENTRE_X))
+	var bx: float = float(b.get("x", SCREEN_CENTRE_X))
+	if ax == bx:
+		return true
+	var left: Dictionary = a if ax < bx else b
+	var right: Dictionary = b if ax < bx else a
+	var lt: String = shown_tail(String(left.get("key", "")), bool(left.get("mirror", false)))
+	var rt: String = shown_tail(String(right.get("key", "")), bool(right.get("mirror", false)))
+	if lt != "" and lt != "L" and lt != "N":
+		return false
+	if rt != "" and rt != "R" and rt != "N":
+		return false
+	return true
+
+
+## The picture a speaker uses in a tutorial ("Red Panda" -> "HERO_red_panda_idle", "Monkey" -> "MENTOR_MONKEY_idle"); "" for an unknown name.
+static func tutorial_key(speaker: String) -> String:
+	if speaker == "Monkey":
+		return "MENTOR_MONKEY_idle"
+	var hero: String = hero_of_speaker(speaker)
+	return "HERO_%s_idle" % hero if hero != "" else ""
+
+
+## A tutorial hero standing on `hero_side` ("left" or "right" of the board) must have its tail on its own side and face the board (IR-347, IR-260).
+## The tail decides, then the facing; the Monkey is covered too.
 static func tutorial_mirror(speaker: String, hero_side: String) -> bool:
-	var needed: int = RIGHT if hero_side == "left" else LEFT
-	return needs_mirror(hero_of_speaker(speaker), needed)
+	var key: String = tutorial_key(speaker)
+	if key == "":
+		return false
+	var own_tail: String = "L" if hero_side == "left" else "R"
+	var board_way: Array = ["R", "SR", "F"] if hero_side == "left" else ["L", "SL", "F"]
+	var plain_ok: bool = [own_tail, "N"].has(shown_tail(key, false)) and board_way.has(shown_facing(key, false))
+	return not plain_ok

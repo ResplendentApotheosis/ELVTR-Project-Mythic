@@ -235,6 +235,8 @@ func _layout() -> void:
 func set_view_size(vp: Vector2) -> void:
 	set_anchors_preset(Control.PRESET_TOP_LEFT, true)   # fixed anchors, so setting the size does not print a warning
 	size = vp
+	if popups != null:
+		popups.set_view_size(vp)   # IR-346: the pop-up hero follows the one hero scale
 	if screens != null:
 		screens.keep_progress()   # IR-342: a rotation closes the Start over box as "Keep my progress"
 	_layout()

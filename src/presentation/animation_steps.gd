@@ -167,6 +167,12 @@ const COMBO_TARGET: float = 0.2   # IR-132: the dotted preview of a combo flight
 const TRAIL: float = 0.25         # IR-132: seconds of trail behind a flying Crane
 const WAVE_RING: float = 0.2      # IR-129: seconds between one ring of the Orb + Orb wave and the next
 const WAVE_POP: float = 0.1       # IR-129: one cell's pop
+const BLAST_STAGGER: float = 0.4  # IR-349: the outward blast starts its pieces over this long, nearest the board centre first
+const BLAST_THROW: float = 1.1    # IR-349: one piece flies outward this long (fast at first, then drifting), fading in its last part
+const BLAST_REACH: float = 5.5    # IR-349: cells a thrown piece travels (it leaves the board)
+const BLAST_ORB_THROW: float = 0.2   # IR-349: the two Orbs are gone this soon after the blast starts
+const BLAST_ORB_REACH: float = 11.0   # IR-349: the two Orbs fly farther
+const BLAST_REFILL_LAG: float = 0.25   # IR-349: the new piece of a cell starts this long after its old piece began to leave (the old one has left the cell by then)
 const ORB_FIRE_GAP: float = 0.08  # IR-140: converted specials take off / blast this far apart (smaller when the 3.0 s cap needs it)
 const PROJECTILE: float = 0.25 * PACE_FACTOR    # IR-139: a Jade Orb's glowing ball flies this long
 const PROJECTILE_GAP: float = 0.03   # IR-139: the balls of a plain Orb launch this far apart ...
@@ -269,6 +275,7 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 	# `ghosts` = cells holding a lifted special that has not fired yet, `lift_next` = lifted by the match just before.
 	var looks: Dictionary = before.duplicate()
 	var ghosts: Dictionary = {}
+	var made_cells: Dictionary = {}          # IR-354: cells that hold a special made in this move (it keeps its growth and its short glow before it is set off)
 	var lift_next: Array[Vector2i] = []
 	var last_fire_cell: Vector2i = NO_CELL
 	var last_swap: Array[Vector2i] = []
@@ -368,11 +375,13 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 				last_fire_cell = NO_CELL
 				last_clear_step = steps.size()
 				if wave_origin != NO_CELL:
-					steps.append(wave_step(wave_origin, e.cells, orb_cells))   # IR-129: the Orb + Orb clear is a wave
+					steps.append(wave_step(wave_origin, e.cells, orb_cells, Vector2((after.width - 1) / 2.0, (after.height - 1) / 2.0)))   # IR-129 / IR-349: the Orb + Orb clear is an outward blast
 					for extra in wave_extra:
 						_add_wave_ball(steps[steps.size() - 1], extra)
 					wave_extra.clear()
 					wave_index = steps.size() - 1
+					steps.append({"type": "orb_blast", "centre": steps[wave_index].centre, "duration": float(steps[wave_index].stagger) + BLAST_THROW, "stagger": float(steps[wave_index].stagger), "orbs": orb_cells.duplicate(),
+						"with": wave_index, "offset": 0.0, "blocks": false, "lead": 0.0})   # IR-349: the shock ring from the board centre; the pieces themselves are thrown by the wave step
 					steps.append({"type": "shake", "source": "orb_orb", "duration": ORB_ORB_SHAKE, "px": SHAKE_PX, "with": wave_index, "blocks": false, "lead": 0.0})   # IR-166: one of the two shakes
 					wave_origin = NO_CELL
 				else:
@@ -402,6 +411,7 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 					steps.append(clear_step)
 			"special_created":
 				looks[e.cell] = {"kind": e.kind, "color": e.color, "item": ""}
+				made_cells[e.cell] = true
 				if bool(e.data.get("finale", false)):
 					steps.append({"type": "wait", "duration": FINALE_GAP, "hold": true, "hold_rule": "IR-109"})   # WAIT-OK IR-109 the finale appearances are 0.05 s apart
 				var look: Dictionary = {"kind": e.kind, "color": e.color, "item": ""}
@@ -417,6 +427,7 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 			"fall":
 				var fall_moves: Array = e.data.get("moves", []) as Array
 				apply_fall(looks, fall_moves)
+				apply_fall(made_cells, fall_moves)
 				last_clear_step = -1
 				last_fire_step = -1
 				pending_fall = steps.size()
@@ -439,7 +450,7 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 			"blast":
 				last_fire_cell = e.cell
 				if orb_first < 0:   # IR-108: no LIFT_HOLD wait inside a Jade Orb combo
-					_hold_for_ghost(steps, ghosts, e.cell)
+					_hold_for_ghost(steps, ghosts, e.cell, "IR-140", made_cells.has(e.cell))
 				last_fire_step = steps.size()
 				var size: int = 5 if last_combo == "firecracker_firecracker" else 3   # IR-108: only the double Firecracker is 5x5
 				last_combo = ""
@@ -557,7 +568,7 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 					elif e.type != "combo" and e.type != "crane_landing":
 						last_fire_cell = e.cell
 						if orb_first < 0:   # IR-108: no LIFT_HOLD wait inside a Jade Orb combo
-							_hold_for_ghost(steps, ghosts, e.cell, "IR-151" if e.type == "crane_takeoff" else "IR-140")
+							_hold_for_ghost(steps, ghosts, e.cell, "IR-151" if e.type == "crane_takeoff" else "IR-140", e.type == "crane_takeoff" or made_cells.has(e.cell))
 					var cells: Array[Vector2i] = e.cells.duplicate()
 					if cells.is_empty() and e.cell != Vector2i(-1, -1):
 						cells.append(e.cell)
@@ -683,6 +694,7 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 	_nudge_to_pops(steps)
 	_hold_lantern_cells(steps)   # IR-296: the lantern lifts before a piece comes into its cell
 	PlanTiming.stamp_cause_done(steps)   # the nudge may have lengthened a fall: the cause of the next step is complete when it is
+	_parallel_crane_target(steps)   # IR-353
 	_final_cap(steps)
 	_early_top_spawns(steps)
 	_stagger_fades(steps)
@@ -1698,6 +1710,8 @@ static func _wave_delay(origin: Vector2i, c: Vector2i) -> float:
 
 ## IR-139: one more ball in an Orb + Orb wave, to a cell the logic collects instead of clearing (a drop item).
 static func _add_wave_ball(wave: Dictionary, cell: Vector2i) -> void:
+	if bool(wave.get("blast", false)):
+		return   # IR-349: no balls in Orb + Orb
 	var delay: float = _wave_delay(wave.origin, cell)
 	(wave.projectiles as Array).append(_projectile(wave.origin, cell, delay))
 	wave["duration"] = maxf(float(wave.duration), delay + PROJECTILE + WAVE_POP)
@@ -1705,7 +1719,9 @@ static func _add_wave_ball(wave: Dictionary, cell: Vector2i) -> void:
 
 ## IR-129: Jade Orb + Jade Orb. Every cell the clear lists pops after a delay that grows with its ring (the Chebyshev
 ## distance from the Orb); inside a ring the farther cells pop a little later, so the corner (8,8) is last.
-static func wave_step(origin: Vector2i, cells: Array[Vector2i], orb_cells: Array[Vector2i] = []) -> Dictionary:
+static func wave_step(origin: Vector2i, cells: Array[Vector2i], orb_cells: Array[Vector2i] = [], centre: Vector2 = Vector2(-1.0, -1.0)) -> Dictionary:
+	if centre.x >= 0.0:
+		return _blast_step(origin, cells, orb_cells, centre)
 	var delays: Array[float] = []
 	var pops: Array[float] = []
 	var rings: Array[int] = []
@@ -1730,6 +1746,57 @@ static func wave_step(origin: Vector2i, cells: Array[Vector2i], orb_cells: Array
 	return {"type": "wave", "origin": origin, "cells": cells.duplicate(), "delays": delays, "pop_delays": pops, "ring_of": rings,
 		"projectiles": projectiles, "pop": WAVE_POP, "duration": last + WAVE_POP,
 		"orb_cells": orb_cells.duplicate(), "orb_pop": last}   # IR-220 (2) PROVISIONAL OQ-306 (g): the Orb pictures of the combo wait, glowing, and dissolve when the last pop starts (`orb_pop`)
+
+
+## IR-349: the Orb + Orb clear as an outward blast. `delays` and `ring_of` keep IR-129's rings; `pop_delays` (when each piece starts to leave) grow with the distance from the board `centre`,
+## over BLAST_STAGGER. The two Orbs of the combo start at once. No balls. Each piece flies away from the centre and fades (see blast_offset).
+static func _blast_step(origin: Vector2i, cells: Array[Vector2i], orb_cells: Array[Vector2i], centre: Vector2) -> Dictionary:
+	var delays: Array[float] = []
+	var pops: Array[float] = []
+	var rings: Array[int] = []
+	var far: float = 0.0
+	for c in cells:
+		far = maxf(far, (Vector2(c) - centre).length())
+	for c in cells:
+		var dx: int = c.x - origin.x
+		var dy: int = c.y - origin.y
+		var ring: int = maxi(absi(dx), absi(dy))
+		var frac: float = 0.0
+		if ring > 0:
+			frac = clampf((Vector2(dx, dy).length() - float(ring)) / (float(ring) * 0.4143), 0.0, 1.0)
+		delays.append(float(ring) * WAVE_RING + frac * WAVE_RING * 0.8)
+		rings.append(ring)
+		pops.append(0.0 if orb_cells.has(c) or far <= 0.0 else BLAST_STAGGER * (Vector2(c) - centre).length() / far)
+	var dirs: Dictionary = {}
+	for c in cells:
+		dirs[c] = blast_dir(c, centre, orb_cells)
+	return {"type": "wave", "blast": true, "origin": origin, "centre": centre, "cells": cells.duplicate(), "delays": delays, "pop_delays": pops, "ring_of": rings, "dirs": dirs,
+		"projectiles": [] as Array[Dictionary], "pop": WAVE_POP, "throw": BLAST_THROW, "stagger": BLAST_STAGGER, "reach": BLAST_REACH, "orb_reach": BLAST_ORB_REACH,
+		"duration": BLAST_STAGGER + BLAST_REFILL_LAG + 0.2, "orb_throw": BLAST_ORB_THROW, "refill_lag": BLAST_REFILL_LAG, "orb_cells": orb_cells.duplicate(), "orb_pop": 0.0}
+
+
+## IR-349: the unit direction a piece of the blast flies: away from the board centre. The two Orbs fly apart (opposite each other); a piece on the centre goes up.
+static func blast_dir(cell: Vector2i, centre: Vector2, orbs: Array[Vector2i]) -> Vector2:
+	var radial: Vector2 = Vector2(cell) - centre
+	if orbs.has(cell) and orbs.size() == 2:
+		var mid: Vector2 = (Vector2(orbs[0]) + Vector2(orbs[1])) / 2.0
+		var apart: Vector2 = Vector2(cell) - mid
+		if apart.length() > 0.001 and (radial.length() < 0.001 or apart.dot(radial) >= 0.0):
+			return apart.normalized()
+	if radial.length() < 0.001:
+		return Vector2.UP
+	return radial.normalized()
+
+
+## IR-349: cells a thrown piece has travelled at `share` (0..1) of its flight: fast at first, then slower (ease-out); never toward the centre.
+static func blast_offset(share: float, reach: float) -> float:
+	var s: float = clampf(share, 0.0, 1.0)
+	return reach * (1.0 - pow(1.0 - s, 3.0))
+
+
+## IR-349: opacity of a thrown piece at `share` of its flight: full until 55 percent, gone at the end.
+static func blast_alpha(share: float) -> float:
+	return 1.0 - smoothstep(0.55, 1.0, clampf(share, 0.0, 1.0))
 
 
 ## IR-133: a Rocket's beam runs from outside the first cell to outside the last one (cell centres at integers).
@@ -1897,9 +1964,10 @@ static func _is_lifted(source: String, kind: String, cell: Vector2i, fire_cell: 
 
 
 ## A lifted special glows at its cell for a moment before it fires; it is then no longer waiting.
-static func _hold_for_ghost(steps: Array[Dictionary], ghosts: Dictionary, cell: Vector2i, rule: String = "IR-140") -> void:
+static func _hold_for_ghost(steps: Array[Dictionary], ghosts: Dictionary, cell: Vector2i, rule: String = "IR-140", keep_hold: bool = true) -> void:
 	if bool(ghosts.get(cell, false)):
-		steps.append({"type": "wait", "duration": LIFT_HOLD, "hold": true, "hold_rule": rule})   # WAIT-OK IR-140 a set-off special glows briefly before it fires (IR-151 for a Crane taking off)
+		if keep_hold:   # IR-354 (PROVISIONAL OQ-387 c): only a special just made (or a Crane's reaction, IR-151) keeps its short glow; a special already standing at normal size fires in the frame its cause is done
+			steps.append({"type": "wait", "duration": LIFT_HOLD, "hold": true, "hold_rule": rule})   # WAIT-OK IR-140 a set-off special glows briefly before it fires (IR-151 for a Crane taking off)
 		ghosts[cell] = false   # fired: its own clear later is not a hit on it (IR-181)
 
 
@@ -3368,6 +3436,17 @@ static func _early_refill_one(steps: Array[Dictionary], f: int, s_index: int, fi
 				holes[known] = hole
 			else:
 				holes.append(hole)
+			if s.has("pick_up") and (s.pick_up as Vector2i).x != (s.get("from", s.cell) as Vector2i).x:   # IR-353: (a pick-up in the slot's own column keeps the one-hole rule) the cell of the special the Crane carries away is vacated in the same frame: its column refills at the take-off too
+				var pick_cell: Vector2i = s.pick_up
+				var known_pick: int = -1
+				for k3 in range(holes.size()):
+					if holes[k3].cell == pick_cell:
+						known_pick = k3
+				var pick_hole: Dictionary = {"cell": pick_cell, "t": starts[j] + FALL_GAP, "takeoff": true}
+				if known_pick >= 0:
+					holes[known_pick] = pick_hole
+				else:
+					holes.append(pick_hole)
 	if holes.is_empty():
 		return
 	var fall: Dictionary = steps[f]
@@ -3440,7 +3519,7 @@ static func _refill_with_wave(steps: Array[Dictionary]) -> void:
 			var removed: Dictionary = {}
 			var cells: Array = steps[w].cells
 			for k in range(cells.size()):
-				removed[cells[k]] = float((steps[w].pop_delays as Array)[k]) + POP_FALL_GAP   # IR-224: a cell counts as gone at the START of its pop
+				removed[cells[k]] = float((steps[w].pop_delays as Array)[k]) + POP_FALL_GAP + float(steps[w].get("refill_lag", 0.0))   # IR-349: after the old piece began to leave; IR-224: a cell counts as gone at the START of its pop
 			var waits: Dictionary = {}
 			var rise: Dictionary = {}
 			var longest: float = 0.0
@@ -3742,39 +3821,86 @@ static func _pop_shift(pops: Dictionary, path: Array[Vector2i], start: float) ->
 	return latest - start
 
 
+## IR-353 (30 Dec 2026, PROVISIONAL OQ-387 b): a Crane that a match has just made (or that falls into its slot with the cascade) shows its dotted target while that cascade fall is still playing, so the
+## take-off follows the fall at once and not 0.3 s later. Only WHEN the preview plays changes: the target, the item and the order are the logic events', and the take-off still waits for the fall
+## (it ends before the flight starts, so nothing lands before an earlier-in-order fall into its cell). A target that is pinned (`at`, a combo, a set-off) is left alone. Looks only.
+static func _parallel_crane_target(steps: Array[Dictionary]) -> void:
+	for i in range(1, steps.size() - 1):
+		var s: Dictionary = steps[i]
+		if String(s.type) != "fire" or String(s.get("name", "")) != "crane_target" or s.has("at") or s.has("with") or bool(s.get("combo", false)):
+			continue
+		var nxt: Dictionary = steps[i + 1]
+		if String(nxt.type) != "fire" or String(nxt.get("name", "")) != "crane_takeoff" or nxt.has("at") or nxt.has("with") or bool(nxt.get("set_off", false)) or bool(nxt.get("combo", false)):
+			continue
+		var f: int = -1
+		for k in range(i - 1, -1, -1):
+			if not steps[k].get("blocks", true):
+				continue
+			if (String(steps[k].type) == "fall" and not (steps[k].moves as Array).is_empty() or String(steps[k].type) == "spawn") and not steps[k].has("at"):
+				f = k
+			break
+		if f < 0:
+			continue
+		s["with"] = f
+		s["offset"] = 0.0
+
+
 ## OQ-312: a slot a converted Crane vacates is held from its take-off to its landing; the new piece for a TOP cell (nothing above it to wait for) starts within a frame of that landing,
 ## even when the logic delivers it with a later fall. The piece leaves its spawn step and gets a step of its own. Looks only.
 static func _early_top_spawns(steps: Array[Dictionary]) -> void:
 	var starts: Array[float] = start_times(steps)
 	var landing_of: Dictionary = {}   # slot cell -> absolute landing time of the Crane that took off from it
+	var takeoff_of: Dictionary = {}   # slot cell -> absolute take-off time
+	var stage_spawns: Dictionary = {}   # spawn step index -> the slot it belongs to (the first spawn after the take-off, before any other clear)
 	for i in range(steps.size()):
 		var t: Dictionary = steps[i]
 		if String(t.type) != "fire" or String(t.get("name", "")) != "crane_takeoff":
 			continue
 		var slot: Vector2i = t.get("from", t.get("cell", NO_CELL))
+		takeoff_of[slot] = starts[i]
 		for j in range(i + 1, steps.size()):
 			if String(steps[j].type) == "fire" and String(steps[j].get("name", "")) == "crane_landing":
 				landing_of[slot] = starts[j]
 				break
+		for j in range(i + 1, steps.size()):
+			var tj: String = String(steps[j].type)
+			if tj == "clear" and (steps[j].cells as Array) != [slot]:
+				break
+			if tj == "spawn":
+				stage_spawns[j] = slot
+				break
 	if landing_of.is_empty():
 		return
+	var leaves: Dictionary = {}   # cell -> earliest start of a pinned (early) fall that moves the piece standing there away
+	for k in range(steps.size()):
+		if String(steps[k].type) == "fall" and steps[k].has("at"):
+			for m in steps[k].moves:
+				if m["from"] != m["to"]:
+					leaves[m["from"]] = minf(float(leaves.get(m["from"], INF)), float(steps[k].at))
 	var extra: Array[Dictionary] = []
 	for i in range(steps.size()):
 		var s: Dictionary = steps[i]
-		if String(s.type) != "spawn" or (s.get("cell_delays", {}) as Dictionary).is_empty():
+		if String(s.type) != "spawn" or (s.get("cell_delays", {}) as Dictionary).is_empty() and not stage_spawns.has(i):
 			continue
 		var keep: Array = []
 		for p in s.pieces:
 			var c: Vector2i = p.cell
-			var cd: float = float((s.cell_delays as Dictionary).get(c, 0.0))
-			if landing_of.has(c) and _cells_above_are_new(s, c) and starts[i] + cd - float(landing_of[c]) > FALL_GAP + 0.0005 and float(landing_of[c]) >= starts[i] - 0.5:
+			var cd: float = float((s.get("cell_delays", {}) as Dictionary).get(c, 0.0))
+			var early_at: float = -1.0
+			if landing_of.has(c) and not (s.get("cell_delays", {}) as Dictionary).is_empty() and _cells_above_are_new(s, c) and starts[i] + cd - float(landing_of[c]) > FALL_GAP + 0.0005 and float(landing_of[c]) >= starts[i] - 0.5:
+				early_at = float(landing_of[c])
+			elif stage_spawns.has(i) and leaves.has(c) and _cells_above_are_new(s, c) and starts[i] + cd - float(leaves[c]) > FALL_GAP + 0.0005:
+				var slot2: Vector2i = stage_spawns[i]   # IR-353: the refill above a Crane's slot does not wait for the landing: the piece enters in the frame the column's old top piece starts to leave
+				if slot2.x == c.x and float(leaves[c]) >= float(takeoff_of[slot2]) - 0.0005 and float(leaves[c]) <= float(takeoff_of[slot2]) + 0.1:
+					early_at = float(leaves[c])
+			if early_at >= 0.0:
 				var one: Dictionary = _spawn_step([p], [c] as Array[Vector2i], {}, -1)
-				one["at"] = float(landing_of[c])
+				one["at"] = early_at
 				one["blocks"] = false
 				one["lead"] = 0.0
 				extra.append(one)
 				(s.rise as Dictionary)[c.x] = maxi(int((s.rise as Dictionary).get(c.x, 1)) - 1, 0)
-				(s.cell_delays as Dictionary).erase(c)
+				(s.get("cell_delays", {}) as Dictionary).erase(c)
 			else:
 				keep.append(p)
 		s["pieces"] = keep

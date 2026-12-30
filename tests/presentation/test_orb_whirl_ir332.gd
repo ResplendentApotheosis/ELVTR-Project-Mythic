@@ -49,10 +49,14 @@ func test_IR332_1_the_whirl_step_is_a_named_hold_of_1_35_s_with_three_rounds_aft
 	assert_false(swaps.is_empty(), "the swap slide exists")
 	if not swaps.is_empty():
 		assert_gte(st[i], st[swaps[0]] + float(r.steps[swaps[0]].duration) - 0.0005, "the whirl starts after the swap's slide")
+	# CHANGED 30 Dec 2026 (IR-349): what comes after the whirl is the outward blast (step "orb_blast"), tested in test_orb_blast_ir349.gd; the `wave` step stays as the plan's pop timing (IR-129)
+	var blasts: Array[int] = R3.idx(r.steps, "orb_blast")
+	assert_eq(blasts.size(), 1, "one orb_blast step after the whirl (IR-349)")
+	if not blasts.is_empty():
+		assert_gte(st[blasts[0]], st[i] + float(s.duration) - 0.0005, "the outward blast starts at or after the end of the whirl")
 	var waves: Array[int] = R3.idx(r.steps, "wave")
-	assert_eq(waves.size(), 1)
-	if not waves.is_empty():
-		assert_gte(st[waves[0]], st[i] + float(s.duration) - 0.0005, "the whole-board wave starts at or after the end of the whirl")
+	for w in waves:
+		assert_gte(st[w], st[i] + float(s.duration) - 0.0005, "any wave step starts at or after the end of the whirl")
 
 
 func test_IR332_2_every_frame_of_the_whirl_the_orbs_circle_the_midpoint_opposite_each_other_and_nothing_else_moves() -> void:

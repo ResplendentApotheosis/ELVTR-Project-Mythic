@@ -628,6 +628,8 @@ func play_step(step: Dictionary) -> void:
 					_pop_away(c, float(step.get("pop", d)), float(delays[k]) if k < delays.size() else 0.0)
 		"wave":
 			_play_wave(step)
+		"orb_blast":
+			_play_orb_blast(step)
 		"squash":
 			pass   # IR-147: the landing squash is part of each piece's fall now (_drop)
 		"debris":
@@ -1544,6 +1546,9 @@ func _pop_tile(t: GreyboxPieceTile, d: float, delay: float, cell: Vector2i = NO_
 
 ## IR-129 / IR-139: Jade Orb + Jade Orb. A ring of light runs out from the Orb, a ball flies to each piece and it pops when the ball lands.
 func _play_wave(step: Dictionary) -> void:
+	if bool(step.get("blast", false)):
+		_play_blast_throw(step)
+		return
 	var cells: Array = step.cells
 	var delays: Array = step.get("pop_delays", step.delays)
 	var pop: float = float(step.pop)
@@ -1564,6 +1569,71 @@ func _play_wave(step: Dictionary) -> void:
 	if _fx_layer != null:
 		FireFx.wave(_fx_layer, _center(step.origin), cell_size, float(farthest + 1) * AnimationSteps.WAVE_RING, farthest + 1)
 	_play_projectiles(step.get("projectiles", []))
+
+
+## IR-349: Orb + Orb. Every piece of the board (the two Orbs too) is thrown away from the board centre, nearer pieces first, and fades; nothing of the old board stays on its cell.
+## The two Orbs fly apart, fast. Each tile is a dying picture on the fade layer once it starts; the same curves as PictureTimeline (AnimationSteps.blast_offset / blast_alpha).
+func _play_blast_throw(step: Dictionary) -> void:
+	var cells: Array = step.cells
+	var delays: Array = step.pop_delays
+	var orbs: Array = step.get("orb_cells", [])
+	var dirs: Dictionary = step.dirs
+	for k in range(cells.size()):
+		var cell: Vector2i = cells[k]
+		var tile: Variant = null
+		if _ghosts.has(cell):
+			tile = _ghosts[cell]
+			_ghosts.erase(cell)
+			_converted.erase(cell)
+			if _hidden_under.has(cell):
+				var under: Variant = _hidden_under[cell]
+				_hidden_under.erase(cell)
+				if is_instance_valid(under):
+					(under as GreyboxPieceTile).visible = true
+		elif _tiles.has(cell):
+			tile = _tiles[cell]
+			_tiles.erase(cell)
+		if tile == null or not is_instance_valid(tile):
+			continue
+		var is_orb: bool = orbs.has(cell)
+		_throw_tile(tile as GreyboxPieceTile, dirs[cell], float(delays[k]), float(step.get("orb_throw", step.throw)) if is_orb else float(step.throw), float(step.get("orb_reach", 10.0)) if is_orb else float(step.reach))
+
+
+## IR-349: one thrown piece. It follows the real clock (like _pop_tile), so a long first frame does not push the throw ahead of the refill that starts at the same time.
+func _throw_tile(t: GreyboxPieceTile, dir: Vector2, delay: float, dur: float, reach: float) -> void:
+	_dying.append(t)
+	MotionRegistry.end_all(t)
+	t.set_moving(false)
+	var home: Vector2 = t.position
+	if delay <= 0.0:
+		_to_fade_layer(t)
+	var tw: Tween = t.create_tween()
+	MotionRegistry.claim(t, &"position", tw)
+	var began: int = Time.get_ticks_msec()
+	tw.tween_method(func(_beat: float) -> void:
+		if not is_instance_valid(t):
+			return
+		var share: float = clampf((float(Time.get_ticks_msec() - began) / 1000.0 - delay) / maxf(dur, 0.001), 0.0, 1.0)
+		if share > 0.0:
+			_to_fade_layer(t)
+			t.position = home + dir * AnimationSteps.blast_offset(share, reach) * cell_size
+			t.modulate.a = AnimationSteps.blast_alpha(share)
+		if share >= 1.0:
+			_finish_dying(t),
+		0.0, 1.0, delay + dur + 0.3)
+	tw.tween_callback(func() -> void: _finish_dying(t))
+
+
+## IR-349: the shock ring of the Orb + Orb blast, from the board centre outward (the pieces are thrown by the wave step).
+func _play_orb_blast(step: Dictionary) -> void:
+	if _fx_layer == null:
+		return
+	var centre: Vector2 = (Vector2(step.centre) + Vector2(0.5, 0.5)) * cell_size
+	var rings: int = 6
+	FireFx.wave(_fx_layer, centre, cell_size, float(step.stagger) + 0.2, rings)
+	_after(0.12, func() -> void:
+		if _fx_layer != null:
+			FireFx.wave(_fx_layer, centre, cell_size, float(step.stagger) + 0.1, rings))
 
 
 ## IR-139: a glowing ball from the Orb to each target.

@@ -32,8 +32,9 @@ func test_IR145_the_swap_step_names_the_back_curve_and_lasts_0_12_s() -> void:
 	if swaps.is_empty():
 		return
 	var s: Dictionary = swaps[0]
-	assert_eq(s.get("ease", ""), "back" if P.wobble_on() else s.get("ease", ""), "ease-out-back (wobble on)")
-	if P.wobble_on():   # IR-286: with SWAP_WOBBLE_ENABLED false the step has no overshoot (tested in test_pace_ir285_288.gd)
+	assert_eq(s.get("ease", ""), "back", "ease-out-back: the plan keeps its keys with the switch on or off (IR-359)")
+	# IR-359: the plan keeps its keys and numbers whatever the switch says; the view reads the switch (tests/presentation/test_juice_switches_ir359.gd)
+	if true:
 		assert_between(float(s.get("overshoot", 0.0)), 0.08 - EPS, 0.12 + EPS, "overshoot 8 to 12%")
 	assert_almost_eq(float(s.duration), P.s(0.12), 0.004, "0.12 s x PACE_FACTOR = 0.14 s (IR-285; the GDD cap 0.15 s still holds)")
 
@@ -85,8 +86,8 @@ func test_IR145_an_invalid_swap_bounces_back_in_0_2_s_with_the_same_ease() -> vo
 	if inv.is_empty():
 		return
 	assert_almost_eq(float(inv[0].duration), P.s(0.2), 0.004, "0.2 s x PACE_FACTOR = 0.23 s (IR-285)")
-	assert_eq(inv[0].get("ease", ""), "back" if P.wobble_on() else inv[0].get("ease", ""), "its return uses the same curve")
-	if P.wobble_on():
+	assert_eq(inv[0].get("ease", ""), "back", "its return uses the same curve")
+	if true:
 		assert_between(float(inv[0].get("overshoot", 0.0)), 0.08 - EPS, 0.12 + EPS)
 
 

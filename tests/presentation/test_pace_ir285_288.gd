@@ -7,6 +7,8 @@ extends GutTest
 
 const JM := preload("res://tests/helpers/juice_moves.gd")
 const P := preload("res://tests/helpers/pace.gd")
+const JS := preload("res://tests/helpers/juice_switch.gd")
+const JC: GDScript = preload("res://src/presentation/juice_curves.gd")
 const NA := preload("res://tests/helpers/new_api.gd")
 const FP := preload("res://tests/helpers/fuzz_plan.gd")
 const R3 := preload("res://tests/helpers/round3.gd")
@@ -171,25 +173,37 @@ func test_IR285_T6_the_pop_the_cross_fade_and_the_squash_are_not_scaled() -> voi
 
 
 # ---------------------------------------------------------------- IR-286
-func test_IR286_T0_the_switch_exists_once_as_a_const_bool() -> void:
-	assert_true(P.has_const("SWAP_WOBBLE_ENABLED"), "missing API: AnimationSteps.SWAP_WOBBLE_ENABLED (const bool, default true)")
-	assert_true(P.wobble_on() or not P.has_const("SWAP_WOBBLE_ENABLED"), "default value true (IR-286)")
-	var defs: Array[Dictionary] = P.grep(["res://src", "res://scenes"], "\\bSWAP_WOBBLE_ENABLED\\s*(:\\s*bool\\s*)?[:=]")
+func test_IR286_T0_the_switch_exists_once_and_is_false_by_default() -> void:
+	# CHANGED 30 Dec 2026 (IR-359): default FALSE; the switch may be a static var the debug panel flips (so it is found by source, not by the constant map)
+	assert_ne(JS.get_switch(P.AS_PATH, "SWAP_WOBBLE_ENABLED"), null, "missing API: AnimationSteps.SWAP_WOBBLE_ENABLED")
+	assert_eq(JS.get_switch(P.AS_PATH, "SWAP_WOBBLE_ENABLED"), false, "default value FALSE (IR-286 changed, IR-359)")
+	var defs: Array[Dictionary] = P.grep(["res://src", "res://scenes"], "(?m)^\\s*(const|static var|var)\\s+SWAP_WOBBLE_ENABLED\\b")
 	assert_eq(defs.size(), 1, "one definition (IR-286 test 4): " + str(defs))
-	var flags: Array[Dictionary] = P.grep(["res://src", "res://scenes"], "(?i)\\bconst\\s+\\w*wobble\\w*")
+	var flags: Array[Dictionary] = P.grep(["res://src", "res://scenes"], "(?i)^\\s*(const|static var|var)\\s+\\w*swap\\w*wobble\\w*")
 	assert_eq(flags.size(), 1, "no second flag for swap wobble: " + str(flags))
 
 
-func test_IR286_T1_T2_the_swap_step_follows_the_switch_in_both_positions() -> void:
-	var sw: Dictionary = _first(JM.run("plain").steps, "swap")
-	var inv: Dictionary = _first(JM.run("invalid").steps, "invalid_swap")
-	if P.wobble_on():
-		assert_between(float(sw.get("overshoot", 0.0)), 0.08 - EPS, 0.12 + EPS, "ON: overshoot 8 to 12 percent (IR-145)")
-		assert_between(float(inv.get("overshoot", 0.0)), 0.08 - EPS, 0.12 + EPS, "ON: the refused bounce too")
-	else:
-		assert_eq(float(sw.get("overshoot", -1.0)), 0.0, "OFF: no overshoot on the swap")
-		assert_eq(float(inv.get("overshoot", -1.0)), 0.0, "OFF: none on the refused bounce either")
-	assert_almost_eq(float(sw.get("duration", -1.0)), 0.138, 0.01, "same duration in both positions (IR-286 test 3)")
+func test_IR286_T1_T2_the_swap_step_keeps_its_keys_and_the_view_curve_follows_the_switch() -> void:
+	# IR-286 test 1 is run with the switch set to TRUE in the test (IR-359); the plan keeps its numbers in both positions, the view reads the switch (JuiceCurves.view_swap_ease)
+	assert_true(JS.set_switch(P.AS_PATH, "SWAP_WOBBLE_ENABLED", true), "the switch can be set at run time (static var, IR-359)")
+	var sw_on: Dictionary = _first(JM.run("plain").steps, "swap")
+	var inv_on: Dictionary = _first(JM.run("invalid").steps, "invalid_swap")
+	assert_between(float(sw_on.get("overshoot", 0.0)), 0.08 - EPS, 0.12 + EPS, "ON: overshoot 8 to 12 percent (IR-145)")
+	assert_between(float(inv_on.get("overshoot", 0.0)), 0.08 - EPS, 0.12 + EPS, "ON: the refused bounce too")
+	var peak_on: float = 0.0
+	for i in range(101):
+		peak_on = maxf(peak_on, JC.call("view_swap_ease", float(i) / 100.0, 0.10))
+	assert_gt(peak_on, 1.08, "ON: the view curve passes its target (IR-145)")
+	JS.set_switch(P.AS_PATH, "SWAP_WOBBLE_ENABLED", false)
+	var sw_off: Dictionary = _first(JM.run("plain").steps, "swap")
+	assert_eq(sw_off, sw_on, "OFF: the swap step has the same keys and numbers (IR-359: the view ignores them)")
+	assert_eq(_first(JM.run("invalid").steps, "invalid_swap"), inv_on, "OFF: the refused bounce too")
+	var peak_off: float = 0.0
+	for i in range(101):
+		peak_off = maxf(peak_off, JC.call("view_swap_ease", float(i) / 100.0, 0.10))
+	assert_lte(peak_off, 1.0 + 0.0005, "OFF: the view curve never passes its target")
+	assert_almost_eq(float(sw_off.get("duration", -1.0)), 0.138, 0.01, "same duration in both positions (IR-286 test 3)")
+	JS.restore_juice()
 
 
 func test_IR286_T2_a_swap_ease_with_no_overshoot_never_passes_1_and_ends_on_1() -> void:

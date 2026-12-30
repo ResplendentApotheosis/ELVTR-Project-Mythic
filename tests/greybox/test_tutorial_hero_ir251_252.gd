@@ -1,6 +1,6 @@
 # GUT tests for IR-325 (29 Dec 2026, OWNER DECISION, REPLACES IR-251 and IR-252; the file keeps its old name): the tutorial hero comes out at the start of the level on the side OPPOSITE the move,
 # may cover board cells (no one-column cap, no placement above the board, the banner may cover it) but never a cell of the move (swapped cells, tapped cell, booster target, Peach Toss pop-up and
-# line arrows), and is drawn at 0.80 x ORIGINAL_HERO_SCALE for every hero (the opaque height / board height stays 0.52 +- 0.04 = 0.80 x 0.65). IR-255 (closing line) uses the same checks in stage 5.
+# line arrows), and is drawn at 0.80 x HERO_PICTURE_SCALE (IR-346, 30 Dec: the opaque-height 0.52 check and ORIGINAL_HERO_SCALE are removed). IR-255 (closing line) uses the same checks in stage 5.
 # Checked at 412x915 and 538x802 (primary) plus the three other sizes. WITHDRAWN here: the old one-column cap test, "the banner never covers the hero", "the hero stands above the board".
 # NEW API (tests/API_CONTRACT_b.md section L): PromptBubble.ORIGINAL_HERO_SCALE, PromptBubble.hero_scale() -> float; existing: hero_rect(), hero_side(), shown_text(), pointer_info().
 # Check: run this file with -gselect=test_tutorial_hero_ir251_252.
@@ -63,9 +63,7 @@ func _check_hero(scene: Control, vp: Vector2, label: String) -> void:
 	var board: Rect2 = board_rect(scene)
 	var hero: Rect2 = bubble.call("hero_rect")
 	assert_gt(hero.size.y, 0.0, "%s: the hero has an opaque rectangle" % label)
-	var ratio: float = hero.size.y / board.size.y
-	print("hero_ratio %s value=%.3f overlap_px=%.1f column_px=%.1f" % [label, ratio, maxf(hero.intersection(board).size.x, 0.0), cell_px(scene)])
-	assert_almost_eq(ratio, 0.52, 0.04 + 0.0001, "%s: opaque hero height / board height = %.3f is 0.52 +- 0.04 (IR-325: 80 percent of the 0.65 original)" % [label, ratio])
+	# CHANGED 30 Dec 2026 (IR-346): the opaque-height ratio check (0.52 +- 0.04) is REMOVED; the size is read from the 512 px canvas only (test_hero_scale_ir346.gd)
 	assert_true(Rect2(Vector2.ZERO, vp).grow(0.5).encloses(hero), "%s: the hero's opaque rectangle %s is inside the viewport %s" % [label, hero, vp])
 	# IR-325 side: opposite the move; exactly on the centre line or no target: left
 	assert_eq(String(bubble.call("hero_side")), _expected_side(scene), "%s: the hero stands on the side opposite the move (prompt %s)" % [label, showing_id(scene)])
@@ -83,12 +81,16 @@ func _check_hero(scene: Control, vp: Vector2, label: String) -> void:
 		var br: Rect2 = (scene.get("hud") as GreyboxHud).booster_rect(String(prompt_target(scene).get("button", "")))
 		if br.size.x > 0.0:
 			assert_lte(area(hero.intersection(br)), 0.01, "%s: the hero does not cover the booster button of the move" % label)
-	# IR-325 test 4: the drawn scale is 0.80 of the original, within 1 percent, for every hero
+	# IR-325 test 4 (CHANGED 30 Dec 2026, IR-346): the drawn scale is 0.80 x HERO_PICTURE_SCALE (the Monkey 1.4 times), read from the canvas; measured in test_hero_scale_ir346.gd
 	var consts: Dictionary = _bubble_consts()
-	if not consts.has("ORIGINAL_HERO_SCALE") or not bubble.has_method("hero_scale"):
-		fail_test("missing API: PromptBubble.ORIGINAL_HERO_SCALE and PromptBubble.hero_scale() (API_CONTRACT_b.md section L)")
+	var hs: Dictionary = (load("res://src/presentation/hero_scale.gd") as GDScript).get_script_constant_map() if FileAccess.file_exists("res://src/presentation/hero_scale.gd") else {}
+	if not hs.has("HERO_PICTURE_SCALE") or not bubble.has_method("hero_scale"):
+		fail_test("missing API: HeroScale.HERO_PICTURE_SCALE and PromptBubble.hero_scale() (API_CONTRACT_b.md sections L and T)")
 	else:
-		assert_almost_eq(float(bubble.call("hero_scale")), 0.80 * float(consts.ORIGINAL_HERO_SCALE), 0.80 * float(consts.ORIGINAL_HERO_SCALE) * 0.01, "%s: hero scale is 0.80 x ORIGINAL_HERO_SCALE" % label)
+		assert_almost_eq(float(hs.HERO_PICTURE_SCALE), 0.7225, 0.0001, "IR-357: HERO_PICTURE_SCALE is 0.7225")
+		var want: float = 0.80 * float(hs.HERO_PICTURE_SCALE) * (1.4 if bubble.speaker() == "Monkey" else 1.0)
+		assert_almost_eq(float(bubble.call("hero_scale")), want, want * 0.001, "%s: hero scale is 0.80 x HERO_PICTURE_SCALE (Monkey x 1.4)" % label)
+	assert_false(consts.has("ORIGINAL_HERO_SCALE"), "ORIGINAL_HERO_SCALE is removed (IR-346)")
 	assert_false(consts.has("HERO_ABOVE_BOARD"), "the constant HERO_ABOVE_BOARD (the old design) does not exist")
 
 
@@ -195,24 +197,25 @@ func test_IR251_the_monkey_at_level_26_has_the_same_height_ratio() -> void:
 		_check_hero(scene, SIZES5[i], "26.start (Monkey) at %s" % SIZES5_NAMES[i])
 
 
-## IR-251 test 5: every tutorial hero in every tutorial uses the same factor: at 540x960 each is 0.52 +- 0.04, no tutorial keeps a larger hero.
+## IR-251 test 5 (CHANGED 30 Dec 2026, IR-346): every hero of every tutorial level is drawn at the one scale: 0.80 x HERO_PICTURE_SCALE (Monkey 1.4 times), measured on the picture node at 540x960.
 func test_IR251_5_every_hero_of_every_tutorial_level_uses_the_same_factor_at_540x960() -> void:
 	var vp: Vector2 = SIZES5[3]
+	var hs: Dictionary = (load("res://src/presentation/hero_scale.gd") as GDScript).get_script_constant_map() if FileAccess.file_exists("res://src/presentation/hero_scale.gd") else {}
+	if not hs.has("HERO_PICTURE_SCALE"):
+		fail_test("missing API: HeroScale.HERO_PICTURE_SCALE (API_CONTRACT_b.md section T)")
+		return
 	for level in tutorial_levels():
 		var scene: Control = await open_live(level, vp)
 		await frames(scene, 20)
 		if showing_id(scene) == "" or not _bubble(scene).visible:
 			continue   # a level whose first prompt is not a hero banner at once
-		if not _has_hero_api(scene):
-			return
-		var hero: Rect2 = _bubble(scene).call("hero_rect")
-		if hero.size.y <= 0.0:
-			continue
-		var ratio: float = hero.size.y / board_rect(scene).size.y
-		print("hero_ratio level=%d prompt=%s size=540x960 value=%.3f" % [level, showing_id(scene), ratio])
-		assert_almost_eq(ratio, 0.52, 0.04 + 0.0001, "level %d (%s, %s): hero ratio %.3f is 0.52 +- 0.04 (IR-251 test 5)" % [level, showing_id(scene), _bubble(scene).speaker(), ratio])
-		assert_lte(ratio, 0.56 + 0.0001, "level %d: no tutorial keeps a larger hero" % level)
-
+		var tr: TextureRect = _bubble(scene).get("_portrait") as TextureRect
+		var got: float = tr.size.x * tr.get_global_transform().get_scale().x / float(tr.texture.get_width())
+		var want: float = 0.80 * float(hs.HERO_PICTURE_SCALE) * (1.4 if _bubble(scene).speaker() == "Monkey" else 1.0)
+		print("hero_scale level=%d prompt=%s size=540x960 drawn=%.4f want=%.4f" % [level, showing_id(scene), got, want])
+		assert_almost_eq(got, want, want * 0.001, "level %d (%s, %s): drawn canvas scale %.4f is %.4f (IR-346)" % [level, showing_id(scene), _bubble(scene).speaker(), got, want])
+		var lit: float = 0.578 * clampf(minf(vp.x / 1080.0, vp.y / 1920.0), 0.1, 1.0) * (1.4 if _bubble(scene).speaker() == "Monkey" else 1.0)
+		assert_almost_eq(got, lit, lit * 0.001, "level %d: IR-357 literal 0.578 (Monkey 0.8092) x view factor = %.4f" % [level, lit])
 
 # ---------------------------------------------------------------- IR-255 / stage 5: the closing hero
 
@@ -310,7 +313,7 @@ func test_IR325_level_29_pick_line_the_hero_never_covers_the_popup_or_its_line_a
 		_check_hero(scene, SIZES5[i], "29.pick_line at %s" % SIZES5_NAMES[i])
 
 
-func test_IR325_4_one_scale_for_the_four_heroes_and_the_monkey() -> void:
+func test_IR325_4_one_scale_for_the_four_heroes_and_the_monkey_1_4_times() -> void:   # CHANGED 30 Dec 2026 (IR-346): the Monkey is 1.4 times; the four heroes are equal
 	var scales: Dictionary = {}
 	for level in [11, 23, 29, 36, 26, 1]:
 		var scene: Control = await open_live(level, SIZES5[0])
@@ -319,7 +322,15 @@ func test_IR325_4_one_scale_for_the_four_heroes_and_the_monkey() -> void:
 			fail_test("missing API: PromptBubble.hero_scale() (API_CONTRACT_b.md section L)")
 			return
 		scales["%s (level %d)" % [_bubble(scene).speaker(), level]] = float(_bubble(scene).call("hero_scale"))
-	var first: float = float(scales.values()[0])
+	var hero: float = -1.0
 	for k in scales:
-		assert_almost_eq(float(scales[k]), first, first * 0.001, "%s: the same hero scale as the others: %s" % [k, scales])
-	assert_true(scales.keys().any(func(k: String) -> bool: return k.begins_with("Monkey")), "the Monkey was measured")
+		if not String(k).begins_with("Monkey"):
+			if hero < 0.0:
+				hero = float(scales[k])
+			assert_almost_eq(float(scales[k]), hero, hero * 0.001, "%s: the same hero scale as the other heroes: %s" % [k, scales])
+	var seen_monkey: bool = false
+	for k in scales:
+		if String(k).begins_with("Monkey"):
+			seen_monkey = true
+			assert_almost_eq(float(scales[k]), 1.4 * hero, 1.4 * hero * 0.001, "%s is 1.4 times a hero" % k)
+	assert_true(seen_monkey, "the Monkey was measured")

@@ -163,7 +163,7 @@ func _build_win() -> void:
 	win_hero.texture = CharacterArt.texture("HERO_kancil_cheer")
 	win_hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	win_hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	win_hero.custom_minimum_size = Vector2(0, 360)
+	win_hero.custom_minimum_size = Vector2.ONE * HeroScale.square_side("popup", Vector2(1080.0, 1920.0))   # IR-346: set_view_size keeps it at the one hero scale
 	win_hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(win_hero)
 	win_coins = UiKit.coin_row("+0", UiKit.FONT_TITLE)
@@ -406,3 +406,9 @@ static func peach_toss_popup_rect(cell: Vector2i, screen_size: Vector2) -> Rect2
 	pos.y = clampf(pos.y - (popup_size.y - cs) / 2.0, origin.y, origin.y + board_px.y - popup_size.y)
 	var shapes: Array[PackedVector2Array] = PeachPopupSpot.arrows(board, cell, origin, cs)
 	return PeachPopupSpot.choose(Rect2(pos, popup_size), screen, blockers, shapes, soft)
+
+
+## IR-346: the win hero is drawn at the one hero picture scale x the pop-up factor, shrunk like the story for a small view (512 px canvas, never the visible part).
+func set_view_size(view: Vector2) -> void:
+	if win_hero != null:
+		win_hero.custom_minimum_size = Vector2.ONE * HeroScale.square_side("popup", view)

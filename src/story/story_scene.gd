@@ -79,8 +79,8 @@ static func visible_rect(key: String) -> Rect2i:
 
 ## One fixed scale for every hero picture of every story page (IR-328), in screen pixels per picture pixel of the 512 px canvas (the visible part is NOT used).
 ## PROVISIONAL (AI, 29 Dec 2026): 0.85 makes the tallest hero pose 403 px and the widest 423 px in the 1080 x 1920 design view; the owner may change this one number.
-const HERO_STORY_SCALE: float = 0.85
-const MONKEY_STORY_RATIO: float = 1.4   # the Proboscis Monkey is drawn 1.4 times a hero (never above 1.5, IR-328)
+const HERO_STORY_SCALE: float = HeroScale.HERO_PICTURE_SCALE
+const MONKEY_STORY_RATIO: float = HeroScale.MONKEY_RATIO   # the Proboscis Monkey is drawn 1.4 times a hero (never above 1.5, IR-328)
 const DESIGN_VIEW: Vector2 = Vector2(1080.0, 1920.0)
 const EDGE_MARGIN_SHARE: float = 0.015  # a picture's visible part keeps this share of the view width clear of the left and right edge
 ## One fixed scale for each villain, Pangolin, Guardian and board picture used in a scene (screen px per picture px, design view); the same on every page and beat.

@@ -14,8 +14,8 @@ const RIGHT_X: float = 780.0
 
 ## IR-327 table, typed from the spec (30 Dec 2026).
 const KANCIL: Dictionary = {"idle": "R", "ready": "R", "ready1": "R", "surprised": "R", "try_again": "R", "solemn": "SR", "concern": "R", "worried": "SR", "booster": "R", "cheer": "SR"}
-const BINTURONG: Dictionary = {"idle": "SR", "ready": "R", "try_again": "R", "surprised": "R", "gourd": "SR", "worried": "SR", "booster": "L", "solemn": "F", "concern": "F", "cheer": "F"}
-const PEAFOWL: Dictionary = {"idle": "R", "ready": "R", "try_again": "R", "worried": "R", "solemn": "R", "concern": "R", "surprised": "R", "cheer": "F", "fan": "F", "booster": "F"}
+const BINTURONG: Dictionary = {"idle": "SR", "ready": "R", "try_again": "R", "surprised": "R", "gourd": "R", "worried": "R", "booster": "R", "solemn": "R", "concern": "R", "cheer": "R"}   # CHANGED 30 Dec 2026 (IR-347): the eight new pictures are facing R; idle and try_again unchanged
+const PEAFOWL: Dictionary = {"idle": "R", "ready": "R", "try_again": "R", "worried": "R", "solemn": "R", "concern": "R", "surprised": "R", "cheer": "L", "fan": "L", "booster": "F"}   # CHANGED 30 Dec 2026 (IR-327 note, OQ-386 c): Peafowl cheer and fan look LEFT (big tail on the right)
 const RED_PANDA: Dictionary = {"ready": "R", "try_again": "SR", "idle": "SR", "booster": "SL", "worried": "SL", "concern": "F", "solemn": "F", "surprised": "F", "cheer": "F"}
 const MONKEY: Dictionary = {"idle": "SR", "lecturing": "R", "pointing": "R", "surprised": "R", "reveal": "SR", "approving": "F"}
 const MIRROR: Dictionary = {"R": "L", "L": "R", "SR": "SL", "SL": "SR", "F": "F"}
@@ -159,9 +159,9 @@ func test_IR327_1b_the_code_check_agrees_with_the_spec_check_on_every_panel() ->
 func test_IR327_2_peafowl_surprised_with_red_panda_concern_passes_and_two_front_on_fail() -> void:
 	var ok: Array = [{"key": "HERO_peafowl_surprised", "x": 300}, {"key": "HERO_red_panda_concern", "x": 780}]
 	assert_true(HeroFacing.panel_faces_inward(ok), "R on the left, F on the right: passes")
-	var both_f: Array = [{"key": "HERO_binturong_solemn", "x": 300}, {"key": "HERO_red_panda_concern", "x": 780}]
+	var both_f: Array = [{"key": "HERO_red_panda_solemn", "x": 300}, {"key": "HERO_red_panda_concern", "x": 780}]
 	assert_false(HeroFacing.panel_faces_inward(both_f), "F and F: fails (OQ-383 (a) default)")
-	var f_and_turned: Array = [{"key": "HERO_binturong_solemn", "x": 300}, {"key": "HERO_kancil_idle", "x": 780, "mirror": true}]
+	var f_and_turned: Array = [{"key": "HERO_red_panda_solemn", "x": 300}, {"key": "HERO_kancil_idle", "x": 780, "mirror": true}]
 	assert_true(HeroFacing.panel_faces_inward(f_and_turned), "F on the left, L on the right: passes")
 
 
@@ -179,10 +179,10 @@ func test_IR327_3_kancil_idle_on_the_right_needs_the_mirror_and_slightly_turned_
 
 
 ## IR-327 test 4: L on the left.
-func test_IR327_4_binturong_booster_on_the_left_needs_the_mirror_and_front_stays_front() -> void:
-	var bad: Array = [{"key": "HERO_binturong_booster", "x": 300, "mirror": false}, {"key": "HERO_kancil_idle", "x": 780, "mirror": true}]
-	assert_false(HeroFacing.panel_faces_inward(bad), "Binturong booster (L) on the left, mirror false: fails")
-	var good: Array = [{"key": "HERO_binturong_booster", "x": 300, "mirror": true}, {"key": "HERO_kancil_idle", "x": 780, "mirror": true}]
+func test_IR327_4_peafowl_cheer_on_the_left_needs_the_mirror_and_front_stays_front() -> void:
+	var bad: Array = [{"key": "HERO_peafowl_cheer", "x": 300, "mirror": false}, {"key": "HERO_kancil_idle", "x": 780, "mirror": true}]
+	assert_false(HeroFacing.panel_faces_inward(bad), "Peafowl cheer (L) on the left, mirror false: fails")
+	var good: Array = [{"key": "HERO_peafowl_cheer", "x": 300, "mirror": true}, {"key": "HERO_kancil_idle", "x": 780, "mirror": true}]
 	assert_true(HeroFacing.panel_faces_inward(good), "mirrored: shows R, passes")
 	assert_eq(HeroFacing.shown_facing("HERO_red_panda_concern", true), "F", "F with mirror true stays F")
 	assert_eq(HeroFacing.shown_facing("HERO_red_panda_concern", false), "F")
@@ -205,7 +205,7 @@ func test_IR327_5_mirror_swaps_r_l_and_sr_sl_and_leaves_f() -> void:
 	for v in ["R", "SR", "F", "SL", "L"]:
 		if v != "SL":
 			assert_true(seen.has(v) or v == "L", "the typed table uses %s" % v)
-	assert_eq(HeroFacing.shown_facing("HERO_binturong_booster", true), "R", "L mirrored is R")
+	assert_eq(HeroFacing.shown_facing("HERO_peafowl_cheer", true), "R", "L mirrored is R")
 	assert_eq(HeroFacing.shown_facing("HERO_kancil_cheer", true), "SL", "SR mirrored is SL")
 	assert_eq(HeroFacing.shown_facing("HERO_red_panda_booster", true), "SR", "SL mirrored is SR")
 

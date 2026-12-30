@@ -8,7 +8,7 @@ const EMPTY_LIMIT: float = 0.29   # IR-287 (28 Dec 2026): was 0.25; must equal A
 const SAMPLE: float = 0.01
 const OVERLAP_LIMIT: float = 0.25   # IR-233 (1): a cell is empty while no live picture overlaps it by more than this share of its area (PROVISIONAL, OQ-313 e)
 const IDLE_TYPES: Array[String] = ["wait", "sync", "pop_span", "outcome"]
-const STRICT: Array[String] = ["swap", "clear", "fall", "spawn", "fire", "special", "convert", "wave", "crane_react", "crane_knock", "crane_thud", "special_bounce", "shuffle", "collect", "spin", "pop_in", "invalid_swap", "light_up"]   # CHANGED 29 Dec 2026 (IR-274 (4), IR-288): a lantern float (the OB08 light_up step, about 0.47 s) counts as movement for the standstill
+const STRICT: Array[String] = ["swap", "clear", "fall", "spawn", "fire", "special", "convert", "wave", "crane_react", "crane_knock", "crane_thud", "special_bounce", "shuffle", "collect", "spin", "pop_in", "invalid_swap", "light_up", "orb_blast"]   # CHANGED 30 Dec 2026 (IR-349): the Orb + Orb blast counts as movement; CHANGED 29 Dec 2026 (IR-274 (4), IR-288): a lantern float (the OB08 light_up step, about 0.47 s) counts as movement for the standstill
 const SAVE_PATH: String = "user://zf_fuzz_plan_save.json"
 
 

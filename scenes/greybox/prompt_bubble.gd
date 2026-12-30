@@ -19,14 +19,11 @@ const MIN_TEXT_SIZE: int = 18   # IR-161: the classic (home) bubble shrinks its 
 const NAME_SIZE: int = 32
 const TUTORIAL_TEXT_PX: float = 50.0   # IR-300: a tutorial banner's words are this high in view pixels: 18 px or more on a 390 px wide window (50 * 390 / 1080 = 18.05), at every window size
 const LARGE_TEXT_LEFT: float = 40.0   # a large banner's words start near the box edge (the hero stands beside the board, not over the box)
-const LARGE_PAD_TOP: float = 34.0   # a large banner: space above the words inside the box ...
-const LARGE_PAD: float = 48.0       # ... and above plus below together (the normal box uses 52 and 76)
+const LARGE_PAD: float = 22.0   # IR-345: a tutorial banner: the same space above the first line (under the ribbon) and below the last line, inside the box
 const NAME_OUTLINE: Color = Color("2E1A0A")
 const RIBBON_GREEN: Color = Color("38A36B")
 const RIBBON_WIDTH: float = 330.0
 const RIBBON_HEIGHT: float = RIBBON_WIDTH * 183.0 / 528.0
-const ORIGINAL_HERO_SCALE: float = 0.65   # the hero size before the 0.52 design: its opaque height as a share of the board height (IR-325)
-const HERO_SCALE_FACTOR: float = 0.80   # IR-325: a tutorial hero is drawn at 80 percent of its original size
 const BANNER_SHARE: float = 0.90      # IR-300: the banner's width as a share of the screen width (tolerance 0.87 to 0.93)
 const PORTRAITS: Dictionary = {
 	"Kancil": "HERO_kancil_idle", "Binturong": "HERO_binturong_idle", "Red Panda": "HERO_red_panda_idle",
@@ -49,6 +46,8 @@ var _box_h: float = HEIGHT             # the dialogue box height now (HEIGHT, or
 var _tutorial: bool = false            # TUTORIAL layout (place_tutorial was called)
 var _hero_side: String = "left"        # "left" or "right" of the board's centre line
 var _hero_mirrored: bool = false
+var _line_count: int = 1               # IR-345: the wrapped lines of the words (tutorial layout)
+var _line_h: float = 0.0               # the height of one line in bubble pixels
 var _hero_rect: Rect2 = Rect2()        # the opaque pixels of the hero as drawn, in view pixels
 
 static var _opaque_cache: Dictionary = {}   # portrait key -> {"x0", "y0", "x1", "y1" (the opaque box, inclusive), "w", "h"}
@@ -220,7 +219,8 @@ func _layout() -> void:
 		return
 	var large: bool = _tutorial   # IR-300: every tutorial banner has the big words
 	var left: float = LARGE_TEXT_LEFT if large else TEXT_LEFT
-	var text_w: float = size.x - left - 36.0
+	var text_w: float = size.x - 2.0 * left if large else size.x - left - 36.0   # a tutorial banner's words are centred: equal space left and right
+	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if large else HORIZONTAL_ALIGNMENT_LEFT
 	_text.custom_minimum_size = Vector2(maxf(text_w, 1.0), 0.0)
 	if large:
 		_fit_large(text_w)
@@ -234,8 +234,12 @@ func _layout() -> void:
 		_portrait.position = portrait_rect().position
 		_portrait.size = portrait_rect().size
 		_portrait.flip_h = false
-	_text.position = Vector2(left, _box_top + (LARGE_PAD_TOP if large else 52.0))
-	_text.size = Vector2(maxf(text_w, 1.0), _box_h - (LARGE_PAD if large else 76.0))
+	if large:
+		_text.position = Vector2(left, _box_top + RIBBON_HEIGHT / 2.0 + LARGE_PAD)   # just under the ribbon's bottom edge plus the padding
+		_text.size = Vector2(maxf(text_w, 1.0), float(_line_count) * _line_h)
+	else:
+		_text.position = Vector2(left, _box_top + 52.0)
+		_text.size = Vector2(maxf(text_w, 1.0), _box_h - 76.0)
 	var ribbon_size: Vector2 = Vector2(RIBBON_WIDTH, RIBBON_HEIGHT)
 	_ribbon.texture = UiKit.resized("UI_RIBBON", Vector2i(roundi(ribbon_size.x), roundi(ribbon_size.y)))
 	_ribbon.position = Vector2(left - 6.0, _box_top - ribbon_size.y / 2.0)
@@ -285,9 +289,9 @@ func _banner_at(y: float, h: float) -> Rect2:
 	return Rect2(position.x, y, size.x * _k, h)
 
 
-## The hero's drawn size: 80 percent of its original size (IR-325); one value for the four heroes and the Monkey. It is the hero's opaque height as a share of the board's height.
+## The hero's drawn scale on the 512 px canvas, without the view factor (IR-346): 0.80 x HERO_PICTURE_SCALE, the Monkey 1.4 times that.
 func hero_scale() -> float:
-	return HERO_SCALE_FACTOR * ORIGINAL_HERO_SCALE
+	return HeroScale.screen_scale("tutorial", _speaker == "Monkey")
 
 
 ## The hero stands at the screen edge on its side, feet near the board's bottom edge. It may cover cells, never `keep_clear` (the move): when the first spot covers it, the hero
@@ -303,7 +307,7 @@ func _place_hero(view: Vector2, board: Rect2, keep_clear: Array[Rect2]) -> void:
 	_portrait.flip_h = _hero_mirrored
 	var ow: float = float(int(opaque.x1) - int(opaque.x0) + 1)
 	var oh: float = float(int(opaque.y1) - int(opaque.y0) + 1)
-	var s: float = hero_scale() * board.size.y / oh
+	var s: float = hero_scale() * HeroScale.view_factor(view)   # IR-346: from the 512 px canvas, not from the opaque part
 	s = minf(s, minf(view.y / oh, view.x / ow))   # the whole hero stays inside the screen
 	var step: float = board.size.y / 16.0
 	var best: Rect2 = _hero_rect_at(s, ow, oh, board.end.y, view.x)
@@ -384,13 +388,31 @@ func _fit_text(text_w: float) -> void:
 	_text.add_theme_font_size_override("font_size", _font_size)
 
 
-## IR-300: the words keep the normal size (the whole bubble is drawn bigger, TUTORIAL_TEXT_PX high on screen); the box holds every line (at least three lines tall), never shrunk to a band.
+## IR-345: the words keep the normal size (the whole bubble is drawn bigger, TUTORIAL_TEXT_PX high on screen). The box is the ribbon's lower half, the padding, the wrapped lines and the padding again,
+## so it is exactly as tall as the text needs: equal line counts give equal heights, one more line is one line taller.
 func _fit_large(text_w: float) -> void:
 	_font_size = TEXT_SIZE
-	var font: Font = _text.get_theme_font("font")
-	var three_lines: float = 3.0 * font.get_height(_font_size) if font != null else 0.0
-	_box_h = maxf(_words_height(text_w, _font_size), three_lines) + LARGE_PAD   # at least three lines tall, so short prompts do not make the banner jump (IR-161)
 	_text.add_theme_font_size_override("font_size", _font_size)
+	_text.size = Vector2(maxf(text_w, 1.0), 1.0)
+	_line_count = maxi(_text.get_line_count(), 1)
+	_line_h = float(_text.get_line_height())
+	_box_h = RIBBON_HEIGHT / 2.0 + 2.0 * LARGE_PAD + float(_line_count) * _line_h
+
+
+## The wrapped lines the words really take at the current placement and font (IR-345).
+func line_count() -> int:
+	return _line_count
+
+
+## The words as drawn, in view pixels: the first line's top to the last line's bottom, as wide as the widest line, centred on the box (IR-345).
+func text_block_rect() -> Rect2:
+	var font: Font = _text.get_theme_font("font")
+	var width: float = _text.size.x
+	if font != null:
+		var flags: int = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+		width = minf(font.get_multiline_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, maxf(_text.size.x, 1.0), _font_size, -1, flags).x, _text.size.x)
+	var cx: float = _text.position.x + _text.size.x / 2.0
+	return _view_rect(Rect2(cx - width / 2.0, _text.position.y, width, float(_line_count) * _line_h))
 
 ## Kept for older callers: every tutorial banner is large now (IR-300, 29 Dec 2026).
 func set_large(on: bool) -> void:

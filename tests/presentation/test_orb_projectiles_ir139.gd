@@ -201,53 +201,24 @@ func test_IR139_orb_plus_firecracker_and_orb_plus_crane_also_project_to_each_con
 		_check_projectile_shape(list, "orb + " + kind)
 
 
-func test_IR139_orb_plus_orb_one_projectile_per_cleared_cell_on_the_ring_time() -> void:
+## CHANGED 30 Dec 2026 (IR-349): Orb + Orb has NO projectile balls any more; the whole board goes in the outward blast (test_orb_blast_ir349.gd). Every other Orb effect keeps its balls.
+func test_IR139_orb_plus_orb_has_no_projectiles_after_ir349_and_keeps_the_whirl_and_the_plan_length() -> void:
 	var tokens: Dictionary = {"O": [[4, 4], [5, 4]]}
 	var r: Dictionary = R3.check_events(self, R3.builder(tokens), R3.swap_move(Vector2i(4, 4), Vector2i(5, 4)), "orb + orb")
-	var waves: Array[int] = R3.idx(r.steps, "wave")
-	assert_eq(waves.size(), 1)
-	if waves.is_empty():
-		return
-	var w: Dictionary = r.steps[waves[0]]
-	var list: Array[Dictionary] = R3.projectiles(r.steps)
-	var got: Dictionary = {}
-	for d in list:
-		got[d.p.to] = d
-		assert_eq(d.p.from, w.origin, "from the Orb's cell")
-		assert_almost_eq(float(d.p.duration), P.s(0.25), 0.004, "a ball flies 0.25 s x PACE_FACTOR = 0.29 s (IR-285)")
-		var k: int = (w.cells as Array).find(d.p.to)
-		assert_gte(k, 0, "%s is a cleared cell" % d.p.to)
-		if k >= 0:
-			assert_almost_eq(float(d.p.start), float(w.delays[k]), 0.002, "the launch equals the ring delay of %s" % d.p.to)
-	var missing: Array = []
-	for c in w.cells:
-		if c != w.origin and not got.has(c):
-			missing.append(c)
-	assert_eq(missing.size(), 0, "a projectile to every other cleared cell (missing %d)" % missing.size())
-	_check_projectile_shape(list, "orb + orb")
-	for d in list:
-		assert_lte(float(d.end), 2.8 + AnimationSteps.whirl_seconds(r.steps) + EPS, "the last pop (its ball landing) starts at most 2.8 s after the swap, not counting the 1.35 s whirl (IR-332, OQ-381 g)")
+	assert_eq(R3.projectiles(r.steps).size(), 0, "no projectile in Orb + Orb (IR-349 replaces the balls for this combo only)")
 	assert_gt(AnimationSteps.whirl_seconds(r.steps), 1.19, "the Orb + Orb plan holds the IR-332 whirl")
-	assert_between(JM.total(r.steps), 0.8 - EPS, 3.0 + EPS, "the wave plan stays 0.8 to 3.0 s (IR-129)")   # JM.total leaves the whirl out (OQ-381 g)
+	assert_between(JM.total(r.steps), 0.8 - EPS, 3.0 + EPS, "the plan stays 0.8 to 3.0 s (IR-129)")   # JM.total leaves the whirl out (OQ-381 g)
 
 
-func test_IR139_orb_plus_orb_collected_drop_item_gets_a_projectile_and_a_covered_piece_none() -> void:
+func test_IR139_orb_plus_orb_collected_drop_item_has_a_collect_step_and_no_projectile() -> void:
 	var tokens: Dictionary = {"O": [[4, 4], [4, 5]], "Q": [[7, 7]]}
-	var build: Callable = func() -> BoardModel:
-		var b: BoardModel = R3.board(tokens)
-		b.set_overlay(2, 2, "OB03", 1)
-		return b
-	var r: Dictionary = R3.check_events(self, build, R3.swap_move(Vector2i(4, 4), Vector2i(4, 5)), "orb + orb + item + moss")
-	var allowed: Dictionary = R3.set_of(R3.cleared(r.events))
-	for c in R3.cells_of(r.events, "collected"):
-		allowed[c] = true
-	var got: Dictionary = {}
-	for d in R3.projectiles(r.steps):
-		got[d.p.to] = true
-		assert_true(allowed.has(d.p.to), "no projectile to %s: the logic neither clears nor collects it" % d.p.to)
-	assert_true(got.has(Vector2i(7, 7)), "the collected drop item at (7,7) gets a projectile")
-	if not allowed.has(Vector2i(2, 2)):
-		assert_false(got.has(Vector2i(2, 2)), "a covered piece the Orb leaves alone gets none")
+	var r: Dictionary = R3.check_events(self, R3.builder(tokens), R3.swap_move(Vector2i(4, 4), Vector2i(4, 5)), "orb + orb + item")
+	assert_eq(R3.projectiles(r.steps).size(), 0, "no projectile in Orb + Orb (IR-349)")
+	var got: Array = []
+	for s in r.steps:
+		if String(s.type) == "collect":
+			got.append(s.cell)
+	assert_true(got.has(Vector2i(7, 7)), "the collected drop item at (7,7) is collected (events unchanged)")
 
 
 func test_IR139_a_set_off_orb_projects_from_its_own_cell_not_from_the_rocket() -> void:

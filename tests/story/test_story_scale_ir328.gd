@@ -82,8 +82,10 @@ func test_IR328_1_every_hero_picture_on_every_page_has_the_one_hero_story_scale(
 				bad.append("beat %d panel %d %s scale %.4f (first %.4f)" % [d.beat, d.panel, d.key, d.scale, first])
 		assert_gt(seen, 40, "many hero pictures at %s" % view)
 		assert_eq(bad.slice(0, 6), [] as Array[String], "%d hero pictures differ from the one scale at %s (the per-page fit is gone)" % [bad.size(), view])
-		if view == DESIGN and c.has("HERO_STORY_SCALE"):
+		if view == DESIGN and c.has("HERO_STORY_SCALE"):   # CHANGED 30 Dec 2026 (IR-346): HERO_STORY_SCALE is the same number as HeroScale.HERO_PICTURE_SCALE x story factor 1.0
+			assert_eq(float(c.HERO_STORY_SCALE), float(((load("res://src/presentation/hero_scale.gd") as GDScript).get_script_constant_map() if FileAccess.file_exists("res://src/presentation/hero_scale.gd") else {}).get("HERO_PICTURE_SCALE", -1.0)), "HERO_STORY_SCALE equals HeroScale.HERO_PICTURE_SCALE (IR-346)")
 			assert_almost_eq(first, float(c.HERO_STORY_SCALE), float(c.HERO_STORY_SCALE) * REL, "in the design view the drawn scale equals HERO_STORY_SCALE")
+			assert_almost_eq(first, 0.7225, 0.7225 * REL, "IR-357: in the design view the drawn hero scale is 0.7225 (was 0.85)")
 
 
 func test_IR328_1b_the_same_kancil_pose_beside_a_red_panda_and_alone_is_the_same_height() -> void:

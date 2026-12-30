@@ -19,6 +19,7 @@ const BUTTON_NAMES: Array[String] = ["JournalButton", "GuardiansButton", "HowToP
 
 var play_button: Button
 var _picture: TextureRect
+var _hero: TextureRect   # IR-346: the big hero, drawn at HeroScale.HERO_PICTURE_SCALE x the landing factor
 var _picture_key: String = ""
 var _margin: MarginContainer
 var _column: VBoxContainer
@@ -71,10 +72,17 @@ func _ready() -> void:
 	hero.texture = CharacterArt.texture("HERO_kancil_idle")
 	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hero.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hero.custom_minimum_size = Vector2(0, 260)
+	hero.size_flags_horizontal = Control.SIZE_SHRINK_CENTER   # IR-346: drawn at its own size, never stretched to fill the space
+	hero.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hero.custom_minimum_size = Vector2.ONE * HeroScale.square_side("landing", Vector2(1080.0, 1920.0))
 	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_column.add_child(hero)
+	_hero = hero
+	var slot: CenterContainer = CenterContainer.new()   # takes the free height and keeps the hero in the middle of it
+	slot.name = "HeroSlot"
+	slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.add_child(hero)
+	_column.add_child(slot)
 	_message = UiKit.label("", UiKit.FONT_BODY, "RedLabel")
 	_message.name = "MessageLabel"
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -221,6 +229,7 @@ func _layout() -> void:
 	_margin.add_theme_constant_override("margin_top", roundi(EDGE + _safe_top))
 	_margin.add_theme_constant_override("margin_bottom", roundi(BOTTOM_GAP + _safe_bottom))
 	_message.custom_minimum_size = Vector2(content, 0)
+	_hero.custom_minimum_size = Vector2.ONE * HeroScale.square_side("landing", size)
 	_place_welcome.call_deferred()
 
 

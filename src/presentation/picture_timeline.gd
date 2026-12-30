@@ -170,6 +170,12 @@ static func _all_pictures(snap: Dictionary, t: float) -> Array[Dictionary]:
 		if name.begins_with("glide:"):
 			var glide: Dictionary = e.glide
 			out.append(_pic_dict(e.id, e.look, AnimationSteps.glide_pos(glide.from, glide.to, t - float(glide.t0)), e.home, "fading", 1.0, 0, false, snap, t, true))
+		elif name.begins_with("throw:"):   # IR-349: flying outward from the board centre, fading at the end
+			var th: Dictionary = e.throw
+			var share: float = clampf((t - float(th.t0)) / maxf(float(th.dur), 0.0001), 0.0, 1.0)
+			var thrown_pic: Dictionary = _pic_dict(e.id, e.look, Vector2(e.home) + (th.dir as Vector2) * AnimationSteps.blast_offset(share, float(th.reach)), e.home, "fading", 1.0, 0, false, snap, t, true)
+			thrown_pic["alpha"] = AnimationSteps.blast_alpha(share)
+			out.append(thrown_pic)
 		elif name.begins_with("dying:"):
 			out.append(_pic_dict(e.id, e.look, Vector2(e.home), e.home, "fading", _pop_scale(e.pop, t), -1, false, snap, t, true))
 		elif name.begins_with("crane:") or name.begins_with("carried:"):
@@ -507,7 +513,7 @@ static func _step_ops(steps: Array) -> Array[Dictionary]:
 					var cell: Vector2i = (s.cells as Array)[k]
 					var look: Dictionary = {"kind": String((s.kinds as Array)[k]), "color": "", "item": ""}
 					ops.append(_op(t0, 0, "ghost_take", {"cell": cell}))
-					ops.append(_op(t0 + float((s.delays as Array)[k]), 1, "ghost_look", {"cell": cell, "look": look, "anim": {"kind": "pop", "t0": t0 + float((s.delays as Array)[k]), "dur": AnimationSteps.POP_IN}}))
+					ops.append(_op(t0 + float((s.delays as Array)[k]), 1, "ghost_look", {"cell": cell, "look": look, "anim": {"kind": "grow", "t0": t0 + float((s.delays as Array)[k])}}))
 			"fire":
 				flights = _fire_ops(ops, typed, st, i, landings, flights)
 			"sync":
@@ -550,7 +556,11 @@ static func _wave_ops(ops: Array[Dictionary], s: Dictionary, cells: Array, t0: f
 	for k in range(cells.size()):
 		var c: Vector2i = cells[k]
 		var pop_at: float = t0 + float((s.pop_delays as Array)[k])
-		if orbs.has(c):
+		if bool(s.get("blast", false)):   # IR-349: every piece (the two Orbs too) is thrown outward from its own start; its cell is free from that frame
+			var reach: float = float(s.get("orb_reach", 10.0)) if orbs.has(c) else float(s.get("reach", 7.0))
+			ops.append(_op(pop_at, 0, "throw_start", {"cell": c, "token": "throw:%s@%f" % [str(c), pop_at], "t0": pop_at, "dur": float(s.get("orb_throw", s.throw)) if orbs.has(c) else float(s.throw), "dir": (s.dirs as Dictionary)[c], "reach": reach}))
+			ops.append(_op(pop_at + (float(s.get("orb_throw", s.throw)) if orbs.has(c) else float(s.throw)), 0, "throw_end", {"token": "throw:%s@%f" % [str(c), pop_at]}))
+		elif orbs.has(c):
 			var dissolve: float = t0 + float(s.get("orb_pop", (s.pop_delays as Array)[k]))
 			ops.append(_op(t0, 0, "ghost_take", {"cell": c}))
 			ops.append(_op(dissolve, 0, "ghost_pop", {"cell": c, "t0": dissolve, "dur": float(s.pop)}))
@@ -800,7 +810,7 @@ static func _event_ops(events: Array, steps: Array) -> Array[Dictionary]:
 				var cell: Vector2i = (s.cells as Array)[k]
 				var look: Dictionary = {"kind": String((s.kinds as Array)[k]), "color": "", "item": ""}
 				ops.append(_op(st[i], 0, "ghost_take", {"cell": cell}))
-				ops.append(_op(st[i] + float((s.delays as Array)[k]), 1, "ghost_look", {"cell": cell, "look": look, "anim": {"kind": "pop", "t0": st[i] + float((s.delays as Array)[k]), "dur": AnimationSteps.POP_IN}}))
+				ops.append(_op(st[i] + float((s.delays as Array)[k]), 1, "ghost_look", {"cell": cell, "look": look, "anim": {"kind": "grow", "t0": st[i] + float((s.delays as Array)[k])}}))
 		elif String(s.type) == "special" and s.get("launch", "") == "edge":
 			ops.append(_op(st[i], 1, "edge_show", {"look": s.look, "anim": {}}))
 		elif String(s.type) == "special" and bool(s.get("extra", false)):   # IR-187: Crane + Crane's extra Crane is drawn by the plan only
@@ -960,6 +970,21 @@ static func _apply(state: Dictionary, o: Dictionary, hands: Dictionary, extra: A
 			fades.erase(o.token)
 			if slots.has(o.cell) and String(slots[o.cell].get("token", "")) == String(o.token):
 				slots.erase(o.cell)
+		"throw_start":   # IR-349: the piece (a waiting Orb first) leaves its cell as a flying picture on the fade layer
+			var thrown: Variant = ghosts.get(o.cell)
+			if thrown != null:
+				ghosts.erase(o.cell)
+				lifts.erase(o.cell)
+				var rest: Variant = slots.get(o.cell)
+				if rest != null and rest.phase == "held":
+					slots[o.cell] = {"look": rest.look, "phase": "standing", "anim": rest.get("anim", {}), "id": rest.get("id", "")}
+			elif slots.has(o.cell) and not slots[o.cell].has("token"):
+				thrown = slots[o.cell]
+				slots.erase(o.cell)
+			if thrown != null:
+				free[o.token] = {"look": thrown.look, "anim": {}, "id": thrown.get("id", ""), "home": o.cell, "throw": {"t0": float(o.t0), "dur": float(o.dur), "dir": o.dir, "reach": float(o.reach)}}
+		"throw_end":
+			free.erase(o.token)
 		"ghost_take":
 			if slots.has(o.cell) and not ghosts.has(o.cell):
 				var taken: Dictionary = slots[o.cell]
@@ -1029,11 +1054,15 @@ static func _apply(state: Dictionary, o: Dictionary, hands: Dictionary, extra: A
 				shown["phase"] = "moving"
 				slots[o.cell] = shown
 		"takeoff":
+			var had_lift: bool = lifts.has(o.from)
+			var lifted_look: Dictionary = (lifts[o.from].look as Dictionary) if had_lift else {}
 			ghosts.erase(o.from)
 			lifts.erase(o.from)   # IR-218: the lifted copy is replaced by the flying picture in this very frame
 			var crane: Variant = slots.get(o.from)
 			var crane_look: Dictionary = {"kind": "crane", "color": "", "item": ""}
-			if crane != null and String(crane.look.get("kind", "")) == "crane":
+			if had_lift and not (crane != null and bool(crane.get("lifted", false))):
+				crane_look = lifted_look   # IR-353: the lifted copy is what flies; a piece (or a new Crane) that has fallen into the slot stays
+			elif crane != null and String(crane.look.get("kind", "")) == "crane":
 				crane_look = crane.look
 				slots.erase(o.from)
 			elif crane != null and crane.phase == "held":

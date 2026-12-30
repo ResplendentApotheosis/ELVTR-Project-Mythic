@@ -1,5 +1,5 @@
-# GUT tests for IR-326 (29 Dec 2026, OWNER DECISION, GDD row 179): every tutorial banner sits at the BOTTOM of the screen, is the same standard size (width 0.87 to 0.93 of the screen, one fixed
-# height, the same bottom edge y at one viewport size, text at least 18 window px, ribbon), Peach Toss included, may cover the hero, board cells and booster buttons, never a cell of the move
+# GUT tests for IR-326 (29 Dec 2026, OWNER DECISION, GDD row 179): every tutorial banner sits at the BOTTOM of the screen, is the same standard width (0.87 to 0.93 of the screen; CHANGED 30 Dec 2026, IR-345: the height follows the wrapped line count, equal counts equal heights, no longer one fixed
+# height), the same bottom edge y at one viewport size, text at least 18 window px, ribbon), Peach Toss included, may cover the hero, board cells and booster buttons, never a cell of the move
 # (swapped cells, tapped cell, booster target, Peach Toss pop-up cells and line arrows), and the board, cells and booster buttons never move. Touch pass-through and Skip-only touches stay in
 # test_booster_banner_ir300.gd (IR-300 tests 7 and 8). Levels 1, 2, 3, 6, 11, 23, 29, 36 at 412x915 and 538x802 (primary) and 390x844.
 # No new API: PromptBubble.box_rect(), ribbon_rect(), text_px(), text_fits(), hero_rect(). Check: run this file with -gselect=test_tutorial_banner_ir326.
@@ -65,7 +65,7 @@ func _measure(scene: Control, label: String, i: int) -> Dictionary:
 	for r in _move_rects(scene):
 		if area(banner.intersection(r)) > 0.01:
 			hits.append(str(r))
-	return {"label": label, "banner": banner, "box": box, "vp": SIZES5[i], "window_w": SIZES5_WINDOW_W[i], "move_hits": hits, "text_px": float(b.call("text_px")), "fits": bool(b.call("text_fits")),
+	return {"label": label, "banner": banner, "box": box, "vp": SIZES5[i], "window_w": SIZES5_WINDOW_W[i], "move_hits": hits, "lines": int(b.call("line_count")) if b.has_method("line_count") else -1, "text_px": float(b.call("text_px")), "fits": bool(b.call("text_fits")),
 		"board_bottom": board_rect(scene).end.y}
 
 
@@ -81,7 +81,14 @@ func _check_size(i: int) -> void:
 		print("banner_width_pct %s value=%.1f%% height=%.1f bottom=%.1f" % [r.label, share * 100.0, (r.banner as Rect2).size.y, (r.banner as Rect2).end.y])
 		assert_between(share, 0.87 - 0.0001, 0.93 + 0.0001, "%s: banner width share %.3f is 0.87 to 0.93" % [r.label, share])
 		assert_almost_eq(share, (first.box as Rect2).size.x / vp.x, 0.005, "%s: width within 0.5 percentage points of the first banner (%s)" % [r.label, first.label])
-		assert_almost_eq((r.banner as Rect2).size.y, (first.banner as Rect2).size.y, 0.5, "%s: the same banner height as %s (never shrunk, Peach Toss included)" % [r.label, first.label])
+		# CHANGED 30 Dec 2026 (IR-345): the height follows the wrapped line count; equal counts give equal heights, more lines are taller (the 29 Dec "one height for all" is withdrawn)
+		if int(r.lines) < 0:
+			fail_test("missing API: PromptBubble.line_count() (API_CONTRACT_b.md section S)")
+		for other in rows:
+			if int(other.lines) == int(r.lines):
+				assert_almost_eq((r.banner as Rect2).size.y, (other.banner as Rect2).size.y, 0.5, "%s: the same banner height as %s (same line count %d)" % [r.label, other.label, int(r.lines)])
+			elif int(other.lines) > int(r.lines):
+				assert_lt((r.banner as Rect2).size.y, (other.banner as Rect2).size.y, "%s: fewer lines (%d) than %s (%d) is shorter" % [r.label, int(r.lines), other.label, int(other.lines)])
 		assert_almost_eq((r.banner as Rect2).end.y, (first.banner as Rect2).end.y, 0.5, "%s: the same bottom edge y as %s" % [r.label, first.label])
 		assert_gte((r.banner as Rect2).end.y, vp.y * 0.6, "%s: the banner is at the bottom of the screen (bottom edge %.1f of %.1f)" % [r.label, (r.banner as Rect2).end.y, vp.y])
 		assert_gte(float(r.text_px) * float(r.window_w) / vp.x, 18.0 - 0.01, "%s: text at least 18 window px" % r.label)

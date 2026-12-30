@@ -3,6 +3,8 @@
 # Contract: tests/API_CONTRACT.md section 70. Check: used by tests/presentation/test_pace_ir285_288.gd and the updated IR-130 ... IR-243 tests.
 extends RefCounted
 
+const JS := preload("res://tests/helpers/juice_switch.gd")
+
 const AS_PATH: String = "res://src/presentation/animation_steps.gd"
 const PT_PATH: String = "res://src/presentation/plan_timing.gd"
 const FACTOR_SPEC: float = 1.15
@@ -44,9 +46,9 @@ static func empty_limit() -> float:
 	return EMPTY_SPEC if v == null else float(v)
 
 
-## AnimationSteps.SWAP_WOBBLE_ENABLED, true when it does not exist yet.
+## AnimationSteps.SWAP_WOBBLE_ENABLED read by name (const or static var), true when it does not exist yet. (IR-359: the default is false now.)
 static func wobble_on() -> bool:
-	var v: Variant = _const(AS_PATH, "SWAP_WOBBLE_ENABLED")
+	var v: Variant = JS.get_switch(AS_PATH, "SWAP_WOBBLE_ENABLED")
 	return true if v == null else bool(v)
 
 

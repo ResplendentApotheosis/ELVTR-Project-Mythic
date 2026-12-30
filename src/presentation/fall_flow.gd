@@ -802,6 +802,7 @@ static func crane_slots(steps: Array[Dictionary]) -> void:
 		return
 	var o: int = takeoffs[0]
 	var slot: Vector2i = steps[o].get("from", Vector2i(-1, -1))
+	var pick: Vector2i = steps[o].get("pick_up", Vector2i(-1, -1))   # IR-353: the cell of the special a Crane carries away is vacated at the take-off too
 	if slot.x < 0:
 		return
 	# the stage: the fall passes (and what sits between them) after the landing, up to the next clear
@@ -825,7 +826,7 @@ static func crane_slots(steps: Array[Dictionary]) -> void:
 		elif t == "squash":
 			if not passes.is_empty():
 				squashes.append(j)
-		elif t == "clear" and (s.cells as Array) == [slot]:
+		elif t == "clear" and ((s.cells as Array) == [slot] or (pick.x >= 0 and (s.cells as Array) == [pick])):
 			pass   # the logic's clear of the Crane's own cell
 		elif t == "clear" or t == "convert" or t == "shuffle" or t == "wave" or t == "special" or t == "sync":
 			if passes.is_empty():
@@ -841,6 +842,8 @@ static func crane_slots(steps: Array[Dictionary]) -> void:
 		return
 	# columns joined by slides
 	var comp: Array[int] = [slot.x]
+	if pick.x >= 0 and not comp.has(pick.x):
+		comp.append(pick.x)
 	var grew: bool = true
 	while grew:
 		grew = false
@@ -863,7 +866,7 @@ static func crane_slots(steps: Array[Dictionary]) -> void:
 	var fills_slot: bool = false
 	for p in passes:
 		for m in steps[p].moves:
-			if (m["to"] as Vector2i) == slot:
+			if (m["to"] as Vector2i) == slot or (pick.x >= 0 and (m["to"] as Vector2i) == pick):
 				fills_slot = true
 	if not fills_slot:
 		return

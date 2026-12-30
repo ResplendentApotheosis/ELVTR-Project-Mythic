@@ -6,7 +6,7 @@
     {
       "speaker": "Red Panda",
       "sprites": [
-        {"key": "HERO_red_panda_surprised", "x": 300},
+        {"key": "HERO_red_panda_surprised", "x": 300, "mirror": true},
         {"key": "HERO_peafowl_worried", "x": 780, "mirror": true}
       ],
       "text": "Look up in the treetops! The Wraith is back, and it is after the next fragment!"

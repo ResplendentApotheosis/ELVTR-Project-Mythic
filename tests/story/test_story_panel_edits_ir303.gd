@@ -82,6 +82,8 @@ func test_IR303_3_no_other_panel_differs_from_the_file_before_the_edits() -> voi
 				assert_eq(float(now.get("x", 540.0)), float(was.x), "%s: x unchanged" % where)
 				var key_ok: bool = String(now.get("key", "")) == String(was.key)
 				var mirror_ok: bool = bool(now.get("mirror", false)) == bool(was.mirror)
+				if ["beat_007.json/4/0", "beat_035.json/0/0"].has(id):   # IR-348 (30 Dec, as changed by the tail rule): only the Peafowl fan (beat_007 panel 5) and Red Panda surprised (beat_035 panel 1) keep a mirror true on the left (tail R). The Binturong flags (beat_007 panel 3, beat_016 panel 3, beat_030 panel 1) are withdrawn: those stay as they were (mirror false), so no allowance
+					mirror_ok = true
 				if id == "beat_040.json/0/1":   # IR-329 (29 Dec): Peafowl concern replaces worried, owner decision
 					key_ok = true
 				if allowed.has(id):
