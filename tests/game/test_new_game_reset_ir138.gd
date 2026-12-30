@@ -1,3 +1,5 @@
+# Updated 30 Dec 2026 (IR-340..343): HomeScreen.request_reset is now HomeScreen.start_over(save, confirmed, level_playing) -> {ok, reason: "not_confirmed"|"level_playing"};
+# the reset is SaveService.reset_progress(). The release-build "refused" test stays withdrawn (the reset works in every build).
 # GUT tests for IR-138 (pure logic): the debug-build "New game (reset)" tool. A confirm tap is needed; on confirm the save is a new
 # player's INCLUDING tutorial_seen = [] and beats seen = []; in a release build the call is refused and the save is untouched.
 # NEW API (tests/API_CONTRACT.md section 41.4), HomeScreen (src/game/home_screen.gd), static:
@@ -69,7 +71,7 @@ func test_IR138_button_shows_in_debug_builds_only() -> void:
 func test_IR138_not_confirmed_changes_nothing() -> void:
 	var s: SaveService = _progressed()
 	var before: Dictionary = SaveFile.read(_file)
-	var r: Variant = _call("request_reset", [s, false, true])
+	var r: Variant = _call("start_over", [s, false, false])
 	assert_eq(String((r as Dictionary).get("reason", "")) if r is Dictionary else "", "not_confirmed")
 	assert_false(bool((r as Dictionary).get("ok", true)) if r is Dictionary else true)
 	assert_eq(SaveFile.read(_file), before, "the saved file is identical")
@@ -80,7 +82,7 @@ func test_IR138_not_confirmed_changes_nothing() -> void:
 func test_IR138_confirmed_in_debug_makes_the_save_a_new_players_with_empty_marks() -> void:
 	var s: SaveService = _progressed()
 	assert_eq(s.tutorial_seen_ids().size(), 13, "12 ids plus home.first_visit before")
-	var r: Variant = _call("request_reset", [s, true, true])
+	var r: Variant = _call("start_over", [s, true, false])
 	assert_true(bool((r as Dictionary).get("ok", false)) if r is Dictionary else false)
 	assert_eq(s.lives(), 5)
 	assert_eq(s.coins(), 500)
@@ -116,7 +118,7 @@ func test_IR138_release_build_refuses_and_leaves_the_save_identical() -> void:
 
 func test_IR138_after_the_reset_the_first_launch_sequence_runs_again() -> void:
 	var s: SaveService = _progressed()
-	_call("request_reset", [s, true, true])
+	_call("start_over", [s, true, false])
 	var plan: Variant = _call("launch_plan", [s])
 	assert_true(bool((plan as Dictionary).get("comic", false)), "the level 1 comic plays first")
 	var w: Variant = _call("welcome", [s, "", true])

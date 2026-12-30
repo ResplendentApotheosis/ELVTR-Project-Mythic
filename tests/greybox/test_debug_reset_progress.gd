@@ -1,7 +1,7 @@
 # GUT tests for the SaveService side of the debug-only reset (owner request 20 Dec 2026; IR-107 (a), CHANGED 21 Dec 2026: the visible
 # "New game (reset)" button, its confirm tap and the first-launch sequence after it are IR-138, tested in test_new_game_reset_scene_ir138.gd
 # and tests/game/test_new_game_reset_ir138.gd). The old F2-panel "Reset progress" button tests were removed: that button no longer has to exist.
-#   SaveService.debug_reset() -> void     every saved value back to a brand-new save, written to disk
+#   SaveService.reset_progress() -> void     every saved value back to a brand-new save, written to disk
 extends GutTest
 
 const BA = preload("res://tests/helpers/booster_api.gd")
@@ -50,10 +50,10 @@ func _progressed(path: String) -> SaveService:
 
 # ---------------------------------------------------------------- SaveService.debug_reset
 
-func test_debug_reset_makes_every_value_a_new_players() -> void:
+func test_reset_progress_makes_every_value_a_new_players() -> void:
 	var path: String = _path()
 	var s: SaveService = _progressed(path)
-	s.debug_reset()
+	s.reset_progress()
 	var fresh_path: String = _path()
 	var fresh: SaveService = _new_save(fresh_path)
 	assert_eq(SaveFile.read(path), SaveFile.read(fresh_path), "saved data equals a brand-new save")
@@ -75,10 +75,10 @@ func test_debug_reset_makes_every_value_a_new_players() -> void:
 	assert_eq(s.life_log(), [])
 
 
-func test_debug_reset_is_written_to_disk() -> void:
+func test_reset_progress_is_written_to_disk() -> void:
 	var path: String = _path()
 	var s: SaveService = _progressed(path)
-	s.debug_reset()
+	s.reset_progress()
 	var again: SaveService = _new_save(path)
 	assert_eq(again.next_level(), 1)
 	assert_eq(again.coins(), MetaRules.START_COINS)
@@ -88,10 +88,10 @@ func test_debug_reset_is_written_to_disk() -> void:
 	assert_eq(SaveFile.read(path), SaveFile.new_save())
 
 
-func test_debug_reset_drops_the_open_attempt_and_the_start_works_again() -> void:
+func test_reset_progress_drops_the_open_attempt_and_the_start_works_again() -> void:
 	var path: String = _path()
 	var s: SaveService = _progressed(path)
-	s.debug_reset()
+	s.reset_progress()
 	assert_true(s.can_start(1))
 	var r: Dictionary = s.start_attempt(1)
 	assert_true(bool(r.ok), "level 1 starts after the reset")
@@ -101,28 +101,28 @@ func test_debug_reset_drops_the_open_attempt_and_the_start_works_again() -> void
 	assert_eq(s.next_level(), 1)
 
 
-func test_debug_reset_on_a_fresh_save_changes_nothing() -> void:
+func test_reset_progress_on_a_fresh_save_changes_nothing() -> void:
 	var path: String = _path()
 	var s: SaveService = _new_save(path)
-	s.debug_reset()
+	s.reset_progress()
 	assert_eq(SaveFile.read(path), SaveFile.new_save())
 
 
-func test_debug_reset_only_writes_its_own_path() -> void:
+func test_reset_progress_only_writes_its_own_path() -> void:
 	var other: String = _path()
 	var o: SaveService = _new_save(other)
 	o.debug_set({"coins": 999, "next_level": 7})
 	var before: PackedByteArray = FileAccess.get_file_as_bytes(other)
 	var mine: SaveService = _progressed(_path())
-	mine.debug_reset()
+	mine.reset_progress()
 	assert_eq(FileAccess.get_file_as_bytes(other), before, "another save file is untouched")
 
 
-func test_debug_reset_makes_level_1_story_beat_due_and_level_1_the_highest_unlocked() -> void:
+func test_reset_progress_makes_level_1_story_beat_due_and_level_1_the_highest_unlocked() -> void:
 	var path: String = _path()
 	var s: SaveService = _progressed(path)
 	assert_false(s.should_play_story_beat(1), "seen before the reset")
-	s.debug_reset()
+	s.reset_progress()
 	assert_true(s.should_play_story_beat(1))
 	assert_eq(s.next_level(), 1)
 	var session: LevelSession = LevelSession.new("res://levels/level_001.json", s)
@@ -133,7 +133,7 @@ func test_debug_reset_makes_level_1_story_beat_due_and_level_1_the_highest_unloc
 	assert_false(bool((home.call("launch_plan", s) as Dictionary).get("comic", true)) if home.has_method("launch_plan") else true, "and plays only once")
 
 
-func test_debug_reset_clears_the_stored_uses_and_tutorial_marks_too() -> void:
+func test_reset_progress_clears_the_stored_uses_and_tutorial_marks_too() -> void:
 	var path: String = _path()
 	var s: SaveService = _new_save(path)
 	var l: int = BA.lv(self, "hoof_tap")
@@ -143,7 +143,7 @@ func test_debug_reset_clears_the_stored_uses_and_tutorial_marks_too() -> void:
 	assert_true(s.use_hero_booster("hoof_tap"))
 	BA.mark_done(self, s, "hoof_tap")
 	s.end_attempt("fail")
-	s.debug_reset()
+	s.reset_progress()
 	assert_eq(BA.stored(self, s, "hoof_tap"), 0, "a new player has none")
 	assert_false(BA.done(self, s, "hoof_tap"), "and no tutorial mark")
 	assert_false(s.hero_unlocked("hoof_tap"))
@@ -152,12 +152,12 @@ func test_debug_reset_clears_the_stored_uses_and_tutorial_marks_too() -> void:
 	assert_eq(BA.stored(self, s, "hoof_tap"), 3, "granted again like a new player")
 
 
-func test_IR138_debug_reset_empties_tutorial_seen_and_the_beats() -> void:
+func test_IR138_reset_progress_empties_tutorial_seen_and_the_beats() -> void:
 	var path: String = _path()
 	var s: SaveService = _new_save(path)
 	s.debug_set({"next_level": 20, "seen_beats": [1, 7, 15], "tutorial_seen": ["1.start", "2.start", "home.first_visit"]})
 	assert_eq(s.tutorial_seen_ids().size(), 3)
-	s.debug_reset()
+	s.reset_progress()
 	assert_eq(s.tutorial_seen_ids(), [], "IR-125: Reset -> tutorial_seen = []")
 	assert_eq(s.seen_story_beats(), [], "IR-87: beats seen = []")
 	assert_false(s.is_tutorial_seen("home.first_visit"))

@@ -370,10 +370,12 @@ func debug_refill_lives() -> void:
 	_save()
 
 
-## DEBUG BUILDS ONLY (owner request, 20 Dec 2026): makes this save a brand-new player's and writes it to
-## this service's own path. An open attempt is dropped (not logged as a quit); the free-use memory is cleared.
-func debug_reset() -> void:
+## IR-341: Start over. Makes this save a brand-new player's, keeping the whole old settings dictionary. An open attempt is dropped
+## (not logged as a quit). ONE write. Its only caller is HomeScreen.start_over.
+func reset_progress() -> void:
+	var kept: Dictionary = (_data.get("settings", {}) as Dictionary).duplicate(true)
 	_data = SaveFile.new_save()
+	_data.settings = kept
 	_tracker = null
 	_before_start = {}
 	_save()

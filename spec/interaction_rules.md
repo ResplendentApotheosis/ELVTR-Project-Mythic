@@ -4276,7 +4276,7 @@ Test cases:
 3. The three values are read from the save at start, before any sound is played.
 4. A search for the constant `AUDIO_SWITCHES_VISIBLE` finds nothing that shows a switch outside Settings.
 
-### IR-309 · "New game (erases progress)" is in Settings, behind a confirm step, and "Keep playing" changes nothing (NEW 28 Dec 2026, OWNER DECISION, playtest 28 Dec 2026 section 9; CHANGES IR-138; SCREEN; what is erased is OQ-374 (e))
+### IR-309 · (CHANGED 30 Dec 2026: label and dialog wording replaced by IR-340, reset by IR-341, safety by IR-342) "New game (erases progress)" is in Settings, behind a confirm step, and "Keep playing" changes nothing (NEW 28 Dec 2026, OWNER DECISION, playtest 28 Dec 2026 section 9; CHANGES IR-138; SCREEN; what is erased is OQ-374 (e))
 Rule: The Settings button "New game (erases progress)" opens a confirm dialog "Start again from Level 1? Your levels, fragments and guardians will be lost." with two buttons, "Keep playing" and "Erase and restart"; "Keep playing" closes the dialog and changes nothing; "Erase and restart" resets the save to a new player's state and returns to the start of the game.
 Applies to: every build (no longer debug only). A new player's state is IR-138's: level 1, lives 5, coins 500, no fragments, no restored guardians, no seen beats and no tutorial marks, so the level 1 opening comic plays next; the three audio switches keep their values (OQ-374 (e), default A). Nothing is erased by opening the dialog or by "Keep playing", and the dialog needs a deliberate second tap.
 Source: Playtest 28 Dec 2026 section 9 ("'New game (erases progress)' with a confirm step: 'Start again from Level 1? Your levels, fragments and guardians will be lost.' with 'Keep playing' and 'Erase and restart'"); IR-138.
@@ -4628,6 +4628,60 @@ Test cases:
 3. `L25 seed 4 move 3` → longest cell in column 5 under 0.50 s.
 4. Delay seam (IR-337 test 2) and one-record scan (IR-336 test 1) pass.
 5. The 0.4 s standstill, the printing of the 0.29 s count and the 17 snapped-step ceiling of IR-232 test 3 still hold.
+
+## Start over and "coming soon" (NEW 30 Dec 2026, owner decision in chat): IR-340 to IR-344
+
+### IR-340 · Settings has a "Start over" button that only opens an "Are you sure?" dialog; nothing is erased by opening it (NEW 30 Dec 2026, OWNER DECISION in chat; CHANGES IR-309 (button and dialog wording); IR-309's rules on the confirm step and the unchanged save stay; SCREEN; wording is AI PROVISIONAL, OQ-385 (a))
+Rule: The Settings screen shows a "Start over" button, and tapping it opens a dialog that asks "are you sure?" with two buttons, "Yes, start over" and "Keep my progress", and changes nothing in the save.
+Applies to: the Settings screen only (IR-307). The button label and the two button labels are the owner's examples ("e.g."), so tests read them from one data constant, not from a copied string. The dialog text is AI PROVISIONAL (OQ-385 (a)). This replaces the label "New game (erases progress)" and the buttons "Keep playing" / "Erase and restart" of IR-309; IR-309 tests 1 and 4 still apply with the new labels.
+Source: Owner decision 30 Dec 2026 (chat): "add a 'Start over' button to the Settings screen ... It asks 'are you sure?' (two buttons, e.g. 'Yes, start over' / 'Keep my progress')". GDD: silent on a reset (OQ-385).
+Test cases:
+1. Settings open, save with level 12 reached → the node "Start over" exists and is visible; the save file bytes are unchanged.
+2. Tap "Start over" → the dialog shows both buttons; the save is unchanged and no level, coin, life or flag value differs.
+3. Tap "Start over", then "Keep my progress" → the dialog closes, Settings stays open, the save is byte-identical.
+4. Tap "Start over", then close the dialog by the back key or a tap outside it → treated as "Keep my progress": the save is byte-identical.
+
+### IR-341 · "Yes, start over" resets the save to a brand-new player's, keeps the player's settings, and lands on the home screen (NEW 30 Dec 2026, OWNER DECISION in chat; EXTENDS IR-138, IR-309; SAVE AND FLOW; what counts as a setting and the opening story are AI PROVISIONAL, OQ-385 (b), (c))
+Rule: Tapping "Yes, start over" sets every progress value in the save to what a fresh install has, keeps the player's settings, writes the file, and returns to the home screen as a new player.
+Applies to: reset values, all taken from the same defaults SaveFile and SaveService use for a new player (no second copy of the numbers): level progress back to level 1 (nothing won); coins; lives (and the lives timer); booster counts, including hero booster counts and pre-level boosters; seen story beats; tutorial flags (`tutorial_seen`); Journal progress; guardian and fragment progress (`fragments.rat`, `restored`); win-streak; every other progress field in the save. Kept: the music, sound-effect and vibration switches (IR-308), and any other player setting (OQ-385 (b), default in use: kept). After the reset the home screen shows "Play Level 1" (IR-306), and the opening story plays as on first launch (IR-138; OQ-385 (c)). The reset happens once, in one save write; there is no half-reset state on disk.
+Source: Owner decision 30 Dec 2026 (chat): "resets the save to a brand-new player ... keeps the player's settings ... the player lands on the home screen as a new player". IR-138 (new player's state), IR-309.
+Test cases:
+1. Throwaway save with level 30 reached, coins 900, lives 2, hero boosters owned, beats 1 to 25 seen, `tutorial_seen` of 12 ids, 4 fragments, journal scenes unlocked, music off → "Yes, start over" → every progress field equals `SaveFile.new_player_defaults()` (or the engineer's equivalent: a fresh `SaveFile` made with no file); music still off.
+2. Same save → after the reset the file on disk reloads to the same values (no second write needed) and "Play Level 1" is shown.
+3. After the reset, the Journal shows the opening story only and the rest as "???" (IR-310); Guardians shows 0 / 8 fragments (IR-311).
+4. A fresh install's defaults are changed in the test (e.g. a test default coins value) → the reset follows that change, which proves the reset does not hold its own copy of the numbers.
+5. Reset twice in a row → the second reset gives the same save as the first.
+
+### IR-342 · Start over can never run by accident and is not reachable during a level (NEW 30 Dec 2026, OWNER DECISION in chat; EXTENDS IR-317; SCREEN AND SAFETY)
+Rule: A single tap never erases the save, the "Yes, start over" button is not under the thumb position of the Settings screen's other buttons by default focus, and the button is not reachable while a level is being played.
+Applies to: Settings opened from the home screen. IR-317 says some screens are reachable from inside a level; Settings may be among them (OQ-371 (c)); if Settings can be opened from a level, "Start over" is hidden or disabled there. The dialog is modal (taps outside do not reach the button under it). "Keep my progress" is the default focus. No keyboard or controller shortcut, debug key or other node calls the reset except the confirm button. A quit, lost app focus or a screen rotation while the dialog is open counts as "Keep my progress".
+Source: Owner decision 30 Dec 2026 (chat): "It must never run by accident (no single-tap wipe; not reachable during a level)". IR-309 (the confirm step).
+Test cases:
+1. Simulate one tap on "Start over" → the save is unchanged and the reset function was not called.
+2. Dialog open, simulate a tap on the area outside it → the save is unchanged and the dialog is still open or closed as "Keep my progress".
+3. A level in play (session state PLAYING), open Settings by any route the game offers → no enabled "Start over" node exists; the reset call made directly in this state is refused and the save is unchanged.
+4. Dialog open, app goes to the background and returns → the save is unchanged.
+5. Search the code for callers of the reset function → exactly one, the "Yes, start over" button.
+
+### IR-343 · Tests for Start over never touch the real save file (NEW 30 Dec 2026, OWNER DECISION in chat; a measurement gate)
+Rule: Every test that resets, writes or loads a save uses a throwaway save path, and the real save file is never opened, written or deleted.
+Applies to: the Start over tests (IR-340 to IR-342), and every other test that writes a save. The save path is a parameter of SaveService (or SaveFile), set by the test to a file under `user://` test folders (for example `user://test_saves/`) that the test deletes afterwards; the default path is used only by the game.
+Source: Owner decision 30 Dec 2026 (chat): "the real save file must never be touched by tests: tests use throwaway save paths".
+Test cases:
+1. Record the real save path's existence, size and modified time before the full suite → the same after the suite.
+2. A test that forgets to set a throwaway path → the SaveService test guard fails the test loudly instead of writing (the engineer picks how; the failure must name the test).
+3. Run the Start over reset on a throwaway path while a real save exists → the real save is byte-identical.
+4. After the suite, the throwaway folder holds no leftover files.
+
+### IR-344 · FUTURE RULE, NOT TO BUILD NOW: when the next level has no file, Play shows a friendly "coming soon" message, not a load error (NEW 30 Dec 2026, OWNER DECISION in chat, RECORDED ONLY; do not implement or test now; EXTENDS IR-199; SCREEN; wording OQ-385 (d))
+Rule: When the level that Play would open has no level file (for example after level 40 until levels 41 to 50 exist, or any future level with no continuation), the Play button shows a friendly "coming soon" message and does not try to load the file.
+Applies to: the Play button on the landing page and the "Next level" button after a win (IR-321), when `levels/level_NNN.json` for the next level does not exist. Nothing is lost: the save, lives and coins are unchanged, no life is spent, and the player can go back to the landing page. No placeholder level is invented. The message wording is not given (OQ-385 (d)). Status: FUTURE. No code and no test is written for this rule now; the test engineer lists it as "not built" in the report.
+Source: Owner decision 30 Dec 2026 (chat): "record a future rule only (NOT to implement now) ... the Play button shows a friendly 'coming soon' message instead of a file-load error". GDD: levels 1 to 50 are the MVP (CLAUDE.md).
+Test cases (for later, when the rule is built):
+1. Save at level 41 with no `level_041.json` → tap Play → a "coming soon" message shows, no error is logged, no life is spent.
+2. Level 40 won, no `level_041.json` → the "Level won!" popup's next action shows the same message (and the win is already saved).
+3. Add `level_041.json` → Play opens the level with no code change.
+4. Level 50 is not this rule (IR-323 handles it).
 
 
 

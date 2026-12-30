@@ -239,7 +239,7 @@ func test_IR107_progress_reset_returns_the_new_player_values() -> void:
 	for n in [30, 50]:
 		var s: SaveService = _won(n)
 		s.debug_set({"fragments_rat": 2})
-		s.debug_reset()
+		s.reset_progress()
 		assert_eq(hs.levels_won(s), 0)
 		assert_eq(hs.fragments(s), 0)
 		assert_eq(hs.guardians_restored(s).size(), 0)

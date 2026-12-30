@@ -235,6 +235,8 @@ func _layout() -> void:
 func set_view_size(vp: Vector2) -> void:
 	set_anchors_preset(Control.PRESET_TOP_LEFT, true)   # fixed anchors, so setting the size does not print a warning
 	size = vp
+	if screens != null:
+		screens.keep_progress()   # IR-342: a rotation closes the Start over box as "Keep my progress"
 	_layout()
 
 
@@ -856,6 +858,7 @@ func _build_home_view() -> void:
 func show_screen(screen: String) -> void:
 	if screens == null or home_view == null or (not home_view.visible and not screens.is_open()):
 		return   # screens open from the landing page only, never mid-level (OQ-371 c)
+	screens.set_level_playing(session.state == LevelSession.PLAYING)
 	home_view.visible = false
 	screens.open(screen)
 
@@ -965,7 +968,7 @@ func _on_forget_story() -> void:
 ## shows, and the level 1 comic plays over it. After the comic the home page shows with the hand on Play; no attempt is open.
 ## The level 1 comic is marked seen when it ends (IR-309: a new player has no seen beats while it plays). Only this scene's own save object is written.
 func _on_reset_progress() -> void:
-	var result: Dictionary = HomeScreen.request_reset(save, true, session.debug_enabled)
+	var result: Dictionary = HomeScreen.start_over(save, true, session.state == LevelSession.PLAYING)
 	if not bool(result.ok):
 		return
 	_paused = false

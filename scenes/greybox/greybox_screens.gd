@@ -30,7 +30,7 @@ func _ready() -> void:
 	settings.replay_opening_requested.connect(func() -> void: replay_requested.emit(1))
 	settings.credits_requested.connect(open.bind("credits"))
 	settings.ai_use_requested.connect(open.bind("ai_use"))
-	settings.new_game_confirmed.connect(func() -> void: new_game_confirmed.emit())
+	settings.start_over_confirmed.connect(func() -> void: new_game_confirmed.emit())
 	visible = false
 
 
@@ -51,6 +51,16 @@ func open(screen: String) -> void:
 	visible = true
 	if save_getter.is_valid():
 		(_views[screen] as ScreenView).refresh(save_getter.call() as SaveService)
+
+
+## IR-342: hides or disables Start over while a level is in play.
+func set_level_playing(playing: bool) -> void:
+	(_views.settings as SettingsView).set_level_playing(playing)
+
+
+## IR-342: closes the Start over box without resetting (a rotation).
+func keep_progress() -> void:
+	(_views.settings as SettingsView).close_start_over()
 
 
 ## Hides every page without telling the scene (used when the scene goes home or into a level by itself).

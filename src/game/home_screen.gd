@@ -114,17 +114,14 @@ static func areas(save: SaveService) -> Array[Dictionary]:
 
 # ---------------------------------------------------------------- New game (reset), every build (IR-309)
 
-## Resets the save to a new player's (tutorial_seen and beats too) when confirmed. Works in EVERY build (IR-309): the third argument no longer matters.
-## The three audio switches keep their values (OQ-374 e). Returns {"ok": bool, "reason": "" | "not_confirmed"}.
-static func request_reset(save: SaveService, confirmed: bool, _is_debug: bool = true) -> Dictionary:
+## IR-341, IR-342: Start over. Resets to a new player's save (all settings kept) only when confirmed and no level is in play.
+## Returns {"ok": bool, "reason": "" | "not_confirmed" | "level_playing"}.
+static func start_over(save: SaveService, confirmed: bool, level_playing: bool) -> Dictionary:
 	if not confirmed:
 		return {"ok": false, "reason": "not_confirmed"}
-	var kept: Dictionary = {}
-	for key in AudioSwitches.KEYS:
-		kept[key] = save.setting(key)
-	save.debug_reset()
-	for key in kept:
-		save.set_setting(key, kept[key])
+	if level_playing:
+		return {"ok": false, "reason": "level_playing"}
+	save.reset_progress()
 	return {"ok": true, "reason": ""}
 
 

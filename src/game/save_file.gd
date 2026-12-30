@@ -7,11 +7,57 @@ extends RefCounted
 const SCHEMA_VERSION: int = 4   # 2 = stored hero booster uses and tutorial marks (IR-120); 3 = tutorial_seen (IR-125); 4 = settings (IR-174)
 const DEFAULT_SETTINGS: Dictionary = {"pangolin_bubble": true, "music": true, "sfx": true, "vibration": true}   # IR-174, IR-307: player settings
 
+const GUARD_OK_PREFIXES: Array[String] = ["user://zf_", "user://test_saves/"]   # IR-343: the only paths a guarded test may touch
+
+static var _test_defaults: Dictionary = {}   # test seam: save fields merged over new_save() (IR-341)
+static var _writes: int = 0                  # test seam: successful writes since start
+static var _guard_on: bool = false           # IR-343: refuse non-throwaway paths (tests only)
+static var _guard_bad: Array = []
 static var last_read_migrated: bool = false   # true when the last read() found an older file (SaveService then writes it back)
 
 
 ## A brand-new player's save.
 static func new_save() -> Dictionary:
+	var fresh: Dictionary = _base_save()
+	for key in _test_defaults:
+		fresh[key] = _test_defaults[key]
+	return fresh
+
+
+## Test seam (IR-341): `values` are merged over the new-player save; {} clears. Not used in a shipped game.
+static func set_test_defaults(values: Dictionary) -> void:
+	_test_defaults = values.duplicate(true)
+
+
+## Test seam: how many writes succeeded since start.
+static func writes_done() -> int:
+	return _writes
+
+
+## IR-343: while on, read and write refuse any path outside user://zf_* and user://test_saves/ and record it.
+static func set_test_guard(on: bool) -> void:
+	_guard_on = on
+
+
+static func guard_violations() -> Array:
+	return _guard_bad.duplicate()
+
+
+static func clear_guard_violations() -> void:
+	_guard_bad.clear()
+
+
+static func _guard_refuses(path: String) -> bool:
+	if not _guard_on:
+		return false
+	for prefix in GUARD_OK_PREFIXES:
+		if path.begins_with(prefix):
+			return false
+	_guard_bad.append(path)
+	return true
+
+
+static func _base_save() -> Dictionary:
 	return {
 		"schema_version": SCHEMA_VERSION,
 		"level": 1,                      # the next level to play (1..50; 51 once level 50 is won)
@@ -41,6 +87,8 @@ static func new_save() -> Dictionary:
 ## Loads the save at `path`. Missing or unreadable = a new player. If only the temp file survived an
 ## interrupted write, it is used.
 static func read(path: String) -> Dictionary:
+	if _guard_refuses(path):
+		return new_save()
 	var raw: Variant = _parse(path)
 	if raw == null:
 		raw = _parse(path + ".tmp")
@@ -102,6 +150,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 
 ## Writes `data` to `path` atomically (temp file, then rename). Returns true on success.
 static func write(path: String, data: Dictionary) -> bool:
+	if _guard_refuses(path):
+		return false
 	var tmp: String = path + ".tmp"
 	var f: FileAccess = FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
@@ -115,12 +165,14 @@ static func write(path: String, data: Dictionary) -> bool:
 	var from: String = ProjectSettings.globalize_path(tmp)
 	var to: String = ProjectSettings.globalize_path(path)
 	if DirAccess.rename_absolute(from, to) == OK:
+		_writes += 1
 		return true
 	# some platforms refuse to rename over an existing file: remove it first (read() falls back to .tmp)
 	DirAccess.remove_absolute(to)
 	if DirAccess.rename_absolute(from, to) != OK:
 		push_error("SaveFile: cannot rename %s to %s" % [tmp, path])
 		return false
+	_writes += 1
 	return true
 
 

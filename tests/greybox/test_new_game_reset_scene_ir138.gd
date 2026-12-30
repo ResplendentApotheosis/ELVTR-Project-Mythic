@@ -1,3 +1,4 @@
+# withdrawn 30 Dec 2026: replaced by IR-340..343 (Start over in Settings); the pending tests below stay withdrawn, the "no such node" test still holds.
 # GUT scene tests for IR-138 (CLARIFIES IR-107 (a)): a small "New game (reset)" button on the HOME screen in debug builds, visible
 # without opening the F2 panel, with a confirm tap; release builds have no such node. NEW API (tests/API_CONTRACT.md section 41.4):
 #   GreyboxHomeView descendants (found with find_child): NewGameResetButton (Button, text contains "New game (reset)"),

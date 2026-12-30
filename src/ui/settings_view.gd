@@ -1,14 +1,16 @@
 # The Settings page (IR-307, IR-309): Music, Sound effects and Vibration switches (saved at once), Replay the opening story, Credits,
-# AI use, New game (behind a confirm box) and the version footer. The scene opens Credits, AI use and the replay from the signals below.
-# Check: tests/screens/test_settings_audio_ir307_308.gd and test_new_game_ir309.gd.
+# AI use, Start over (behind a confirm box) and the version footer. The scene opens Credits, AI use and the replay from the signals below.
+# Check: tests/screens/test_settings_audio_ir307_308.gd and test_start_over_ir340_342.gd.
 class_name SettingsView
 extends ScreenView
 
 signal replay_opening_requested
 signal credits_requested
 signal ai_use_requested
-signal new_game_confirmed
+signal start_over_confirmed
 
+## The ONE source of the three Start over labels (IR-340).
+const START_OVER_LABELS: Dictionary = {"button": "Start over", "yes": "Yes, start over", "keep": "Keep my progress"}
 const SWITCHES: Array = [
 	["MusicSwitch", "music", "Music"], ["SfxSwitch", "sfx", "Sound effects"], ["VibrationSwitch", "vibration", "Vibration"],
 ]
@@ -16,6 +18,8 @@ const SWITCHES: Array = [
 var _save: SaveService = null
 var _switches: Dictionary = {}   # setting key -> its toggle Button
 var _dialog: Control
+var _start_over_button: Button
+var _keep_button: Button
 
 
 func _init() -> void:
@@ -34,10 +38,10 @@ func _init() -> void:
 	var short_line: Label = ScreenView.body(_ai_short_line())
 	short_line.name = "AiUseShortLine"
 	content.add_child(short_line)
-	var new_game: Button = UiKit.button("New game (erases progress)", true, Vector2(0, 110))
-	new_game.name = "NewGameButton"
-	new_game.pressed.connect(func() -> void: _dialog.visible = true)
-	content.add_child(new_game)
+	_start_over_button = UiKit.button(String(START_OVER_LABELS.button), true, Vector2(0, 110))
+	_start_over_button.name = "StartOverButton"
+	_start_over_button.pressed.connect(_open_dialog)
+	content.add_child(_start_over_button)
 	var version: Label = UiKit.label("Version %s" % ProjectSettings.get_setting("application/config/version", ""), UiKit.FONT_SMALL - 4)
 	version.name = "VersionLabel"
 	content.add_child(version)
@@ -86,11 +90,12 @@ func _on_switch(on: bool, key: String, label: String, b: Button) -> void:
 ## The confirm box over the page (hidden until New game is pressed).
 func _build_dialog() -> void:
 	_dialog = ColorRect.new()
-	_dialog.name = "NewGameDialog"
+	_dialog.name = "StartOverDialog"
 	(_dialog as ColorRect).color = Color(0.03, 0.02, 0.05, 0.6)
 	_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dialog.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dialog.visible = false
+	_dialog.gui_input.connect(_on_backdrop_input)
 	add_child(_dialog)
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -103,19 +108,60 @@ func _build_dialog() -> void:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 22)
 	panel.add_child(box)
-	var text: Label = ScreenView.body("Start again from Level 1? Your levels, fragments and guardians will be lost.", UiKit.FONT_BODY)
+	var text: Label = ScreenView.body("Start over from Level 1? Your levels, fragments and guardians will be lost. Your sound settings stay.", UiKit.FONT_BODY)
 	text.name = "DialogText"
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(text)
-	var keep: Button = UiKit.button("Keep playing")
-	keep.name = "KeepButton"
-	keep.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	keep.pressed.connect(func() -> void: _dialog.visible = false)
-	box.add_child(keep)
-	var erase: Button = UiKit.button("Erase and restart", true)
-	erase.name = "EraseButton"
-	erase.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	erase.pressed.connect(func() -> void:
+	_keep_button = UiKit.button(String(START_OVER_LABELS.keep))
+	_keep_button.name = "StartOverKeepButton"
+	_keep_button.focus_mode = Control.FOCUS_ALL
+	_keep_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_keep_button.pressed.connect(close_start_over)
+	box.add_child(_keep_button)
+	var yes: Button = UiKit.button(String(START_OVER_LABELS.yes), true)
+	yes.name = "StartOverYesButton"
+	yes.focus_mode = Control.FOCUS_ALL
+	yes.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	yes.pressed.connect(func() -> void:
 		_dialog.visible = false
-		new_game_confirmed.emit())
-	box.add_child(erase)
+		start_over_confirmed.emit())
+	box.add_child(yes)
+
+
+func _open_dialog() -> void:
+	_dialog.visible = true
+	_keep_button.grab_focus()   # IR-342: Enter right after opening means "keep", never the wipe
+
+
+## IR-340: closes the box as "Keep my progress" (nothing is written).
+func close_start_over() -> void:
+	_dialog.visible = false
+
+
+## IR-342: no Start over while a level is in play.
+func set_level_playing(playing: bool) -> void:
+	_start_over_button.visible = not playing
+	_start_over_button.disabled = playing
+	if playing:
+		close_start_over()
+
+
+func _on_backdrop_input(event: InputEvent) -> void:
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var panel: Control = _keep_button.get_parent().get_parent() as Control
+	if not panel.get_global_rect().has_point(_dialog.get_global_transform() * click.position):
+		close_start_over()
+
+
+## The back key closes the box only (consumed, so Settings stays open).
+func _input(event: InputEvent) -> void:
+	if _dialog != null and _dialog.visible and event.is_action_pressed("ui_cancel"):
+		close_start_over()
+		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if (what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT) and _dialog != null:
+		close_start_over()

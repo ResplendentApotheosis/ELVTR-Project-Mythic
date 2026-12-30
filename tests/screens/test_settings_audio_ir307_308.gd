@@ -146,7 +146,7 @@ func test_IR307_1_the_screen_lists_the_six_entries_and_the_version_footer() -> v
 		if sw != null:
 			assert_true(sw is BaseButton and (sw as BaseButton).toggle_mode, "%s is a toggle" % n)
 			assert_true((sw as BaseButton).button_pressed, "%s is on for a new player" % n)
-	for n in ["ReplayOpeningButton", "CreditsButton", "AiUseButton", "NewGameButton"]:
+	for n in ["ReplayOpeningButton", "CreditsButton", "AiUseButton", "StartOverButton"]:
 		find(view, n)
 	var version: String = str(ProjectSettings.get_setting("application/config/version", ""))
 	assert_ne(version, "", "project.godot sets application/config/version")
@@ -157,7 +157,7 @@ func test_IR307_1_the_screen_lists_the_six_entries_and_the_version_footer() -> v
 	assert_true(texts.has("Replay the opening story"), "entry text: Replay the opening story")
 	assert_true(texts.has("Credits"))
 	assert_true(texts.has("How the art and story were made (AI use)"))
-	assert_true(texts.has("New game (erases progress)"))
+	# withdrawn 30 Dec 2026: the "New game (erases progress)" text is replaced by IR-340..343 (Start over; see test_start_over_ir340_342.gd)
 
 
 func test_IR307_2_toggling_a_switch_changes_its_own_setting_and_its_bus() -> void:

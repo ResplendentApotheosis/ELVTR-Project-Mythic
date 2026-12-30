@@ -1,7 +1,7 @@
 # GUT tests for IR-125 (the save keeps `tutorial_seen`, the prompts already shown; older saves are migrated).
 # NEW API (tests/API_CONTRACT.md section 39.5): SaveService.is_tutorial_seen(id: String) -> bool, mark_tutorial_seen(id: String) (written at once,
 # never twice), tutorial_seen_ids() -> Array (a copy); file key "tutorial_seen" (Array of String); schema_version one higher than IR-120's;
-# debug_set key "tutorial_seen": Array; debug_reset() empties it. Check: run the GUT suite on res://tests/save_service.
+# debug_set key "tutorial_seen": Array; reset_progress() empties it. Check: run the GUT suite on res://tests/save_service.
 extends "res://tests/save_service/save_test_base.gd"
 
 const TA := preload("res://tests/helpers/tutorial_api.gd")
@@ -117,7 +117,7 @@ func test_IR125_reset_progress_empties_the_list() -> void:
 	if s == null:
 		return
 	assert_true(_seen(s, "1.start"), "debug_set can set the list")
-	s.debug_reset()
+	s.reset_progress()
 	assert_eq(_ids(s), [])
 
 
