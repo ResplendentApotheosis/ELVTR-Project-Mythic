@@ -18,6 +18,9 @@ Who decided what, and who made what: the owner (human) or AI. Newest first. Use 
 
 | Date | What | Decided by | Made by | Where |
 |---|---|---|---|---|
+| 2026-12-30 | Landing page hero becomes the four friends in one row (Red Panda, Kancil, Binturong, Peafowl), all facing inward, Kancil in front of Binturong's fan | Human | AI → Human | `handoffs/ui-main-pages-2026-12-30.md` |
+| 2026-12-30 | Journal, Guardians and How to play changes: capital J, text inside banners, Replay spacing, "Level 45"; Guardians shows all 12 statues in zodiac order; Combos show picture + picture; Boosters split into before a level and during a level, with pictures and prices | Human | AI → Human | `handoffs/ui-main-pages-2026-12-30.md` |
+| 2026-12-30 | Take-stock item raised: four different hero booster prices (100, 200, 150, 100) or one flat price; Guardians fragment count 8 for the Rat and 12 for the rest | Human | AI → Human | `handoffs/ui-main-pages-2026-12-30.md` |
 | 2026-12-29 | Playtest of the final visuals test: fix list for the crew written (stories before level end, tutorials, story facing and sizes, lanterns, animation) | Human | AI → Human | `handoffs/playtest-2026-12-29.md` |
 | 2026-12-29 | Every story scene plays only after the finale and the visible "Level won!" pop-up, when the player taps Next level; test required per beat | Human | AI → Human | GDD row 181 |
 | 2026-12-29 | Tutorial layout reverted to the 28 Dec version: hero on the side opposite the move, standard-size banner at the bottom that may cover the hero, board or boosters but never the move; heroes stay at 80% | Human | AI → Human | GDD row 179 |
