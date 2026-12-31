@@ -11,7 +11,7 @@ extends RefCounted
 # The rest are greybox guesses (provisional) until the video frames are measured.
 
 ## IR-285 (28 Dec 2026, OWNER DECISION): every movement is this much slower, judged per piece. The ONE place for the pace: set it to 1.0 to get the old times back.
-const PACE_FACTOR: float = 1.15
+const PACE_FACTOR: float = 1.0   # v2-2: was 1.15 in v1 (a const, so not switchable at run time: other consts are built from it; 0.88 lives on branch final/visuals-v2-pace088)
 ## IR-286 / IR-359: the swap wobble (the ease-out-back overshoot of IR-145), OFF by default. A debug switch the owner can tick at run time (DebugPanel); the PLAN never reads it, only the view does.
 static var SWAP_WOBBLE_ENABLED: bool = false
 ## IR-359: the landing squash, dip and return (IR-147), OFF by default. Same rule: the plan keeps its numbers, the view reads the switch.
