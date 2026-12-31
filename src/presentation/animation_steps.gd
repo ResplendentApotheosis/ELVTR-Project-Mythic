@@ -1589,6 +1589,28 @@ static func skip_at(steps: Array[Dictionary], t: float) -> Dictionary:
 
 
 ## The end of the last step that is not debris: the board is ready for the next swap then (IR-133).
+## EXPERIMENT v2-4 (hang probe), ON by default: the queue hands the board back to the player at input_open_time() instead of still_time(). Debug panel / Settings "Input right after landing (test)".
+static var INPUT_EARLY_ENABLED: bool = true
+## Steps that are only a picture on the effect layer (they touch no piece): they never hold the next swap back once the pieces have landed (the IR-176 moving-tile guard still refuses a tile that is moving).
+const FX_ONLY_TAIL: Array[String] = ["ally_free", "squash", "spark"]
+
+
+## When the player may swap again: still_time(), but with INPUT_EARLY_ENABLED the effect-only steps (FX_ONLY_TAIL) do not count. They still play to their end.
+static func input_open_time(steps: Array[Dictionary]) -> float:
+	if not INPUT_EARLY_ENABLED:
+		return still_time(steps)
+	for s in steps:   # a move that ends the level (win or loss) keeps its whole plan: the result popup, the finale and the cart roll depend on it
+		if String(s.type) == "outcome":
+			return still_time(steps)
+	var starts: Array[float] = start_times(steps)
+	var latest: float = 0.0
+	for i in range(steps.size()):
+		var t: String = String(steps[i].type)
+		if t != "debris" and t != "cart_roll_off" and t != "cart_free" and not FX_ONLY_TAIL.has(t) and not _is_lantern_float(steps[i]):
+			latest = maxf(latest, starts[i] + float(steps[i].get("duration", 0.0)))
+	return latest
+
+
 static func still_time(steps: Array[Dictionary]) -> float:
 	var starts: Array[float] = start_times(steps)
 	var latest: float = 0.0
