@@ -16,16 +16,18 @@ const BOTTOM_GAP: float = 48.0
 const WASH: Color = Color(1.0, 0.96, 0.86, 0.32)   # light wash over the picture so text reads
 const SCREENS: Array[String] = ["journal", "guardians", "how_to_play", "settings"]
 const BUTTON_NAMES: Array[String] = ["JournalButton", "GuardiansButton", "HowToPlayButton", "SettingsButton"]
-const HERO_KEYS: Array[String] = ["binturong", "red_panda", "peafowl", "kancil"]   # IR-376: the draw order, back to front
+const HERO_KEYS: Array[String] = ["binturong", "peafowl", "kancil", "red_panda"]   # IR-378: the draw order, back to front (Kancil over Binturong, Peafowl over Binturong, Red Panda over Kancil)
 const MIRRORED: Array[String] = ["binturong", "peafowl"]   # these look left; the others look right
-const KANCIL_GAP: float = 30.0 / 540.0   # gap between Kancil and Binturong, as a share of the view width (OQ-400 b)
-const OVERLAP: float = 0.05   # a neighbour is tucked this share of its width behind the next hero
+const CHEEK_GAP: float = 0.012   # Kancil-to-Binturong cheek gap as a share of the view width (IR-378 d: 0.37 to 2.2 percent)
+const TAIL_ZONE: float = 0.30   # a neighbour may tuck behind the outer 30 percent of its hero's width on the tail side (IR-378 f)
+const HEAD_BAND: float = 0.40   # the top 40 percent of a hero, where the cheek gap is measured
 
 var play_button: Button
 var _picture: TextureRect
 var _hero_row: Control          # IR-376: the four heroes stand here, each drawn at HeroScale.square_side("landing", view)
 var _heroes: Dictionary = {}       # key -> TextureRect
 static var _used_rects: Dictionary = {}   # key -> the opaque part of its 512 px picture (Rect2i), read once
+static var _row_edges: Dictionary = {}   # key -> [leftmost, rightmost opaque x of every canvas row]
 var _picture_key: String = ""
 var _margin: MarginContainer
 var _column: VBoxContainer
@@ -330,8 +332,7 @@ func _build_heroes() -> void:
 
 ## Where the opaque part of hero `key` is inside its square picture, in canvas px (mirrored heroes are flipped).
 func _opaque(key: String) -> Rect2:
-	if not _used_rects.has(key):
-		_used_rects[key] = (_heroes[key] as TextureRect).texture.get_image().get_used_rect()
+	_scan(key)
 	var u: Rect2i = _used_rects[key]
 	var left: float = float(u.position.x)
 	if MIRRORED.has(key):
@@ -339,34 +340,103 @@ func _opaque(key: String) -> Rect2:
 	return Rect2(left, float(u.position.y), float(u.size.x), float(u.size.y))
 
 
-## Lays the four heroes in a row on one ground line, left to right Red Panda, Kancil, Binturong, Peafowl.
-## Kancil and Binturong keep a gap of 30 / 540 of the view width; the Red Panda and the Peafowl tuck behind their neighbours
-## when the row is too wide for the screen (at the big hero scale it always is).
+## Reads the picture once: its opaque rectangle and, for every canvas row, the leftmost and rightmost opaque pixel (as drawn, so flipped for mirrored heroes).
+func _scan(key: String) -> void:
+	if _used_rects.has(key):
+		return
+	var img: Image = (_heroes[key] as TextureRect).texture.get_image()
+	if img.is_compressed():
+		img.decompress()
+	_used_rects[key] = img.get_used_rect()
+	var lefts: PackedFloat32Array = PackedFloat32Array()
+	var rights: PackedFloat32Array = PackedFloat32Array()
+	for y in range(img.get_height()):
+		var lo: int = -1
+		var hi: int = -1
+		for x in range(img.get_width()):
+			if img.get_pixel(x, y).a > 0.5:
+				if lo < 0:
+					lo = x
+				hi = x
+		if lo < 0:
+			lefts.append(INF)
+			rights.append(-INF)
+		elif MIRRORED.has(key):
+			lefts.append(float(img.get_width() - 1 - hi))
+			rights.append(float(img.get_width() - lo))
+		else:
+			lefts.append(float(lo))
+			rights.append(float(hi + 1))
+	_row_edges[key] = [lefts, rights]
+
+
+## Lays the four heroes in a row on one ground line, left to right Red Panda, Kancil, Binturong, Peafowl (IR-378).
+## Kancil and Binturong keep a small cheek gap; Red Panda tucks behind Kancil's tail side and Peafowl behind Binturong's tail side (the outer 30 percent of their width).
 func _place_heroes() -> void:
 	if _hero_row == null or _hero_row.size.x <= 0.0:
 		return
 	var side: float = HeroScale.square_side("landing", size)
 	var s: float = side / HeroScale.CANVAS
-	var width: Dictionary = {}
 	for key in HERO_KEYS:
-		width[key] = _opaque(key).size.x * s
 		(_heroes[key] as TextureRect).size = Vector2(side, side)
-	var gap: float = size.x * KANCIL_GAP
-	var block: float = float(width.kancil) + gap + float(width.binturong)
-	var kancil_left: float = (_hero_row.size.x - block) / 2.0
-	# keep the whole squares of Kancil and Binturong on screen too (the transparent edges): slide the pair inside these limits
-	var lowest: float = _opaque("kancil").position.x * s
-	var panda: Rect2 = _opaque("red_panda")   # the Red Panda stands at the left edge at the very least, and Kancil must stay right of his middle
-	lowest = maxf(lowest, (panda.position.x + panda.size.x / 2.0) * s - float(width.kancil) / 2.0 + 4.0)
-	var highest: float = _hero_row.size.x - side + _opaque("binturong").position.x * s - float(width.kancil) - gap
-	if lowest <= highest:
-		kancil_left = clampf(kancil_left, lowest, highest)
-	var binturong_left: float = kancil_left + float(width.kancil) + gap
-	var left: Dictionary = {"kancil": kancil_left, "binturong": binturong_left}
-	left["red_panda"] = maxf(0.0, kancil_left - float(width.red_panda) * (1.0 - OVERLAP))
-	left["peafowl"] = minf(_hero_row.size.x - float(width.peafowl), binturong_left + float(width.binturong) - float(width.peafowl) * OVERLAP)
-	var top: float = maxf(0.0, (_hero_row.size.y - side) / 2.0)
+		_scan(key)
+	var rect: Dictionary = {}   # key -> opaque rect in screen px, relative to the picture's own top-left
 	for key in HERO_KEYS:
-		var x: float = float(left[key]) - _opaque(key).position.x * s
-		x = clampf(x, 0.0, maxf(_hero_row.size.x - side, 0.0))   # the whole square stays on screen, not only the opaque part
-		(_heroes[key] as TextureRect).position = Vector2(x, top)
+		var o: Rect2 = _opaque(key)
+		rect[key] = Rect2(o.position * s, o.size * s)
+	# cheek gap: the smallest horizontal distance inside the head band, rows matched by their height above the feet
+	var k: Rect2i = _used_rects["kancil"]
+	var b: Rect2i = _used_rects["binturong"]
+	var k_edges: Array = _row_edges["kancil"]
+	var b_edges: Array = _row_edges["binturong"]
+	# rows are matched by their height above the feet ("up"); the head band is the top 40 percent of each hero
+	var k_band: Vector2i = Vector2i(k.size.y - int(float(k.size.y) * HEAD_BAND), k.size.y)   # up-range of Kancil's head band
+	var b_band: Vector2i = Vector2i(b.size.y - int(float(b.size.y) * HEAD_BAND), b.size.y)
+	var tightest: float = INF   # smallest (Binturong's left edge - Kancil's right edge) with both pictures' left sides at x = 0, in canvas px
+	for up in range(maxi(k_band.x, b_band.x), mini(k_band.y, b_band.y)):
+		var kr: float = (k_edges[1] as PackedFloat32Array)[k.end.y - 1 - up]
+		var bl: float = (b_edges[0] as PackedFloat32Array)[b.end.y - 1 - up]
+		if kr > -INF and bl < INF:
+			tightest = minf(tightest, bl - kr)
+	var gap: float = size.x * CHEEK_GAP
+	var kancil_x: float = 0.0
+	var binturong_x: float = kancil_x + gap - tightest * s
+	var kr_rect: Rect2 = rect.kancil
+	var br_rect: Rect2 = rect.binturong
+	var x: Dictionary = {"kancil": kancil_x, "binturong": binturong_x}
+	# Red Panda's right edge reaches into Kancil's tail zone, Peafowl's left edge into Binturong's tail zone
+	x["red_panda"] = _panda_x(kancil_x, rect.kancil, s)
+	x["peafowl"] = binturong_x + br_rect.end.x - TAIL_ZONE * br_rect.size.x - (rect.peafowl as Rect2).position.x
+	var lo: float = INF
+	var hi: float = -INF
+	for key in HERO_KEYS:
+		lo = minf(lo, float(x[key]) + (rect[key] as Rect2).position.x)
+		hi = maxf(hi, float(x[key]) + (rect[key] as Rect2).end.x)
+	var shift: float = (_hero_row.size.x - (hi - lo)) / 2.0 - lo   # centre the opaque part
+	var feet: float = (_hero_row.size.y - side) / 2.0
+	var lowest: float = 0.0
+	for key in HERO_KEYS:
+		lowest = maxf(lowest, (rect[key] as Rect2).end.y)
+	feet = maxf(0.0, feet) + lowest   # one ground line for all four
+	for key in HERO_KEYS:
+		(_heroes[key] as TextureRect).position = Vector2(float(x[key]) + shift, feet - (rect[key] as Rect2).end.y)
+
+
+## Red Panda's left x: as far right as he can stand with no pixel over Kancil's head band, and over the rest of Kancil only inside Kancil's tail zone (the left 30 percent of his width).
+func _panda_x(kancil_x: float, kancil_rect: Rect2, s: float) -> float:
+	var k: Rect2i = _used_rects["kancil"]
+	var p: Rect2i = _used_rects["red_panda"]
+	var k_left: PackedFloat32Array = (_row_edges["kancil"] as Array)[0]
+	var p_right: PackedFloat32Array = (_row_edges["red_panda"] as Array)[1]
+	var tail_end: float = kancil_x + kancil_rect.position.x + TAIL_ZONE * kancil_rect.size.x
+	var band_up: int = k.size.y - int(float(k.size.y) * HEAD_BAND) - 3   # a few rows more than the band, for safety
+	var best: float = tail_end - (_opaque("red_panda").end.x * s)
+	for up in range(mini(k.size.y, p.size.y)):
+		var pr: float = p_right[p.end.y - 1 - up]
+		if pr == -INF:
+			continue
+		if up >= band_up:
+			var kl: float = k_left[k.end.y - 1 - up]
+			if kl < INF:
+				best = minf(best, kancil_x + kl * s - 1.0 - pr * s)
+	return best

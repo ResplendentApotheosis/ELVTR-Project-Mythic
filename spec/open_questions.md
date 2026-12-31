@@ -3300,3 +3300,23 @@ IR-182 (3) says each beam starts at its own Rocket's cell centre. The producer's
 (c) The clean landing background without a painted Kancil is an owner art task (the mock-up has a smudge). Until it is delivered the test for "no Kancil in the background" is a manual check, not a code check.
 (d) The tail rule for the landing: Red Panda and Kancil look right (tails on the left) and Binturong and Peafowl are mirrored (tails on the right). The `idle` rows for tail side are OQ-388 (b); if Binturong's `idle` has no tail table row yet, the mirror is the owner's written one (mirror true).
 (e) Where Kancil's welcome box and button sit relative to a taller hero row is not fixed.
+(f) 31 Dec 2026: (a) and (b) are superseded by IR-378 (factor 0.78, hero 0.819, small cheek gap); see OQ-402.
+
+### OQ-401 · Level 26 and 38 tutorial texts swapped (IR-377): wording points — OPEN (31 Dec 2026)
+No conflict found with GDD rows 196 and 197, which put the fragment in a cocoon at 26 to 33 and riding a piece from 38; the GDD holds no tutorial text for either level. Two small points:
+(a) The owner's text says "pangolin cocoon"; GDD row 196 says "creep cocoon" and row 195 uses pangolins for wrapped creatures (OB07 too). Option A: keep "pangolin cocoon" as the owner wrote it. Option B: "creep cocoon", as the GDD names it.
+(b) Level 26's text is about 134 characters and may need 4 lines in the banner at the Monkey's size. Option A: the banner is allowed 4 lines for this one step (the owner edits GDD row 179 / IR-345). Option B: the owner shortens the text.
+(c) Step `26.after_first_collect` ("One piece of the Rat's soul is safe!...") now follows a cocoon being freed, not a piece brought down. Option A: unchanged text, shown when the cocoon is freed and the fragment is collected. Option B: the owner rewrites it.
+
+### OQ-402 · Landing page: measurable defaults for IR-378 — OPEN (31 Dec 2026), AI PROVISIONAL defaults in use
+(a) Cheek gap. The owner said "small gap between Kancil's and Binturong's cheeks" with no number. Proposed default: at least 2 px and at most 12 px at 540 px wide (2.2 percent of the width), measured between opaque pixels inside the head band (top 40 percent of the opaque rect). Option B: the owner gives another number or "touching".
+(b) Overlap matrix. Proposed default: tail zone = outer 30 percent of the rect width on the tail side; only Red Panda over Kancil's tail zone, Peafowl over Binturong's tail zone, and Kancil over Binturong may overlap; any other pair 0 px. Option B: the owner names a different tail zone size or allows more overlap.
+(c) If four heroes at 0.819 do not fit in one row inside 412 px without breaking a priority: Option A: report and keep the largest factor that passes. Option B: allow more Red Panda and Peafowl overlap before shrinking.
+(d) The owner's message was cut off after "Same". What was meant? Option A: "Same position" (heroes stay where IR-376 puts them). Option B: "Same size for all four" (no hero bigger than another). Option C: something else, please say.
+(e) The 1.5 times staggered two-level arrangement is a measurement and picture request only (IR-378); the default stays one row.
+
+### OQ-403 · Hang log thresholds (IR-379) — OPEN (31 Dec 2026), AI PROVISIONAL default in use
+The owner gave 0.3 s for both hang kinds. GDD row 646 gives about 0.29 s as the empty-cell limit and IR-352 gates at 0.50 s. Default: the log lists above 0.3 s as the owner said, as a report only. Option B: use 0.29 s so it matches the GDD row.
+
+### OQ-404 · Faint shadows left after moves (V1 and V3, not seen in V2) — OPEN issue (31 Dec 2026), no rule yet
+Owner report: faint shadows stay on the board after moves in version branches V1 and V3, not in V2. Suspected cause (not confirmed): held or fading ghost pictures (IR-367, held pictures dimmed) not removed after hand-over, or the dead-cell dimmer floor tile (IR-367 (7)) staying after the cell is live again. Next step: compare V1, V2 and V3 for how ghosts and the dead-cell tint are removed, then the Rules Keeper writes a rule (for example "after the board settles, no ghost picture and no dim tile remains") once the cause is known. Proposed check meanwhile: after every move settles, count ghost nodes and non-default floor tiles (expected 0 apart from really dead cells).

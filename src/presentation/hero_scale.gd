@@ -6,8 +6,8 @@ extends RefCounted
 
 ## TRIAL (IR-368, owner trial 31 Dec 2026): screen pixels per picture pixel of the 512 px canvas in the 1080 x 1920 design view.
 const HERO_PICTURE_SCALE: float = 1.05
-## Each screen draws the heroes at this share of HERO_PICTURE_SCALE (pop-up and landing are PROVISIONAL, OQ-386 a). Landing 0.6: four heroes must fit one row (IR-376, OQ-394 c).
-const SCREEN_FACTOR: Dictionary = {"story": 1.0, "tutorial": 1.0, "popup": 1.0, "landing": 0.6}
+## Each screen draws the heroes at this share of HERO_PICTURE_SCALE (pop-up and landing are PROVISIONAL, OQ-386 a). Landing 0.78 (IR-378): four heroes in one row.
+const SCREEN_FACTOR: Dictionary = {"story": 1.0, "tutorial": 1.0, "popup": 1.0, "landing": 0.78}
 ## The Proboscis Monkey is drawn this many times a hero.
 const MONKEY_RATIO: float = 1.4
 const CANVAS: float = 512.0
