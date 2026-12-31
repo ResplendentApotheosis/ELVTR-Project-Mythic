@@ -98,6 +98,12 @@ func _process(delta: float) -> void:
 			_warm_nodes = []
 			_warm_frames = 0
 	_follow_debug_switches()
+	if DebugSwitches.LOG_SHIVERS and board != null:   # IR-360: the shiver log (user://shiver_log.txt)
+		var seen: Array = _tiles.values() + _ghosts.values()
+		for dying in _dying:
+			if is_instance_valid(dying) and dying is GreyboxPieceTile:
+				seen.append(dying)
+		ShiverLog.sample(seen, cell_size, Engine.get_process_frames())
 	if board == null:
 		return
 	for t in _tiles.values():
@@ -262,13 +268,42 @@ func face_rocket(tile: GreyboxPieceTile) -> void:
 	tile.set_facing(RocketFacing.shown_facing(kind, tile.facing, cell, board.width, board.height))
 
 
+## IR-360: the ONE place that claims a node's position for a tween (the older tween ends, MotionRegistry) and numbers the claim. A callback that was started by an older
+## claim can ask `_write` to write only while its number is still the newest (the landing guard). The claim also records the writer's name (the calling function) for the shiver log.
+func _claim_position(node: Node2D, tw: Tween) -> void:
+	MotionRegistry.claim(node, &"position", tw)
+	node.set_meta(&"move_gen", int(node.get_meta(&"move_gen", 0)) + 1)
+	if DebugSwitches.LOG_SHIVERS:
+		var stack: Array = get_stack()
+		var who: String = "tween"
+		for k in range(1, stack.size()):
+			var fn: String = String((stack[k] as Dictionary).get("function", ""))
+			if fn != "_claim_position" and fn != "_track_move":
+				who = fn
+				break
+		node.set_meta(&"tween_writer", who)
+
+
+## IR-360: the ONE place a callback (not a tween property) writes a piece's position. `writer` names the code for the shiver log. `gen` (0 = none) is the claim number the caller
+## started under; with LANDING_SETTLE_GUARD on, a callback whose claim is no longer the newest writes nothing (a stale settle or fall can never move a piece a newer move owns).
+func _write(tile: Node2D, pos: Vector2, writer: String, gen: int = 0) -> void:
+	if gen != 0 and int(tile.get_meta(&"move_gen", 0)) != gen:   # a callback of an OLDER claim: stale
+		if DebugSwitches.LOG_SHIVERS:
+			ShiverLog.note_blocked(writer)
+		if DebugSwitches.LANDING_SETTLE_GUARD:
+			return
+	tile.position = pos
+	if DebugSwitches.LOG_SHIVERS:
+		ShiverLog.note_write(tile, writer)
+
+
 ## Marks `tile` as moving until tween `tw` ends. Only the newest tween of a tile clears the mark, so an older
 ## tween ending early cannot make a still-moving tile look at rest. The tween owns the tile's position (IR-165: one tween per property).
 func _track_move(tile: GreyboxPieceTile, tw: Tween) -> void:
 	if tile.has_meta("landing_target"):   # a new motion takes over a piece that is still landing (its old tween ends): back to full size at once
 		tile.remove_meta("landing_target")
 		tile.scale = Vector2.ONE
-	MotionRegistry.claim(tile, &"position", tw)
+	_claim_position(tile, tw)
 	tile.set_moving(true)
 	tile.move_tween = tw
 	tw.finished.connect(_end_move.bind(tile, tw.get_instance_id()))   # the id, not the tween: a tween bound to its own signal could never be freed (a leak)
@@ -363,7 +398,7 @@ func sync_to_board(keep_landing: bool = false) -> void:
 			MotionRegistry.end_all(t)
 			if t.move_tween != null and t.move_tween.is_valid():
 				t.move_tween.kill()
-			t.position = _center(cell)
+			_write(t, _center(cell), "sync_to_board")
 			t.move_tween = null   # snapped: at rest, whatever tween was still running
 			t.set_moving(false)
 			t.scale = Vector2.ONE
@@ -585,7 +620,7 @@ func wiggle_tick(delta: float) -> void:
 		var tile: GreyboxPieceTile = _tiles.get(c) as GreyboxPieceTile
 		if tile == null or tile.is_moving():
 			continue
-		tile.position = _center(c) + Vector2(phase * WIGGLE_SHIFT * cell_size, 0.0)
+		_write(tile, _center(c) + Vector2(phase * WIGGLE_SHIFT * cell_size, 0.0), "wiggle")
 		tile.rotation = phase * WIGGLE_TURN
 
 
@@ -594,7 +629,7 @@ func stop_wiggle() -> void:
 	for c in _wiggle_cells:
 		var tile: GreyboxPieceTile = _tiles.get(c) as GreyboxPieceTile
 		if tile != null and is_instance_valid(tile) and not tile.is_moving():
-			tile.position = _center(c)
+			_write(tile, _center(c), "wiggle")
 			tile.rotation = 0.0
 	_wiggle_cells = []
 	_wiggle_time = 0.0
@@ -1068,12 +1103,13 @@ func _lift_special(cell: Vector2i) -> void:
 	if not BoardModel.SPECIAL_KINDS.has(String(t.look.get("kind", ""))):
 		return
 	_lift(cell)
-	t.position = _center(cell)
+	if not DebugSwitches.LANDING_SETTLE_GUARD:   # IR-360: guard on = the lift rises from where the piece is now (the tween below is absolute in y), no snap
+		_write(t, _center(cell), "lift_snap")
 	t.set_meta("raised", true)
 	if String(t.look.get("kind", "")) == "crane":
 		t.set_override(PieceArt.fly_texture(0))   # wings open: it is about to fly
 	var tw: Tween = t.create_tween()
-	MotionRegistry.claim(t, &"position", tw)
+	_claim_position(t, tw)
 	tw.tween_property(t, "position:y", _center(cell).y - AnimationSteps.CRANE_LIFT_RISE * cell_size, AnimationSteps.CRANE_LIFT_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
@@ -1404,11 +1440,13 @@ func _drop(tile: GreyboxPieceTile, target: Vector2, d: float, delay: float, ease
 	# IR-224: the fall follows the real clock, like the pops (IR-188) and the queue that starts it. A long frame (the one that starts the move) would otherwise push
 	# every fall ahead of its pop and a piece would cover its cell before the old picture has left. The tween is only the heartbeat; the callback finishes the piece itself.
 	var began: int = Time.get_ticks_msec()
-	if DebugSwitches.LANDING_SETTLE_GUARD and tile.has_meta("landing_target"):   # IR-360: a new fall replaces a settle still running; it starts from where the piece is now
-		tile.remove_meta("landing_target")
+	# IR-360 landing guard: this fall owns the tile from its claim number on. Guard off (the old way): the start is read now, when the call is made, even though the fall may only begin
+	# after `delay`. Guard on: the start is read the moment the fall really begins, from where the piece is THEN (a settle or anything else may have moved it), and every write is
+	# checked against the claim number, so a settle or fall of an older claim can never write over this one.
+	var gen: int = int(tile.get_meta(&"move_gen", 0))
 	var from_pos: Vector2 = tile.position
 	var land_total: float = 0.0 if land.is_empty() else float(land.squash_time) + float(land.return_time)
-	var state: Dictionary = {"shown": not reveal or delay <= 0.0, "dust": false}
+	var state: Dictionary = {"shown": not reveal or delay <= 0.0, "dust": false, "begun": false, "from": from_pos}
 	tw.tween_method(func(_beat: float) -> void:
 		if not is_instance_valid(tile):
 			return
@@ -1419,16 +1457,20 @@ func _drop(tile: GreyboxPieceTile, target: Vector2, d: float, delay: float, ease
 				tile.visible = true
 		if el < delay:
 			return
+		if not bool(state.begun):
+			state.begun = true
+			if DebugSwitches.LANDING_SETTLE_GUARD:
+				state.from = tile.position   # guard on: start from where the piece is now
 		var fe: float = el - delay
 		if fe < d:
 			if ease_name == "in" or ease_name == "quad_in":
-				tile.position = from_pos.lerp(target, JuiceCurves.fall_progress(fe / d)) if path.size() < 2 else _path_position(path, JuiceCurves.fall_progress(fe / d))
+				_write(tile, (state.from as Vector2).lerp(target, JuiceCurves.fall_progress(fe / d)) if path.size() < 2 else _path_position(path, JuiceCurves.fall_progress(fe / d)), "fall", gen)
 			else:
-				tile.position = Tween.interpolate_value(from_pos, target - from_pos, fe, d, curve.trans, curve.ease)
+				_write(tile, Tween.interpolate_value(state.from as Vector2, target - (state.from as Vector2), fe, d, curve.trans, curve.ease), "fall", gen)
 			if grow > 0.0:   # IR-153: 60% to 100% with no overshoot, while it falls
 				tile.scale = Vector2.ONE * JuiceCurves.spawn_scale(minf(fe, grow))
 			return
-		tile.position = target
+		_write(tile, target, "fall_end", gen)
 		if grow > 0.0 and land.is_empty():
 			tile.scale = Vector2.ONE * JuiceCurves.spawn_scale(grow)
 		if not land.is_empty() and fe - d < land_total:
@@ -1437,11 +1479,11 @@ func _drop(tile: GreyboxPieceTile, target: Vector2, d: float, delay: float, ease
 				state.dust = true   # a small dust puff where the piece lands
 				if _fx_layer != null:
 					FireFx.dust(_fx_layer, target + Vector2(0.0, cell_size * 0.2), cell_size * 0.55, 0.3)
-			_land_piece(fe - d, tile, target)
+			_land_piece(fe - d, tile, target, gen)
 			return
 		if not land.is_empty() and not bool(state.dust) and _fx_layer != null:
 			FireFx.dust(_fx_layer, target + Vector2(0.0, cell_size * 0.2), cell_size * 0.55, 0.3)
-		tile.position = target
+		_write(tile, target, "fall_end", gen)
 		if tile.has_meta("landing_target"):
 			tile.remove_meta("landing_target")
 		if not land.is_empty() or grow > 0.0:
@@ -1451,12 +1493,12 @@ func _drop(tile: GreyboxPieceTile, target: Vector2, d: float, delay: float, ease
 		0.0, 1.0, delay + d + land_total + 0.5)
 
 
-func _land_piece(t: float, tile: GreyboxPieceTile, target: Vector2) -> void:
+func _land_piece(t: float, tile: GreyboxPieceTile, target: Vector2, gen: int = 0) -> void:
 	if not is_instance_valid(tile):
 		return
 	var o: Dictionary = JuiceCurves.view_land_offset(t)
 	tile.scale = o.scale
-	tile.position = target + Vector2(0.0, float(o.drop) * cell_size)
+	_write(tile, target + Vector2(0.0, float(o.drop) * cell_size), "land_offset", gen)
 
 
 func _play_spawn(step: Dictionary, d: float) -> void:
@@ -1523,7 +1565,7 @@ func _glide_away(cell: Vector2i, to: Vector2i, d: float, fade: Dictionary = {}) 
 	_dying.append(t)
 	_to_fade_layer(t)
 	var tw: Tween = t.create_tween()
-	MotionRegistry.claim(t, &"position", tw)
+	_claim_position(t, tw)
 	tw.tween_property(t, "position", _center(to), d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if not fade.is_empty():   # IR-187 (3): over the last 0.05 s the glider shrinks to 0.6 and fades out, so nothing vanishes at full size
 		var fade_tw: Tween = t.create_tween()
@@ -1548,7 +1590,8 @@ func _pop_tile(t: GreyboxPieceTile, d: float, delay: float, cell: Vector2i = NO_
 	if cell != NO_CELL and t.move_tween != null and t.move_tween.is_valid() and t.position.distance_to(_center(cell)) < cell_size * 0.15:
 		start_scale = t.scale.y   # cut short in its landing bounce: pop from the scale it has (IR-146)
 		t.move_tween.kill()
-		t.position = _center(cell)
+		if not DebugSwitches.LANDING_SETTLE_GUARD:   # IR-360: guard on = the pop starts from where the piece is now, no snap
+			_write(t, _center(cell), "pop_snap")
 	_dying.append(t)
 	if delay <= 0.0:
 		_to_fade_layer(t)   # IR-223: a piece that still waits for its turn (delay) stays a live picture until its pop starts
@@ -1635,7 +1678,7 @@ func _throw_tile(t: GreyboxPieceTile, dir: Vector2, delay: float, dur: float, re
 	if delay <= 0.0:
 		_to_fade_layer(t)
 	var tw: Tween = t.create_tween()
-	MotionRegistry.claim(t, &"position", tw)
+	_claim_position(t, tw)
 	var began: int = Time.get_ticks_msec()
 	tw.tween_method(func(_beat: float) -> void:
 		if not is_instance_valid(t):
@@ -1643,7 +1686,7 @@ func _throw_tile(t: GreyboxPieceTile, dir: Vector2, delay: float, dur: float, re
 		var share: float = clampf((float(Time.get_ticks_msec() - began) / 1000.0 - delay) / maxf(dur, 0.001), 0.0, 1.0)
 		if share > 0.0:
 			_to_fade_layer(t)
-			t.position = home + dir * AnimationSteps.blast_offset(share, reach) * cell_size
+			_write(t, home + dir * AnimationSteps.blast_offset(share, reach) * cell_size, "_throw_tile")
 			t.modulate.a = AnimationSteps.blast_alpha(share)
 		if share >= 1.0:
 			_finish_dying(t),
@@ -1797,11 +1840,11 @@ func _play_orb_whirl(step: Dictionary) -> void:
 		MotionRegistry.end_all(t)
 		t.set_glow(true)
 		var tw: Tween = t.create_tween()
-		MotionRegistry.claim(t, &"position", tw)
+		_claim_position(t, tw)
 		tw.tween_method(func(share: float) -> void: _whirl_to(t, from, other, share, d, rounds), 0.0, 1.0, d)
 		tw.tween_callback(func() -> void:
 			if is_instance_valid(t):
-				t.position = home)
+				_write(t, home, "_play_orb_whirl"))
 
 
 ## IR-331: a touched special (Rocket, Firecracker, Orb, Crane) bounces away from the source like a real object: out `distance` of a cell in `out` s, back in `back` s with one
@@ -1820,7 +1863,7 @@ func _bounce_tile(step: Dictionary) -> void:
 	var out_t: float = float(step.out)
 	var back_t: float = float(step.back)
 	var tw: Tween = t.create_tween()
-	MotionRegistry.claim(t, &"position", tw)
+	_claim_position(t, tw)
 	tw.tween_property(t, "position", base + dir * dist, out_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(t, "position", base - dir * over, back_t * 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(t, "position", base, back_t * 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -1862,7 +1905,7 @@ func _knock_crane(step: Dictionary) -> void:
 	var d: float = float(step.duration)
 	var curve: Dictionary = AnimationSteps.tween_curve("back")
 	var tw: Tween = t.create_tween()
-	MotionRegistry.claim(t, &"position", tw)
+	_claim_position(t, tw)
 	tw.tween_property(t, "position", _center(cell) + shift, d * 0.5).set_trans(curve.trans).set_ease(curve.ease)
 	tw.tween_property(t, "position", _center(cell), d * 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
@@ -1882,7 +1925,7 @@ func _thud(step: Dictionary) -> void:
 		var t: GreyboxPieceTile = tile
 		var base: Vector2 = _center(n)
 		var tw: Tween = t.create_tween()
-		MotionRegistry.claim(t, &"position", tw)
+		_claim_position(t, tw)
 		tw.tween_property(t, "position", base + Vector2(n - cell) * float(step.push_px) * unit, d * 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.tween_property(t, "position", base, d * 0.75).set_trans(curve.trans).set_ease(curve.ease)
 	var dust: Dictionary = step.dust
@@ -1897,7 +1940,7 @@ func _shake(d: float, px: float = 3.0) -> void:
 	_shake_home = position
 	var tw: Tween = create_tween()
 	_shake_tween = tw
-	MotionRegistry.claim(self, &"position", tw)
+	_claim_position(self, tw)
 	tw.tween_property(self, "position", _shake_home + Vector2(px, 0), d / 4.0)
 	tw.tween_property(self, "position", _shake_home - Vector2(px, 0), d / 4.0)
 	tw.tween_property(self, "position", _shake_home, d / 2.0)
@@ -2054,7 +2097,7 @@ func pull_update(from: Vector2i, delta: Vector2) -> void:
 			tile.move_tween.kill()
 	var d: float = float(r.d)
 	var axis: Vector2 = Vector2(to - from)
-	tile.position = _center(from) + axis * TensionView.stretch_offset(d) * cell_size
+	_write(tile, _center(from) + axis * TensionView.stretch_offset(d) * cell_size, "tension")
 	_set_armed(TensionView.armed_cells(board, from, to, d))
 
 
@@ -2697,7 +2740,7 @@ func release_cart_rolls() -> void:
 ## IR-332: puts one whirling Orb where it is `share` of the way through the whirl.
 func _whirl_to(t: GreyboxPieceTile, from: Vector2i, other: Vector2i, share: float, d: float, rounds: int) -> void:
 	if is_instance_valid(t):
-		t.position = _center(Vector2i.ZERO) + AnimationSteps.whirl_pos(from, other, share * d, d, rounds) * cell_size
+		_write(t, _center(Vector2i.ZERO) + AnimationSteps.whirl_pos(from, other, share * d, d, rounds) * cell_size, "_whirl_to")
 
 
 # ---------------------------------------------------------------- IR-367: held pictures (a cell is never drawn bare while a move plays)
@@ -2771,7 +2814,7 @@ func _update_held() -> void:
 				if look.has("kind"):
 					look["item"] = String(look.get("item", ""))
 					tile.set_look(look)
-			tile.position = _center(c)
+			_write(tile, _center(c), "held")
 		tile.modulate = Color(HELD_DIM.r, HELD_DIM.g, HELD_DIM.b, float(e.alpha))
 	for c in _held_tiles.keys():
 		if seen.has(c):

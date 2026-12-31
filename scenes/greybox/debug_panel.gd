@@ -11,6 +11,7 @@ const ROWS: Array = [
 	["PIECE_PIXEL_SNAP", "Snap pieces to pixels (test)"],
 	["VIEWPORT_PIXEL_SNAP", "Snap drawing to screen pixels (test)"],
 	["LANDING_SETTLE_GUARD", "Landing guard (test)"],
+	["LOG_SHIVERS", "Log shivers (test)"],
 	["FPS_CAP_60", "Cap at 60 fps (test)"],
 ]
 
@@ -42,6 +43,7 @@ func is_on(switch_name: String) -> bool:
 		"PIECE_PIXEL_SNAP": return DebugSwitches.PIECE_PIXEL_SNAP
 		"VIEWPORT_PIXEL_SNAP": return DebugSwitches.VIEWPORT_PIXEL_SNAP
 		"LANDING_SETTLE_GUARD": return DebugSwitches.LANDING_SETTLE_GUARD
+		"LOG_SHIVERS": return DebugSwitches.LOG_SHIVERS
 		"FPS_CAP_60": return DebugSwitches.FPS_CAP_60
 	return false
 
@@ -54,6 +56,9 @@ func set_switch(switch_name: String, on: bool) -> void:
 		"PIECE_PIXEL_SNAP": DebugSwitches.PIECE_PIXEL_SNAP = on
 		"VIEWPORT_PIXEL_SNAP": DebugSwitches.VIEWPORT_PIXEL_SNAP = on
 		"LANDING_SETTLE_GUARD": DebugSwitches.LANDING_SETTLE_GUARD = on
+		"LOG_SHIVERS":
+			DebugSwitches.LOG_SHIVERS = on
+			ShiverLog.reset()
 		"FPS_CAP_60":
 			DebugSwitches.FPS_CAP_60 = on
 			DebugSwitches.apply_fps_cap()
