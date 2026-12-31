@@ -86,7 +86,7 @@ func test_IR146_every_clear_of_a_special_and_of_a_cascade_uses_the_same_keys() -
 
 func test_IR146_a_cascade_adds_0_25_to_0_40_s() -> void:
 	var extra: float = JM.total(JM.run("cascade").steps) - JM.total(JM.run("plain").steps)
-	assert_between(extra, 0.25 - EPS, 0.40 + EPS, "IR-130: a cascade step adds 0.25 to 0.40 s (CHANGED 26 Dec 2026, OQ-310)")
+	assert_between(extra, 0.25 * AnimationSteps.PACE_FACTOR - EPS, 0.40 * AnimationSteps.PACE_FACTOR + EPS, "IR-130 x PACE_FACTOR (IR-285): a cascade step adds 0.25 to 0.40 s (CHANGED 26 Dec 2026, OQ-310)")
 	JM.assert_events_unchanged(self, "cascade")
 
 

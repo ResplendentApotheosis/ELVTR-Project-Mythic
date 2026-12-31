@@ -164,7 +164,7 @@ func test_IR164_a_swap_draws_each_swapped_piece_once_and_leaves_nothing_on_the_s
 	var b: Vector2i = r.steps[swap].to
 	var total: int = r.before.size()
 	var t: float = 0.01
-	while t < 0.11:
+	while t < float(r.steps[swap].duration) - 0.001:   # the swap slides 0.12 s x PACE_FACTOR (IR-285); after it the pieces stand on their new cells
 		var board: Dictionary = PA.board_at(r.steps, t, r.before)
 		assert_true(board.get(a, []).is_empty(), "t=%.3f: no picture stays on the start cell %s" % [t, a])
 		assert_true(board.get(b, []).is_empty(), "t=%.3f: no picture stays on the start cell %s" % [t, b])

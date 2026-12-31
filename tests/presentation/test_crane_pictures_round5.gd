@@ -69,7 +69,7 @@ func test_IR143_the_flap_loop_a_b_c_b_runs_at_8_cycles_a_second_over_the_0_5_s_a
 	var step: Dictionary = r.steps[offs[0]]
 	assert_eq(step.get("fly_textures", []), ["crane_fly_a", "crane_fly_b", "crane_fly_c", "crane_fly_b"])
 	assert_almost_eq(float(step.get("flap_hz", 0.0)), 8.0, 0.0005, "8 cycles a second")
-	assert_almost_eq(float(step.duration), 0.5 * AnimationSteps.PACE_FACTOR, 0.01, "the 0.5 s arc x1.15 = 0.575 s (IR-285)")
+	assert_almost_eq(float(step.duration), 0.5 * AnimationSteps.PACE_FACTOR, 0.01, "the 0.5 s arc x PACE_FACTOR (IR-285)")
 	var seen: Array[int] = []
 	var t: float = 0.0
 	while t < float(step.duration):
@@ -78,7 +78,7 @@ func test_IR143_the_flap_loop_a_b_c_b_runs_at_8_cycles_a_second_over_the_0_5_s_a
 			seen.append(f)
 		t += 0.002
 	assert_eq(seen.slice(0, 5), [0, 1, 2, 3, 0], "a, b, c, b, then round again")
-	assert_eq(seen.size(), int(floor(float(step.duration) * 8.0 * 4.0)) + 1, "0.575 s at 8 cycles a second is 4.6 cycles of 4 pictures (frames seen: %d)" % seen.size())
+	assert_eq(seen.size(), ceili(float(step.duration) * 8.0 * 4.0 - 1e-6), "the arc at 8 cycles a second: one picture change every 1/32 s, the one starting exactly at the end is not seen (16 frames at 0.5 s, 19 at 0.575 s) (PACE_FACTOR) (frames seen: %d)" % seen.size())
 
 
 func test_IR136_the_four_pictures_have_identical_sizes_so_the_beak_does_not_jump() -> void:
