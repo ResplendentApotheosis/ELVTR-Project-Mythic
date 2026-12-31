@@ -1,0 +1,6 @@
+# hang log live v1
+# sweep: levels=[5, 9, 15, 25, 36] seeds=[1, 2] moves<=10; real window; a row is a hitch (one frame over 50 ms) or a still (nothing drawn changes in the board for more than 0.3 s while the queue plays)
+# columns: level seed move kind start_s length_s frame_ms | plan step(s) active then, and the step before / next | open = queue still playing
+L15 seed 1 move 7 hitch start 0.26 len 0.345 frame 344.5 ms | active: fall#3 with=1, spawn#4 with=3, squash#5 | before: clear#1 | next: none
+# summary: moves swept 79, frames 8543, hitches 1, stills 0, longest still 0.00 s, worst frame 344.5 ms
+# machine note: measured with nothing else running; Windows, NVIDIA GeForce RTX 5070 Laptop GPU
