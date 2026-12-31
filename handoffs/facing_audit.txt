@@ -25,3 +25,7 @@ beat 050 p4: left kancil_cheer shows F, right red_panda_cheer shows F
 - Binturong cheer, worried, surprised, concern, solemn, gourd, ready, booster were redrawn on 30 Dec: all have the tail on the viewer's left and face right. Use as is in a left-hand slot, mirror in a right-hand slot. The old table entries for Binturong booster and worried (looks left) no longer apply.
 - Peafowl cheer (big fan tail) natively looks left: mirror it when it stands on the left.
 - Mirror now: Binturong in beat 15 "Why would it do that?"; Peafowl in "Then let's scrub it clean!" (panel 5 of 5); Red Panda in "Look up in the treetops!" (panel 1 of 3); Monkey in the level 38 tutorial.
+
+31 Dec 2026 update
+- Binturong solemn and concern are the first pictures again (owner's choice): front-facing, tail on the viewer's right. Table rows: tail R, facing F. Mirror them when Binturong is on the left (beat 15, "If the guardians are stone").
+- The other six redrawn Binturong poses are unchanged (tail L, facing R). The crew build must take in main to get them.
