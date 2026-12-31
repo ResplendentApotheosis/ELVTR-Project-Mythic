@@ -62,7 +62,7 @@ func test_IR346_1_one_constant_story_scale_is_that_constant_no_original_hero_sca
 		assert_almost_eq(float(f.get("story", -1.0)), 1.0, 0.0001, "story factor 1.0")
 		assert_almost_eq(float(f.get("tutorial", -1.0)), 1.0, 0.0001, "IR-368: tutorial factor 1.0 (was 0.80)")
 		assert_almost_eq(float(f.get("popup", -1.0)), 1.0, 0.0001, "pop-up factor 1.0 (OQ-386 a, PROVISIONAL)")
-		assert_almost_eq(float(f.get("landing", -1.0)), 0.6, 0.0001, "IR-368 / IR-376 (31 Dec 2026, PROVISIONAL, OQ-394 c): landing factor 0.6 (landing hero 1.05 x 0.6 = 0.63)")
+		assert_almost_eq(float(f.get("landing", -1.0)), 0.78, 0.0001, "IR-378 (31 Dec 2026): landing factor 0.78 (landing hero 1.05 x 0.78 = 0.819); was 0.6 in IR-368")
 	assert_almost_eq(float(c.get("MONKEY_RATIO", 0.0)), 1.4, 0.0001, "the Monkey is 1.4 times")
 
 
@@ -142,7 +142,7 @@ func test_IR346_4a_the_landing_page_hero_is_drawn_at_the_picture_scale_times_its
 	if not _need():
 		return
 	var h: float = float(_consts().HERO_PICTURE_SCALE)
-	var f: float = float((_consts().get("SCREEN_FACTOR", {}) as Dictionary).get("landing", 0.6))
+	var f: float = float((_consts().get("SCREEN_FACTOR", {}) as Dictionary).get("landing", 0.78))
 	for i in range(VIEWS.size()):
 		var scene: Control = await _open_home(VIEWS[i])
 		var hero: TextureRect = (scene.get("home_view") as Node).find_child("LandingHero_kancil", true, false) as TextureRect   # CHANGED 31 Dec 2026 (IR-376): the four-hero row; Kancil is drawn at the same one scale

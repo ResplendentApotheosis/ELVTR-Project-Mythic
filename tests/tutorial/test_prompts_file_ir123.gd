@@ -135,6 +135,20 @@ func test_IR123_shipped_speakers_and_texts_of_the_fixed_lines() -> void:
 	assert_true(String(lv["4"].start.text).begins_with("Creep moss locks the pieces under it."))
 	# CHANGED 24 Dec 2026 (IR-195): the owner's text replaced "...sealed in a creep cocoon. ..." and the pending state is gone; the exact strings are checked in test_prompts_round10_ir195.gd.
 	assert_true(String(lv["26"].start.get("text", "")).begins_with("This glowing fragment is a piece of the Rat's soul."))   # CHANGED 28 Dec 2026 (IR-301)
+	# CHANGED 31 Dec 2026 (IR-377): the owner's exact texts for the two fragment levels (cocoon at 26, riding piece at 38).
+	var t26: String = String(lv["26"].start.get("text", ""))
+	var t38: String = String(lv["38"].start.get("text", ""))
+	assert_eq(t26, "This glowing fragment is a piece of the Rat's soul. It is trapped inside a pangolin cocoon. Match next to the cocoon to break it free.")
+	assert_eq(t38, "Here is a loose soul fragment. Bring it down to the bottom row to save it.")
+	assert_lte(t26.length(), 140)
+	assert_true(t26.contains("cocoon") and t26.contains("Match next to") and t38.contains("loose") and t38.contains("bottom row"))
+	for t in [t26.to_lower(), t38.to_lower()]:
+		var words: PackedStringArray = t.replace(".", " ").replace(",", " ").split(" ", false)
+		for w in ["he", "she", "his", "her", "him"]:
+			assert_false(words.has(w), "no pronoun '%s' for the Rat" % w)
+	assert_true(String(lv["26"].start.get("target", "")).contains("cell") and String(lv["38"].start.get("target", "")).contains("cell"), "both point with a cell target")
+	assert_true(FileAccess.get_file_as_string("res://levels/level_026.json").contains("\"fragment\": true") or FileAccess.get_file_as_string("res://levels/level_026.json").contains("\"fragment\":true"), "IR-377 case 4: level 26 still holds the OB07 fragment")
+	assert_true(FileAccess.get_file_as_string("res://levels/level_038.json").contains("fragment_item"), "IR-377 case 4: level 38 still has the fragment item")
 	assert_false(bool(lv["26"].start.has("pending")), "no pending field")
 	var d: Dictionary = TA.shipped()
 	assert_eq(d.ally_lines, ["Thank you!", "Yay!"])

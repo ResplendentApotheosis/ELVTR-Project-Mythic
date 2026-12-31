@@ -31,7 +31,7 @@
       "after_first_use": {"speaker": "Binturong", "target": "none", "text": "Boom! You have 2 more free tries. Use it when you are stuck."}
     },
     "26": {
-      "start": {"speaker": "Monkey", "target": "cell", "text": "This glowing fragment is a piece of the Rat's soul. It is lying loose, so bring it down to the bottom row to collect it."},
+      "start": {"speaker": "Monkey", "target": "cell", "text": "This glowing fragment is a piece of the Rat's soul. It is trapped inside a pangolin cocoon. Match next to the cocoon to break it free."},
       "after_first_collect": {"speaker": "Monkey", "target": "none", "text": "One piece of the Rat's soul is safe! Gather them all and a guardian can wake."}
     },
     "29": {
@@ -45,7 +45,7 @@
       "unlock": {"speaker": "Peafowl", "target": "button", "text": "This is my Feather Fan! Tap it to shuffle the whole board when you are stuck."},
       "after_first_use": {"speaker": "Peafowl", "target": "none", "text": "A fresh board! You have 2 more free tries."}
     },
-    "38": {"start": {"speaker": "Monkey", "target": "cell", "text": "This soul fragment is clinging to a piece. Bring that piece to the bottom row to collect it."}}
+    "38": {"start": {"speaker": "Monkey", "target": "cell", "text": "Here is a loose soul fragment. Bring it down to the bottom row to save it."}}
   },
   "ally_lines": ["Thank you!", "Yay!"],
   "idle_hints": [

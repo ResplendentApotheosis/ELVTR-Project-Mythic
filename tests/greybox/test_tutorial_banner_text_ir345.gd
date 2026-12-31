@@ -212,3 +212,22 @@ func test_IR345_5b_a_top_banner_has_the_same_top_edge_and_grows_downward() -> vo
 				assert_almost_eq(banner.size.y, float(heights[key]), 0.5, "%s: the same line count gives the same height" % _label(e, i))
 			else:
 				heights[key] = banner.size.y
+
+
+## ADDED 31 Dec 2026 (IR-377 test 3): the owner's texts for 26.start and 38.start at 412x915, 390x844 and 538x802. Nothing may be clipped (fails). Line count: level 38 at most 3 (fails);
+## level 26 PRINTS its count and never fails on it (owner's exact wording, OQ-401 (b): the engineer reports 4 lines, nobody shortens the text).
+func test_IR377_3_level_26_and_38_start_banners_are_never_clipped_and_the_line_count_is_reported() -> void:
+	var vps: Array[Vector2] = [SIZES[0], Vector2(1080, 1080.0 * 844.0 / 390.0), SIZES[1]]
+	var names: Array[String] = ["412x915", "390x844", "538x802"]
+	for level in ["26", "38"]:
+		var text: String = String(((JSON.parse_string(FileAccess.get_file_as_string("res://data/tutorial/prompts.json")) as Dictionary).levels[level] as Dictionary).start.text)
+		for i in range(vps.size()):
+			var m: Dictionary = await _layout("Monkey", text, vps[i])
+			if m.is_empty():
+				return
+			print("IR377 level %s start at %s: lines=%d (%d characters)" % [level, names[i], m.lines, text.length()])
+			_glyphs_inside(m, "level %s start at %s" % [level, names[i]])
+			if level == "38":
+				assert_lte(int(m.lines), 3, "level 38 start at %s: at most 3 lines" % names[i])
+			elif int(m.lines) > 3:
+				print("IR377 REPORT: level 26 start needs %d lines at %s (owner's exact text, not shortened; OQ-401 b)" % [m.lines, names[i]])
