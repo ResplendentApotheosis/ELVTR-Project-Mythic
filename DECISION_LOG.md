@@ -18,6 +18,7 @@ Who decided what, and who made what: the owner (human) or AI. Newest first. Use 
 
 | Date | What | Decided by | Made by | Where |
 |---|---|---|---|---|
+| 2026-12-31 | Owner approved the landing cheek gap of 2 to 12 px at 540 px wide between Kancil and Binturong (closes the number in OQ-402; the earlier "Same" was a typo). | AI → Human | AI | spec IR-378, OQ-402 |
 | 2026-12-31 | Owner results 31 Dec: Level 26 and 38 Monkey texts swapped (levels not moved), owner's exact wording ("pangolin cocoon" vs GDD "creep cocoon" left to owner, OQ-401); level 26 text needs 4 banner lines, not shortened. | Human | AI | spec IR-377; data/tutorial/prompts.json |
 | 2026-12-31 | Landing page: heroes 1.3x (factor 0.78), one row, priorities Kancil in front of Binturong, fan clear of Kancil, Red Panda over Kancil's tail, Peafowl over Binturong's tail; cheek gap 2 to 12 px at 540 wide (AI default, OQ-402); 1.5x fits only on two staggered levels (reported, not built). | Human (gap number: AI) | AI | spec IR-378; greybox_home_view.gd, hero_scale.gd |
 | 2026-12-31 | Hang logs on all four versions, nothing else running: plan log and real-window log (tools/timing/hang_log.gd, hang_log_live.gd, reports/timing/hang_log*_<label>.txt); threshold 0.3 s (OQ-403). Shadow cause not reproduced (OQ-404). | Human | AI | spec IR-379; tools/timing, reports/timing |
