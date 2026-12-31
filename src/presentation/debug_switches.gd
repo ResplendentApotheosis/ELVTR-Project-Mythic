@@ -6,11 +6,13 @@ extends RefCounted
 
 ## Piece pictures are drawn with trilinear filtering and mipmaps (smoother when a piece is drawn smaller than its picture).
 static var PIECE_MIPMAPS: bool = true
-## A piece is drawn on a whole screen pixel, so a slow slide does not shimmer between pixels.
-static var PIECE_PIXEL_SNAP: bool = false
+## A piece RESTS on a whole pixel (the board view rounds every cell centre), so it never sits half way between two pixels.
+static var PIECE_PIXEL_SNAP: bool = true
 ## A piece that lands and falls again continues from where it is (see LandingGuard), never jumps back to a stale start.
 static var LANDING_SETTLE_GUARD: bool = false
 ## The game draws at most 60 frames a second, so a 120 Hz phone does not alternate frame lengths.
+## The window snaps every 2D transform and vertex to a whole screen pixel (the two rendering/2d/snap settings, applied to the viewport at run time).
+static var VIEWPORT_PIXEL_SNAP: bool = true
 static var FPS_CAP_60: bool = false
 ## Counts every change of a switch, so a view can notice (it polls this number) and redraw.
 static var version: int = 0
@@ -31,9 +33,9 @@ static func apply_fps_cap() -> void:
 	Engine.max_fps = 60 if FPS_CAP_60 else 0
 
 
-## Applies the switches that live on the window: the 60 fps cap and snapping 2D drawing to whole pixels (PIECE_PIXEL_SNAP). `viewport` may be null.
+## Applies the switches that live on the window: the 60 fps cap and snapping 2D drawing to whole screen pixels (VIEWPORT_PIXEL_SNAP). `viewport` may be null.
 static func apply_to(viewport: Viewport) -> void:
 	apply_fps_cap()
 	if viewport != null:
-		viewport.snap_2d_transforms_to_pixel = PIECE_PIXEL_SNAP
-		viewport.snap_2d_vertices_to_pixel = PIECE_PIXEL_SNAP
+		viewport.snap_2d_transforms_to_pixel = VIEWPORT_PIXEL_SNAP
+		viewport.snap_2d_vertices_to_pixel = VIEWPORT_PIXEL_SNAP

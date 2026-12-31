@@ -97,6 +97,7 @@ var screens: GreyboxScreens = null      # the Journal, Guardians, How to play, S
 func _ready() -> void:
 	theme = UiKit.theme()
 	_style_debug_panel()
+	DebugSwitches.apply_to(get_viewport())   # IR-360: the switches that live on the window (pixel snapping, fps cap) apply from the start
 	save = SaveService.new(save_path, Callable(self, "_now"))
 	AudioSwitches.apply(save)   # IR-308: the saved music and sound switches take effect before anything can play
 	session = LevelSession.new(LEVEL_PATH, save)

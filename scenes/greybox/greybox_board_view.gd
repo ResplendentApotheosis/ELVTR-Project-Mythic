@@ -1300,7 +1300,7 @@ func _remove_tile(cell: Vector2i) -> void:
 
 
 func _center(cell: Vector2i) -> Vector2:
-	return BoardInput.cell_center(cell, cell_size)
+	return DebugSwitches.snapped_position(BoardInput.cell_center(cell, cell_size))   # IR-360: PIECE_PIXEL_SNAP rounds the resting centre to a whole pixel
 
 
 # ---------------------------------------------------------------- bounce and lightness (IR-139 to IR-154)
@@ -2771,7 +2771,7 @@ func _update_held() -> void:
 				if look.has("kind"):
 					look["item"] = String(look.get("item", ""))
 					tile.set_look(look)
-			tile.position = (Vector2(c) + Vector2(0.5, 0.5)) * cell_size
+			tile.position = _center(c)
 		tile.modulate = Color(HELD_DIM.r, HELD_DIM.g, HELD_DIM.b, float(e.alpha))
 	for c in _held_tiles.keys():
 		if seen.has(c):
