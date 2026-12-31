@@ -19,6 +19,7 @@ const TEXTURES: Dictionary = {
 	"UI_SLOT": "res://assets/ui/kit/ui_slot.png",
 	"UI_PAUSE": "res://assets/ui/kit/ui_pause.png",
 	"UI_COIN": "res://assets/ui/kit/ui_coin.png",
+	"UI_PLUS": "res://assets/ui/kit/ui_plus.png",   # IR-375: the "+" between two pictures on the Combos tab
 	"UI_HEART": "res://assets/ui/kit/ui_heart.png",
 	"UI_LOCK": "res://assets/ui/kit/ui_lock.png",
 	"UI_TICK": "res://assets/ui/kit/ui_tick.png",

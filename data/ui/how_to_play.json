@@ -1,5 +1,5 @@
 {
-  "note": "Every text of the How to play screen (IR-312), from handoffs/screen-texts-2026-12-29.md section 1. Fix a line here and the screen changes. 'picture' is the piece kind drawn as the special's small picture.",
+  "note": "Every text of the How to play screen (IR-312, IR-375), from handoffs/screen-texts-2026-12-29.md and handoffs/ui-main-pages-2026-12-30.md. Fix a line here and the screen changes. 'picture' is the piece kind drawn as the special's small picture; combo 'pictures' are two art keys (special_group = the three small specials in one square); 'price' is in coins (the GDD's starting values, OQ-399 d).",
   "specials_intro": "Match shapes to make special pieces. Swap a special, or tap it (a tap costs a move), to set it off. Specials have no colour.",
   "specials_footer": "Cranes next to each other set each other off.",
   "specials": [
@@ -10,21 +10,28 @@
   ],
   "combos_intro": "Swap two specials together for a bigger effect.",
   "combos": [
-    {"name": "Rocket + Rocket", "text": "A row and a column cross"},
-    {"name": "Rocket + Firecracker", "text": "A 3-wide row and a 3-wide column"},
-    {"name": "Firecracker + Firecracker", "text": "One 5×5 blast"},
-    {"name": "Crane + Rocket or Firecracker", "text": "The Crane carries it to its goal and sets it off there"},
-    {"name": "Crane + Crane", "text": "Three Cranes fly"},
-    {"name": "Jade Orb + any special", "text": "The most common colour turns into that special, and they all go off"},
-    {"name": "Crane + Jade Orb", "text": "The most common colour turns into Cranes that fly to goals"},
-    {"name": "Jade Orb + Jade Orb", "text": "Clears the whole board"}
+    {"name": "Rocket + Rocket", "text": "A row and a column cross", "pictures": ["special_rocket_row", "special_rocket_col"]},
+    {"name": "Rocket + Firecracker", "text": "A 3-wide row and a 3-wide column", "pictures": ["special_rocket_row", "special_firecracker"]},
+    {"name": "Firecracker + Firecracker", "text": "One 5×5 blast", "pictures": ["special_firecracker", "special_firecracker"]},
+    {"name": "Crane + Rocket or Firecracker", "text": "The Crane carries it to its goal and sets it off there", "pictures": ["special_crane", "special_rocket_row"]},
+    {"name": "Crane + Crane", "text": "Three Cranes fly", "pictures": ["special_crane", "special_crane"]},
+    {"name": "Jade Orb + any special", "text": "The most common colour turns into that special, and they all go off", "pictures": ["special_orb", "special_group"]},
+    {"name": "Crane + Jade Orb", "text": "The most common colour turns into Cranes that fly to goals", "pictures": ["special_crane", "special_orb"]},
+    {"name": "Jade Orb + Jade Orb", "text": "Clears the whole board", "pictures": ["special_orb", "special_orb"]}
   ],
-  "boosters_pre_level": "Choose any mix of Rocket, Crane and Firecracker. Each costs 150 coins and starts the level on the board as a special piece.",
-  "boosters_footer": "Each booster is free three times on the level that unlocks it. After that it costs coins each time.",
+  "boosters_pre_heading": "Before a level starts (from level 16)",
+  "boosters_pre_level": "Pick any mix. Each costs 150 coins and is placed on the board as a special piece.",
+  "pre_level_items": [
+    {"name": "Bamboo Rocket", "price": 150, "picture": "rocket_row"},
+    {"name": "Paper Crane", "price": 150, "picture": "crane"},
+    {"name": "Firecracker", "price": 150, "picture": "firecracker"}
+  ],
+  "boosters_during_heading": "During a level",
+  "boosters_during_line": "Tap the button, then tap the board. Each costs coins every time you use it, except three free uses on the level that unlocks it.",
   "boosters": [
-    {"name": "Hoof Tap", "hero": "Kancil", "level": 11, "text": "Tap a piece to remove it"},
-    {"name": "Tail Slam", "hero": "Binturong", "level": 23, "text": "Smashes a 3×3 block"},
-    {"name": "Peach Toss", "hero": "Red Panda", "level": 29, "text": "Clears one full line, any direction"},
-    {"name": "Feather Fan", "hero": "Peafowl", "level": 36, "text": "Shuffles the board"}
+    {"name": "Hoof Tap", "hero": "Kancil", "level": 11, "price": 100, "text": "Taps a piece to remove it", "icon": "booster_hoof_tap"},
+    {"name": "Tail Slam", "hero": "Binturong", "level": 23, "price": 200, "text": "Smashes a 3×3 block", "icon": "booster_tail_slam"},
+    {"name": "Peach Toss", "hero": "Red Panda", "level": 29, "price": 150, "text": "Clears one full line in any direction", "icon": "booster_peach_toss"},
+    {"name": "Feather Fan", "hero": "Peafowl", "level": 36, "price": 100, "text": "Shuffles the board", "icon": "booster_feather_fan"}
   ]
 }

@@ -1,8 +1,8 @@
 # A hero's speech bubble (IR-123, IR-124, IR-126, IR-127): the hero's portrait from CharacterArt, a name ribbon in the colour the
 # story scenes use for that speaker, and the words. Looks only: the words come from TutorialPrompts, the timing from LevelSession.
 # Two layouts. CLASSIC (home page welcome): the hero stands ABOVE the box, feet 4% of the screen height clear of it (IR-150); place() puts it.
-# TUTORIAL (the level screen, IR-325, IR-326, IR-260, IR-300): the banner (ribbon plus box) is about 90% of the screen width at the bottom of the screen (it may lie over the hero, cells and boosters,
-# never over a cell of the move, never shrunk); the hero is 80% of its original size and stands on the side away from the move; place_tutorial() puts both. The board never moves for them.
+# TUTORIAL (the level screen, IR-325, IR-369, IR-260, IR-300): the banner (ribbon plus box) is about 90% of the screen width, on top or at the bottom (IR-369, chosen by the caller; it may lie over the hero,
+# never over the move, the hand or a must-tap booster, never shrunk); the hero is drawn at the shared hero scale (IR-368) on the side away from the move; place_tutorial() puts both. The board never moves for them.
 # The banner never takes a touch (mouse filter IGNORE all through): a touch on a cell under it reaches the cell.
 # box_rect / ribbon_rect / hero_rect / prompt_rect speak in view pixels (the scale included). 
 # Check: run tests/greybox/test_tutorial_hero_ir251_252.gd and test_prompt_band_ir161.gd; F5 the greybox scene, F2, Reset progress: level 1 shows the banner under the board.
@@ -48,6 +48,7 @@ var _box_h: float = HEIGHT             # the dialogue box height now (HEIGHT, or
 var _tutorial: bool = false            # TUTORIAL layout (place_tutorial was called)
 var _hero_side: String = "left"        # "left" or "right" of the board's centre line
 var _hero_mirrored: bool = false
+var _at_top: bool = false              # IR-369: the tutorial banner is on top of the screen (demo item low) instead of at the bottom
 var _line_count: int = 1               # IR-345: the wrapped lines of the words (tutorial layout)
 var _line_h: float = 0.0               # the height of one line in bubble pixels
 var _hero_rect: Rect2 = Rect2()        # the opaque pixels of the hero as drawn, in view pixels
@@ -252,12 +253,13 @@ func _layout() -> void:
 
 # ---------------------------------------------------------------- IR-251, IR-252, IR-256, IR-260: the tutorial layout
 
-## Lays the bubble out as a tutorial banner (IR-325, IR-326). `board` = the cells' rectangle, `banner_bottom` = where the banner's bottom edge stands (the same in every
-## tutorial at one screen size), `side` = "left" or "right" of the board's centre line (where the hero stands), `hero_clear` = rectangles the hero must not cover (the move),
-## `banner_clear` = rectangles the banner must not cover (the move's cells). The banner is BANNER_SHARE of the screen width and never shrinks; it may cover the hero, cells and
-## boosters. Only when it would cover a rectangle of `banner_clear` does it move up, just enough to clear it (PROVISIONAL, OQ-381 e).
-func place_tutorial(view: Vector2, board: Rect2, banner_bottom: float, side: String, hero_clear: Array[Rect2] = [], banner_clear: Array[Rect2] = []) -> void:
+## Lays the bubble out as a tutorial banner (IR-325, IR-326, IR-369). `board` = the cells' rectangle, `anchor_y` = the banner's BOTTOM edge (the same in every bottom banner at one screen size),
+## or its TOP edge when `at_top` is true (the box then grows downward; the same top edge in every top banner), `side` = "left" or "right" of the board's centre line (where the hero stands),
+## `hero_clear` = rectangles the hero must not cover (the move), `banner_clear` = rectangles the banner must not cover (the move, the hand, a must-tap booster). The banner is BANNER_SHARE of the
+## screen width and never shrinks. Only when it would cover a rectangle of `banner_clear` does it slide away from its place (up for a bottom banner, down for a top one), just enough to clear it.
+func place_tutorial(view: Vector2, board: Rect2, anchor_y: float, side: String, hero_clear: Array[Rect2] = [], banner_clear: Array[Rect2] = [], at_top: bool = false) -> void:
 	_tutorial = true
+	_at_top = at_top
 	_viewport = view
 	_hero_side = side
 	_hero_mirrored = HeroFacing.tutorial_mirror(_speaker, side)
@@ -266,11 +268,38 @@ func place_tutorial(view: Vector2, board: Rect2, banner_bottom: float, side: Str
 	_compute_box_top()
 	var w: float = view.x * BANNER_SHARE / _k
 	size = Vector2(w, total_height())
-	position = Vector2((view.x - w * _k) / 2.0, banner_bottom)
+	position = Vector2((view.x - w * _k) / 2.0, anchor_y)
 	_layout()
 	var h: float = total_height() * _k
-	position.y = _clear_top(banner_bottom - h, h, banner_clear)
+	position.y = _clear_top_down(anchor_y, h, banner_clear) if at_top else _clear_top(anchor_y - h, h, banner_clear)
 	_place_hero(view, board, hero_clear)
+
+
+## "top" or "bottom": where the banner that shows now stands (IR-369).
+func banner_place() -> String:
+	return "top" if _at_top else "bottom"
+
+
+## The banner rectangle (view pixels) if it were placed with `anchor_y` and `at_top`, ignoring every clear rectangle. Used to compare the two places before choosing.
+func banner_rect_at(view: Vector2, anchor_y: float, at_top: bool) -> Rect2:
+	var k: float = TUTORIAL_TEXT_PX / float(TEXT_SIZE)
+	var h: float = total_height() * k
+	var w: float = view.x * BANNER_SHARE
+	return Rect2((view.x - w) / 2.0, anchor_y if at_top else anchor_y - h, w, h)
+
+
+## A top banner's top edge: `y0` (the standard place) unless that covers a rectangle of `clear`; then it moves down just below the lowest one it covers, and so on until nothing is covered.
+func _clear_top_down(y0: float, h: float, clear: Array[Rect2]) -> float:
+	var y: float = y0
+	for i in range(clear.size() + 1):
+		var bottom: float = -INF
+		for r in clear:
+			if r.size.x > 0.0 and _banner_at(y, h).intersects(r):
+				bottom = maxf(bottom, r.end.y)
+		if bottom == -INF:
+			return y
+		y = bottom + 1.0
+	return y
 
 
 ## The banner's top edge: `y0` (the standard place) unless that covers a rectangle of `clear`; then it moves up just above the highest one it covers, and so on until nothing is covered.
@@ -291,7 +320,7 @@ func _banner_at(y: float, h: float) -> Rect2:
 	return Rect2(position.x, y, size.x * _k, h)
 
 
-## The hero's drawn scale on the 512 px canvas, without the view factor (IR-346): 0.80 x HERO_PICTURE_SCALE, the Monkey 1.4 times that.
+## The hero's drawn scale on the 512 px canvas, without the view factor (IR-346): the tutorial factor (1.0, IR-368) x HERO_PICTURE_SCALE, the Monkey 1.4 times that.
 func hero_scale() -> float:
 	return HeroScale.screen_scale("tutorial", _speaker == "Monkey")
 

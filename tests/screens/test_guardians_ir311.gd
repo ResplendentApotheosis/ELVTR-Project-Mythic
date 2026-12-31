@@ -1,5 +1,5 @@
 # GUT tests for IR-311 (28 Dec 2026): the Guardians screen. The Rat card ("F of 8 soul fragments", "(8 - F) more to wake the Rat", eight pips with the first F filled)
-# and the other 11 guardians as locked, non-tappable chips that show their names. At F = 8 the line reads "The Rat is awake" (OQ-374 (f) default A).
+# and (CHANGED 31 Dec 2026, IR-374) the other 11 guardians as statue cards, no chips: see test_guardians_ir374.gd. At F = 8 the line reads "The Rat is awake" (OQ-374 (f) default A).
 # Logic: GuardiansModel (src/game/guardians_model.gd): card(save), locked_names(). Scene: GuardiansView with CountLabel, MoreLabel, PipRow, ChipRow (tests/API_CONTRACT_b.md C4).
 # Check: run this file with -gselect=test_guardians_ir311.
 extends "res://tests/helpers/screen_base.gd"
@@ -46,7 +46,7 @@ func test_IR311_4_eight_fragments_the_rat_is_awake() -> void:
 	assert_eq(String(c.get("more_line", "")), "The Rat is awake")
 
 
-func test_IR311_3_eleven_locked_chips_with_names() -> void:
+func test_IR311_3_eleven_other_guardian_names() -> void:
 	var names: Variant = static_call(GM, "locked_names", [])
 	if not names is Array:
 		return
@@ -59,7 +59,7 @@ func test_IR311_3_eleven_locked_chips_with_names() -> void:
 	assert_eq(seen.size(), 11, "11 different names")
 
 
-func test_IR311_scene_the_screen_shows_the_card_the_pips_and_the_chips() -> void:
+func test_IR311_scene_the_screen_shows_the_card_and_the_pips_and_no_chips() -> void:
 	var scene: Control = await open_home({"fragments_rat": 3})
 	if not scene_has(scene, "show_screen"):
 		return
@@ -80,12 +80,7 @@ func test_IR311_scene_the_screen_shows_the_card_the_pips_and_the_chips() -> void
 			if bool(p.get_meta("filled", false)):
 				filled += 1
 		assert_eq(filled, 3)
-	var chips: Node = find(view, "ChipRow")
-	if chips != null:
-		assert_eq(chips.get_child_count(), 11)
-		for c in chips.get_children():
-			assert_false(c is BaseButton, "a chip is not tappable (%s)" % c.name)
-			assert_gt(all_texts(c).size() + (1 if c is Label and (c as Label).text != "" else 0), 0, "a chip shows its name")
+	assert_null(view.find_child("ChipRow", true, false), "IR-374: the locked name chips are removed (the cards are tested in test_guardians_ir374.gd)")
 	press(find(view, "BackButton"))
 	await frames(2)
 	assert_eq(String(scene.call("current_screen")), "home")

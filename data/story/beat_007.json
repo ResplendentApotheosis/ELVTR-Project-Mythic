@@ -22,7 +22,7 @@
     {
       "speaker": "Binturong",
       "sprites": [
-        {"key": "HERO_binturong_concern", "x": 300},
+        {"key": "HERO_binturong_concern", "x": 300, "mirror": true},
         {"key": "HERO_kancil_idle", "x": 780, "mirror": true}
       ],
       "text": "Why would it do that?"

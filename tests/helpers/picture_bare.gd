@@ -144,7 +144,8 @@ static func drawn_at(steps: Array, t: float, before: Dictionary) -> Dictionary:
 ## {"worst": longest bare run (s), "cell", "from", "runs": [{cell, from, end, frames, len, raw, live_len, kinds, exempt, blast, fails, why}], "by_cell": {cell: longest bare s}, "live_by_cell": {cell: longest live_bare s},
 ##  "held_by_cell": {cell: Array of held kinds seen while the cell had no live picture}, "exempted": [{name, cell, frames, t}], "floors": [cells shown as held floor], "fails": bool, "diffs", "total", "refill_start"}.
 ## `tracker` = FP.measure(...).by_cell ({} to skip the comparison; the tracker is the old live reading, printed only).
-static func measure(steps: Array[Dictionary], before: Dictionary, after: Dictionary, tracker: Dictionary = {}) -> Dictionary:
+## `voids` (IR-372, 31 Dec 2026): non-playable cells; they are never measured, never a bare run, never a floor (a void is not a dead cell, IR-367 (7)). The grids hold no piece on a void, so the default [] gives the same answer.
+static func measure(steps: Array[Dictionary], before: Dictionary, after: Dictionary, tracker: Dictionary = {}, voids: Array = []) -> Dictionary:
 	var starts: Array[float] = AnimationSteps.start_times(steps)
 	var total: float = AnimationSteps.total_duration(steps)
 	var rs: float = refill_start(steps)
@@ -176,6 +177,8 @@ static func measure(steps: Array[Dictionary], before: Dictionary, after: Diction
 				first = minf(first, starts[i])
 		if first < INF:
 			cells[c] = first
+	for v in voids:
+		cells.erase(v)
 	var bare_open: Dictionary = {}   # cell -> {from_i, blast, floor kinds}
 	var live_open: Dictionary = {}   # cell -> {from_i, kinds: {}}
 	var runs: Array[Dictionary] = []
@@ -213,7 +216,7 @@ static func measure(steps: Array[Dictionary], before: Dictionary, after: Diction
 			elif not bare_open.has(c):
 				bare_open[c] = {"from_i": i, "blast": rs >= 0.0 and t >= rs - 0.0001}
 		for h in held_at(steps, t, before):
-			if String(h.kind) == "floor":
+			if String(h.kind) == "floor" and not voids.has(h.cell):
 				floors[h.cell] = true
 	for c in bare_open.keys():
 		runs.append(_close_run(c, bare_open[c], n + 1, live_open, takeoffs))

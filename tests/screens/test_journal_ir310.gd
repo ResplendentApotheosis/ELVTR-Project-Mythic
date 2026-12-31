@@ -1,3 +1,4 @@
+# CHANGED 31 Dec 2026 (IR-373): a locked row reads "Level N", not "Reach Level N". The layout rules are in test_journal_ir373.gd.
 # GUT tests for IR-310 (28 Dec 2026): the Journal lists the opening story, then every story scene in level order grouped by chapter; a seen scene shows its name,
 # its level and Replay; an unseen one shows "???" and "Reach Level N"; a replay plays the same panels and changes no progress.
 # Logic: JournalModel (src/game/journal_model.gd): entries(save), replay_player(beat, save). Scene: JournalView with rows JournalRow_<beat> (tests/API_CONTRACT_b.md C3).
@@ -35,7 +36,7 @@ func test_IR310_1_seen_scenes_show_replay_and_unseen_ones_show_question_marks() 
 	assert_eq(int(seven.get("level", 0)), 7, "it shows the level it came from")
 	var fifteen: Dictionary = _entry(entries, 15)
 	assert_eq(String(fifteen.get("title", "")), "???")
-	assert_eq(String(fifteen.get("button", "")), "Reach Level 15", "OQ-372 (c): the beat's own number")
+	assert_eq(String(fifteen.get("button", "")), "Level 15", "IR-373: no Reach; the beat's own number")
 	assert_eq(bool(fifteen.get("seen", true)), false)
 
 
@@ -69,7 +70,7 @@ func test_IR310_4_a_new_save_shows_no_scene_name_before_it_is_seen() -> void:
 		if int(d.get("beat", 0)) == 1:
 			continue
 		assert_eq(String(d.get("title", "")), "???", "beat %s: unseen, no name" % d.get("beat"))
-		assert_eq(String(d.get("button", "")), "Reach Level %d" % int(d.get("beat", 0)))
+		assert_eq(String(d.get("button", "")), "Level %d" % int(d.get("beat", 0)))
 	assert_ne(String(_entry(entries, 1).get("button", "x")), "Replay", "nothing can be replayed on a new save")
 
 
@@ -120,7 +121,7 @@ func test_IR310_scene_the_journal_screen_shows_the_rows() -> void:
 	if row15 != null:
 		var texts: Array[String] = all_texts(row15)
 		assert_true(texts.has("???"), "scene 15 shows ???")
-		assert_true(texts.has("Reach Level 15"), "and 'Reach Level 15'")
+		assert_true(texts.has("Level 15"), "and 'Level 15' (IR-373, no Reach)")
 		assert_false(texts.has("Replay"), "and no Replay button")
 	press(find(view, "BackButton"))
 	await frames(2)

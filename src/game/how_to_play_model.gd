@@ -27,8 +27,16 @@ static func boosters_pre_level() -> String:
 	return _text("boosters_pre_level")
 
 
-static func boosters_footer() -> String:
-	return _text("boosters_footer")
+static func boosters_during_line() -> String:
+	return _text("boosters_during_line")
+
+
+static func boosters_pre_heading() -> String:
+	return _text("boosters_pre_heading")
+
+
+static func boosters_during_heading() -> String:
+	return _text("boosters_during_heading")
 
 
 ## Each: {"name", "make" (how to make it), "text" (what it does), "picture"}.
@@ -36,12 +44,17 @@ static func specials() -> Array:
 	return _list("specials")
 
 
-## Each: {"name" (the swap), "text" (the result)}; 8 rows.
+## Each: {"name" (the swap), "text" (the result), "pictures" (two art keys)}; 8 rows.
 static func combos() -> Array:
 	return _list("combos")
 
 
-## Each: {"name", "hero", "level", "text"}.
+## Each: {"name", "price", "picture"}; the three pre-level items.
+static func pre_level_items() -> Array:
+	return _list("pre_level_items")
+
+
+## Each: {"name", "hero", "level", "price", "text", "icon"}.
 static func boosters() -> Array:
 	return _list("boosters")
 
