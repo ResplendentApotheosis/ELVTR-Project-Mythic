@@ -20,7 +20,7 @@ const FRAME: float = 1.0 / 60.0
 
 func after_each() -> void:
 	for n in NAMES:
-		JS.set_switch(SW, n, false)
+		JS.set_switch(SW, n, true)
 	JS.restore_juice()
 
 
@@ -93,18 +93,20 @@ func test_IR360_2_a_seeded_move_with_both_juice_switches_off_lists_every_reversa
 		assert_ne(String(tool.call("report_text", lines, 1)), "", "%s: the report text is not empty" % id)
 
 
-func test_IR360_3_the_four_switches_exist_once_default_off_and_change_only_drawing() -> void:
+func test_IR360_3_the_four_switches_exist_once_default_on_and_change_only_drawing() -> void:
 	for n in NAMES:
-		assert_eq(JS.get_switch(SW, n), false, "%s exists and is false by default (missing API: DebugSwitches.%s)" % [n, n])
+		assert_eq(JS.get_switch(SW, n), true, "%s exists and is TRUE by default on final/visuals-v3 (missing API: DebugSwitches.%s)" % [n, n])
 		var defs: Array[Dictionary] = P.grep(["res://src", "res://scenes"], "(?m)^\\s*(const|static var|var)\\s+%s\\b" % n)
 		assert_eq(defs.size(), 1, "one definition of %s: %s" % [n, defs])
+	assert_eq(JS.get_switch(SW, "LOG_SHIVERS"), false, "LOG_SHIVERS is false by default")
+	assert_eq(JS.get_switch(SW, "VIEWPORT_PIXEL_SNAP"), true, "VIEWPORT_PIXEL_SNAP is true by default")
 	for n in NAMES:
 		for id in ["plain", "cascade"]:
 			JS.set_switch(SW, n, false)
 			var off: Dictionary = JM.run(id)
 			assert_true(JS.set_switch(SW, n, true), "%s can be set at run time" % n)
 			var on: Dictionary = JM.run(id)
-			JS.set_switch(SW, n, false)
+			JS.set_switch(SW, n, true)
 			assert_eq(on.sig, off.sig, "%s on/off, %s: identical events" % [n, id])
 			assert_eq(BoardSnapshot.piece_grid(on.board), BoardSnapshot.piece_grid(off.board), "%s on/off, %s: identical final board" % [n, id])
 			assert_eq(on.steps, off.steps, "%s on/off, %s: the plan is the same (the switch changes only drawing)" % [n, id])

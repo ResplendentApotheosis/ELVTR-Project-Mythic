@@ -41,12 +41,13 @@ func _effective_filter(n: CanvasItem) -> int:
 
 
 func test_IR179_T1b_a_piece_node_in_the_running_board_reports_linear_with_mipmaps() -> void:
-	# IR-360 (30 Dec 2026, owner): PIECE_MIPMAPS is OFF in the default build, so the piece filter is plain Linear until the switch is ticked; the tile applies it in _draw (not run headless),
-	# so the node reports the project default (Linear Mipmap) or the switch's filter. Both states of the switch are checked below.
-	assert_eq(DebugSwitches.piece_filter(), CanvasItem.TEXTURE_FILTER_LINEAR, "IR-360: default build, piece filter is Linear")
-	DebugSwitches.PIECE_MIPMAPS = true
-	assert_eq(DebugSwitches.piece_filter(), CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, "IR-360: switch on, Linear with mipmaps")
+	# IR-360 on final/visuals-v3: PIECE_MIPMAPS is ON by default (anisotropic mipmap filter, 6); both states of the switch are checked.
+	var was: bool = DebugSwitches.PIECE_MIPMAPS
+	assert_true(was, "branch default: PIECE_MIPMAPS is on")
+	assert_eq(DebugSwitches.piece_filter(), CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC, "default build, piece filter is Linear mipmap anisotropic (6)")
 	DebugSwitches.PIECE_MIPMAPS = false
+	assert_eq(DebugSwitches.piece_filter(), CanvasItem.TEXTURE_FILTER_LINEAR, "switch off, plain Linear")
+	DebugSwitches.PIECE_MIPMAPS = was
 	var att: LevelAttempt = LevelLoader.load_file(LevelLoader.level_path(20), {"seed": 3})
 	var view: GreyboxBoardView = GreyboxBoardView.new()
 	add_child_autofree(view)
@@ -55,7 +56,7 @@ func test_IR179_T1b_a_piece_node_in_the_running_board_reports_linear_with_mipmap
 	var checked: int = 0
 	for cell in view._tiles:
 		var f: int = _effective_filter(view._tiles[cell])
-		assert_true(f == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS or f == DebugSwitches.piece_filter(), "%s: effective filter is the project default (linear mipmap) or the switch's filter (got %d)" % [cell, f])
+		assert_true(f == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS or f == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC or f == DebugSwitches.piece_filter(), "%s: effective filter is the project default (linear mipmap) or the switch's filter (got %d)" % [cell, f])
 		checked += 1
 		if checked >= 12:
 			break
