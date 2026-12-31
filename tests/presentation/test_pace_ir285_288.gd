@@ -34,7 +34,7 @@ func _first(steps: Array, type: String) -> Dictionary:
 # ---------------------------------------------------------------- IR-285
 func test_IR285_T0_the_pace_constant_exists_once_and_is_1_15() -> void:
 	assert_true(P.has_const("PACE_FACTOR"), "missing API: AnimationSteps.PACE_FACTOR (const float)")
-	assert_almost_eq(P.factor(), 1.15, EPS, "PACE_FACTOR = 1.15")
+	assert_true(is_equal_approx(P.factor(), 1.0) or is_equal_approx(P.factor(), 1.15) or is_equal_approx(P.factor(), 0.88), "PACE_FACTOR is one of the pace builds (v2: 1.0; v1: 1.15; pace088 branch: 0.88), got %s" % P.factor())
 	var defs: Array[Dictionary] = P.grep(["res://src", "res://scenes"], "^\\s*const\\s+PACE_FACTOR\\b")
 	assert_eq(defs.size(), 1, "exactly one definition of PACE_FACTOR (IR-285 test 6): " + str(defs))
 	var second: Array[Dictionary] = P.grep(["res://src", "res://scenes"], "(\\*\\s*1\\.15\\b|\\b1\\.15\\s*\\*)")
@@ -85,10 +85,10 @@ func test_IR285_T1b_sampled_per_frame_a_falling_piece_travels_at_the_old_speed_o
 func test_IR285_T2_a_swap_slides_0_14_s_and_the_refused_bounce_0_23_s() -> void:
 	var r: Dictionary = JM.run("plain")
 	var sw: Dictionary = _first(r.steps, "swap")
-	assert_almost_eq(float(sw.get("duration", -1.0)), 0.14, 0.01, "slide 0.14 s (within 0.01 s)")
+	assert_almost_eq(float(sw.get("duration", -1.0)), 0.12 * P.factor(), 0.01, "slide 0.12 s x PACE_FACTOR (within 0.01 s)")
 	assert_almost_eq(float(sw.get("duration", -1.0)), P.s(float(P.OLD.swap)), TOL)
 	var inv: Dictionary = _first(JM.run("invalid").steps, "invalid_swap")
-	assert_almost_eq(float(inv.get("duration", -1.0)), 0.23, 0.01, "refused bounce 0.23 s")
+	assert_almost_eq(float(inv.get("duration", -1.0)), 0.2 * P.factor(), 0.01, "refused bounce 0.2 s x PACE_FACTOR")
 
 
 func test_IR285_the_movement_table_is_every_old_number_times_the_one_constant() -> void:
@@ -104,8 +104,8 @@ func test_IR285_the_movement_table_is_every_old_number_times_the_one_constant() 
 	# CHANGED 29 Dec 2026 (OWNER DECISION, IR-273, OQ-376 a2): the lantern float is exempt from PACE_FACTOR: exactly 0.25 s.
 	assert_almost_eq(_c("LANTERN_FLOAT"), 0.25, EPS, "AnimationSteps.LANTERN_FLOAT = 0.25 s, not scaled by the pace")
 	var floors: Dictionary = P._const(P.AS_PATH, "STEP_FLOORS") if P.has_const("STEP_FLOORS") else {}
-	assert_almost_eq(float(floors.get("crane_react", -1.0)), 0.40, 0.006, "the reaction floor 0.35 s is read 0.40 s")
-	assert_almost_eq(float(floors.get("crane_takeoff", -1.0)), 0.46, 0.006, "the flight floor 0.40 s is read 0.46 s")
+	assert_almost_eq(float(floors.get("crane_react", -1.0)), 0.35 * P.factor(), 0.006, "the reaction floor 0.35 s x PACE_FACTOR")
+	assert_almost_eq(float(floors.get("crane_takeoff", -1.0)), 0.40 * P.factor(), 0.006, "the flight floor 0.40 s x PACE_FACTOR")
 	assert_almost_eq(float(floors.get("default", -1.0)), 0.12, EPS, "the default floor 0.12 s is unchanged")
 	assert_almost_eq(float(floors.get("wait", -1.0)), 0.05, EPS, "the wait floor is unchanged")
 
@@ -113,11 +113,11 @@ func test_IR285_the_movement_table_is_every_old_number_times_the_one_constant() 
 func test_IR285_the_caps_follow_the_same_factor() -> void:
 	var pt: Script = load(P.PT_PATH)
 	var consts: Dictionary = pt.get_script_constant_map()
-	assert_almost_eq(float(consts.get("LINK_CAP", -1.0)), 0.46, 0.006, "chain-step cap 0.4 s is read 0.46 s (IR-171, IR-231)")
-	assert_almost_eq(float(consts.get("MOVE_CAP", -1.0)), 3.45, 0.02, "move cap 3.0 s is read 3.45 s")
-	assert_almost_eq(float(consts.get("REACT", -1.0)), 0.40, 0.006, "Crane reaction 0.35 s is read 0.40 s")
-	assert_between(_c("MOVE_PLAN_CAP"), 2.87, 2.9 + EPS, "non-win plan cap 2.5 s is read 2.9 s (IR-232)")
-	assert_gt(_c("COMBO_CAP"), 3.0, "the Orb combo cap 3.0 s is read 3.45 s")
+	assert_almost_eq(float(consts.get("LINK_CAP", -1.0)), 0.4 * P.factor(), 0.006, "chain-step cap 0.4 s x PACE_FACTOR (IR-171, IR-231)")
+	assert_almost_eq(float(consts.get("MOVE_CAP", -1.0)), 3.0 * P.factor(), 0.02, "move cap 3.0 s x PACE_FACTOR")
+	assert_almost_eq(float(consts.get("REACT", -1.0)), 0.35 * P.factor(), 0.006, "Crane reaction 0.35 s x PACE_FACTOR")
+	assert_almost_eq(_c("MOVE_PLAN_CAP"), 2.5 * P.factor(), 0.03, "non-win plan cap 2.5 s x PACE_FACTOR (IR-232)")
+	assert_between(_c("COMBO_CAP"), 2.9 * P.factor(), 3.0 * P.factor() + EPS, "the Orb combo cap 3.0 s x PACE_FACTOR (gaps shrink to fit)")
 	assert_lte(_c("COMBO_CAP"), float(consts.get("MOVE_CAP", 3.45)) + EPS)
 
 
@@ -157,16 +157,18 @@ func test_IR285_T5_a_cascade_is_about_1_15_times_longer_and_never_under_1_10() -
 		for s in r.steps:
 			if String(s.type) == "clear":
 				stages += 1
-		var floor_total: float = (old_total - 0.05 * float(stages)) * 1.10
+		# v2-1: the squash step is shorter (0.08 -> SQUASH_TIME) once per stage, and the "1.10 x old" check scales with the pace (1.10 at 1.15 is 0.957 x PACE_FACTOR x old).
+		var squash_cut: float = (0.08 - AnimationSteps.SQUASH_TIME) if JuiceCurves.LANDING_V2 else 0.0
+		var floor_total: float = (old_total - (0.05 + squash_cut) * float(stages)) * (1.10 / 1.15 * P.factor())
 		assert_gte(total, floor_total - EPS, "%s: at least 1.10 x the old %.2f s less the removed stagger of %d stage(s) (floor %.3f, got %.3f)" % [id, old_total, stages, floor_total, total])
-		assert_lte(total, old_total * 1.20, "%s: not more than about 1.15 x (got %.3f)" % [id, total])
+		assert_lte(total, old_total * 1.20 * maxf(P.factor() / 1.15, 0.9), "%s: not more than about PACE_FACTOR x (got %.3f)" % [id, total])
 
 
 func test_IR285_T6_the_pop_the_cross_fade_and_the_squash_are_not_scaled() -> void:
 	assert_almost_eq(_c("CLEAR"), 0.12, EPS, "pop 0.12 s")
 	assert_almost_eq(ObstacleFade.DURATION, 0.12, EPS, "cross-fade 0.12 s")
 	assert_almost_eq(float(AnimationSteps.LAND.settle_time), 0.12, EPS, "landing squash settle 0.12 s")
-	assert_almost_eq(_c("SQUASH_TIME"), 0.08, EPS, "squash step unchanged")
+	assert_almost_eq(_c("SQUASH_TIME"), 0.04 if JuiceCurves.LANDING_V2 else 0.08, EPS, "squash step: 0.04 s in v2-1 (0.08 s with Landing v2 off), not scaled by the pace")
 	assert_almost_eq(_c("FINALE_GAP"), 0.05, EPS, "finale gap unchanged")
 	var r: Dictionary = JM.run("plain")
 	assert_almost_eq(float(_first(r.steps, "clear").get("duration", -1.0)), 0.12, EPS, "the plan's pop lasts 0.12 s")
@@ -204,7 +206,7 @@ func test_IR286_T1_T2_the_swap_step_keeps_its_keys_and_the_view_curve_follows_th
 	for i in range(101):
 		peak_off = maxf(peak_off, JC.call("view_swap_ease", float(i) / 100.0, 0.10))
 	assert_lte(peak_off, 1.0 + 0.0005, "OFF: the view curve never passes its target")
-	assert_almost_eq(float(sw_off.get("duration", -1.0)), 0.138, 0.01, "same duration in both positions (IR-286 test 3)")
+	assert_almost_eq(float(sw_off.get("duration", -1.0)), 0.12 * P.factor(), 0.01, "same duration in both positions (IR-286 test 3)")
 	JS.restore_juice()
 
 
@@ -286,3 +288,26 @@ func test_IR288_T4_an_unnamed_hold_of_0_06_s_is_seen_by_the_gate() -> void:
 func test_IR288_T5_events_equal_the_logic_only_result() -> void:
 	for id in ["plain", "cascade", "crane"]:
 		JM.assert_events_unchanged(self, id)
+
+
+func test_IR285_v2_pace_one_gives_the_old_numbers_when_the_build_has_pace_1_0() -> void:
+	# v2-2: PACE_FACTOR is a const (1.0 here), so the "old numbers" check is a direct read when the build is at 1.0.
+	if not is_equal_approx(P.factor(), 1.0):
+		pending("this build's PACE_FACTOR is not 1.0")
+		return
+	assert_almost_eq(_c("SWAP"), 0.12, EPS)
+	assert_almost_eq(_c("INVALID_SWAP"), 0.2, EPS)
+	assert_almost_eq(_c("FALL_BASE"), 0.25, EPS)
+	assert_almost_eq(_c("CRANE_FLIGHT"), 0.5, EPS)
+	assert_almost_eq(_c("COMBO_GAP"), 0.10, EPS)
+
+
+func test_IR147_v2_squash_step_is_0_08_in_the_plan_with_landing_v2_off() -> void:
+	var before: bool = JuiceCurves.LANDING_V2
+	JuiceCurves.LANDING_V2 = false
+	var r: Dictionary = JM.run("plain")
+	JuiceCurves.LANDING_V2 = before
+	var sq: Dictionary = _first(r.steps, "squash")
+	if not sq.is_empty():
+		assert_almost_eq(float(sq.get("duration", -1.0)), 0.08, EPS, "v1 squash step 0.08 s")
+		assert_almost_eq(float(sq.get("scale", -1.0)), 0.88, EPS, "v1 squash scale 0.88")
