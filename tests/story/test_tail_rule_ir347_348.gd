@@ -15,7 +15,7 @@ const RIGHT_X: float = 780.0
 ## Native facing, typed from IR-327 as changed on 30 Dec 2026 (Peafowl cheer and fan look LEFT).
 const FACING: Dictionary = {
 	"HERO_kancil_": {"idle": "R", "ready": "R", "ready1": "R", "surprised": "R", "try_again": "R", "solemn": "SR", "concern": "R", "worried": "SR", "booster": "R", "cheer": "SR"},
-	"HERO_binturong_": {"idle": "SR", "ready": "R", "try_again": "R", "surprised": "R", "gourd": "R", "worried": "R", "booster": "R", "solemn": "R", "concern": "R", "cheer": "R"},   # IR-347 (30 Dec): the eight new pictures are facing R
+	"HERO_binturong_": {"idle": "SR", "ready": "R", "try_again": "R", "surprised": "R", "gourd": "R", "worried": "R", "booster": "R", "solemn": "F", "concern": "F", "cheer": "R"},   # IR-370 (31 Dec): solemn and concern are the OLD pictures, F; the other six new ones are R
 	"HERO_peafowl_": {"idle": "R", "ready": "R", "try_again": "R", "worried": "R", "solemn": "R", "concern": "R", "surprised": "R", "cheer": "L", "fan": "L", "booster": "F"},
 	"HERO_red_panda_": {"ready": "R", "try_again": "SR", "idle": "SR", "booster": "SL", "worried": "SL", "concern": "F", "solemn": "F", "surprised": "F", "cheer": "F"},
 	"MENTOR_MONKEY_": {"idle": "SR", "lecturing": "R", "pointing": "R", "surprised": "R", "reveal": "SR", "approving": "F"},
@@ -23,7 +23,7 @@ const FACING: Dictionary = {
 ## Native tail side L, R or N, the producer's by-eye reading (30 Dec 2026).
 const TAIL: Dictionary = {
 	"HERO_kancil_": {"idle": "L", "ready": "L", "ready1": "L", "surprised": "L", "try_again": "L", "solemn": "L", "concern": "L", "worried": "L", "booster": "L", "cheer": "L"},
-	"HERO_binturong_": {"gourd": "L", "solemn": "L", "surprised": "L", "concern": "L", "cheer": "L", "idle": "L", "worried": "L", "booster": "L", "ready": "L", "try_again": "L"},   # IR-347 (30 Dec): the eight new pictures are tail L; idle and try_again unchanged (L)
+	"HERO_binturong_": {"gourd": "L", "solemn": "R", "surprised": "L", "concern": "R", "cheer": "L", "idle": "L", "worried": "L", "booster": "L", "ready": "L", "try_again": "L"},   # IR-370 (31 Dec): solemn and concern are the OLD pictures, tail R; the other six new ones tail L; idle and try_again L
 	"HERO_red_panda_": {"idle": "L", "concern": "R", "worried": "R", "surprised": "R", "solemn": "R", "cheer": "R", "ready": "L", "try_again": "L", "booster": "R"},
 	"HERO_peafowl_": {"worried": "L", "solemn": "L", "concern": "L", "surprised": "L", "cheer": "R", "fan": "R", "booster": "N", "idle": "L", "ready": "L", "try_again": "L"},
 	"MENTOR_MONKEY_": {"idle": "L", "lecturing": "L", "pointing": "L", "surprised": "L", "reveal": "L", "approving": "L"},
@@ -257,7 +257,7 @@ func test_IR348_1_the_three_named_panels_have_their_flags_and_their_text_is_unch
 	var s0: Dictionary = (why.get("sprites", [{}]) as Array)[0]
 	assert_eq(String(s0.get("key", "")), "HERO_binturong_concern", "Binturong concern on the left")
 	assert_eq(float(s0.get("x", 0.0)), LEFT_X)
-	assert_false(bool(s0.get("mirror", false)), "beat_007 'Why would it do that?': Binturong mirror false (IR-348 (1) CHANGED 30 Dec: the new concern picture is tail L)")
+	assert_true(bool(s0.get("mirror", false)), "beat_007 Why would it do that?: Binturong mirror TRUE (IR-348 (1) CHANGED 31 Dec by IR-370: concern is the OLD picture, tail R)")
 	var scrub: Dictionary = _panel_by_text("beat_007.json", "Then let's scrub it clean!")
 	assert_eq(String(scrub.get("text", "")), "Then let's scrub it clean!", "text unchanged")
 	var f0: Dictionary = (scrub.get("sprites", [{}]) as Array)[0]
@@ -351,20 +351,24 @@ func test_IR347_7_named_sprites_carry_the_derived_flags() -> void:
 		assert_eq(bool(sp.get("mirror", false)), _derived_mirror(String(row[3]), float(sp.get("x", 540))), "%s '%s': mirror %s" % [row[0], row[1], sp.get("mirror", false)])
 	for row in [["beat_007.json", "Why would it do that?"], ["beat_016.json", "Poor little thing!"], ["beat_030.json", "If the guardians are stone"]]:
 		var sp: Dictionary = (_panel_by_text(String(row[0]), String(row[1])).get("sprites", [{}]) as Array)[0]
-		assert_false(bool(sp.get("mirror", false)), "%s: the left Binturong (new picture, tail L) is NOT mirrored (IR-348 (1), CHANGED 30 Dec)" % row[0])
+		assert_true(bool(sp.get("mirror", false)), "%s: the left Binturong (OLD solemn / concern picture, tail R) is mirrored (IR-370)" % row[0])
 
 
-func test_IR347_8_the_eight_new_binturong_pictures_are_facing_r_tail_l_in_the_code_table() -> void:
+func test_IR347_8_the_six_new_binturong_pictures_are_facing_r_tail_l_and_solemn_concern_are_f_tail_r_in_the_code_table() -> void:   # CHANGED 31 Dec 2026 (IR-370)
 	var consts: Dictionary = (load("res://src/presentation/hero_facing.gd") as GDScript).get_script_constant_map()
-	for pose in ["cheer", "worried", "surprised", "concern", "solemn", "gourd", "ready", "booster"]:
+	for pose in ["cheer", "worried", "surprised", "gourd", "ready", "booster"]:
 		var key: String = "HERO_binturong_" + pose
 		assert_eq(String((consts.get("POSE_FACING", {}) as Dictionary).get(key, "")), "R", "POSE_FACING[%s] is R" % key)
 		assert_eq(String((consts.get("POSE_TAIL", {}) as Dictionary).get(key, "")), "L", "POSE_TAIL[%s] is L" % key)
+	for pose in ["solemn", "concern"]:
+		var key: String = "HERO_binturong_" + pose
+		assert_eq(String((consts.get("POSE_FACING", {}) as Dictionary).get(key, "")), "F", "IR-370: POSE_FACING[%s] is F (old picture)" % key)
+		assert_eq(String((consts.get("POSE_TAIL", {}) as Dictionary).get(key, "")), "R", "IR-370: POSE_TAIL[%s] is R (old picture)" % key)
 	for key in ["HERO_binturong_idle", "HERO_binturong_try_again"]:
 		assert_eq(String((consts.get("POSE_TAIL", {}) as Dictionary).get(key, "")), "L", "%s keeps its existing tail row L" % key)
 
 
-func test_IR347_9_the_eight_new_binturong_picture_files_exist() -> void:
+func test_IR347_9_the_binturong_picture_files_exist() -> void:
 	if not FileAccess.file_exists("res://assets/heroes/binturong_cheer.png"):
 		pending("the eight new Binturong pictures are on origin/main and not yet merged into this worktree (assets/heroes/binturong_cheer.png is absent)")
 		return

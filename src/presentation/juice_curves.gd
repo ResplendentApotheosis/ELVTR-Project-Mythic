@@ -219,3 +219,18 @@ static func view_land_offset(t: float) -> Dictionary:
 	if bool(latched().landing_juice):
 		return land_offset(t)
 	return {"scale": Vector2.ONE, "drop": 0.0}
+
+
+# ---------------------------------------------------------------- v2-3: the cosmetic-keys switch (kept apart from latched() so that dictionary stays as it was)
+static var _latched_cosmetic: int = -1   # -1 = not latched yet
+
+## Copies the switch at the start of a move (the view calls it next to latch()).
+static func latch_cosmetic() -> void:
+	_latched_cosmetic = 1 if AnimationSteps.COSMETIC_KEYS_ENABLED else 0
+
+
+## True when the view should draw the plan's tilt_deg / impact_scale / crouch_scale.
+static func cosmetic_keys_on() -> bool:
+	if _latched_cosmetic < 0:
+		return AnimationSteps.COSMETIC_KEYS_ENABLED
+	return _latched_cosmetic == 1

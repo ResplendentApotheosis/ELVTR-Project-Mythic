@@ -8,6 +8,7 @@ const JM := preload("res://tests/helpers/juice_moves.gd")
 const NA := preload("res://tests/helpers/new_api.gd")
 const AS_PATH: String = "res://src/presentation/animation_steps.gd"
 const BB := preload("res://tests/helpers/board_builder.gd")
+const R3 := preload("res://tests/helpers/round3.gd")
 const EV := preload("res://tests/helpers/event_utils.gd")
 const EPS: float = 0.0001
 const SEVEN: Array = [[0, 0], [2, 1], [6, 1], [8, 2], [1, 6], [7, 7], [3, 8]]
@@ -144,3 +145,14 @@ func test_IR128_other_swapped_combos_also_fit() -> void:
 		BB.put(board, c[1], [[5, 4]])
 		var r: Dictionary = _swap(board)
 		assert_lte(JM.total(r.steps), 3.0 * AnimationSteps.PACE_FACTOR + EPS, "%s + %s at most 3.0 s" % [c[0], c[1]])
+
+
+## ADDED 31 Dec 2026 (IR-371, IR-171): two Rocket beams (a row and a column, each visible 0.15 s or more) still fit the 3.0 s combo cap.
+func test_IR128_rocket_plus_rocket_with_two_visible_beams_fits_the_cap() -> void:
+	var board: BoardModel = BB.blank()
+	board.palette = BB.spread_palette()
+	BB.put(board, "R-", [[4, 4]])
+	BB.put(board, "Y|", [[5, 4]])
+	var r: Dictionary = _swap(board)
+	assert_eq(R3.idx(r.steps, "fire", "rocket_fire").size(), 2, "two rocket_fire steps (IR-371)")
+	assert_lte(JM.total(r.steps), 3.0 * AnimationSteps.PACE_FACTOR + EPS, "still at most 3.0 s")

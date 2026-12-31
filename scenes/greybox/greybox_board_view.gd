@@ -105,6 +105,7 @@ func _process(delta: float) -> void:
 		face_rocket(g as GreyboxPieceTile)
 	_run_fades()
 	_update_held()   # IR-367
+	_hide_over_voids()   # IR-372
 	_pulse_fragments(delta)
 	_run_cart_wobble(delta)
 	_idle_pulse()
@@ -610,6 +611,7 @@ func board_pictures_at(cell: Vector2i) -> Array:
 ## IR-359: the queue calls this at the start of each move; the two juice switches are read once here, so a tick during a move changes the next move.
 func begin_move() -> void:
 	JuiceCurves.latch()
+	JuiceCurves.latch_cosmetic()
 
 
 func play_step(step: Dictionary) -> void:
@@ -1808,6 +1810,12 @@ func _bounce_tile(step: Dictionary) -> void:
 	tw.tween_property(t, "position", base + dir * dist, out_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(t, "position", base - dir * over, back_t * 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(t, "position", base, back_t * 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if JuiceCurves.cosmetic_keys_on() and step.has("tilt_deg"):   # v2-3: tilt away from the blast, then upright again
+		var tilt: float = deg_to_rad(float(step.tilt_deg))
+		var rt: Tween = t.create_tween()
+		MotionRegistry.claim(t, &"rotation", rt)
+		rt.tween_property(t, "rotation", tilt, out_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		rt.tween_property(t, "rotation", 0.0, back_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 
@@ -1825,8 +1833,16 @@ func _react_crane(step: Dictionary) -> void:
 	var keys: Array = step.flap_scale
 	var tw: Tween = t.create_tween()
 	MotionRegistry.claim(t, &"scale", tw)
-	tw.tween_interval(hop)   # IR-331: the hop is now the bounce of the special_bounce step (position); this step only flaps
-	tw.tween_property(t, "scale:x", float(keys[1]), flap * 0.5)
+	if JuiceCurves.cosmetic_keys_on() and step.has("impact_scale") and step.has("crouch_scale"):   # v2-3: squash at contact, ease to a crouch, then flap
+		var imp: Array = step.impact_scale
+		var cro: Array = step.crouch_scale
+		tw.tween_property(t, "scale", Vector2(float(imp[0]), float(imp[1])), hop * 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(t, "scale", Vector2(float(cro[0]), float(cro[1])), hop * 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(t, "scale:y", 1.0, flap * 0.5)
+		tw.parallel().tween_property(t, "scale:x", float(keys[1]), flap * 0.5)
+	else:
+		tw.tween_interval(hop)   # IR-331: the hop is now the bounce of the special_bounce step (position); this step only flaps
+		tw.tween_property(t, "scale:x", float(keys[1]), flap * 0.5)
 	tw.tween_property(t, "scale:x", float(keys[2]), flap * 0.5)
 	# round 5: the wings-flung-wide picture shows for the hop and the flap, then the Crane is itself again
 	t.set_override(PieceArt.hit_texture())
@@ -2778,3 +2794,36 @@ func _draw_dead_cells() -> void:
 	var a: float = 1.0 - ObstacleTheme.dead_cell_tint().r
 	for c in _held_dead:
 		draw_rect(_cell_rect(c), Color(0.0, 0.0, 0.0, a))
+
+
+# ---------------------------------------------------------------- IR-372: no piece picture is drawn with its centre over a non-playable cell
+# A piece that the logic drops straight past a void (level 36's centre block) keeps its tween, its node and its arrival time; its picture is simply not drawn while its centre is over the void
+# (the plan's PictureTimeline says the same with "visible": false). Effects (beams, Crane flights, balls, debris) live in the effects layer and are not touched (OQ-398 b).
+var _void_board: BoardModel = null
+var _void_cells: Dictionary = {}   # cell -> true, for the board above
+
+
+func _hide_over_voids() -> void:
+	if board == null:
+		return
+	if _void_board != board:
+		_void_board = board
+		_void_cells.clear()
+		for y in range(board.height):
+			for x in range(board.width):
+				if not board.is_playable(x, y):
+					_void_cells[Vector2i(x, y)] = true
+	if _void_cells.is_empty():
+		return
+	for layer in [_pieces_layer, _ghost_layer]:
+		for n in (layer as Node).get_children():
+			var tile: GreyboxPieceTile = n as GreyboxPieceTile
+			if tile == null or tile.is_queued_for_deletion():
+				continue
+			var over: bool = _void_cells.has(Vector2i(int(floor(tile.position.x / cell_size)), int(floor(tile.position.y / cell_size))))
+			if over and tile.visible:
+				tile.visible = false
+				tile.set_meta("void_hidden", true)
+			elif not over and tile.has_meta("void_hidden"):
+				tile.remove_meta("void_hidden")
+				tile.visible = true

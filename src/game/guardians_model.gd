@@ -1,6 +1,6 @@
-# The Guardians screen's content (IR-311): the Rat card (soul fragments, pips) and the names of the 11 locked guardians (data/ui/guardians.json).
+# The Guardians screen's content (IR-311, IR-374): the Rat card (soul fragments, pips) and the 11 other guardians' statue cards (names from data/ui/guardians.json).
 # Reads the save only. At 8 fragments the line reads "The Rat is awake" (OQ-374 f).
-# Check: run tests/screens/test_guardians_ir311.gd with -gselect=test_guardians_ir311.
+# Check: run tests/screens/test_guardians_ir311.gd and test_guardians_ir374.gd with -gselect.
 class_name GuardiansModel
 extends RefCounted
 
@@ -28,3 +28,17 @@ static func locked_names() -> Array:
 	if data is Dictionary and (data as Dictionary).get("locked") is Array:
 		return (data as Dictionary).get("locked")
 	return []
+
+
+## IR-374: every other guardian needs 12 fragments (GDD, Meta and economy); the Rat needs 8.
+const OTHER_NEED: int = 12
+
+
+## The 11 statue cards in zodiac order: {"key" (lower case), "name", "count_line" ("0 of 12")}. The count is the saved fragments of that guardian.
+static func other_cards(save: SaveService) -> Array:
+	var out: Array = []
+	for n in locked_names():
+		var key: String = String(n).to_lower()
+		var have: int = clampi(save.fragments(key), 0, OTHER_NEED)
+		out.append({"key": key, "name": String(n), "count_line": "%d of %d" % [have, OTHER_NEED]})
+	return out

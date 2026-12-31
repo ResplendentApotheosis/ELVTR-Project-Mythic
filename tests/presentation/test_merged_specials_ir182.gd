@@ -64,22 +64,31 @@ func _merged(label: String, tokens: Dictionary, a: Vector2i, b: Vector2i, stub: 
 	return r
 
 
-func test_IR182_T1_rocket_plus_rocket_both_stay_until_their_own_beam_starts_from_their_own_cell() -> void:
+func test_IR182_T1_rocket_plus_rocket_both_stay_until_their_own_beam_starts_from_their_own_cell() -> void:   # CHANGED 31 Dec 2026 (IR-371): two rocket_fire steps, each Rocket stays until ITS OWN beam starts
 	var a: Vector2i = Vector2i(3, 3)
 	var b: Vector2i = Vector2i(4, 3)
 	var r: Dictionary = _merged("Rocket + Rocket", {"R-": [[3, 3]], "Y|": [[4, 3]]}, a, b)
-	var fires: Array[int] = R3.idx(r.steps, "fire")
-	assert_false(fires.is_empty(), "the combo has a fire step")
-	if fires.is_empty():
+	var fires: Array[int] = R3.idx(r.steps, "fire", "rocket_fire")
+	assert_eq(fires.size(), 2, "IR-371: the combo plays two rocket_fire steps (a zero-length combo step with ghosts is the old bug)")
+	if fires.size() != 2:
 		return
 	var st: Array[float] = R3.starts(r.steps)
-	var earliest: float = INF
+	var earliest: float = minf(st[fires[0]], st[fires[1]])
+	_assert_both_visible(r, a, b, earliest, "Rocket + Rocket (until the first beam)")
+	var origins: Array = [r.steps[fires[0]].get("cell", Vector2i(-9, -9)), r.steps[fires[1]].get("cell", Vector2i(-9, -9))]
+	origins.sort()
+	var own: Array = [a, b]
+	own.sort()
+	assert_eq(origins, own, "each beam fires from its own Rocket cell (OQ-269, OQ-397 a): %s" % [origins])
 	for i in fires:
-		earliest = minf(earliest, st[i])
-	_assert_both_visible(r, a, b, earliest, "Rocket + Rocket")
-	var origin: Vector2i = r.steps[fires[0]].get("cell", Vector2i(-9, -9))
-	assert_true(origin == a or origin == b, "the combo fires from the cell of one of the two Rockets (OQ-269), got %s" % origin)
-	assert_eq(PA.pictures_at(r.steps, origin, earliest + 0.0001, r.before).size(), 0, "its picture is gone in the frame its own motion starts")
+		var cell: Vector2i = r.steps[i].cell
+		var t: float = float(_times(r.steps).swap_end) + 0.002
+		while t < st[i] - 0.001:
+			assert_eq(PA.pictures_at(r.steps, cell, t, r.before).size(), 1, "t=%.3f: its Rocket picture is on %s until its own beam starts" % [t, cell])
+			t += FRAME
+			if get_fail_count() > 5:
+				return
+		assert_eq(PA.pictures_at(r.steps, cell, st[i] + FRAME * 1.01, r.before).size(), 0, "and it is gone within one frame of its own beam starting")
 
 
 func test_IR182_T2_rocket_plus_firecracker_both_stay_visible_through_the_0_4_s_spin() -> void:

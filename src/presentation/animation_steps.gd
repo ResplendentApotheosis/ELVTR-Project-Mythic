@@ -16,6 +16,11 @@ const PACE_FACTOR: float = 0.88   # v2-2b: was 1.15 in v1 (see branch final/visu
 static var SWAP_WOBBLE_ENABLED: bool = false
 ## IR-359: the landing squash, dip and return (IR-147), OFF by default. Same rule: the plan keeps its numbers, the view reads the switch.
 static var LANDING_JUICE_ENABLED: bool = true   # v2-1: ON in this branch (v1: false); the landing experiment is only visible with it on
+## EXPERIMENT v2-3 (cosmetic keys), ON by default: the plan always carries tilt_deg (special_bounce) and impact_scale / crouch_scale (crane_react); the view reads them only while this is on (debug panel / Settings "Tilt and crouch (test)").
+static var COSMETIC_KEYS_ENABLED: bool = true
+const TILT_DEG: float = 15.0                 # a bounced special tilts this many degrees away from the blast
+const CRANE_IMPACT_SCALE: Array = [1.10, 0.90]   # a hit Crane squashes to this (x, y) at contact ...
+const CRANE_CROUCH_SCALE: Array = [1.05, 0.94]   # ... eases to this crouch during its hop, then flaps
 ## IR-287: the longest a cleared cell may stay empty, counted from its pop start (0.25 s plus the pace).
 const EMPTY_LIMIT: float = 0.29
 const EMPTY_CELL_MAX: float = 0.50   # owner 29 Dec 2026 (OQ-377): no single cell stays empty for this long or longer (a lantern's own float wait excepted)
@@ -394,6 +399,8 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 					wave_origin = NO_CELL
 				else:
 					var clear_step: Dictionary = {"type": "clear", "cells": e.cells.duplicate(), "lifted": lifted, "duration": CLEAR}
+					if hitter >= 0 and bool(steps[hitter].get("rr", false)) and hitter + 1 < steps.size():
+						clear_step["fired"] = [steps[hitter].cell, steps[hitter + 1].cell]   # IR-371: the two Rockets leave with their own beams, they do not pop
 					var own: Vector2i = last_fire_cell_before_clear
 					if own != NO_CELL and ghosts.has(own) and not bool(ghosts[own]) and e.cells.has(own) and not lifted.has(own):
 						lifted.append(own)   # IR-181: a set-off special that has fired is already gone from its cell; its own clear is no hit on it (a no-op)
@@ -415,7 +422,7 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 							_attach_delays(clear_step, pop_plan, after)   # IR-139 / IR-141: each piece pops when its ball / beam arrives
 							pop_plan = {}
 						elif hitter >= 0 and String(steps[hitter].get("name", "")) == "rocket_fire" and steps[hitter].has("beam") and not clear_step.has("with"):
-							_attach_beam_delays(clear_step, steps[hitter], hitter)   # IR-180: each piece pops as the beam passes it
+							_attach_beam_delays(clear_step, steps[hitter], hitter, steps[hitter + 1] if bool(steps[hitter].get("rr", false)) and hitter + 1 < steps.size() else {})   # IR-180: each piece pops as the beam passes it
 					steps.append(clear_step)
 			"special_created":
 				looks[e.cell] = {"kind": e.kind, "color": e.color, "item": ""}
@@ -654,7 +661,10 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 							fire["dissolve_at"] = float(pop_plan.tail)   # IR-219 (6): the Orb dissolves when its last ball has landed
 					elif e.type == "combo":
 						last_combo = String(e.data.get("name", ""))
-						if last_combo == "orb_rocket" or last_combo == "orb_firecracker":
+						if last_combo == "rocket_rocket" and last_swap.size() == 2:
+							_add_rocket_rocket_beams(steps, e.cell, last_swap[0] if last_swap[1] == e.cell else last_swap[1], e.cells, after)
+							last_fire_step = steps.size() - 2   # the first beam: the clear that follows pops with it (IR-180, both beams: _attach_beam_delays)
+						elif last_combo == "orb_rocket" or last_combo == "orb_firecracker":
 							orb_first = steps.size() - 1
 							orb_kind = "rocket" if last_combo == "orb_rocket" else "firecracker"
 							var kinds: Array = (e.data.get("directions", []) as Array) if orb_kind == "rocket" else ["firecracker"]
@@ -696,7 +706,7 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 	PlanTiming.settle_rocket_waits(steps)   # IR-169 (7): a set-off Rocket waits for a piece still falling in its beam
 	PlanTiming.settle_contacts(steps)
 	_finish_waiting(steps)
-	steps.append({"type": "sync", "duration": 0.0, "grid": BoardSnapshot.piece_grid(after), "before": before})   # IR-164: PictureTimeline replays the plan from `before`
+	steps.append({"type": "sync", "duration": 0.0, "grid": BoardSnapshot.piece_grid(after), "before": before, "voids": _void_cells(after)})   # IR-164: PictureTimeline replays the plan from `before`
 	_hold_sync(steps)
 	if combo_swap:
 		_mark_first_motion(steps)
@@ -1165,7 +1175,7 @@ static func _add_bounce_layer(steps: Array[Dictionary], hops: Array[Dictionary],
 		var take_off: float = starts[int(r.takeoff)]
 		var timing: Dictionary = JuiceCurves.react_timing(take_off - t)
 		extra.append({"type": "crane_react", "cell": r.cell, "start": t, "hop_px": 12, "hop_time": float(timing.hop_time), "hop_ease": "back",
-			"flap_scale": [1.0, 1.25, 1.0], "hit_texture": "crane_fly_hit", "flap_time": float(timing.flap_time), "take_off": take_off,
+			"impact_scale": CRANE_IMPACT_SCALE.duplicate(), "crouch_scale": CRANE_CROUCH_SCALE.duplicate(), "flap_scale": [1.0, 1.25, 1.0], "hit_texture": "crane_fly_hit", "flap_time": float(timing.flap_time), "take_off": take_off,
 			"duration": float(timing.hop_time) + float(timing.flap_time), "at": t, "blocks": false, "lead": 0.0, "hitter": int(r.fire), "cause": int(r.get("cause", -1)), "takeoff": int(r.takeoff), "knock": true, "contact": t})
 		extra.append(_bounce_step(steps, r.cell, "crane", int(r.fire), t, int(r.get("cause", -1))))   # IR-331: the Crane bounces away too, then flies at 0.35 s or later
 	if true:
@@ -1211,7 +1221,7 @@ static func _add_group_lift(steps: Array[Dictionary], reacts: Array[Dictionary],
 		var timing: Dictionary = JuiceCurves.react_timing(starts[i] - begin)
 		var span: float = float(timing.hop_time) + float(timing.flap_time)
 		extra.append({"type": "crane_react", "cell": steps[i].get("from", steps[i].cell), "start": begin, "hop_px": 12, "hop_time": float(timing.hop_time), "hop_ease": "back",
-			"flap_scale": [1.0, 1.25, 1.0], "hit_texture": "crane_fly_hit", "flap_time": float(timing.flap_time), "take_off": starts[i], "duration": span, "at": begin,
+			"impact_scale": CRANE_IMPACT_SCALE.duplicate(), "crouch_scale": CRANE_CROUCH_SCALE.duplicate(), "flap_scale": [1.0, 1.25, 1.0], "hit_texture": "crane_fly_hit", "flap_time": float(timing.flap_time), "take_off": starts[i], "duration": span, "at": begin,
 			"blocks": false, "lead": 0.0, "takeoff": i, "group": true, "contact": begin})
 
 
@@ -1474,8 +1484,9 @@ static func _assign_units(steps: Array[Dictionary], begin: int, mode: String, ts
 				if mode == "blast":
 					s["duration"] = (SWELL + BLAST) if orb else minf(float(s.duration), ORB_PACE)
 				else:
-					s["duration"] = minf(float(s.duration), ORB_PACE)
-					s["travel"] = s.duration
+					if not bool(s.get("rr", false)):   # IR-371: a Rocket + Rocket beam keeps its own 0.29 s crossing (it must be seen travelling)
+						s["duration"] = minf(float(s.duration), ORB_PACE)
+						s["travel"] = s.duration
 				if orb:
 					_mark_slot(s, gap)
 					if mode == "blast":
@@ -1584,6 +1595,28 @@ static func skip_at(steps: Array[Dictionary], t: float) -> Dictionary:
 
 
 ## The end of the last step that is not debris: the board is ready for the next swap then (IR-133).
+## EXPERIMENT v2-4 (hang probe), ON by default: the queue hands the board back to the player at input_open_time() instead of still_time(). Debug panel / Settings "Input right after landing (test)".
+static var INPUT_EARLY_ENABLED: bool = true
+## Steps that are only a picture on the effect layer (they touch no piece): they never hold the next swap back once the pieces have landed (the IR-176 moving-tile guard still refuses a tile that is moving).
+const FX_ONLY_TAIL: Array[String] = ["ally_free", "squash", "spark"]
+
+
+## When the player may swap again: still_time(), but with INPUT_EARLY_ENABLED the effect-only steps (FX_ONLY_TAIL) do not count. They still play to their end.
+static func input_open_time(steps: Array[Dictionary]) -> float:
+	if not INPUT_EARLY_ENABLED:
+		return still_time(steps)
+	for s in steps:   # a move that ends the level (win or loss) keeps its whole plan: the result popup, the finale and the cart roll depend on it
+		if String(s.type) == "outcome":
+			return still_time(steps)
+	var starts: Array[float] = start_times(steps)
+	var latest: float = 0.0
+	for i in range(steps.size()):
+		var t: String = String(steps[i].type)
+		if t != "debris" and t != "cart_roll_off" and t != "cart_free" and not FX_ONLY_TAIL.has(t) and not _is_lantern_float(steps[i]):
+			latest = maxf(latest, starts[i] + float(steps[i].get("duration", 0.0)))
+	return latest
+
+
 static func still_time(steps: Array[Dictionary]) -> float:
 	var starts: Array[float] = start_times(steps)
 	var latest: float = 0.0
@@ -3283,11 +3316,13 @@ static func _timed_clear_before(steps: Array[Dictionary], index: int) -> int:
 
 
 ## IR-180: the clear after a Rocket beam starts WITH the beam; each cell pops when the beam front reaches it ("delays", seconds after the beam starts).
-static func _attach_beam_delays(clear_step: Dictionary, fire: Dictionary, fire_index: int) -> void:
+static func _attach_beam_delays(clear_step: Dictionary, fire: Dictionary, fire_index: int, other: Dictionary = {}) -> void:
 	var delays: Array[float] = []
 	var longest: float = 0.0
 	for c in clear_step.cells:
 		var d: float = _beam_seconds(fire, c)
+		if not other.is_empty() and (other.cells as Array).has(c) and (not (fire.cells as Array).has(c) or c == other.cell):   # IR-371: the second beam of Rocket + Rocket pops its own line (both start together)
+			d = _beam_seconds(other, c)
 		delays.append(d)
 		longest = maxf(longest, d)
 	clear_step["delays"] = delays
@@ -4163,7 +4198,7 @@ static func _bounce_step(steps: Array[Dictionary], cell: Vector2i, kind: String,
 		dir = Vector2.RIGHT
 	return {"type": "special_bounce", "cell": cell, "kind": kind, "source_cell": source, "dir": dir, "distance": BOUNCE_DISTANCE, "out": BOUNCE_OUT, "back": BOUNCE_BACK,
 		"overshoots": 1, "overshoot": BOUNCE_OVERSHOOT, "start": t, "duration": BOUNCE_OUT + BOUNCE_BACK, "at": t, "blocks": false, "lead": 0.0,
-		"hitter": fire, "cause": cause, "knock": true, "contact": t}
+		"tilt_deg": TILT_DEG * (-1.0 if dir.x < 0.0 or (dir.x == 0.0 and dir.y < 0.0) else 1.0), "hitter": fire, "cause": cause, "knock": true, "contact": t}
 
 
 ## IR-334: the plan never carries UNKNOWN_LOOK: a new piece whose look the events never name (cleared again before the move ends) gets a plain piece of the board's first colour.
@@ -4544,3 +4579,33 @@ static func _column_waits_for_takeoff(steps: Array[Dictionary]) -> void:
 		steps[q]["cells"] = q_keep
 	for e in made:
 		steps.append(e)
+
+
+## IR-371 (31 Dec 2026): a Rocket + Rocket swap plays TWO beams, one along the row and one along the column through the swap's target `t`. Each beam is its own Rocket's:
+## the Rocket that sits on the row of `t` fires the row, the other one the column (OQ-397 a: each starts at its own cell). Both Rocket pictures stay until their own
+## beam starts. `cells` is the logic's combo list (the union of the two lines); each beam lists only its own line. Looks only: no event changes.
+static func _add_rocket_rocket_beams(steps: Array[Dictionary], t: Vector2i, a: Vector2i, cells: Array, after: BoardModel) -> void:
+	var own: Array[Vector2i] = [a, t]
+	for cell in own:
+		var row: bool = (cell == a and a.y == t.y) or (cell == t and a.y != t.y) or (a == t)
+		var line: Array[Vector2i] = []
+		for c in cells:
+			if (row and (c as Vector2i).y == t.y) or (not row and (c as Vector2i).x == t.x):
+				line.append(c)
+		var beam: Dictionary = {"type": "fire", "name": "rocket_fire", "cell": cell, "cells": line, "duration": ROCKET_FIRE, "travel": ROCKET_FIRE,
+			"direction": "row" if row else "column", "rr": true}
+		beam["beam"] = _beam(cell, row, after.width, after.height)
+		if cell == t:
+			beam["with"] = steps.size() - 1   # both beams leave together (IR-128: at most 0.10 s apart)
+			beam["offset"] = 0.0
+		steps.append(beam)
+
+
+## IR-372: the board's non-playable cells (a level's `.` cells). PictureTimeline hides a piece picture while its centre is over one of them.
+static func _void_cells(board: BoardModel) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in range(board.height):
+		for x in range(board.width):
+			if not board.is_playable(x, y):
+				out.append(Vector2i(x, y))
+	return out
