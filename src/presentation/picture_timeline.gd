@@ -93,6 +93,7 @@ static func all_pictures_at(steps: Array, t: float, before: Dictionary = {}) -> 
 	var out: Array[Dictionary] = _all_pictures(_snapshot(_model(steps, before), t), t)
 	_apply_bounces(steps, out, t)
 	_apply_whirls(steps, out, t)
+	_hide_over_voids(steps, out)
 	return out
 
 
@@ -190,8 +191,10 @@ static func _all_pictures(snap: Dictionary, t: float) -> Array[Dictionary]:
 				pop_scale = lerpf(1.0, 1.35, share / 0.4) if share < 0.4 else lerpf(1.35, 0.0, (share - 0.4) / 0.6)
 			out.append(_pic_dict(e.id, e.look, pos + (Vector2(0.0, 0.45) if carried else Vector2.ZERO), e.home, "fading" if landing else "flying", 0.45 if carried else pop_scale, 3, false, snap, t))
 		elif name.begins_with("mark:"):
-			if not _piece_over(out, Vector2(e.get("home", NO_CELL))):   # IR-179: the fired special's picture leaves in the frame a piece comes into its cell (never two pictures on one spot)
-				out.append(_pic_dict(e.id, e.look, Vector2(e.get("home", NO_CELL)), e.get("home", NO_CELL), "flying", 1.0, 3, false, snap, t))
+			if bool((e.get("beam", {}) as Dictionary).get("rr", false)) or not _piece_over(out, Vector2(e.get("home", NO_CELL))):   # IR-371: a Rocket + Rocket mark is a travelling head over the board: it never leaves because a piece arrives at its start cell   # IR-179: the fired special's picture leaves in the frame a piece comes into its cell (never two pictures on one spot)
+				var mark_pic: Dictionary = _pic_dict(e.id, e.look, Vector2(e.get("home", NO_CELL)), e.get("home", NO_CELL), "flying", 1.0, 3, false, snap, t)
+				mark_pic["beam_pos"] = _beam_head(e.get("beam", {}), Vector2(e.get("home", NO_CELL)), t)   # IR-371: where the travelling head is (cell units)
+				out.append(mark_pic)
 	var order: Dictionary = {}
 	for k in range(out.size()):
 		order[out[k].id] = k
@@ -588,8 +591,11 @@ static func _clear_ops(ops: Array[Dictionary], s: Dictionary, t0: float, d: floa
 	var lifted: Array = s.get("lifted", [])
 	var delays: Array = s.get("delays", [])
 	var cells: Array = s.cells
+	var fired: Array = s.get("fired", [])
 	for k in range(cells.size()):
 		var c: Vector2i = cells[k]
+		if fired.has(c):
+			continue   # IR-371: a Rocket of Rocket + Rocket is taken by its own beam (consume), not popped
 		if lifted.has(c):
 			ops.append(_op(t0, 0, "ghost_take", {"cell": c}))
 		elif s.has("glide_to"):   # IR-187: the special's own cell is taken at once; the other pieces glide to it and are gone at t0 + 0.15 s
@@ -671,8 +677,8 @@ static func _fire_ops(ops: Array[Dictionary], steps: Array[Dictionary], st: Arra
 				if not grow.is_empty():
 					gone = t0 + float(grow.time)
 					ops.append(_op(t0, 0, "carry_grow", {"cell": cell, "grow": {"t0": t0, "time": float(grow.time), "to": float(grow.to)}}))
-				ops.append(_op(gone, 0, "consume", {"cell": cell, "kind": "rocket"}))
-			ops.append(_op(gone, 1, "mark_show", {"id": "mark:%d" % i, "cell": cell, "look": {"kind": kind, "color": "", "item": ""}}))
+				ops.append(_op(gone, 2 if bool(s.get("rr", false)) else 0, "consume", {"cell": cell, "kind": "rocket"}))   # IR-371: after the swap has landed (same instant)
+			ops.append(_op(gone, 1, "mark_show", {"id": "mark:%d" % i, "cell": cell, "look": {"kind": kind, "color": "", "item": ""}, "beam": _beam_track(s, cell, gone)}))
 			ops.append(_op(t0 + d, 0, "mark_hide", {"id": "mark:%d" % i}))
 		"blast", "orb_fire":
 			var cell: Vector2i = s.cell
@@ -1098,7 +1104,7 @@ static func _apply(state: Dictionary, o: Dictionary, hands: Dictionary, extra: A
 			if carried != null and (o.cell as Vector2i) != NO_CELL:
 				ghosts[o.cell] = {"look": carried.look, "anim": {"kind": "carry", "scale": float(o.scale)}, "id": "k%d,%d@%f" % [(o.cell as Vector2i).x, (o.cell as Vector2i).y, float(o.t)]}
 		"mark_show":
-			free[o.id] = {"look": o.look, "anim": {}, "id": o.id, "home": o.get("cell", NO_CELL)}
+			free[o.id] = {"look": o.look, "anim": {}, "id": o.id, "home": o.get("cell", NO_CELL), "beam": o.get("beam", {})}
 		"mark_hide":
 			free.erase(o.id)
 		"edge_show":
@@ -1323,3 +1329,68 @@ static func held_pictures_at(steps: Array, t: float, before: Dictionary = {}) ->
 ## The first frame (s) in which a filling piece starts to move after the Orb + Orb blast; -1.0 when the plan has no blast (IR-367 (6)).
 static func blast_refill_start(steps: Array) -> float:
 	return Held.blast_refill_start(steps)
+
+
+## IR-371: the data a mark needs to say where its beam's head is: the head leaves the Rocket's own cell at `t0` and crosses to the line's far end in `travel` seconds.
+static func _beam_track(s: Dictionary, cell: Vector2i, t0: float) -> Dictionary:
+	var beam: Dictionary = s.get("beam", {})
+	if beam.is_empty():
+		return {}
+	var far: Vector2 = beam.to
+	if Vector2(cell).distance_to(beam.from as Vector2) > Vector2(cell).distance_to(far):
+		far = beam.from
+	return {"t0": t0, "travel": maxf(float(s.get("travel", s.get("duration", 0.0))), 0.0001), "far": far, "rr": bool(s.get("rr", false))}
+
+
+## The head of a mark's beam at `t` (cell units): at `home` in its first frame, then along its own line toward the far end; `home` when the mark has no beam data.
+static func _beam_head(track: Dictionary, home: Vector2, t: float) -> Vector2:
+	if track.is_empty():
+		return home
+	var share: float = clampf((t - float(track.t0)) / float(track.travel), 0.0, 1.0)
+	return home.lerp(track.far as Vector2, share)
+
+
+# ---------------------------------------------------------------- IR-372: no piece picture is drawn with its centre over a non-playable cell
+
+## Effects are not pieces (OQ-398 b): beams, Crane flights, carried copies, thrown blast pictures, balls, dust, debris.
+const EFFECT_PREFIXES: Array[String] = ["mark:", "crane:", "carried:", "throw:", "ball:", "dust:", "debris:", "beam:"]
+static var _void_steps: Array = []
+static var _void_size: int = -1
+static var _void_set: Dictionary = {}
+
+
+## The plan's void cells {cell: true}: the last sync step carries them (empty on a board with no `.` cell).
+static func _voids_of(steps: Array) -> Dictionary:
+	if is_same(steps, _void_steps) and steps.size() == _void_size:
+		return _void_set
+	var out: Dictionary = {}
+	for k in range(steps.size() - 1, -1, -1):
+		if String(steps[k].get("type", "")) == "sync":
+			for c in steps[k].get("voids", []):
+				out[c] = true
+			break
+	_void_steps = steps
+	_void_size = steps.size()
+	_void_set = out
+	return out
+
+
+## A piece picture whose centre is inside a void cell keeps its id and its motion (IR-336, IR-337) but is not drawn: "visible" is false for those frames.
+static func _hide_over_voids(steps: Array, pics: Array[Dictionary]) -> void:
+	var voids: Dictionary = _voids_of(steps)
+	if voids.is_empty():
+		return
+	for p in pics:
+		if String(p.get("layer", "")) == "flying":
+			continue
+		var id: String = String(p.get("id", ""))
+		var effect: bool = false
+		for prefix in EFFECT_PREFIXES:
+			if id.begins_with(prefix):
+				effect = true
+				break
+		if effect:
+			continue
+		var xy: Vector2 = p.cell
+		if voids.has(Vector2i(int(floor(xy.x + 0.5)), int(floor(xy.y + 0.5)))):
+			p["visible"] = false

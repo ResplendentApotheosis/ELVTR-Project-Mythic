@@ -112,6 +112,7 @@ func _process(delta: float) -> void:
 		face_rocket(g as GreyboxPieceTile)
 	_run_fades()
 	_update_held()   # IR-367
+	_hide_over_voids()   # IR-372
 	_pulse_fragments(delta)
 	_run_cart_wobble(delta)
 	_idle_pulse()
@@ -2837,3 +2838,36 @@ func _draw_dead_cells() -> void:
 	var a: float = 1.0 - ObstacleTheme.dead_cell_tint().r
 	for c in _held_dead:
 		draw_rect(_cell_rect(c), Color(0.0, 0.0, 0.0, a))
+
+
+# ---------------------------------------------------------------- IR-372: no piece picture is drawn with its centre over a non-playable cell
+# A piece that the logic drops straight past a void (level 36's centre block) keeps its tween, its node and its arrival time; its picture is simply not drawn while its centre is over the void
+# (the plan's PictureTimeline says the same with "visible": false). Effects (beams, Crane flights, balls, debris) live in the effects layer and are not touched (OQ-398 b).
+var _void_board: BoardModel = null
+var _void_cells: Dictionary = {}   # cell -> true, for the board above
+
+
+func _hide_over_voids() -> void:
+	if board == null:
+		return
+	if _void_board != board:
+		_void_board = board
+		_void_cells.clear()
+		for y in range(board.height):
+			for x in range(board.width):
+				if not board.is_playable(x, y):
+					_void_cells[Vector2i(x, y)] = true
+	if _void_cells.is_empty():
+		return
+	for layer in [_pieces_layer, _ghost_layer]:
+		for n in (layer as Node).get_children():
+			var tile: GreyboxPieceTile = n as GreyboxPieceTile
+			if tile == null or tile.is_queued_for_deletion():
+				continue
+			var over: bool = _void_cells.has(Vector2i(int(floor(tile.position.x / cell_size)), int(floor(tile.position.y / cell_size))))
+			if over and tile.visible:
+				tile.visible = false
+				tile.set_meta("void_hidden", true)
+			elif not over and tile.has_meta("void_hidden"):
+				tile.remove_meta("void_hidden")
+				tile.visible = true

@@ -1,5 +1,5 @@
 # The Journal's content (IR-310): the opening story, then every story scene in level order, grouped by chapter. Seen scenes show their name and Replay;
-# unseen ones show "???" and "Reach Level N". Names come from data/ui/journal.json (placeholders). A replay changes nothing in the save.
+# unseen ones show "???" and "Level N" (IR-373). Names come from data/ui/journal.json (placeholders). A replay changes nothing in the save.
 # Check: run tests/screens/test_journal_ir310.gd with -gselect=test_journal_ir310.
 class_name JournalModel
 extends RefCounted
@@ -15,7 +15,7 @@ static func entries(save: SaveService) -> Array:
 	for beat in MetaRules.STORY_BEAT_LEVELS:
 		var seen: bool = seen_list.has(beat)
 		var title: String = String(titles.get(str(beat), "Scene %d" % beat)) if seen else "???"
-		var button: String = "Replay" if seen else "Reach Level %d" % beat
+		var button: String = "Replay" if seen else "Level %d" % beat
 		if beat == 1 and not seen:
 			button = ""
 		out.append({

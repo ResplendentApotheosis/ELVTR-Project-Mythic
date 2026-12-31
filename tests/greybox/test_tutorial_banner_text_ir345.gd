@@ -178,3 +178,37 @@ func test_IR345_6_the_tutorial_hero_does_not_touch_the_screen_edge() -> void:
 				break
 	if checked == 0:
 		pending("no tutorial hero picture is exposed (hero_rect empty)")
+
+
+## ADDED 31 Dec 2026 (IR-369 test 7, IR-345 note): a TOP banner has one fixed TOP edge at one viewport size and grows DOWNWARD; equal line counts give equal heights, more lines are taller.
+## NEW API (API_CONTRACT_e.md section 3): PromptBubble.place_tutorial(view, board, anchor_y, side, hero_clear, banner_clear, at_top: bool = false): anchor_y is the banner's TOP edge when at_top is true.
+func test_IR345_5b_a_top_banner_has_the_same_top_edge_and_grows_downward() -> void:
+	var probe: PromptBubble = PromptBubble.new()
+	add_child_autofree(probe)
+	var nargs: int = 0
+	for m in probe.get_method_list():
+		if m.name == "place_tutorial":
+			nargs = (m.args as Array).size()
+	if nargs < 7:
+		fail_test("missing API: PromptBubble.place_tutorial(..., at_top: bool = false) has %d arguments, need 7 (API_CONTRACT_e.md section 3)" % nargs)
+		return
+	for i in range(SIZES.size()):
+		var top: float = NAN
+		var heights: Dictionary = {}
+		for e in _entries():
+			var b: PromptBubble = PromptBubble.new()
+			add_child_autofree(b)
+			b.show_line(e.speaker, e.text)
+			var vp: Vector2 = SIZES[i]
+			b.callv("place_tutorial", [vp, Rect2(30.0, 300.0, vp.x - 60.0, vp.x - 60.0), 40.0, "left", [] as Array[Rect2], [] as Array[Rect2], true])
+			await get_tree().process_frame
+			var banner: Rect2 = b.box_rect().merge(b.ribbon_rect())
+			if is_nan(top):
+				top = banner.position.y
+			assert_almost_eq(banner.position.y, top, 0.5, "%s: the same top edge y (the box grows downward)" % _label(e, i))
+			assert_eq(String(b.call("banner_place")) if b.has_method("banner_place") else "?", "top", "%s: banner_place() is top" % _label(e, i))
+			var key: String = "%d" % b.line_count()
+			if heights.has(key):
+				assert_almost_eq(banner.size.y, float(heights[key]), 0.5, "%s: the same line count gives the same height" % _label(e, i))
+			else:
+				heights[key] = banner.size.y

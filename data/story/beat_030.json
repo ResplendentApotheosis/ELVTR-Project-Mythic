@@ -7,7 +7,7 @@
     {
       "speaker": "Binturong",
       "sprites": [
-        {"key": "HERO_binturong_solemn", "x": 300},
+        {"key": "HERO_binturong_solemn", "x": 300, "mirror": true},
         {"key": "MENTOR_MONKEY_idle", "x": 780, "mirror": true}
       ],
       "text": "If the guardians are stone, who will save the forest now?"

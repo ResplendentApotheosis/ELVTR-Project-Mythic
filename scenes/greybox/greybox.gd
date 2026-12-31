@@ -1875,16 +1875,52 @@ func _keep_clear(target: Dictionary) -> Array[Rect2]:
 	return out
 
 
-## IR-256: the banner sits in the band under the board (to the booster row while a booster is needed, else to the bottom edge) and the hero beside it;
-## the board itself is laid out by _layout and never moves for them.
+## IR-369: the banner goes on TOP when the demo item is low and at the bottom when it is high; the hero stands on the opposite side. The demo item is the target cells and the pointer's cells,
+## or (with no cells) the booster button that must be tapped. The banner never covers the move, the hand or that button: when the chosen place would, the other place is used if it is clear.
 func _place_prompt_bubble(target: Dictionary) -> void:
 	_last_target = target
 	_band_state = booster_needed()
 	var board: Rect2 = _board_rect()
-	var banner_bottom: float = size.y - _safe_margins().y - BANNER_PAD   # IR-326: the same bottom edge in every banner
+	var bottom_y: float = size.y - _safe_margins().y - BANNER_PAD   # IR-326: the same bottom edge in every bottom banner
+	var top_y: float = hud.goal_row_bottom() + BANNER_PAD            # IR-369, IR-161: the same top edge in every top banner, just under the goal counter and top bar
 	prompt_bubble.set_viewport_size(size)
-	prompt_bubble.place_tutorial(size, board, banner_bottom, _hero_side_for(target), _keep_clear(target), _move_rects(target))
+	var cells: Array[Vector2i] = []
+	for c in target.get("cells", []):
+		if not cells.has(Vector2i(c)):
+			cells.append(Vector2i(c))
+	for c in _ptr.get("cells", []):
+		if not cells.has(Vector2i(c)):
+			cells.append(Vector2i(c))
+	var points: Array[Vector2] = []
+	var kind: String = String(target.get("kind", "none"))
+	if kind == "button" or kind == "button+cell":
+		var r: Rect2 = hud.booster_rect(String(target.get("button", "")))
+		if r.size.x > 0.0:
+			points.append(r.get_center())
+	var choice: Dictionary = TutorialBannerLayout.choose(board, session.board().height, session.board().width, cells, points)
+	var side: String = String(choice.hero_side)
+	if popups != null and popups.line_popup != null and popups.line_popup.is_visible_in_tree():
+		side = _hero_side_for(target)   # Peach Toss pop-up: the hero keeps away from the tapped piece (IR-252); the pop-up is part of the demo item, so the mean column is not used (IR-369)
+	var at_top: bool = String(choice.place) == "top"
+	var clear: Array[Rect2] = _keep_clear(target)
+	clear.append_array(_move_rects(target))
+	prompt_bubble.place_tutorial(size, board, bottom_y, side, clear, [] as Array[Rect2], false)   # measure first, without any sliding
+	var here: float = _overlap_area(prompt_bubble.banner_rect_at(size, top_y if at_top else bottom_y, at_top), clear)
+	var there: float = _overlap_area(prompt_bubble.banner_rect_at(size, bottom_y if at_top else top_y, not at_top), clear)
+	if here > 0.0 and there < here:
+		at_top = not at_top
+	prompt_bubble.place_tutorial(size, board, top_y if at_top else bottom_y, side, clear, clear, at_top)
 	_move_skip_link_over_banner()
+
+
+## The area of `rect` that lies over the rectangles of `list`.
+func _overlap_area(rect: Rect2, list: Array[Rect2]) -> float:
+	var total: float = 0.0
+	for r in list:
+		if r.size.x > 0.0 and r.intersects(rect):
+			var o: Rect2 = r.intersection(rect)
+			total += o.size.x * o.size.y + 1.0
+	return total
 
 
 ## A board cell's centre in view pixels.

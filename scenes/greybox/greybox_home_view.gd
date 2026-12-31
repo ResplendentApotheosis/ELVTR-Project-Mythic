@@ -1,4 +1,4 @@
-# The landing page (IR-306, option B): coins and a hearts pill with the next-life timer on top, the two-line title, a large Kancil, the hero's
+# The landing page (IR-306, option B): coins and a hearts pill with the next-life timer on top, the two-line title, the four friends in one row (IR-376), the hero's
 # welcome box with "Chapter N", a big "Play Level N" button and a bottom row Journal / Guardians / How to play / Settings.
 # It only shows what LandingModel and HomeScreen say and sends signals back; greybox.gd does the rest. No sound switches, no counts, no reset here.
 # PROVISIONAL (AI, 28 Dec 2026): the layout follows handoffs/playtest-2026-12-28.md section 9; Kancil's idle sprite stands in for the final picture.
@@ -16,10 +16,16 @@ const BOTTOM_GAP: float = 48.0
 const WASH: Color = Color(1.0, 0.96, 0.86, 0.32)   # light wash over the picture so text reads
 const SCREENS: Array[String] = ["journal", "guardians", "how_to_play", "settings"]
 const BUTTON_NAMES: Array[String] = ["JournalButton", "GuardiansButton", "HowToPlayButton", "SettingsButton"]
+const HERO_KEYS: Array[String] = ["binturong", "red_panda", "peafowl", "kancil"]   # IR-376: the draw order, back to front
+const MIRRORED: Array[String] = ["binturong", "peafowl"]   # these look left; the others look right
+const KANCIL_GAP: float = 30.0 / 540.0   # gap between Kancil and Binturong, as a share of the view width (OQ-400 b)
+const OVERLAP: float = 0.05   # a neighbour is tucked this share of its width behind the next hero
 
 var play_button: Button
 var _picture: TextureRect
-var _hero: TextureRect   # IR-346: the big hero, drawn at HeroScale.HERO_PICTURE_SCALE x the landing factor
+var _hero_row: Control          # IR-376: the four heroes stand here, each drawn at HeroScale.square_side("landing", view)
+var _heroes: Dictionary = {}       # key -> TextureRect
+static var _used_rects: Dictionary = {}   # key -> the opaque part of its 512 px picture (Rect2i), read once
 var _picture_key: String = ""
 var _margin: MarginContainer
 var _column: VBoxContainer
@@ -67,22 +73,7 @@ func _ready() -> void:
 	var title: Label = UiKit.label("Zodiac\nForest", 112, "RedLabel")
 	title.name = "TitleLabel"
 	_column.add_child(title)
-	var hero: TextureRect = TextureRect.new()   # placeholder: Kancil's idle sprite until the landing art exists
-	hero.name = "HeroPicture"
-	hero.texture = CharacterArt.texture("HERO_kancil_idle")
-	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hero.size_flags_horizontal = Control.SIZE_SHRINK_CENTER   # IR-346: drawn at its own size, never stretched to fill the space
-	hero.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hero.custom_minimum_size = Vector2.ONE * HeroScale.square_side("landing", Vector2(1080.0, 1920.0))
-	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hero = hero
-	var slot: CenterContainer = CenterContainer.new()   # takes the free height and keeps the hero in the middle of it
-	slot.name = "HeroSlot"
-	slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slot.add_child(hero)
-	_column.add_child(slot)
+	_build_heroes()
 	_message = UiKit.label("", UiKit.FONT_BODY, "RedLabel")
 	_message.name = "MessageLabel"
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -229,7 +220,7 @@ func _layout() -> void:
 	_margin.add_theme_constant_override("margin_top", roundi(EDGE + _safe_top))
 	_margin.add_theme_constant_override("margin_bottom", roundi(BOTTOM_GAP + _safe_bottom))
 	_message.custom_minimum_size = Vector2(content, 0)
-	_hero.custom_minimum_size = Vector2.ONE * HeroScale.square_side("landing", size)
+	_place_heroes()
 	_place_welcome.call_deferred()
 
 
@@ -312,3 +303,70 @@ func stop_welcome_hand() -> void:
 		remove_child(_welcome)
 		_welcome.queue_free()
 		_welcome = null
+
+
+# ---------------------------------------------------------------- the four heroes (IR-376)
+
+## Four TextureRects in one parent; their child order is the draw order (Binturong, Red Panda, Peafowl, Kancil in front).
+func _build_heroes() -> void:
+	_hero_row = Control.new()
+	_hero_row.name = "HeroRow"
+	_hero_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_hero_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hero_row.resized.connect(_place_heroes)
+	for key in HERO_KEYS:
+		var hero: TextureRect = TextureRect.new()
+		hero.name = "LandingHero_%s" % key
+		hero.texture = CharacterArt.texture("HERO_%s_idle" % key)
+		hero.flip_h = MIRRORED.has(key)
+		hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hero_row.add_child(hero)
+		_heroes[key] = hero
+	_hero_row.custom_minimum_size.y = HeroScale.square_side("landing", Vector2(1080.0, 1920.0))
+	_column.add_child(_hero_row)
+
+
+## Where the opaque part of hero `key` is inside its square picture, in canvas px (mirrored heroes are flipped).
+func _opaque(key: String) -> Rect2:
+	if not _used_rects.has(key):
+		_used_rects[key] = (_heroes[key] as TextureRect).texture.get_image().get_used_rect()
+	var u: Rect2i = _used_rects[key]
+	var left: float = float(u.position.x)
+	if MIRRORED.has(key):
+		left = HeroScale.CANVAS - float(u.end.x)
+	return Rect2(left, float(u.position.y), float(u.size.x), float(u.size.y))
+
+
+## Lays the four heroes in a row on one ground line, left to right Red Panda, Kancil, Binturong, Peafowl.
+## Kancil and Binturong keep a gap of 30 / 540 of the view width; the Red Panda and the Peafowl tuck behind their neighbours
+## when the row is too wide for the screen (at the big hero scale it always is).
+func _place_heroes() -> void:
+	if _hero_row == null or _hero_row.size.x <= 0.0:
+		return
+	var side: float = HeroScale.square_side("landing", size)
+	var s: float = side / HeroScale.CANVAS
+	var width: Dictionary = {}
+	for key in HERO_KEYS:
+		width[key] = _opaque(key).size.x * s
+		(_heroes[key] as TextureRect).size = Vector2(side, side)
+	var gap: float = size.x * KANCIL_GAP
+	var block: float = float(width.kancil) + gap + float(width.binturong)
+	var kancil_left: float = (_hero_row.size.x - block) / 2.0
+	# keep the whole squares of Kancil and Binturong on screen too (the transparent edges): slide the pair inside these limits
+	var lowest: float = _opaque("kancil").position.x * s
+	var panda: Rect2 = _opaque("red_panda")   # the Red Panda stands at the left edge at the very least, and Kancil must stay right of his middle
+	lowest = maxf(lowest, (panda.position.x + panda.size.x / 2.0) * s - float(width.kancil) / 2.0 + 4.0)
+	var highest: float = _hero_row.size.x - side + _opaque("binturong").position.x * s - float(width.kancil) - gap
+	if lowest <= highest:
+		kancil_left = clampf(kancil_left, lowest, highest)
+	var binturong_left: float = kancil_left + float(width.kancil) + gap
+	var left: Dictionary = {"kancil": kancil_left, "binturong": binturong_left}
+	left["red_panda"] = maxf(0.0, kancil_left - float(width.red_panda) * (1.0 - OVERLAP))
+	left["peafowl"] = minf(_hero_row.size.x - float(width.peafowl), binturong_left + float(width.binturong) - float(width.peafowl) * OVERLAP)
+	var top: float = maxf(0.0, (_hero_row.size.y - side) / 2.0)
+	for key in HERO_KEYS:
+		var x: float = float(left[key]) - _opaque(key).position.x * s
+		x = clampf(x, 0.0, maxf(_hero_row.size.x - side, 0.0))   # the whole square stays on screen, not only the opaque part
+		(_heroes[key] as TextureRect).position = Vector2(x, top)
