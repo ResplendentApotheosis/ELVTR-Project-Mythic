@@ -13,7 +13,7 @@ static var LANDING_SETTLE_GUARD: bool = true
 ## The window snaps every 2D transform and vertex to a whole screen pixel (the two rendering/2d/snap settings, applied to the viewport at run time).
 static var VIEWPORT_PIXEL_SNAP: bool = true
 ## The game draws at most 60 frames a second, so a 120 Hz phone does not alternate frame lengths.
-static var FPS_CAP_60: bool = false
+static var FPS_CAP_60: bool = true
 ## Counts every change of a switch, so a view can notice (it polls this number) and redraw.
 static var version: int = 0
 ## While on, the board view writes every shiver (a piece reversing direction) to user://shiver_log.txt with the frame, the cell and the name of the code that wrote the position. A throwaway file, never the save.
