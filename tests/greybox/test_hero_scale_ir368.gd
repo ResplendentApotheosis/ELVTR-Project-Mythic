@@ -64,7 +64,8 @@ func test_IR368_4_popup_and_landing_heroes_are_the_constant_times_the_factor() -
 		for screen in ["popup", "story", "tutorial"]:
 			var want: float = 512.0 * 1.05 * view_factor(view)
 			assert_almost_eq(HeroScale.square_side(screen, view), want, want * 0.001, "%s at %s: 512 x 1.05 x view factor (factor 1.0)" % [screen, view])
-		# landing: 1.05 x its factor (OQ-394 c leaves the factor open, so it is read, not typed)
+		# landing: 1.05 x 0.78 (IR-378, 31 Dec 2026; was read from the constant)
+		assert_almost_eq(float((load(HS) as GDScript).get_script_constant_map().SCREEN_FACTOR.get("landing", 1.0)), 0.78, 0.0001, "IR-378: landing factor 0.78")
 		var lf: float = float((load(HS) as GDScript).get_script_constant_map().SCREEN_FACTOR.get("landing", 1.0))
 		var want_l: float = 512.0 * 1.05 * lf * view_factor(view)
 		assert_almost_eq(HeroScale.square_side("landing", view), want_l, want_l * 0.001, "landing at %s: 512 x 1.05 x landing factor x view factor" % view)

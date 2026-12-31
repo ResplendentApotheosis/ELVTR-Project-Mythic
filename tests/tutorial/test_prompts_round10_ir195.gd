@@ -25,10 +25,10 @@ const TEXTS: Dictionary = {
 	"36.unlock": ["Peafowl", "This is my Feather Fan! Tap it to shuffle the whole board when you are stuck."],
 	"36.after_first_use": ["Peafowl", "A fresh board! You have 2 more free tries."],
 	# Level 38 wording is the owner's FINAL text (28 Dec 2026); owner approved the reword on 26 Dec 2026.
-	"26.start": ["Monkey", "This glowing fragment is a piece of the Rat's soul. It is lying loose, so bring it down to the bottom row to collect it."],   # CHANGED 28 Dec 2026 (IR-301)
+	"26.start": ["Monkey", "This glowing fragment is a piece of the Rat's soul. It is trapped inside a pangolin cocoon. Match next to the cocoon to break it free."],   # CHANGED 28 Dec 2026 (IR-301)
 	"26.after_first_collect": ["Monkey", "One piece of the Rat's soul is safe! Gather them all and a guardian can wake."],   # NEW 28 Dec 2026 (IR-301); the id is the engineer's default, OQ-369 (d)
 	"34.start": ["Red Panda", "A lost hatchling! Clear the pieces under it. Bring it to the bottom row to save it."],
-	"38.start": ["Monkey", "This soul fragment is clinging to a piece. Bring that piece to the bottom row to collect it."],
+	"38.start": ["Monkey", "Here is a loose soul fragment. Bring it down to the bottom row to save it."],
 	"11.after_first_tap": ["Kancil", "Use this whenever you are stuck!"],
 }
 
