@@ -56,6 +56,7 @@ func set_switch(switch_name: String, on: bool) -> void:
 			DebugSwitches.apply_fps_cap()
 	if is_inside_tree():
 		DebugSwitches.apply_to(get_viewport())
+	DebugSwitches.version += 1
 
 
 ## Builds one CheckBox per switch (each press calls set_switch). Used by the Settings screen.

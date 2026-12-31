@@ -566,16 +566,16 @@ static func _texture(key: String) -> Texture2D:
 		return null
 	var value: Variant = textures[key]
 	if value is Texture2D:
-		return value as Texture2D
+		return MipTextures.for_texture(value as Texture2D)
 	var path: String = String(value)
 	if _loaded.has(path):
-		return _loaded[path] as Texture2D
+		return MipTextures.for_texture(_loaded[path] as Texture2D)
 	if path == "" or not ResourceLoader.exists(path):
 		return null
 	var texture: Texture2D = load(path) as Texture2D
 	if texture != null:
 		_loaded[path] = texture
-	return texture
+	return MipTextures.for_texture(texture)
 
 
 ## Draws the image for `key` filling `rect`. With `turned`, the image is turned 90 degrees about the rect's centre

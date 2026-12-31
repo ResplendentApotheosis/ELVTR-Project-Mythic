@@ -97,6 +97,7 @@ func _process(delta: float) -> void:
 					FxPool.release(n as Node)
 			_warm_nodes = []
 			_warm_frames = 0
+	_follow_debug_switches()
 	if board == null:
 		return
 	for t in _tiles.values():
@@ -112,6 +113,21 @@ func _process(delta: float) -> void:
 	_run_bubble(delta)
 	swap_demo_tick(delta)
 	wiggle_tick(delta)
+
+
+var _switch_version: int = -1   # the DebugSwitches.version this view last applied
+
+## Debug switches (IR-360) can be ticked while playing: when one changed, the board layer and every piece are redrawn with the new texture filter and pictures.
+func _follow_debug_switches() -> void:
+	if _switch_version == DebugSwitches.version:
+		return
+	_switch_version = DebugSwitches.version
+	texture_filter = DebugSwitches.piece_filter()
+	for t in _tiles.values():
+		(t as GreyboxPieceTile).queue_redraw()
+	for g in _ghosts.values():
+		(g as GreyboxPieceTile).queue_redraw()
+	_redraw_all()
 
 
 ## IR-166: a special lying still breathes between 100% and 103% (a slow, smooth wave); every other picture on a still board stays

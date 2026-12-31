@@ -173,7 +173,7 @@ func _add_test_switches() -> void:
 	if not DebugPanel.available():
 		return
 	var panel: DebugPanel = DebugPanel.new()
-	for pair in [["WobbleTestSwitch", "SWAP_WOBBLE_ENABLED", "Wobble (test)"], ["LandingTestSwitch", "LANDING_JUICE_ENABLED", "Landing squash (test)"]]:
+	for pair in _test_rows(panel):
 		var b: Button = UiKit.button("", true, Vector2(0, 110))
 		b.name = String(pair[0])
 		b.toggle_mode = true
@@ -187,3 +187,11 @@ func _add_test_switches() -> void:
 		content.add_child(b)
 	content.add_child(panel)   # kept in the tree so the switches can apply to the window; it has no rows of its own
 	panel.visible = false
+
+
+## Every debug switch as [button name, switch name, label]: the two juice switches and the step-7 experiments (IR-360), one button each.
+func _test_rows(panel: DebugPanel) -> Array:
+	var rows: Array = []
+	for n in panel.switch_names():
+		rows.append([n.to_pascal_case() + "TestSwitch", n, panel.label_of(n)])
+	return rows
