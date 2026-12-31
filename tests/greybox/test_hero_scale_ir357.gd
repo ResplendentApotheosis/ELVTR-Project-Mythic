@@ -98,5 +98,6 @@ func test_IR357_6_popup_and_landing_hero_scale_is_the_constant_times_factor() ->
 	for i in range(VIEWS.size()):
 		var want: float = 512.0 * SCALE * float(f.get("popup", 1.0)) * view_factor(VIEWS[i])
 		assert_almost_eq(HeroScale.square_side("popup", VIEWS[i]), want, want * 0.001, "%s: pop-up hero box is 512 x 1.05 x factor x view factor" % VIEW_NAMES[i])
+		assert_almost_eq(float(f.get("landing", 1.0)), 0.78, 0.0001, "IR-378: landing factor 0.78 (drawn 0.819)")
 		var want_l: float = 512.0 * SCALE * float(f.get("landing", 1.0)) * view_factor(VIEWS[i])
 		assert_almost_eq(HeroScale.square_side("landing", VIEWS[i]), want_l, want_l * 0.001, "%s: landing hero box" % VIEW_NAMES[i])

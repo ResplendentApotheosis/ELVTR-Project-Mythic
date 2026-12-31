@@ -5,7 +5,7 @@
 extends GutTest
 
 const TA := preload("res://tests/helpers/tutorial_api.gd")
-const STEP1: String = "This glowing fragment is a piece of the Rat's soul. It is lying loose, so bring it down to the bottom row to collect it."
+const STEP1: String = "This glowing fragment is a piece of the Rat's soul. It is trapped inside a pangolin cocoon. Match next to the cocoon to break it free."
 const STEP2: String = "One piece of the Rat's soul is safe! Gather them all and a guardian can wake."
 const PRONOUNS: Array[String] = ["he", "she", "his", "her", "him"]
 
@@ -53,10 +53,10 @@ func test_IR301_1_level_26_holds_exactly_two_monkey_entries_with_the_exact_texts
 	assert_eq(String((b.get("after_first_collect", {}) as Dictionary).get("text", "")), STEP2, "step 2 is `after_first_collect` (OQ-369 (d) default)")
 
 
-func test_IR301_2_no_cocoon_sealed_and_no_pronoun_for_the_rat() -> void:
+func test_IR301_2_cocoon_only_in_start_no_sealed_and_no_pronoun_for_the_rat() -> void:
 	for k in _block():
 		var text: String = String((_block()[k] as Dictionary).get("text", "")).to_lower()
-		assert_false(text.contains("cocoon"), "%s: no 'cocoon'" % k)
+		assert_eq(text.contains("cocoon"), k == "start", "%s: IR-377: cocoon only in 26.start" % k)
 		assert_false(text.contains("sealed"), "%s: no 'sealed'" % k)
 		var words: PackedStringArray = text.replace(".", " ").replace(",", " ").replace("!", " ").split(" ", false)
 		for w in PRONOUNS:

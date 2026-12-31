@@ -72,18 +72,18 @@ func test_report_remaining_worried_story_panels() -> void:
 
 # ---- (3) tutorial prompts for levels 26 and 38
 
-func test_level_38_prompt_says_clinging_to_a_piece() -> void:
+func test_level_38_prompt_says_loose_fragment_ir377() -> void:
 	var t: String = String(TutorialPrompts.prompt(38, "start").get("text", ""))
 	assert_ne(t, "", "level 38 start prompt exists")
-	assert_eq(t, "This soul fragment is clinging to a piece. Bring that piece to the bottom row to collect it.")
+	assert_eq(t, "Here is a loose soul fragment. Bring it down to the bottom row to save it.")   # CHANGED 31 Dec 2026 (IR-377)
 	assert_false(t.contains("riding on a piece"), "old wording gone: " + t)
 
 
-func test_level_26_prompt_does_not_say_cocoon_and_says_loose() -> void:
+func test_level_26_prompt_says_pangolin_cocoon_ir377() -> void:
 	var t: String = String(TutorialPrompts.prompt(26, "start").get("text", ""))
 	assert_ne(t, "", "level 26 start prompt exists")
-	assert_false(t.to_lower().contains("sealed in a cocoon"), "old wording gone: " + t)
-	assert_true(t.to_lower().contains("loose"), "says the fragment is loose: " + t)
+	assert_false(t.to_lower().contains("sealed in a cocoon"), "old wording gone: " + t)   # IR-377: cocoon is now wanted
+	assert_true(t.contains("pangolin cocoon") and t.contains("Match next to"), "IR-377 wording: " + t)
 
 
 func test_changed_prompts_still_pass_the_prompt_file_check() -> void:
