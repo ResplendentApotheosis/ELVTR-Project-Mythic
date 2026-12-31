@@ -15,7 +15,7 @@ const PACE_FACTOR: float = 1.15
 ## IR-286 / IR-359: the swap wobble (the ease-out-back overshoot of IR-145), OFF by default. A debug switch the owner can tick at run time (DebugPanel); the PLAN never reads it, only the view does.
 static var SWAP_WOBBLE_ENABLED: bool = false
 ## IR-359: the landing squash, dip and return (IR-147), OFF by default. Same rule: the plan keeps its numbers, the view reads the switch.
-static var LANDING_JUICE_ENABLED: bool = false
+static var LANDING_JUICE_ENABLED: bool = true   # v2-1: ON in this branch (v1: false); the landing experiment is only visible with it on
 ## IR-287: the longest a cleared cell may stay empty, counted from its pop start (0.25 s plus the pace).
 const EMPTY_LIMIT: float = 0.29
 const EMPTY_CELL_MAX: float = 0.50   # owner 29 Dec 2026 (OQ-377): no single cell stays empty for this long or longer (a lantern's own float wait excepted)
@@ -136,8 +136,8 @@ const MOVE_PLAN_CAP: float = 2.5 * PACE_FACTOR   # IR-232 (1) (27 Dec 2026): no 
 const POP_FALL_GAP: float = 0.0   # IR-224: a piece falls into a cell in the frame its pop starts (0 to 1 frame later)
 const STAGGER: float = 0.02       # IR-147: each falling column starts this much later than the one before ...
 const STAGGER_MAX: float = 0.05   # ... but never more than this
-const SQUASH_TIME: float = 0.08   # IR-130: the landing squash
-const SQUASH_SCALE: float = 0.88
+const SQUASH_TIME: float = 0.04   # IR-130: the landing squash (v2-1; v1: 0.08)
+const SQUASH_SCALE: float = 0.93   # v2-1 (v1: 0.88)
 const FIRE: float = 0.15          # provisional: Rocket, Orb, combo and Crane flashes
 const HIT: float = 0.1            # provisional
 const OBSTACLE_GONE: float = 0.1  # provisional
@@ -229,7 +229,11 @@ const SKIP_AFTER: float = 1.5     # IR-154: the Skip button shows for any plan l
 ## IR-171: the least a step may be squeezed to (seconds), in ONE place. A "fire" step uses its name as the key, any other step its type.
 const STEP_FLOORS: Dictionary = {"default": 0.12, "orb_whirl": ORB_WHIRL_TIME, "wait": 0.05, "crane_react": 0.35 * PACE_FACTOR, "crane_takeoff": 0.40 * PACE_FACTOR, "snap": 0.0}
 ## IR-147: what happens when a fallen piece lands (the view reads these; JuiceCurves.land_offset is the same curve).
-const LAND: Dictionary = {"squash": [1.12, 0.88], "squash_time": 0.06, "return_time": 0.10, "return_ease": "back", "overshoot": 0.04, "settle_time": 0.12}
+const LAND: Dictionary = {"squash": [1.07, 0.93], "squash_time": 0.04, "return_time": 0.07, "return_ease": "back", "overshoot": 0.025, "settle_time": 0.12}   # v2-1
+const LAND_V1: Dictionary = {"squash": [1.12, 0.88], "squash_time": 0.06, "return_time": 0.10, "return_ease": "back", "overshoot": 0.04, "settle_time": 0.12}
+## The landing numbers in use (LAND with the v2-1 experiment on, LAND_V1 off).
+static func land_dict() -> Dictionary:
+	return (LAND if JuiceCurves.LANDING_V2 else LAND_V1).duplicate(true)
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 
 ## A new piece whose colour can't be known from the events (it was refilled, then destroyed by a special
@@ -1603,7 +1607,7 @@ static func fall_step_for(moves: Array) -> Dictionary:
 			columns.append(x)
 	var delays: Dictionary = column_delays(columns)
 	var base: float = clampf(FALL_BASE + FALL_PER_CELL * float(longest - 1), FALL_BASE, FALL_MAX)
-	return {"type": "fall", "moves": moves.duplicate(true), "ease": "quad_in", "stagger": STAGGER, "land": LAND.duplicate(true), "fall_time": base, "column_delays": delays,
+	return {"type": "fall", "moves": moves.duplicate(true), "ease": "quad_in", "stagger": STAGGER, "land": land_dict(), "fall_time": base, "column_delays": delays,
 		"duration": base + _largest(delays)}
 
 
@@ -1634,7 +1638,7 @@ static func _spawn_step(pieces: Array, cells: Array[Vector2i], fall: Dictionary,
 	var rise: Dictionary = {}
 	for c in cells:
 		rise[c.x] = int(rise.get(c.x, 0)) + 1
-	var step: Dictionary = {"type": "spawn", "pieces": pieces, "rise": rise, "ease": "quad_in", "stagger": STAGGER, "land": LAND.duplicate(true),
+	var step: Dictionary = {"type": "spawn", "pieces": pieces, "rise": rise, "ease": "quad_in", "stagger": STAGGER, "land": land_dict(),
 		"scale_from": JuiceCurves.SPAWN_FROM, "scale_to": 1.0, "scale_ease": "back", "grow_time": JuiceCurves.SPAWN_TIME}
 	if fall_index >= 0:
 		step["with"] = fall_index
@@ -1675,7 +1679,7 @@ static func _landed_cells(moves: Array) -> Array[Vector2i]:
 
 ## IR-130: a tiny squash on the cells that just landed. It never blocks: the next clear can start at once.
 static func _add_squash(steps: Array[Dictionary], cells: Array[Vector2i]) -> void:
-	steps.append({"type": "squash", "cells": cells.duplicate(), "scale": SQUASH_SCALE, "duration": SQUASH_TIME,
+	steps.append({"type": "squash", "cells": cells.duplicate(), "scale": SQUASH_SCALE if JuiceCurves.LANDING_V2 else 0.88, "duration": SQUASH_TIME if JuiceCurves.LANDING_V2 else 0.08,
 		"blocks": false, "lead": 0.0})
 
 

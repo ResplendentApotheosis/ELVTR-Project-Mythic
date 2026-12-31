@@ -7,6 +7,7 @@ extends VBoxContainer
 const ROWS: Array = [
 	["SWAP_WOBBLE_ENABLED", "Wobble (test)"],
 	["LANDING_JUICE_ENABLED", "Landing squash (test)"],
+	["LANDING_V2", "Landing v2 squash and fall (test)"],
 	["PIECE_MIPMAPS", "Smooth piece pictures (test)"],
 	["PIECE_PIXEL_SNAP", "Snap pieces to pixels (test)"],
 	["LANDING_SETTLE_GUARD", "Landing guard (test)"],
@@ -37,6 +38,7 @@ func is_on(switch_name: String) -> bool:
 	match switch_name:
 		"SWAP_WOBBLE_ENABLED": return AnimationSteps.SWAP_WOBBLE_ENABLED
 		"LANDING_JUICE_ENABLED": return AnimationSteps.LANDING_JUICE_ENABLED
+		"LANDING_V2": return JuiceCurves.LANDING_V2
 		"PIECE_MIPMAPS": return DebugSwitches.PIECE_MIPMAPS
 		"PIECE_PIXEL_SNAP": return DebugSwitches.PIECE_PIXEL_SNAP
 		"LANDING_SETTLE_GUARD": return DebugSwitches.LANDING_SETTLE_GUARD
@@ -48,6 +50,7 @@ func set_switch(switch_name: String, on: bool) -> void:
 	match switch_name:
 		"SWAP_WOBBLE_ENABLED": AnimationSteps.SWAP_WOBBLE_ENABLED = on
 		"LANDING_JUICE_ENABLED": AnimationSteps.LANDING_JUICE_ENABLED = on
+		"LANDING_V2": JuiceCurves.LANDING_V2 = on
 		"PIECE_MIPMAPS": DebugSwitches.PIECE_MIPMAPS = on
 		"PIECE_PIXEL_SNAP": DebugSwitches.PIECE_PIXEL_SNAP = on
 		"LANDING_SETTLE_GUARD": DebugSwitches.LANDING_SETTLE_GUARD = on
