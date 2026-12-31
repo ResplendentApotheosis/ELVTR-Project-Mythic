@@ -1,3 +1,4 @@
+# CHANGED 31 Dec 2026 (IR-368, TRIAL): the numbers below are 1.05 and tutorial factor 1.0 (were 0.7225 and 0.80); story / tutorial is 1.0 (was 1.25).
 # GUT tests for IR-346 (30 Dec 2026, OWNER DECISION, owner playtest item 3: Red Panda looked far bigger than Kancil in the tutorials at levels 3, 12, 34): ONE hero picture scale, read from the
 # full 512 px canvas and never from the visible part, on every screen: drawn = HERO_PICTURE_SCALE x SCREEN_FACTOR[screen] x view_factor; story 1.0, tutorial 0.80, pop-up and landing 1.0 (OQ-386 (a)
 # default A, AI PROVISIONAL); the Monkey is 1.4 times. ORIGINAL_HERO_SCALE and the opaque-height check are gone.
@@ -52,16 +53,16 @@ func test_IR346_1_one_constant_story_scale_is_that_constant_no_original_hero_sca
 	if not _need():
 		return
 	var c: Dictionary = _consts()
-	assert_almost_eq(float(c.HERO_PICTURE_SCALE), 0.7225, 0.0001, "IR-357: HERO_PICTURE_SCALE is 0.7225 (was 0.85)")
+	assert_almost_eq(float(c.HERO_PICTURE_SCALE), 1.05, 0.0001, "IR-368 (TRIAL, 31 Dec 2026): HERO_PICTURE_SCALE is 1.05 (was 0.7225)")
 	assert_eq((load("res://src/story/story_scene.gd") as GDScript).get_script_constant_map().get("HERO_STORY_SCALE", -1.0), c.HERO_PICTURE_SCALE, "StoryScene.HERO_STORY_SCALE == HERO_PICTURE_SCALE")
 	assert_false((load("res://scenes/greybox/prompt_bubble.gd") as GDScript).get_script_constant_map().has("ORIGINAL_HERO_SCALE"), "PromptBubble.ORIGINAL_HERO_SCALE does not exist")
 	assert_true(c.has("SCREEN_FACTOR"), "HeroScale.SCREEN_FACTOR exists")
 	if c.has("SCREEN_FACTOR"):
 		var f: Dictionary = c.SCREEN_FACTOR
 		assert_almost_eq(float(f.get("story", -1.0)), 1.0, 0.0001, "story factor 1.0")
-		assert_almost_eq(float(f.get("tutorial", -1.0)), 0.80, 0.0001, "tutorial factor 0.80")
+		assert_almost_eq(float(f.get("tutorial", -1.0)), 1.0, 0.0001, "IR-368: tutorial factor 1.0 (was 0.80)")
 		assert_almost_eq(float(f.get("popup", -1.0)), 1.0, 0.0001, "pop-up factor 1.0 (OQ-386 a, PROVISIONAL)")
-		assert_almost_eq(float(f.get("landing", -1.0)), 1.0, 0.0001, "landing factor 1.0 (OQ-386 a, PROVISIONAL)")
+		assert_almost_eq(float(f.get("landing", -1.0)), 0.6, 0.0001, "IR-368 / IR-376 (31 Dec 2026, PROVISIONAL, OQ-394 c): landing factor 0.6 (landing hero 1.05 x 0.6 = 0.63)")
 	assert_almost_eq(float(c.get("MONKEY_RATIO", 0.0)), 1.4, 0.0001, "the Monkey is 1.4 times")
 
 
@@ -99,8 +100,8 @@ func test_IR346_3_each_tutorial_hero_is_drawn_at_080_times_the_picture_scale_the
 	for i in range(VIEWS.size()):
 		for sp in SPEAKERS:
 			var got: float = await tutorial_bubble_scale(sp, VIEWS[i])
-			var want: float = 0.80 * h * view_factor(VIEWS[i]) * (1.4 if sp == "Monkey" else 1.0)
-			assert_almost_eq(got, want, want * REL, "%s at %s: drawn canvas scale %.4f is %.4f (0.80 x HERO_PICTURE_SCALE%s)" % [sp, VIEW_NAMES[i], got, want, " x 1.4" if sp == "Monkey" else ""])
+			var want: float = 1.0 * h * view_factor(VIEWS[i]) * (1.4 if sp == "Monkey" else 1.0)
+			assert_almost_eq(got, want, want * REL, "%s at %s: drawn canvas scale %.4f is %.4f (1.0 x HERO_PICTURE_SCALE%s, IR-368)" % [sp, VIEW_NAMES[i], got, want, " x 1.4" if sp == "Monkey" else ""])
 
 
 func test_IR346_2_red_panda_and_kancil_have_the_same_drawn_scale_at_levels_3_12_34() -> void:
@@ -117,7 +118,7 @@ func test_IR346_2_red_panda_and_kancil_have_the_same_drawn_scale_at_levels_3_12_
 				fail_test("level %d at %s: no banner shows" % [level, VIEW_NAMES[i]])
 				continue
 			var got: float = picture_scale(bubble.get("_portrait") as TextureRect, true)
-			var want: float = 0.80 * h * view_factor(VIEWS[i]) * (1.4 if bubble.speaker() == "Monkey" else 1.0)
+			var want: float = 1.0 * h * view_factor(VIEWS[i]) * (1.4 if bubble.speaker() == "Monkey" else 1.0)
 			assert_almost_eq(got, want, want * REL, "level %d (%s) at %s: drawn scale %.4f equals %.4f" % [level, bubble.speaker(), VIEW_NAMES[i], got, want])
 			if bubble.speaker() == "Kancil":
 				kancil = got
@@ -126,7 +127,7 @@ func test_IR346_2_red_panda_and_kancil_have_the_same_drawn_scale_at_levels_3_12_
 		assert_almost_eq(rp, k, k * REL, "%s: Red Panda %.4f and Kancil %.4f are equal" % [VIEW_NAMES[i], rp, k])
 
 
-func test_IR346_5_the_same_pose_in_the_story_is_1_25_times_the_tutorial_scale() -> void:
+func test_IR346_5_the_same_pose_in_the_story_is_1_0_times_the_tutorial_scale() -> void:
 	if not _need():
 		return
 	for i in range(VIEWS.size()):
@@ -134,17 +135,17 @@ func test_IR346_5_the_same_pose_in_the_story_is_1_25_times_the_tutorial_scale() 
 		for key in [["HERO_kancil_idle", "Kancil"], ["MENTOR_MONKEY_idle", "Monkey"]]:
 			var story: float = StoryScene.page_sprites_rects([{"key": key[0], "x": 540}], VIEWS[i], box)[0].size.x / 512.0
 			var tut: float = await tutorial_bubble_scale(String(key[1]), VIEWS[i])
-			assert_almost_eq(story / tut, 1.25, 1.25 * REL, "%s at %s: story %.4f / tutorial %.4f is 1.25" % [key[1], VIEW_NAMES[i], story, tut])
+			assert_almost_eq(story / tut, 1.0, 1.0 * REL, "%s at %s: story %.4f / tutorial %.4f is 1.0 (IR-368)" % [key[1], VIEW_NAMES[i], story, tut])
 
 
 func test_IR346_4a_the_landing_page_hero_is_drawn_at_the_picture_scale_times_its_factor() -> void:
 	if not _need():
 		return
 	var h: float = float(_consts().HERO_PICTURE_SCALE)
-	var f: float = float((_consts().get("SCREEN_FACTOR", {}) as Dictionary).get("landing", 1.0))
+	var f: float = float((_consts().get("SCREEN_FACTOR", {}) as Dictionary).get("landing", 0.6))
 	for i in range(VIEWS.size()):
 		var scene: Control = await _open_home(VIEWS[i])
-		var hero: TextureRect = (scene.get("home_view") as Node).find_child("HeroPicture", true, false) as TextureRect
+		var hero: TextureRect = (scene.get("home_view") as Node).find_child("LandingHero_kancil", true, false) as TextureRect   # CHANGED 31 Dec 2026 (IR-376): the four-hero row; Kancil is drawn at the same one scale
 		assert_not_null(hero, "the landing hero picture exists at %s" % VIEW_NAMES[i])
 		if hero == null:
 			continue

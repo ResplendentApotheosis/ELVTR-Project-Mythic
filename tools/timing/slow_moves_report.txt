@@ -1,8 +1,8 @@
 # slow moves report
 runs: levels=1,2,3,4,5,6,7,8,9,10,15,17,18,20,21,24,25,30,35 seeds=1,2,3,4,5,6,7,8 moves=30
 moves measured: 1677
-plans over 2.5 s: 215
-# plans over 2.875 s (IR-232 cap, 2.5 s x pace 1.15): 0; over a raw 2.5 s: 215
+plans over 2.5 s: 216
+# plans over 2.875 s (IR-232 cap, 2.5 s x pace 1.15): 0; over a raw 2.5 s: 216
 # crane_lift_frame frames per level (IR-367 (5a), at most 1 frame each): { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 15: 0, 17: 0, 18: 0, 20: 0, 21: 0, 24: 0, 25: 0, 30: 0, 35: 0 }; BUG rows: 0
 L1 seed 4 move 4 col 2 row 7 bare 0.00 live_bare 0.52 held fading group a class other_visible cause logic rule IR-367
 L2 seed 1 move 7 col 8 row 4 bare 0.00 live_bare 0.52 held obstacle group a class crane_clears_first cause logic rule IR-367
@@ -49,15 +49,15 @@ L6 seed 5 move 3 col 7 row 2 bare 0.00 live_bare 0.67 held fading group a class 
 L6 seed 6 move 1 col 0 row 3 bare 0.00 live_bare 0.55 held obstacle group a class crane_clears_first cause presentation rule IR-367
 L7 seed 5 move 5 col 5 row 6 bare 0.00 live_bare 0.52 held crane_slot group a class crane_flight cause presentation rule IR-367
 L7 seed 6 move 3 col 3 row 7 bare 0.00 live_bare 0.98 held crane_slot group a class crane_flight cause logic rule IR-367
-L8 seed 1 move 1 col 3 row 4 bare 0.00 live_bare 0.53 held obstacle group a class crane_clears_first cause presentation rule IR-367
+L8 seed 1 move 1 col 3 row 4 bare 0.00 live_bare 0.88 held obstacle group a class crane_clears_first cause presentation rule IR-367
 L8 seed 1 move 2 col 5 row 7 bare 0.00 live_bare 0.67 held fading group a class other_visible cause logic rule IR-367
 L8 seed 2 move 7 col 0 row 2 bare 0.00 live_bare 0.78 held fading group a class other_visible cause logic rule IR-367
 L8 seed 2 move 11 col 2 row 0 bare 0.00 live_bare 0.57 held fading group a class other_visible cause presentation rule IR-367
 L8 seed 2 move 12 col 1 row 0 bare 0.00 live_bare 0.60 held fading group a class other_visible cause presentation rule IR-367
-L8 seed 3 move 1 col 3 row 4 bare 0.00 live_bare 0.53 held obstacle group a class crane_clears_first cause presentation rule IR-367
+L8 seed 3 move 1 col 3 row 4 bare 0.00 live_bare 0.88 held obstacle group a class crane_clears_first cause presentation rule IR-367
 L8 seed 3 move 2 col 0 row 1 bare 0.00 live_bare 0.72 held obstacle group a class crane_clears_first cause presentation rule IR-367
-L8 seed 4 move 1 col 3 row 4 bare 0.00 live_bare 0.53 held obstacle group a class crane_clears_first cause presentation rule IR-367
-L8 seed 5 move 1 col 3 row 4 bare 0.00 live_bare 0.53 held obstacle group a class crane_clears_first cause presentation rule IR-367
+L8 seed 4 move 1 col 3 row 4 bare 0.00 live_bare 0.88 held obstacle group a class crane_clears_first cause presentation rule IR-367
+L8 seed 5 move 1 col 3 row 4 bare 0.00 live_bare 0.88 held obstacle group a class crane_clears_first cause presentation rule IR-367
 L8 seed 5 move 5 col 0 row 1 bare 0.00 live_bare 0.73 held obstacle group a class crane_clears_first cause presentation rule IR-367
 L8 seed 5 move 6 col 0 row 3 bare 0.00 live_bare 0.83 held fading group a class other_visible cause logic rule IR-367
 L8 seed 5 move 7 col 0 row 1 bare 0.00 live_bare 0.60 held fading group a class other_visible cause presentation rule IR-367
@@ -65,11 +65,11 @@ L8 seed 5 move 8 col 0 row 1 bare 0.00 live_bare 0.65 held fading group a class 
 L8 seed 5 move 18 col 0 row 7 bare 0.00 live_bare 0.98 held fading group a class other_visible cause presentation rule IR-367
 L8 seed 6 move 11 col 0 row 1 bare 0.00 live_bare 0.53 held fading group a class other_visible cause logic rule IR-367
 L8 seed 6 move 15 col 8 row 1 bare 0.00 live_bare 0.52 held obstacle group a class crane_clears_first cause presentation rule IR-367
-L8 seed 7 move 1 col 3 row 4 bare 0.00 live_bare 0.53 held obstacle group a class crane_clears_first cause presentation rule IR-367
+L8 seed 7 move 1 col 3 row 4 bare 0.00 live_bare 0.88 held obstacle group a class crane_clears_first cause presentation rule IR-367
 L8 seed 7 move 9 col 0 row 7 bare 0.00 live_bare 1.12 held fading group a class other_visible cause presentation rule IR-367
 L8 seed 7 move 11 col 6 row 4 bare 0.00 live_bare 0.68 held fading group a class other_visible cause presentation rule IR-367
 L8 seed 7 move 12 col 5 row 3 bare 0.00 live_bare 0.80 held obstacle group a class crane_clears_first cause presentation rule IR-367
-L8 seed 8 move 1 col 3 row 4 bare 0.00 live_bare 0.53 held obstacle group a class crane_clears_first cause presentation rule IR-367
+L8 seed 8 move 1 col 3 row 4 bare 0.00 live_bare 0.88 held obstacle group a class crane_clears_first cause presentation rule IR-367
 L8 seed 8 move 11 col 8 row 1 bare 0.00 live_bare 0.52 held obstacle group a class crane_clears_first cause presentation rule IR-367
 L8 seed 8 move 12 col 5 row 7 bare 0.00 live_bare 0.98 held crane_slot group a class crane_flight cause logic rule IR-367
 L9 seed 1 move 4 col 0 row 2 bare 0.00 live_bare 0.65 held fading group a class other_visible cause presentation rule IR-367
@@ -91,7 +91,7 @@ L10 seed 5 move 1 col 3 row 5 bare 0.00 live_bare 0.60 held lantern group a clas
 L10 seed 6 move 2 col 5 row 5 bare 0.00 live_bare 1.13 held lantern group a class lantern cause presentation rule IR-367
 L10 seed 7 move 1 col 3 row 5 bare 0.00 live_bare 2.10 held lantern group a class lantern cause presentation rule IR-367
 L10 seed 7 move 2 col 6 row 3 bare 0.00 live_bare 1.18 held lantern group a class lantern cause presentation rule IR-367
-L10 seed 7 move 4 col 0 row 6 bare 0.00 live_bare 1.92 held fading group a class other_visible cause logic rule IR-367
+L10 seed 7 move 4 col 0 row 6 bare 0.00 live_bare 1.27 held fading group a class other_visible cause presentation rule IR-367
 L10 seed 8 move 7 col 3 row 6 bare 0.00 live_bare 0.60 held fading group a class other_visible cause logic rule IR-367
 L10 seed 8 move 8 col 5 row 6 bare 0.00 live_bare 0.60 held fading group a class other_visible cause logic rule IR-367
 L15 seed 1 move 1 col 5 row 7 bare 0.00 live_bare 0.60 held lantern group a class lantern cause logic rule IR-367
@@ -182,6 +182,7 @@ L21 seed 3 move 2 col 2 row 5 bare 0.00 live_bare 1.03 held obstacle group a cla
 L21 seed 4 move 2 col 5 row 4 bare 0.00 live_bare 0.52 held obstacle group a class crane_clears_first cause logic rule IR-367
 L21 seed 4 move 6 col 4 row 5 bare 0.00 live_bare 0.80 held obstacle group a class crane_clears_first cause logic rule IR-367
 L21 seed 5 move 2 col 3 row 4 bare 0.00 live_bare 0.52 held obstacle group a class crane_clears_first cause logic rule IR-367
+L21 seed 5 move 3 col 1 row 4 bare 0.00 live_bare 0.63 held obstacle group a class crane_clears_first cause logic rule IR-367
 L21 seed 7 move 5 col 1 row 6 bare 0.00 live_bare 0.63 held obstacle group a class crane_clears_first cause presentation rule IR-367
 L21 seed 8 move 2 col 3 row 4 bare 0.00 live_bare 0.73 held obstacle group a class crane_clears_first cause presentation rule IR-367
 L21 seed 8 move 3 col 4 row 5 bare 0.00 live_bare 0.75 held obstacle group a class crane_clears_first cause logic rule IR-367
@@ -264,14 +265,13 @@ L25 seed 7 move 5 col 1 row 6 bare 0.00 live_bare 0.88 held lantern group a clas
 L25 seed 7 move 6 col 7 row 7 bare 0.00 live_bare 2.15 held lantern group a class lantern cause presentation rule IR-367
 L25 seed 7 move 7 col 1 row 3 bare 0.00 live_bare 0.58 held lantern group a class lantern cause presentation rule IR-367
 L25 seed 7 move 9 col 7 row 6 bare 0.00 live_bare 0.68 held crane_slot group a class crane_flight cause presentation rule IR-367
-L25 seed 7 move 10 col 2 row 3 bare 0.00 live_bare 1.13 held fading group a class other_visible cause logic rule IR-367
+L25 seed 7 move 10 col 4 row 1 bare 0.00 live_bare 1.02 held fading group a class other_visible cause presentation rule IR-367
 L25 seed 8 move 1 col 5 row 3 bare 0.00 live_bare 1.17 held obstacle group a class crane_clears_first cause presentation rule IR-367
 L25 seed 8 move 5 col 5 row 2 bare 0.00 live_bare 0.55 held fading group a class other_visible cause presentation rule IR-367
 L25 seed 8 move 6 col 5 row 2 bare 0.00 live_bare 0.92 held fading group a class other_visible cause presentation rule IR-367
 L25 seed 8 move 8 col 1 row 2 bare 0.00 live_bare 0.80 held obstacle group a class crane_clears_first cause logic rule IR-367
 L25 seed 8 move 11 col 2 row 7 bare 0.00 live_bare 0.60 held obstacle group a class crane_clears_first cause logic rule IR-367
 L25 seed 8 move 13 col 6 row 7 bare 0.00 live_bare 1.53 held obstacle group a class crane_clears_first cause presentation rule IR-367
-L25 seed 8 move 14 col 1 row 6 bare 0.00 live_bare 0.53 held fading group a class other_visible cause presentation rule IR-367
 L25 seed 8 move 19 col 6 row 7 bare 0.00 live_bare 0.77 held fading group a class other_visible cause logic rule IR-367
 L30 seed 1 move 1 col 8 row 4 bare 0.00 live_bare 1.37 held obstacle group a class crane_clears_first cause presentation rule IR-367
 L30 seed 1 move 3 col 1 row 2 bare 0.00 live_bare 0.60 held fading group a class other_visible cause logic rule IR-367

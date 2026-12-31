@@ -1,3 +1,4 @@
+# CHANGED 31 Dec 2026 (IR-375): the Boosters tab texts (pre-level line, during-level line, no footer, booster descriptions as the handoff writes them). Layout: test_how_to_play_ir375.gd.
 # GUT tests for IR-312 (28 Dec 2026): How to play has three tabs, Specials, Combos and Boosters, and every text comes from ONE data file, data/ui/how_to_play.json.
 # Texts are pinned word for word from handoffs/screen-texts-2026-12-29.md section 1 (29 Dec 2026). The Combos tab now has 8 rows: the handoff merges the GDD's
 # Crane+Firecracker and Crane+Rocket rows into "Crane + Rocket or Firecracker". The earlier test required the GDD's 9. (Spec IR-312 still says "one per GDD row": see the report.)
@@ -12,8 +13,8 @@ const COMBO_ROWS: int = 8
 const SPECIALS_INTRO: String = "Match shapes to make special pieces. Swap a special, or tap it (a tap costs a move), to set it off. Specials have no colour."
 const SPECIALS_FOOTER: String = "Cranes next to each other set each other off."
 const COMBOS_INTRO: String = "Swap two specials together for a bigger effect."
-const PRE_LEVEL: String = "Choose any mix of Rocket, Crane and Firecracker. Each costs 150 coins and starts the level on the board as a special piece."
-const BOOSTERS_FOOTER: String = "Each booster is free three times on the level that unlocks it. After that it costs coins each time."
+const PRE_LEVEL: String = "Pick any mix. Each costs 150 coins and is placed on the board as a special piece."   # CHANGED 31 Dec 2026 (IR-375)
+const DURING_LINE: String = "Tap the button, then tap the board. Each costs coins every time you use it, except three free uses on the level that unlocks it."   # IR-375; the old footer is gone
 
 # name, make (how to make it), text (what it does)
 const SPECIAL_ROWS: Array = [
@@ -35,10 +36,10 @@ const COMBO_TEXTS: Array = [
 ]
 # name, hero, level, text
 const BOOSTER_ROWS: Array = [
-	["Hoof Tap", "Kancil", 11, "Tap a piece to remove it"],
-	["Tail Slam", "Binturong", 23, "Smashes a 3×3 block"],
-	["Peach Toss", "Red Panda", 29, "Clears one full line, any direction"],
-	["Feather Fan", "Peafowl", 36, "Shuffles the board"],
+	["Hoof Tap", "Kancil", 11, "taps a piece to remove it"],
+	["Tail Slam", "Binturong", 23, "smashes a 3x3 block"],
+	["Peach Toss", "Red Panda", 29, "clears one full line in any direction"],
+	["Feather Fan", "Peafowl", 36, "shuffles the board"],
 ]
 
 
@@ -69,7 +70,7 @@ func test_IR312_1_three_tabs_and_the_four_specials_word_for_word() -> void:
 
 func test_IR312_2_the_boosters_tab_word_for_word_with_unlock_levels() -> void:
 	assert_eq(_txt("boosters_pre_level"), PRE_LEVEL)
-	assert_eq(_txt("boosters_footer"), BOOSTERS_FOOTER)
+	assert_eq(_txt("boosters_during_line"), DURING_LINE)
 	var boosters: Array = _list("boosters")
 	assert_eq(boosters.size(), 4)
 	for i in range(mini(4, boosters.size())):
@@ -78,7 +79,7 @@ func test_IR312_2_the_boosters_tab_word_for_word_with_unlock_levels() -> void:
 		assert_eq(String(d.get("name", "")), w[0])
 		assert_eq(String(d.get("hero", "")), w[1], "%s belongs to %s" % [w[0], w[1]])
 		assert_eq(int(d.get("level", 0)), w[2], "%s unlocks at level %d" % [w[0], w[2]])
-		assert_eq(String(d.get("text", "")), w[3])
+		assert_eq(String(d.get("text", "")).to_lower().replace("×", "x"), w[3], "IR-375 wording; capital first letter and x or × are free")
 
 
 func test_IR312_2b_the_pre_level_paragraph_agrees_with_the_economy_constants() -> void:
@@ -108,7 +109,7 @@ func test_IR312_4_every_text_comes_from_the_one_data_file_and_no_script_holds_it
 		for e in (data as Dictionary).get(key, []):
 			texts.append(String((e as Dictionary).get("text", "")))
 	assert_gte(texts.size(), 16, "4 + 8 + 4 texts in the file")
-	for k in ["specials_intro", "specials_footer", "combos_intro", "boosters_pre_level", "boosters_footer"]:
+	for k in ["specials_intro", "specials_footer", "combos_intro", "boosters_pre_level", "boosters_during_line"]:
 		assert_ne(String((data as Dictionary).get(k, "")), "", "the file holds %s" % k)
 		texts.append(String((data as Dictionary).get(k, "")))
 	for root in ["res://scenes", "res://src"]:
@@ -151,7 +152,7 @@ func test_IR312_scene_the_three_tabs_exist_and_open_and_show_the_texts() -> void
 		var page: Node = find(view, String(row[1]))
 		if page != null:
 			assert_true((page as Control).is_visible_in_tree(), "%s opens %s" % [row[0], row[1]])
-	for row in [["SpecialsIntro", SPECIALS_INTRO], ["SpecialsFooter", SPECIALS_FOOTER], ["CombosIntro", COMBOS_INTRO], ["BoostersPreLevel", PRE_LEVEL], ["BoostersFooter", BOOSTERS_FOOTER]]:
+	for row in [["SpecialsIntro", SPECIALS_INTRO], ["SpecialsFooter", SPECIALS_FOOTER], ["CombosIntro", COMBOS_INTRO], ["BoostersPreLevel", PRE_LEVEL], ["BoostersDuringLine", DURING_LINE]]:
 		var l: Node = find(view, String(row[0]))
 		assert_true(l is Label, "%s label exists" % row[0])
 		if l is Label:

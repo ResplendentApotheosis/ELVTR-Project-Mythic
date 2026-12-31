@@ -14,7 +14,7 @@ const RIGHT_X: float = 780.0
 
 ## IR-327 table, typed from the spec (30 Dec 2026).
 const KANCIL: Dictionary = {"idle": "R", "ready": "R", "ready1": "R", "surprised": "R", "try_again": "R", "solemn": "SR", "concern": "R", "worried": "SR", "booster": "R", "cheer": "SR"}
-const BINTURONG: Dictionary = {"idle": "SR", "ready": "R", "try_again": "R", "surprised": "R", "gourd": "R", "worried": "R", "booster": "R", "solemn": "R", "concern": "R", "cheer": "R"}   # CHANGED 30 Dec 2026 (IR-347): the eight new pictures are facing R; idle and try_again unchanged
+const BINTURONG: Dictionary = {"idle": "SR", "ready": "R", "try_again": "R", "surprised": "R", "gourd": "R", "worried": "R", "booster": "R", "solemn": "F", "concern": "F", "cheer": "R"}   # CHANGED 31 Dec 2026 (IR-370): solemn and concern are the OLD pictures, facing F; the other six new ones stay R; idle and try_again unchanged
 const PEAFOWL: Dictionary = {"idle": "R", "ready": "R", "try_again": "R", "worried": "R", "solemn": "R", "concern": "R", "surprised": "R", "cheer": "L", "fan": "L", "booster": "F"}   # CHANGED 30 Dec 2026 (IR-327 note, OQ-386 c): Peafowl cheer and fan look LEFT (big tail on the right)
 const RED_PANDA: Dictionary = {"ready": "R", "try_again": "SR", "idle": "SR", "booster": "SL", "worried": "SL", "concern": "F", "solemn": "F", "surprised": "F", "cheer": "F"}
 const MONKEY: Dictionary = {"idle": "SR", "lecturing": "R", "pointing": "R", "surprised": "R", "reveal": "SR", "approving": "F"}

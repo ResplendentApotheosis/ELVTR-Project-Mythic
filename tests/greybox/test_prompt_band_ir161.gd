@@ -149,6 +149,10 @@ func _check_clear(scene: Control, vp: Vector2, label: String, _level: int, prote
 			covered_rows += 1
 	print("%s: the banner lies over %d board row(s)" % [label, covered_rows])
 	assert_true(Rect2(Vector2.ZERO, vp).encloses(bubble.call("portrait_view_rect") as Rect2), "%s: the hero picture is inside the viewport" % label)
+	if String(bubble.call("banner_place")) == "top":
+		# IR-369 (31 Dec 2026): a TOP banner grows down from a fixed top edge and may cover rows 1 to 3; only the hard clauses apply
+		_check_top_banner(scene, vp, prompt, label)
+		return
 	var tail: Rect2 = bubble.call("tail_rect")
 	var union: Rect2 = prompt.merge(tail) if tail.size != Vector2.ZERO else prompt
 	assert_true(Rect2(Vector2.ZERO, vp).encloses(union), "%s: the prompt (tail included) is inside the viewport %s, got %s" % [label, vp, union])
@@ -160,6 +164,24 @@ func _check_clear(scene: Control, vp: Vector2, label: String, _level: int, prote
 		assert_lte(minf(tail.size.x, tail.size.y), 0.25 * cs + 0.01, "%s: the tail is at most 0.25 cell wide" % label)
 	# the band YIELDS (29 Dec 2026): the banner ends above the booster row (never over a button) and is never shrunk; it may start above the board's bottom edge
 	assert_lte(prompt.end.y, _bottom_edge(scene, vp) + 0.01, "%s: the banner ends at or above the bottom safe edge" % label)
+
+
+## IR-369 top banner: never over a demo cell, the hand or an arrow; its top edge is under the goal counter and top bar.
+func _check_top_banner(scene: Control, vp: Vector2, prompt: Rect2, label: String) -> void:
+	var target: Dictionary = (scene.get("session") as LevelSession).tutorial_prompt_showing().get("target", {}) as Dictionary
+	for c in target.get("cells", []):
+		assert_lte(_area(prompt.intersection(_cell_rect(scene, c))), 0.01, "%s: the top banner does not cover the demo cell %s" % [label, c])
+	var hand: Control = scene.get("prompt_hand") as Control
+	if hand != null and hand.visible:
+		assert_lte(_area(prompt.intersection(hand.get_global_rect())), 0.01, "%s: the top banner does not cover the hand" % label)
+	for n in scene.find_children("*Arrow*", "Control", true, false):
+		if (n as Control).is_visible_in_tree():
+			assert_lte(_area(prompt.intersection((n as Control).get_global_rect())), 0.01, "%s: the top banner does not cover %s" % [label, n.name])
+	var hud: GreyboxHud = scene.get("hud") as GreyboxHud
+	assert_lte(_area(prompt.intersection(hud.top_strip_rect())), 0.01, "%s: the top banner is under the goal counter and top bar" % label)
+	assert_gte(prompt.position.y, hud.top_strip_rect().end.y - 0.5, "%s: the top banner's top edge is at or below the top bar" % label)
+	assert_true(Rect2(Vector2.ZERO, vp).encloses(prompt), "%s: the top banner is inside the viewport" % label)
+	print("%s: top banner (IR-369): bottom-banner band checks skipped" % label)
 
 
 # ---------------------------------------------------------------- test cases 1 to 3 (every prompt, all five sizes)
@@ -203,10 +225,14 @@ func test_IR161_the_band_is_the_same_for_every_prompt_of_a_size() -> void:
 		return
 	var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
 	var first: Rect2 = bubble.call("box_rect")
+	var first_place: String = String(bubble.call("banner_place"))
 	(scene.get("session") as LevelSession).dismiss_tutorial_prompt()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var second: Rect2 = bubble.call("box_rect")
+	if first_place != "bottom" or String(bubble.call("banner_place")) != "bottom":
+		pass_test("IR-369: the bottom-edge rule applies to bottom banners only")
+		return
 	# IR-345 (30 Dec 2026): the box height follows the line count and grows upward; the BOTTOM edge stays at the same y for every banner (IR-326)
 	assert_almost_eq(first.end.y, second.end.y, 0.5, "1.start and 1.first_move: the bubble bottom does not jump")
 	assert_gt(first.size.y, 0.0, "IR-345: the height follows the line count, so two banners may differ in height; both have a box")
@@ -301,8 +327,10 @@ func test_IR161_a_first_move_touch_on_a_cell_that_used_to_be_under_the_banner_st
 		var bubble: PromptBubble = scene.get("prompt_bubble") as PromptBubble
 		for cell in [Vector2i(4, 0), Vector2i(4, 1), Vector2i(1, 0), Vector2i(7, 1)]:
 			var point: Vector2 = _cell_rect(scene, cell).get_center()
-			assert_false(bubble.visible and bubble.get_global_rect().has_point(point), "%dx%d: cell %s is not under the bubble (a touch there reaches the board)" % [int(vp.x), int(vp.y), cell])
-			assert_false(bubble.visible and (bubble.call("prompt_rect") as Rect2).has_point(point), "cell %s is not under the prompt rect" % cell)
+			# IR-369 (31 Dec 2026): these two cell checks apply to a BOTTOM banner only; a top banner may cover rows 1 to 3 by design
+			var bottom_banner: bool = String(bubble.call("banner_place")) == "bottom"
+			assert_false(bottom_banner and bubble.visible and bubble.get_global_rect().has_point(point), "%dx%d: cell %s is not under the bubble (a touch there reaches the board)" % [int(vp.x), int(vp.y), cell])
+			assert_false(bottom_banner and bubble.visible and (bubble.call("prompt_rect") as Rect2).has_point(point), "cell %s is not under the prompt rect" % cell)
 			var session: LevelSession = scene.get("session") as LevelSession
 			var down: InputEventMouseButton = InputEventMouseButton.new()
 			down.button_index = MOUSE_BUTTON_LEFT

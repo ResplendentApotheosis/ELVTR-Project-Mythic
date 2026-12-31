@@ -117,3 +117,19 @@ func test_IR170_widened_no_combo_plan_step_flashes_a_special_cell() -> void:
 				targets.append_array(s.cells)
 			for sp in specials:
 				assert_false(targets.has(sp) or targets.is_empty(), "%s: a %s step targets the special at %s" % [c[0], s.type, sp])
+
+
+## ADDED 31 Dec 2026 (IR-371 (4)): Rocket + Rocket plays two beams and still has exactly ONE first_motion step, which is a rocket_fire step within 0.05 s of the swap's end, and no flash step.
+func test_IR170_rocket_plus_rocket_two_beams_one_first_motion_a_beam_and_no_flash() -> void:
+	var r: Dictionary = _play("Rocket + Rocket", "R-", "Y|")
+	var steps: Array = r.steps
+	var beams: Array[int] = R3.idx(steps, "fire", "rocket_fire")
+	assert_eq(beams.size(), 2, "two rocket_fire steps (IR-371)")
+	var first: Array[int] = []
+	for i in range(steps.size()):
+		assert_false(FLASH_TYPES.has(String(steps[i].type)), "no %s step" % steps[i].type)
+		if bool(steps[i].get("first_motion", false)):
+			first.append(i)
+	assert_eq(first.size(), 1, "exactly one first_motion step")
+	if first.size() == 1:
+		assert_eq(String(steps[first[0]].get("name", "")), "rocket_fire", "the first motion is a beam")

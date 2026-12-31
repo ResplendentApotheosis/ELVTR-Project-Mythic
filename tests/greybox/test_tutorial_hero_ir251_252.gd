@@ -87,9 +87,9 @@ func _check_hero(scene: Control, vp: Vector2, label: String) -> void:
 	if not hs.has("HERO_PICTURE_SCALE") or not bubble.has_method("hero_scale"):
 		fail_test("missing API: HeroScale.HERO_PICTURE_SCALE and PromptBubble.hero_scale() (API_CONTRACT_b.md sections L and T)")
 	else:
-		assert_almost_eq(float(hs.HERO_PICTURE_SCALE), 0.7225, 0.0001, "IR-357: HERO_PICTURE_SCALE is 0.7225")
-		var want: float = 0.80 * float(hs.HERO_PICTURE_SCALE) * (1.4 if bubble.speaker() == "Monkey" else 1.0)
-		assert_almost_eq(float(bubble.call("hero_scale")), want, want * 0.001, "%s: hero scale is 0.80 x HERO_PICTURE_SCALE (Monkey x 1.4)" % label)
+		assert_almost_eq(float(hs.HERO_PICTURE_SCALE), 1.05, 0.0001, "IR-368: HERO_PICTURE_SCALE is 1.05")
+		var want: float = 1.0 * float(hs.HERO_PICTURE_SCALE) * (1.4 if bubble.speaker() == "Monkey" else 1.0)
+		assert_almost_eq(float(bubble.call("hero_scale")), want, want * 0.001, "%s: hero scale is 1.0 x HERO_PICTURE_SCALE (IR-368) (Monkey x 1.4)" % label)
 	assert_false(consts.has("ORIGINAL_HERO_SCALE"), "ORIGINAL_HERO_SCALE is removed (IR-346)")
 	assert_false(consts.has("HERO_ABOVE_BOARD"), "the constant HERO_ABOVE_BOARD (the old design) does not exist")
 
@@ -211,11 +211,11 @@ func test_IR251_5_every_hero_of_every_tutorial_level_uses_the_same_factor_at_540
 			continue   # a level whose first prompt is not a hero banner at once
 		var tr: TextureRect = _bubble(scene).get("_portrait") as TextureRect
 		var got: float = tr.size.x * tr.get_global_transform().get_scale().x / float(tr.texture.get_width())
-		var want: float = 0.80 * float(hs.HERO_PICTURE_SCALE) * (1.4 if _bubble(scene).speaker() == "Monkey" else 1.0)
+		var want: float = 1.0 * float(hs.HERO_PICTURE_SCALE) * (1.4 if _bubble(scene).speaker() == "Monkey" else 1.0)
 		print("hero_scale level=%d prompt=%s size=540x960 drawn=%.4f want=%.4f" % [level, showing_id(scene), got, want])
 		assert_almost_eq(got, want, want * 0.001, "level %d (%s, %s): drawn canvas scale %.4f is %.4f (IR-346)" % [level, showing_id(scene), _bubble(scene).speaker(), got, want])
-		var lit: float = 0.578 * clampf(minf(vp.x / 1080.0, vp.y / 1920.0), 0.1, 1.0) * (1.4 if _bubble(scene).speaker() == "Monkey" else 1.0)
-		assert_almost_eq(got, lit, lit * 0.001, "level %d: IR-357 literal 0.578 (Monkey 0.8092) x view factor = %.4f" % [level, lit])
+		var lit: float = 1.05 * clampf(minf(vp.x / 1080.0, vp.y / 1920.0), 0.1, 1.0) * (1.4 if _bubble(scene).speaker() == "Monkey" else 1.0)
+		assert_almost_eq(got, lit, lit * 0.001, "level %d: IR-368 literal 1.05 (Monkey 1.47) x view factor = %.4f" % [level, lit])
 
 # ---------------------------------------------------------------- IR-255 / stage 5: the closing hero
 

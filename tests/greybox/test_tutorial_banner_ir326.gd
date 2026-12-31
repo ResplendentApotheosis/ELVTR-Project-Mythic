@@ -1,3 +1,4 @@
+# CHANGED 31 Dec 2026 (IR-369 supersedes "always at the bottom", "one bottom edge" and "may cover booster buttons" in part): edges are compared per place (top banners together, bottom banners together); the width, text-size and move-cell checks stay.
 # GUT tests for IR-326 (29 Dec 2026, OWNER DECISION, GDD row 179): every tutorial banner sits at the BOTTOM of the screen, is the same standard width (0.87 to 0.93 of the screen; CHANGED 30 Dec 2026, IR-345: the height follows the wrapped line count, equal counts equal heights, no longer one fixed
 # height), the same bottom edge y at one viewport size, text at least 18 window px, ribbon), Peach Toss included, may cover the hero, board cells and booster buttons, never a cell of the move
 # (swapped cells, tapped cell, booster target, Peach Toss pop-up cells and line arrows), and the board, cells and booster buttons never move. Touch pass-through and Skip-only touches stay in
@@ -66,7 +67,7 @@ func _measure(scene: Control, label: String, i: int) -> Dictionary:
 		if area(banner.intersection(r)) > 0.01:
 			hits.append(str(r))
 	return {"label": label, "banner": banner, "box": box, "vp": SIZES5[i], "window_w": SIZES5_WINDOW_W[i], "move_hits": hits, "lines": int(b.call("line_count")) if b.has_method("line_count") else -1, "text_px": float(b.call("text_px")), "fits": bool(b.call("text_fits")),
-		"board_bottom": board_rect(scene).end.y}
+		"board_bottom": board_rect(scene).end.y, "place": String(b.call("banner_place")) if b.has_method("banner_place") else "bottom"}
 
 
 func _check_size(i: int) -> void:
@@ -89,8 +90,17 @@ func _check_size(i: int) -> void:
 				assert_almost_eq((r.banner as Rect2).size.y, (other.banner as Rect2).size.y, 0.5, "%s: the same banner height as %s (same line count %d)" % [r.label, other.label, int(r.lines)])
 			elif int(other.lines) > int(r.lines):
 				assert_lt((r.banner as Rect2).size.y, (other.banner as Rect2).size.y, "%s: fewer lines (%d) than %s (%d) is shorter" % [r.label, int(r.lines), other.label, int(other.lines)])
-		assert_almost_eq((r.banner as Rect2).end.y, (first.banner as Rect2).end.y, 0.5, "%s: the same bottom edge y as %s" % [r.label, first.label])
-		assert_gte((r.banner as Rect2).end.y, vp.y * 0.6, "%s: the banner is at the bottom of the screen (bottom edge %.1f of %.1f)" % [r.label, (r.banner as Rect2).end.y, vp.y])
+		# CHANGED 31 Dec 2026 (IR-369): "always at the bottom" and "one bottom edge for every banner" now hold per PLACE: every bottom banner has the same bottom edge y, every top banner the same top edge y (placement itself is tested in test_tutorial_banner_place_ir369.gd)
+		for other in rows:
+			if String(other.place) == String(r.place):
+				if String(r.place) == "top":
+					assert_almost_eq((r.banner as Rect2).position.y, (other.banner as Rect2).position.y, 0.5, "%s: the same top edge y as %s (both on top)" % [r.label, other.label])
+				else:
+					assert_almost_eq((r.banner as Rect2).end.y, (other.banner as Rect2).end.y, 0.5, "%s: the same bottom edge y as %s (both at the bottom)" % [r.label, other.label])
+		if String(r.place) == "bottom":
+			assert_gte((r.banner as Rect2).end.y, vp.y * 0.6, "%s: a bottom banner is at the bottom of the screen (bottom edge %.1f of %.1f)" % [r.label, (r.banner as Rect2).end.y, vp.y])
+		else:
+			assert_lte((r.banner as Rect2).position.y, vp.y * 0.4, "%s: a top banner is in the top of the screen" % r.label)
 		assert_gte(float(r.text_px) * float(r.window_w) / vp.x, 18.0 - 0.01, "%s: text at least 18 window px" % r.label)
 		assert_true(bool(r.fits), "%s: the text is whole" % r.label)
 		assert_eq(r.move_hits, [] as Array[String], "%s: the banner covers no cell of the move (IR-326 test 2)" % r.label)

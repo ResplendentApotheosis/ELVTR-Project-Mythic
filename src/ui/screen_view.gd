@@ -76,3 +76,45 @@ static func clear(box: Node) -> void:
 	for c in box.get_children():
 		box.remove_child(c)
 		c.queue_free()
+
+
+## IR-373 to IR-375: the owner gives sizes in PHONE px (14 px padding, 52 px pictures). This is how many layout px one phone px is.
+## PROVISIONAL (OQ-399 a): the code cannot know the phone, so this is a straight line fitted to the two test phones
+## (412 x 915 = 2.62, 538 x 802 = 2.39). A real phone window will replace it later.
+static func unit(view: Vector2) -> float:
+	if view.y <= 0.0:
+		return 2.5
+	return clampf(2.621 - 1.026 * (view.x / view.y - 0.4495), 2.0, 3.2)
+
+
+## `phone_px` phone px in layout px for this page.
+func px(phone_px: float) -> float:
+	var view: Vector2 = size if size.x > 0.0 else get_viewport_rect().size
+	return phone_px * ScreenView.unit(view)
+
+
+## A banner row of the main pages: the plate picture with the Journal padding (14 px left, 12 px right, top and bottom).
+## Returns the panel; its content row is `ScreenView.banner_row(panel)`.
+func banner(node_name: String) -> PanelContainer:
+	var panel: PanelContainer = PanelContainer.new()
+	panel.name = node_name
+	panel.theme_type_variation = "PlatePanel"
+	panel.add_theme_stylebox_override("panel", UiKit.box("UI_PLATE"))   # the plate picture without the theme's own padding
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pad: MarginContainer = MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_theme_constant_override("margin_left", roundi(px(14)))
+	pad.add_theme_constant_override("margin_right", roundi(px(12)))
+	pad.add_theme_constant_override("margin_top", roundi(px(12)))
+	pad.add_theme_constant_override("margin_bottom", roundi(px(12)))
+	panel.add_child(pad)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "Inner"
+	row.add_theme_constant_override("separation", roundi(px(12)))
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(row)
+	return panel
+
+
+static func banner_row(panel: Control) -> HBoxContainer:
+	return panel.get_child(0).get_child(0) as HBoxContainer

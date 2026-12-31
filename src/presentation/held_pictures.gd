@@ -150,7 +150,7 @@ static func _advance(st: Dictionary) -> void:
 	var live: Dictionary = {}   # cell -> best live picture look
 	var share: Dictionary = {}
 	for pic in PictureTimeline.all_pictures_at(st.steps, t, st.before):
-		if bool(pic.get("hidden", false)) or bool(pic.get("on_fade_layer", false)) or String(pic.get("layer", "")) == "fading":
+		if bool(pic.get("hidden", false)) or not bool(pic.get("visible", true)) or bool(pic.get("on_fade_layer", false)) or String(pic.get("layer", "")) == "fading":   # IR-372: a picture hidden over a void covers no cell
 			continue
 		var xy: Vector2 = pic.cell
 		var sc: float = float(pic.get("scale", 1.0))
