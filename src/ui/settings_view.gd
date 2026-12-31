@@ -173,7 +173,7 @@ func _add_test_switches() -> void:
 	if not DebugPanel.available():
 		return
 	var panel: DebugPanel = DebugPanel.new()
-	for pair in [["WobbleTestSwitch", "SWAP_WOBBLE_ENABLED", "Wobble (test)"], ["LandingTestSwitch", "LANDING_JUICE_ENABLED", "Landing squash (test)"], ["LandingV2TestSwitch", "LANDING_V2", "Landing v2 numbers (test)"]]:
+	for pair in [["WobbleTestSwitch", "SWAP_WOBBLE_ENABLED", "Wobble (test)"], ["LandingTestSwitch", "LANDING_JUICE_ENABLED", "Landing squash (test)"], ["LandingV2TestSwitch", "LANDING_V2", "Landing v2 numbers (test)"], ["CosmeticKeysTestSwitch", "COSMETIC_KEYS_ENABLED", "Tilt and crouch (test)"]]:
 		var b: Button = UiKit.button("", true, Vector2(0, 110))
 		b.name = String(pair[0])
 		b.toggle_mode = true

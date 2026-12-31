@@ -16,6 +16,11 @@ const PACE_FACTOR: float = 1.0   # v2-2: was 1.15 in v1 (a const, so not switcha
 static var SWAP_WOBBLE_ENABLED: bool = false
 ## IR-359: the landing squash, dip and return (IR-147), OFF by default. Same rule: the plan keeps its numbers, the view reads the switch.
 static var LANDING_JUICE_ENABLED: bool = true   # v2-1: ON in this branch (v1: false); the landing experiment is only visible with it on
+## EXPERIMENT v2-3 (cosmetic keys), ON by default: the plan always carries tilt_deg (special_bounce) and impact_scale / crouch_scale (crane_react); the view reads them only while this is on (debug panel / Settings "Tilt and crouch (test)").
+static var COSMETIC_KEYS_ENABLED: bool = true
+const TILT_DEG: float = 15.0                 # a bounced special tilts this many degrees away from the blast
+const CRANE_IMPACT_SCALE: Array = [1.10, 0.90]   # a hit Crane squashes to this (x, y) at contact ...
+const CRANE_CROUCH_SCALE: Array = [1.05, 0.94]   # ... eases to this crouch during its hop, then flaps
 ## IR-287: the longest a cleared cell may stay empty, counted from its pop start (0.25 s plus the pace).
 const EMPTY_LIMIT: float = 0.29
 const EMPTY_CELL_MAX: float = 0.50   # owner 29 Dec 2026 (OQ-377): no single cell stays empty for this long or longer (a lantern's own float wait excepted)
@@ -1165,7 +1170,7 @@ static func _add_bounce_layer(steps: Array[Dictionary], hops: Array[Dictionary],
 		var take_off: float = starts[int(r.takeoff)]
 		var timing: Dictionary = JuiceCurves.react_timing(take_off - t)
 		extra.append({"type": "crane_react", "cell": r.cell, "start": t, "hop_px": 12, "hop_time": float(timing.hop_time), "hop_ease": "back",
-			"flap_scale": [1.0, 1.25, 1.0], "hit_texture": "crane_fly_hit", "flap_time": float(timing.flap_time), "take_off": take_off,
+			"impact_scale": CRANE_IMPACT_SCALE.duplicate(), "crouch_scale": CRANE_CROUCH_SCALE.duplicate(), "flap_scale": [1.0, 1.25, 1.0], "hit_texture": "crane_fly_hit", "flap_time": float(timing.flap_time), "take_off": take_off,
 			"duration": float(timing.hop_time) + float(timing.flap_time), "at": t, "blocks": false, "lead": 0.0, "hitter": int(r.fire), "cause": int(r.get("cause", -1)), "takeoff": int(r.takeoff), "knock": true, "contact": t})
 		extra.append(_bounce_step(steps, r.cell, "crane", int(r.fire), t, int(r.get("cause", -1))))   # IR-331: the Crane bounces away too, then flies at 0.35 s or later
 	if true:
@@ -1211,7 +1216,7 @@ static func _add_group_lift(steps: Array[Dictionary], reacts: Array[Dictionary],
 		var timing: Dictionary = JuiceCurves.react_timing(starts[i] - begin)
 		var span: float = float(timing.hop_time) + float(timing.flap_time)
 		extra.append({"type": "crane_react", "cell": steps[i].get("from", steps[i].cell), "start": begin, "hop_px": 12, "hop_time": float(timing.hop_time), "hop_ease": "back",
-			"flap_scale": [1.0, 1.25, 1.0], "hit_texture": "crane_fly_hit", "flap_time": float(timing.flap_time), "take_off": starts[i], "duration": span, "at": begin,
+			"impact_scale": CRANE_IMPACT_SCALE.duplicate(), "crouch_scale": CRANE_CROUCH_SCALE.duplicate(), "flap_scale": [1.0, 1.25, 1.0], "hit_texture": "crane_fly_hit", "flap_time": float(timing.flap_time), "take_off": starts[i], "duration": span, "at": begin,
 			"blocks": false, "lead": 0.0, "takeoff": i, "group": true, "contact": begin})
 
 
@@ -4163,7 +4168,7 @@ static func _bounce_step(steps: Array[Dictionary], cell: Vector2i, kind: String,
 		dir = Vector2.RIGHT
 	return {"type": "special_bounce", "cell": cell, "kind": kind, "source_cell": source, "dir": dir, "distance": BOUNCE_DISTANCE, "out": BOUNCE_OUT, "back": BOUNCE_BACK,
 		"overshoots": 1, "overshoot": BOUNCE_OVERSHOOT, "start": t, "duration": BOUNCE_OUT + BOUNCE_BACK, "at": t, "blocks": false, "lead": 0.0,
-		"hitter": fire, "cause": cause, "knock": true, "contact": t}
+		"tilt_deg": TILT_DEG * (-1.0 if dir.x < 0.0 or (dir.x == 0.0 and dir.y < 0.0) else 1.0), "hitter": fire, "cause": cause, "knock": true, "contact": t}
 
 
 ## IR-334: the plan never carries UNKNOWN_LOOK: a new piece whose look the events never name (cleared again before the move ends) gets a plain piece of the board's first colour.
