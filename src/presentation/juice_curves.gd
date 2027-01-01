@@ -6,10 +6,17 @@ extends RefCounted
 
 const BACK_STRENGTH: float = 1.70158   # Godot's own "back" curve: about 10% overshoot
 const POP_KEYS: Array = [[0.0, 1.0], [0.25, 0.92], [0.60, 1.20], [1.0, 0.0]]
-const SQUASH_TIME: float = 0.06
-const RETURN_TIME: float = 0.10
+## EXPERIMENT v2-1 (landing and fall), ON by default; turn it off with the "Landing v2" tick in the debug panel / Settings (or LANDING_V2 = false) to get the v1 numbers back.
+static var LANDING_V2: bool = true
+const SQUASH_TIME: float = 0.04    # v2 (v1: 0.06)
+const RETURN_TIME: float = 0.07    # v2 (v1: 0.10)
 const SETTLE_TIME: float = 0.12
-const DROP_PEAK: float = 0.04
+const DROP_PEAK: float = 0.025     # v2 (v1: 0.04)
+const SQUASH_VEC: Vector2 = Vector2(1.07, 0.93)   # v2 (v1: 1.12 x 0.88)
+const V1_SQUASH_TIME: float = 0.06
+const V1_RETURN_TIME: float = 0.10
+const V1_DROP_PEAK: float = 0.04
+const V1_SQUASH_VEC: Vector2 = Vector2(1.12, 0.88)
 const SPAWN_FROM: float = 0.6
 const SPAWN_TIME: float = 0.15 * AnimationSteps.PACE_FACTOR   # IR-285: 0.17 s
 const POP_IN_PEAK_AT: float = 0.18
@@ -72,17 +79,21 @@ static func pop_scale_from(start_scale: float, share: float) -> float:
 ## The landing: squash to (1.12, 0.88) in 0.06 s, back to (1, 1) with a back ease by 0.16 s; "drop" = the share of a cell the
 ## piece dips below its cell (one overshoot, 4%, back by 0.12 s).
 static func land_offset(t: float) -> Dictionary:
+	var sq: float = SQUASH_TIME if LANDING_V2 else V1_SQUASH_TIME
+	var rt: float = RETURN_TIME if LANDING_V2 else V1_RETURN_TIME
+	var vec: Vector2 = SQUASH_VEC if LANDING_V2 else V1_SQUASH_VEC
+	var peak: float = DROP_PEAK if LANDING_V2 else V1_DROP_PEAK
 	var scale: Vector2 = Vector2.ONE
-	if t > 0.0 and t < SQUASH_TIME:
-		var k: float = t / SQUASH_TIME
+	if t > 0.0 and t < sq:
+		var k: float = t / sq
 		var e: float = 1.0 - (1.0 - k) * (1.0 - k)
-		scale = Vector2.ONE.lerp(Vector2(1.12, 0.88), e)
-	elif t >= SQUASH_TIME and t < SQUASH_TIME + RETURN_TIME:
-		var e: float = back_out((t - SQUASH_TIME) / RETURN_TIME)
-		scale = Vector2(1.12, 0.88).lerp(Vector2.ONE, e)
+		scale = Vector2.ONE.lerp(vec, e)
+	elif t >= sq and t < sq + rt:
+		var e: float = back_out((t - sq) / rt)
+		scale = vec.lerp(Vector2.ONE, e)
 	var drop: float = 0.0
 	if t > 0.0 and t < SETTLE_TIME:
-		drop = DROP_PEAK * sin(PI * t / SETTLE_TIME)
+		drop = peak * sin(PI * t / SETTLE_TIME)
 	return {"scale": scale, "drop": drop}
 
 
@@ -155,10 +166,11 @@ static func tween_curve(name: String) -> Dictionary:
 
 ## IR-224: how far (0..1) a falling piece has come after `share` (0..1) of its fall time. A gentle ease-in (the exponent 1.2 sits between a constant speed and a quad ease-in): it still
 ## covers less in the first half than in the second (GDD "accelerating"), but it is already moving in the first frames, so a piece that starts with the pop is close to the cell while its dying picture is still fading.
-const FALL_EXPONENT: float = 1.2
+const FALL_EXPONENT: float = 1.75   # v2-1 (v1: 1.2), see LANDING_V2
+const V1_FALL_EXPONENT: float = 1.2
 
 static func fall_progress(share: float) -> float:
-	return pow(clampf(share, 0.0, 1.0), FALL_EXPONENT)
+	return pow(clampf(share, 0.0, 1.0), FALL_EXPONENT if LANDING_V2 else V1_FALL_EXPONENT)
 
 
 ## IR-331: how far (in cells, along the push direction) a touched special sits from its resting cell `t` seconds after the contact. Out to `distance` in `out` s (ease-out),
@@ -207,3 +219,18 @@ static func view_land_offset(t: float) -> Dictionary:
 	if bool(latched().landing_juice):
 		return land_offset(t)
 	return {"scale": Vector2.ONE, "drop": 0.0}
+
+
+# ---------------------------------------------------------------- v2-3: the cosmetic-keys switch (kept apart from latched() so that dictionary stays as it was)
+static var _latched_cosmetic: int = -1   # -1 = not latched yet
+
+## Copies the switch at the start of a move (the view calls it next to latch()).
+static func latch_cosmetic() -> void:
+	_latched_cosmetic = 1 if AnimationSteps.COSMETIC_KEYS_ENABLED else 0
+
+
+## True when the view should draw the plan's tilt_deg / impact_scale / crouch_scale.
+static func cosmetic_keys_on() -> bool:
+	if _latched_cosmetic < 0:
+		return AnimationSteps.COSMETIC_KEYS_ENABLED
+	return _latched_cosmetic == 1

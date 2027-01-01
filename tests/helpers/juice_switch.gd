@@ -26,6 +26,7 @@ static func set_switch(path: String, name: String, value: bool) -> bool:
 
 ## Puts both juice switches back to the spec default (false); errors are ignored (a const stays as it is).
 static func restore_juice() -> void:
+	JuiceCurves.LANDING_V2 = true
 	set_switch(AS_PATH, "SWAP_WOBBLE_ENABLED", false)
-	set_switch(AS_PATH, "LANDING_JUICE_ENABLED", false)
+	set_switch(AS_PATH, "LANDING_JUICE_ENABLED", true)   # v2-1: the branch default is ON (v1: false)
 	JuiceCurves.latch()

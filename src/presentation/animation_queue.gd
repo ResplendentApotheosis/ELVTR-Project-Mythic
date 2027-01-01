@@ -176,7 +176,7 @@ func play_steps(steps: Array[Dictionary], gen: int = 0, keep_skip: bool = false)
 		_announce_unplayed(steps, true)
 	else:
 		# Let the last step finish drawing before saying we are done.
-		var still: float = AnimationSteps.still_time(steps)   # IR-133: flying debris does not hold the next swap back; IR-243 (iv): nor does the rolling cart (it plays on by itself)
+		var still: float = AnimationSteps.input_open_time(steps)   # v2-4 (was still_time; the same with INPUT_EARLY_ENABLED off). IR-133: flying debris does not hold the next swap back; IR-243 (iv): nor does the rolling cart (it plays on by itself)
 		if still > clock:
 			await _wait_until(began_ms + int(still * slow_motion * 1000.0), gen)
 			if gen != _generation:

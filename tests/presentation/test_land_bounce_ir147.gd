@@ -15,6 +15,26 @@ const JM := preload("res://tests/helpers/juice_moves.gd")
 const NA := preload("res://tests/helpers/new_api.gd")
 const R3 := preload("res://tests/helpers/round3.gd")
 const EPS: float = 0.0005
+# v2-1: the landing numbers are read from AnimationSteps.land_dict() (it follows JuiceCurves.LANDING_V2): the file works with the switch on or off.
+var _v2_before: bool = true
+
+
+func before_each() -> void:
+	_v2_before = JuiceCurves.LANDING_V2
+	JuiceCurves.LANDING_V2 = true
+
+
+func after_each() -> void:
+	JuiceCurves.LANDING_V2 = _v2_before
+
+
+func _L() -> Dictionary:
+	return AnimationSteps.land_dict()
+
+
+func _sq() -> Vector2:
+	var a: Array = _L().squash
+	return Vector2(float(a[0]), float(a[1]))
 
 
 func _off(t: float) -> Dictionary:
@@ -36,11 +56,11 @@ func test_IR147_the_fall_step_names_the_quad_ease_in_and_the_landing_numbers() -
 		# assertion is dropped. The real start offsets (column_delays all 0) are asserted in
 		# test_IR147_three_columns_start_together_with_no_spread. The step's "stagger" key is not asserted.
 		var land: Dictionary = f.get("land", {})
-		assert_eq(land.get("squash", []), [1.12, 0.88], "squash to 1.12 wide, 0.88 tall")
-		assert_almost_eq(float(land.get("squash_time", 0.0)), 0.06, EPS, "reached in 0.06 s")
-		assert_almost_eq(float(land.get("return_time", 0.0)), 0.10, EPS, "back in 0.10 s")
+		assert_eq(land.get("squash", []), _L().squash, "squash to the landing numbers")
+		assert_almost_eq(float(land.get("squash_time", 0.0)), float(_L().squash_time), EPS, "reached in the squash time")
+		assert_almost_eq(float(land.get("return_time", 0.0)), float(_L().return_time), EPS, "back in the return time")
 		assert_eq(land.get("return_ease", ""), "back", "with a back ease")
-		assert_almost_eq(float(land.get("overshoot", 0.0)), 0.04, EPS, "overshoots the cell by 4% of the cell height (IR-166, was 6%)")
+		assert_almost_eq(float(land.get("overshoot", 0.0)), float(_L().overshoot), EPS, "overshoots by the landing overshoot")
 		assert_almost_eq(float(land.get("settle_time", 0.0)), 0.12, EPS, "and settles in 0.12 s")
 		assert_false(land.has("bounces"), "one overshoot only: the old bounce list is gone (OQ-236 (b))")
 
@@ -54,7 +74,7 @@ func test_IR147_a_long_fall_still_has_one_overshoot_and_no_second_bounce() -> vo
 	assert_false(steps.is_empty())
 	for f in steps:
 		var land: Dictionary = f.get("land", {})
-		assert_almost_eq(float(land.get("overshoot", 0.0)), 0.04, EPS, "%s step: one overshoot of 4%%" % f.type)
+		assert_almost_eq(float(land.get("overshoot", 0.0)), float(_L().overshoot), EPS, "%s step: one overshoot" % f.type)
 		assert_false(land.has("bounces"), "%s step: no second bounce" % f.type)
 		assert_eq(f.get("ease", ""), "quad_in", "%s step: quad ease-in" % f.type)
 
@@ -64,10 +84,12 @@ func test_IR147_the_sampled_squash_is_1_12_by_0_88_at_0_06_s_and_back_to_1_1_at_
 		return
 	assert_almost_eq((_off(0.0).scale as Vector2).x, 1.0, 0.01, "starts at normal size")
 	assert_almost_eq((_off(0.0).scale as Vector2).y, 1.0, 0.01)
-	var at: Vector2 = _off(0.06).scale
-	assert_almost_eq(at.x, 1.12, 0.01, "1.12 wide at 0.06 s")
-	assert_almost_eq(at.y, 0.88, 0.01, "0.88 tall at 0.06 s")
-	for t in [0.16, 0.30, 1.0]:
+	var sqt: float = float(_L().squash_time)
+	var back_at: float = sqt + float(_L().return_time)
+	var at: Vector2 = _off(sqt).scale
+	assert_almost_eq(at.x, _sq().x, 0.01, "full squash width at the squash time")
+	assert_almost_eq(at.y, _sq().y, 0.01, "full squash height at the squash time")
+	for t in [back_at, back_at + 0.14, 1.0]:
 		var s: Vector2 = _off(t).scale
 		assert_almost_eq(s.x, 1.0, EPS, "settled at %s s" % t)
 		assert_almost_eq(s.y, 1.0, EPS)
@@ -84,8 +106,8 @@ func test_IR147_the_sampled_squash_is_1_12_by_0_88_at_0_06_s_and_back_to_1_1_at_
 		if squashed and not in_squash:
 			squash_runs += 1
 		in_squash = squashed
-	assert_almost_eq(lowest, 0.88, 0.005, "the lowest scale.y is 0.88")
-	assert_almost_eq(low_at, 0.06, 0.005, "reached at 0.06 s")
+	assert_almost_eq(lowest, _sq().y, 0.005, "the lowest scale.y is the squash height")
+	assert_almost_eq(low_at, sqt, 0.005, "reached at the squash time")
 	assert_eq(squash_runs, 1, "one squash")
 
 
@@ -94,7 +116,7 @@ func test_IR147_the_return_from_the_squash_uses_a_back_ease() -> void:
 		return
 	var top_y: float = 0.0
 	var low_x: float = 9.0
-	for i in range(61, 160):
+	for i in range(int(float(_L().squash_time) * 1000.0) + 1, int((float(_L().squash_time) + float(_L().return_time)) * 1000.0)):
 		var s: Vector2 = _off(float(i) * 0.001).scale
 		top_y = maxf(top_y, s.y)
 		low_x = minf(low_x, s.x)
@@ -118,7 +140,7 @@ func test_IR147_the_drop_overshoots_4_percent_once_and_is_back_at_the_cell_by_0_
 		if below and not in_run:
 			runs += 1
 		in_run = below
-	assert_almost_eq(peak, 0.04, 0.004, "the largest drop is 4% of a cell below the cell (IR-166, was 6%)")
+	assert_almost_eq(peak, float(_L().overshoot), 0.004, "the largest drop is the landing overshoot below the cell")
 	assert_gte(low, -0.001, "it never goes above the cell (one overshoot, no second bounce)")
 	assert_eq(runs, 1, "one overshoot")
 	assert_almost_eq(float(_off(0.0).drop), 0.0, 0.002, "it arrives at the cell first")
@@ -168,7 +190,7 @@ func test_IR147_six_columns_reach_the_0_05_s_cap_and_none_waits_longer() -> void
 		for k in range(1, 6):
 			var gap: float = float(delays[k]) - float(delays[k - 1])
 			assert_gte(gap, -EPS, "column place %d does not start before the one before it" % k)
-			assert_lte(gap, 0.05 * AnimationSteps.PACE_FACTOR + EPS, "column place %d waits at most 0.05 s x1.15 after the column before it (IR-130 cap per step; the beam that sets the delays is paced x1.15, IR-285)" % k)
+			assert_lte(gap, 0.05 * AnimationSteps.PACE_FACTOR + EPS, "column place %d waits at most 0.05 s x PACE_FACTOR after the column before it (IR-130 cap; IR-285 pace)" % k)
 
 
 func test_IR147_a_plain_three_match_is_at_most_1_s_with_the_0_12_s_swap_and_the_landing_motion() -> void:
@@ -176,7 +198,7 @@ func test_IR147_a_plain_three_match_is_at_most_1_s_with_the_0_12_s_swap_and_the_
 	JM.assert_events_unchanged(self, "plain")
 	assert_lte(JM.total(r.steps), 1.0 + EPS, "a plain 3-match swap to still is at most 1.0 s")
 	var swaps: Array = JM.of_type(r.steps, "swap")
-	assert_almost_eq(float(swaps[0].duration) if not swaps.is_empty() else -1.0, 0.12 * AnimationSteps.PACE_FACTOR, 0.002, "with the 0.12 s swap x1.15 (IR-285)")
+	assert_almost_eq(float(swaps[0].duration) if not swaps.is_empty() else -1.0, 0.12 * AnimationSteps.PACE_FACTOR, 0.002, "with the 0.12 s swap x PACE_FACTOR (IR-285)")
 	var falls: Array = JM.of_type(r.steps, "fall")
 	var spawns: Array = JM.of_type(r.steps, "spawn")
 	assert_false(falls.is_empty())
@@ -184,3 +206,41 @@ func test_IR147_a_plain_three_match_is_at_most_1_s_with_the_0_12_s_swap_and_the_
 		assert_lte(float(s.duration), 0.35 + EPS, "the fall's own duration excludes the landing motion")
 	# the landing motion (0.16 s) is counted only if it outlasts the last step: the board takes the next swap when the last step ends
 	assert_lte(AnimationSteps.still_time(r.steps), JM.total(r.steps) + EPS, "the board accepts the next swap when the last step ends")
+
+
+# ---- v2-1 numbers and the switch (LANDING_V2) ----
+
+func test_IR147_v2_numbers_when_landing_v2_is_on() -> void:
+	JuiceCurves.LANDING_V2 = true
+	var l: Dictionary = AnimationSteps.land_dict()
+	assert_eq(l.squash, [1.07, 0.93], "v2 squash")
+	assert_almost_eq(float(l.squash_time), 0.04, EPS)
+	assert_almost_eq(float(l.return_time), 0.07, EPS)
+	assert_almost_eq(float(l.overshoot), 0.025, EPS)
+	assert_almost_eq(float(_off(0.04).scale.x), 1.07, 0.01)
+	assert_almost_eq(float(_off(0.04).scale.y), 0.93, 0.01)
+
+
+func test_IR147_v1_numbers_return_when_landing_v2_is_off() -> void:
+	JuiceCurves.LANDING_V2 = false
+	var l: Dictionary = AnimationSteps.land_dict()
+	assert_eq(l.squash, [1.12, 0.88], "v1 squash")
+	assert_almost_eq(float(l.squash_time), 0.06, EPS)
+	assert_almost_eq(float(l.return_time), 0.10, EPS)
+	assert_almost_eq(float(l.overshoot), 0.04, EPS)
+	assert_almost_eq(float(_off(0.06).scale.x), 1.12, 0.01)
+	assert_almost_eq(float(_off(0.06).scale.y), 0.88, 0.01)
+	var peak: float = 0.0
+	for i in range(0, 121):
+		peak = maxf(peak, float(_off(float(i) * 0.001).drop))
+	assert_almost_eq(peak, 0.04, 0.004, "v1 drop peak 4%")
+	var f: Array = _falls("plain")
+	assert_false(f.is_empty())
+	assert_eq((f[0].get("land", {}) as Dictionary).get("squash"), [1.12, 0.88], "a plan built with the switch off carries the v1 landing")
+
+
+func test_IR147_fall_exponent_1_75_on_and_1_2_off() -> void:
+	JuiceCurves.LANDING_V2 = true
+	assert_almost_eq(JuiceCurves.fall_progress(0.5), pow(0.5, 1.75), 0.0001)
+	JuiceCurves.LANDING_V2 = false
+	assert_almost_eq(JuiceCurves.fall_progress(0.5), pow(0.5, 1.2), 0.0001)

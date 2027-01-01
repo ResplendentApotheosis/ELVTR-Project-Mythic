@@ -89,8 +89,8 @@ func test_IR166_in_a_cascade_only_pieces_at_rest_get_a_landing() -> void:
 				assert_false(_touched_later(r.steps, source, c), "step %d: a squash starts only on a piece that is landing; the piece on %s is cleared or moves again (it passes through)" % [k, c])
 	for f in JM.of_type(r.steps, "fall") + JM.of_type(r.steps, "spawn"):
 		var land: Dictionary = f.get("land", {})
-		assert_almost_eq(float(land.get("overshoot", 0.0)), 0.04, EPS, "one overshoot of 4%")
-		assert_eq(land.get("squash", []), [1.12, 0.88])
+		assert_almost_eq(float(land.get("overshoot", 0.0)), float(AnimationSteps.land_dict().overshoot), EPS, "one overshoot")
+		assert_eq(land.get("squash", []), AnimationSteps.land_dict().squash)
 
 
 func test_IR166_a_still_piece_gets_no_squash_in_a_fall_with_three_columns() -> void:

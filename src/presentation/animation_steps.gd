@@ -11,11 +11,16 @@ extends RefCounted
 # The rest are greybox guesses (provisional) until the video frames are measured.
 
 ## IR-285 (28 Dec 2026, OWNER DECISION): every movement is this much slower, judged per piece. The ONE place for the pace: set it to 1.0 to get the old times back.
-const PACE_FACTOR: float = 1.15
+const PACE_FACTOR: float = 1.0   # v2-2: was 1.15 in v1 (a const, so not switchable at run time: other consts are built from it; 0.88 lives on branch final/visuals-v2-pace088)
 ## IR-286 / IR-359: the swap wobble (the ease-out-back overshoot of IR-145), OFF by default. A debug switch the owner can tick at run time (DebugPanel); the PLAN never reads it, only the view does.
 static var SWAP_WOBBLE_ENABLED: bool = false
 ## IR-359: the landing squash, dip and return (IR-147), OFF by default. Same rule: the plan keeps its numbers, the view reads the switch.
-static var LANDING_JUICE_ENABLED: bool = false
+static var LANDING_JUICE_ENABLED: bool = true   # v2-1: ON in this branch (v1: false); the landing experiment is only visible with it on
+## EXPERIMENT v2-3 (cosmetic keys), ON by default: the plan always carries tilt_deg (special_bounce) and impact_scale / crouch_scale (crane_react); the view reads them only while this is on (debug panel / Settings "Tilt and crouch (test)").
+static var COSMETIC_KEYS_ENABLED: bool = true
+const TILT_DEG: float = 15.0                 # a bounced special tilts this many degrees away from the blast
+const CRANE_IMPACT_SCALE: Array = [1.10, 0.90]   # a hit Crane squashes to this (x, y) at contact ...
+const CRANE_CROUCH_SCALE: Array = [1.05, 0.94]   # ... eases to this crouch during its hop, then flaps
 ## IR-287: the longest a cleared cell may stay empty, counted from its pop start (0.25 s plus the pace).
 const EMPTY_LIMIT: float = 0.29
 const EMPTY_CELL_MAX: float = 0.50   # owner 29 Dec 2026 (OQ-377): no single cell stays empty for this long or longer (a lantern's own float wait excepted)
@@ -136,8 +141,8 @@ const MOVE_PLAN_CAP: float = 2.5 * PACE_FACTOR   # IR-232 (1) (27 Dec 2026): no 
 const POP_FALL_GAP: float = 0.0   # IR-224: a piece falls into a cell in the frame its pop starts (0 to 1 frame later)
 const STAGGER: float = 0.02       # IR-147: each falling column starts this much later than the one before ...
 const STAGGER_MAX: float = 0.05   # ... but never more than this
-const SQUASH_TIME: float = 0.08   # IR-130: the landing squash
-const SQUASH_SCALE: float = 0.88
+const SQUASH_TIME: float = 0.04   # IR-130: the landing squash (v2-1; v1: 0.08)
+const SQUASH_SCALE: float = 0.93   # v2-1 (v1: 0.88)
 const FIRE: float = 0.15          # provisional: Rocket, Orb, combo and Crane flashes
 const HIT: float = 0.1            # provisional
 const OBSTACLE_GONE: float = 0.1  # provisional
@@ -229,7 +234,11 @@ const SKIP_AFTER: float = 1.5     # IR-154: the Skip button shows for any plan l
 ## IR-171: the least a step may be squeezed to (seconds), in ONE place. A "fire" step uses its name as the key, any other step its type.
 const STEP_FLOORS: Dictionary = {"default": 0.12, "orb_whirl": ORB_WHIRL_TIME, "wait": 0.05, "crane_react": 0.35 * PACE_FACTOR, "crane_takeoff": 0.40 * PACE_FACTOR, "snap": 0.0}
 ## IR-147: what happens when a fallen piece lands (the view reads these; JuiceCurves.land_offset is the same curve).
-const LAND: Dictionary = {"squash": [1.12, 0.88], "squash_time": 0.06, "return_time": 0.10, "return_ease": "back", "overshoot": 0.04, "settle_time": 0.12}
+const LAND: Dictionary = {"squash": [1.07, 0.93], "squash_time": 0.04, "return_time": 0.07, "return_ease": "back", "overshoot": 0.025, "settle_time": 0.12}   # v2-1
+const LAND_V1: Dictionary = {"squash": [1.12, 0.88], "squash_time": 0.06, "return_time": 0.10, "return_ease": "back", "overshoot": 0.04, "settle_time": 0.12}
+## The landing numbers in use (LAND with the v2-1 experiment on, LAND_V1 off).
+static func land_dict() -> Dictionary:
+	return (LAND if JuiceCurves.LANDING_V2 else LAND_V1).duplicate(true)
 const NO_CELL: Vector2i = Vector2i(-1, -1)
 
 ## A new piece whose colour can't be known from the events (it was refilled, then destroyed by a special
@@ -1166,7 +1175,7 @@ static func _add_bounce_layer(steps: Array[Dictionary], hops: Array[Dictionary],
 		var take_off: float = starts[int(r.takeoff)]
 		var timing: Dictionary = JuiceCurves.react_timing(take_off - t)
 		extra.append({"type": "crane_react", "cell": r.cell, "start": t, "hop_px": 12, "hop_time": float(timing.hop_time), "hop_ease": "back",
-			"flap_scale": [1.0, 1.25, 1.0], "hit_texture": "crane_fly_hit", "flap_time": float(timing.flap_time), "take_off": take_off,
+			"impact_scale": CRANE_IMPACT_SCALE.duplicate(), "crouch_scale": CRANE_CROUCH_SCALE.duplicate(), "flap_scale": [1.0, 1.25, 1.0], "hit_texture": "crane_fly_hit", "flap_time": float(timing.flap_time), "take_off": take_off,
 			"duration": float(timing.hop_time) + float(timing.flap_time), "at": t, "blocks": false, "lead": 0.0, "hitter": int(r.fire), "cause": int(r.get("cause", -1)), "takeoff": int(r.takeoff), "knock": true, "contact": t})
 		extra.append(_bounce_step(steps, r.cell, "crane", int(r.fire), t, int(r.get("cause", -1))))   # IR-331: the Crane bounces away too, then flies at 0.35 s or later
 	if true:
@@ -1212,7 +1221,7 @@ static func _add_group_lift(steps: Array[Dictionary], reacts: Array[Dictionary],
 		var timing: Dictionary = JuiceCurves.react_timing(starts[i] - begin)
 		var span: float = float(timing.hop_time) + float(timing.flap_time)
 		extra.append({"type": "crane_react", "cell": steps[i].get("from", steps[i].cell), "start": begin, "hop_px": 12, "hop_time": float(timing.hop_time), "hop_ease": "back",
-			"flap_scale": [1.0, 1.25, 1.0], "hit_texture": "crane_fly_hit", "flap_time": float(timing.flap_time), "take_off": starts[i], "duration": span, "at": begin,
+			"impact_scale": CRANE_IMPACT_SCALE.duplicate(), "crouch_scale": CRANE_CROUCH_SCALE.duplicate(), "flap_scale": [1.0, 1.25, 1.0], "hit_texture": "crane_fly_hit", "flap_time": float(timing.flap_time), "take_off": starts[i], "duration": span, "at": begin,
 			"blocks": false, "lead": 0.0, "takeoff": i, "group": true, "contact": begin})
 
 
@@ -1586,6 +1595,28 @@ static func skip_at(steps: Array[Dictionary], t: float) -> Dictionary:
 
 
 ## The end of the last step that is not debris: the board is ready for the next swap then (IR-133).
+## EXPERIMENT v2-4 (hang probe), ON by default: the queue hands the board back to the player at input_open_time() instead of still_time(). Debug panel / Settings "Input right after landing (test)".
+static var INPUT_EARLY_ENABLED: bool = true
+## Steps that are only a picture on the effect layer (they touch no piece): they never hold the next swap back once the pieces have landed (the IR-176 moving-tile guard still refuses a tile that is moving).
+const FX_ONLY_TAIL: Array[String] = ["ally_free", "squash", "spark"]
+
+
+## When the player may swap again: still_time(), but with INPUT_EARLY_ENABLED the effect-only steps (FX_ONLY_TAIL) do not count. They still play to their end.
+static func input_open_time(steps: Array[Dictionary]) -> float:
+	if not INPUT_EARLY_ENABLED:
+		return still_time(steps)
+	for s in steps:   # a move that ends the level (win or loss) keeps its whole plan: the result popup, the finale and the cart roll depend on it
+		if String(s.type) == "outcome":
+			return still_time(steps)
+	var starts: Array[float] = start_times(steps)
+	var latest: float = 0.0
+	for i in range(steps.size()):
+		var t: String = String(steps[i].type)
+		if t != "debris" and t != "cart_roll_off" and t != "cart_free" and not FX_ONLY_TAIL.has(t) and not _is_lantern_float(steps[i]):
+			latest = maxf(latest, starts[i] + float(steps[i].get("duration", 0.0)))
+	return latest
+
+
 static func still_time(steps: Array[Dictionary]) -> float:
 	var starts: Array[float] = start_times(steps)
 	var latest: float = 0.0
@@ -1609,7 +1640,7 @@ static func fall_step_for(moves: Array) -> Dictionary:
 			columns.append(x)
 	var delays: Dictionary = column_delays(columns)
 	var base: float = clampf(FALL_BASE + FALL_PER_CELL * float(longest - 1), FALL_BASE, FALL_MAX)
-	return {"type": "fall", "moves": moves.duplicate(true), "ease": "quad_in", "stagger": STAGGER, "land": LAND.duplicate(true), "fall_time": base, "column_delays": delays,
+	return {"type": "fall", "moves": moves.duplicate(true), "ease": "quad_in", "stagger": STAGGER, "land": land_dict(), "fall_time": base, "column_delays": delays,
 		"duration": base + _largest(delays)}
 
 
@@ -1640,7 +1671,7 @@ static func _spawn_step(pieces: Array, cells: Array[Vector2i], fall: Dictionary,
 	var rise: Dictionary = {}
 	for c in cells:
 		rise[c.x] = int(rise.get(c.x, 0)) + 1
-	var step: Dictionary = {"type": "spawn", "pieces": pieces, "rise": rise, "ease": "quad_in", "stagger": STAGGER, "land": LAND.duplicate(true),
+	var step: Dictionary = {"type": "spawn", "pieces": pieces, "rise": rise, "ease": "quad_in", "stagger": STAGGER, "land": land_dict(),
 		"scale_from": JuiceCurves.SPAWN_FROM, "scale_to": 1.0, "scale_ease": "back", "grow_time": JuiceCurves.SPAWN_TIME}
 	if fall_index >= 0:
 		step["with"] = fall_index
@@ -1681,7 +1712,7 @@ static func _landed_cells(moves: Array) -> Array[Vector2i]:
 
 ## IR-130: a tiny squash on the cells that just landed. It never blocks: the next clear can start at once.
 static func _add_squash(steps: Array[Dictionary], cells: Array[Vector2i]) -> void:
-	steps.append({"type": "squash", "cells": cells.duplicate(), "scale": SQUASH_SCALE, "duration": SQUASH_TIME,
+	steps.append({"type": "squash", "cells": cells.duplicate(), "scale": SQUASH_SCALE if JuiceCurves.LANDING_V2 else 0.88, "duration": SQUASH_TIME if JuiceCurves.LANDING_V2 else 0.08,
 		"blocks": false, "lead": 0.0})
 
 
@@ -4167,7 +4198,7 @@ static func _bounce_step(steps: Array[Dictionary], cell: Vector2i, kind: String,
 		dir = Vector2.RIGHT
 	return {"type": "special_bounce", "cell": cell, "kind": kind, "source_cell": source, "dir": dir, "distance": BOUNCE_DISTANCE, "out": BOUNCE_OUT, "back": BOUNCE_BACK,
 		"overshoots": 1, "overshoot": BOUNCE_OVERSHOOT, "start": t, "duration": BOUNCE_OUT + BOUNCE_BACK, "at": t, "blocks": false, "lead": 0.0,
-		"hitter": fire, "cause": cause, "knock": true, "contact": t}
+		"tilt_deg": TILT_DEG * (-1.0 if dir.x < 0.0 or (dir.x == 0.0 and dir.y < 0.0) else 1.0), "hitter": fire, "cause": cause, "knock": true, "contact": t}
 
 
 ## IR-334: the plan never carries UNKNOWN_LOOK: a new piece whose look the events never name (cleared again before the move ends) gets a plain piece of the board's first colour.

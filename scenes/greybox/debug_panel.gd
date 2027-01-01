@@ -7,6 +7,9 @@ extends VBoxContainer
 const ROWS: Array = [
 	["SWAP_WOBBLE_ENABLED", "Wobble (test)"],
 	["LANDING_JUICE_ENABLED", "Landing squash (test)"],
+	["LANDING_V2", "Landing v2 squash and fall (test)"],
+	["COSMETIC_KEYS_ENABLED", "Tilt and crouch (test)"],
+	["INPUT_EARLY_ENABLED", "Input right after landing (test)"],
 	["PIECE_MIPMAPS", "Smooth piece pictures (test)"],
 	["PIECE_PIXEL_SNAP", "Snap pieces to pixels (test)"],
 	["VIEWPORT_PIXEL_SNAP", "Snap drawing to screen pixels (test)"],
@@ -39,6 +42,9 @@ func is_on(switch_name: String) -> bool:
 	match switch_name:
 		"SWAP_WOBBLE_ENABLED": return AnimationSteps.SWAP_WOBBLE_ENABLED
 		"LANDING_JUICE_ENABLED": return AnimationSteps.LANDING_JUICE_ENABLED
+		"LANDING_V2": return JuiceCurves.LANDING_V2
+		"COSMETIC_KEYS_ENABLED": return AnimationSteps.COSMETIC_KEYS_ENABLED
+		"INPUT_EARLY_ENABLED": return AnimationSteps.INPUT_EARLY_ENABLED
 		"PIECE_MIPMAPS": return DebugSwitches.PIECE_MIPMAPS
 		"PIECE_PIXEL_SNAP": return DebugSwitches.PIECE_PIXEL_SNAP
 		"VIEWPORT_PIXEL_SNAP": return DebugSwitches.VIEWPORT_PIXEL_SNAP
@@ -52,6 +58,9 @@ func set_switch(switch_name: String, on: bool) -> void:
 	match switch_name:
 		"SWAP_WOBBLE_ENABLED": AnimationSteps.SWAP_WOBBLE_ENABLED = on
 		"LANDING_JUICE_ENABLED": AnimationSteps.LANDING_JUICE_ENABLED = on
+		"LANDING_V2": JuiceCurves.LANDING_V2 = on
+		"COSMETIC_KEYS_ENABLED": AnimationSteps.COSMETIC_KEYS_ENABLED = on
+		"INPUT_EARLY_ENABLED": AnimationSteps.INPUT_EARLY_ENABLED = on
 		"PIECE_MIPMAPS": DebugSwitches.PIECE_MIPMAPS = on
 		"PIECE_PIXEL_SNAP": DebugSwitches.PIECE_PIXEL_SNAP = on
 		"VIEWPORT_PIXEL_SNAP": DebugSwitches.VIEWPORT_PIXEL_SNAP = on

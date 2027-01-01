@@ -39,11 +39,11 @@ func _need_view_api() -> bool:
 	return ok
 
 
-func test_IR359_1_default_build_both_switches_are_false() -> void:
+func test_IR359_1_default_build_swap_false_landing_true_in_v2() -> void:
 	assert_ne(JS.get_switch(AS, SWAP_NAME), null, "%s exists in AnimationSteps" % SWAP_NAME)
 	assert_ne(JS.get_switch(AS, LAND_NAME), null, "%s exists in AnimationSteps (missing API)" % LAND_NAME)
 	assert_eq(JS.get_switch(AS, SWAP_NAME), false, "%s is false by default" % SWAP_NAME)
-	assert_eq(JS.get_switch(AS, LAND_NAME), false, "%s is false by default" % LAND_NAME)
+	assert_eq(JS.get_switch(AS, LAND_NAME), true, "%s is true by default on the v2 branch (v1: false)" % LAND_NAME)
 
 
 func test_IR359_2_both_off_a_swap_never_passes_its_target_and_ends_exactly_on_it() -> void:
@@ -71,6 +71,7 @@ func test_IR359_2b_both_off_a_landed_piece_is_at_scale_one_and_offset_zero_in_ev
 	if not _need_view_api():
 		return
 	_set_both(false)
+	JC.call("latch")
 	var land_total: float = float(AnimationSteps.LAND.squash_time) + float(AnimationSteps.LAND.return_time) + float(AnimationSteps.LAND.settle_time)
 	var t: float = 0.0
 	while t <= land_total + FRAME:
@@ -81,13 +82,14 @@ func test_IR359_2b_both_off_a_landed_piece_is_at_scale_one_and_offset_zero_in_ev
 	# the plan still names the landing numbers and its end time (IR-359 (3): the settle is a hold)
 	var fall: Dictionary = _first(JM.run("cascade").steps, "fall")
 	assert_false(fall.is_empty(), "the cascade plan has a fall step")
-	assert_eq((fall.get("land", {}) as Dictionary).get("squash"), [1.12, 0.88], "the plan keeps the squash numbers")
+	assert_eq((fall.get("land", {}) as Dictionary).get("squash"), AnimationSteps.land_dict().squash, "the plan keeps the squash numbers")
 	assert_almost_eq(float((fall.get("land", {}) as Dictionary).get("settle_time", -1.0)), 0.12, 0.0001, "and the settle time")
 
 
 func test_IR359_3_both_on_overshoot_squash_and_dip_are_as_before() -> void:
 	if not _need_view_api():
 		return
+	JuiceCurves.LANDING_V2 = true
 	_set_both(true)
 	JC.call("latch")   # a move starts: the view reads the latched state (IR-359)
 	var peak: float = 0.0
@@ -95,14 +97,14 @@ func test_IR359_3_both_on_overshoot_squash_and_dip_are_as_before() -> void:
 		peak = maxf(peak, float(JC.call("view_swap_ease", float(i) / 100.0, 0.10)))
 	assert_between(peak, 1.08, 1.12, "overshoot 8 to 12 percent (IR-145)")
 	var o: Dictionary = JC.call("view_land_offset", JuiceCurves.SQUASH_TIME)
-	assert_almost_eq((o.scale as Vector2).x, 1.12, 0.0001, "squash x 1.12")
-	assert_almost_eq((o.scale as Vector2).y, 0.88, 0.0001, "squash y 0.88")
+	assert_almost_eq((o.scale as Vector2).x, JuiceCurves.SQUASH_VEC.x, 0.0001, "squash x")
+	assert_almost_eq((o.scale as Vector2).y, JuiceCurves.SQUASH_VEC.y, 0.0001, "squash y")
 	var dip: float = 0.0
 	var t: float = 0.0
 	while t < JuiceCurves.SETTLE_TIME:
 		dip = maxf(dip, float((JC.call("view_land_offset", t) as Dictionary).drop))
 		t += 0.002
-	assert_almost_eq(dip, 0.04, 0.002, "the 4 percent dip")
+	assert_almost_eq(dip, JuiceCurves.DROP_PEAK, 0.002, "the dip is DROP_PEAK")
 	for t2 in [0.0, 0.03, 0.06, 0.1, 0.2]:
 		assert_eq(JC.call("view_land_offset", t2), JuiceCurves.land_offset(t2), "on: the view curve equals land_offset(%s)" % t2)
 
@@ -187,3 +189,20 @@ func test_IR359_7_the_debug_panel_flips_the_switches_and_saves_nothing() -> void
 
 func _has(name: String) -> bool:
 	return JC.get_script_method_list().any(func(m: Dictionary) -> bool: return m.name == name)
+
+
+func test_IR359_v2_landing_off_returns_v1_numbers_in_the_view_curve() -> void:
+	if not _need_view_api():
+		return
+	_set_both(true)
+	JuiceCurves.LANDING_V2 = false
+	JC.call("latch")
+	var o: Dictionary = JC.call("view_land_offset", JuiceCurves.V1_SQUASH_TIME)
+	assert_almost_eq((o.scale as Vector2).x, 1.12, 0.0001, "v1 squash x")
+	assert_almost_eq((o.scale as Vector2).y, 0.88, 0.0001, "v1 squash y")
+	var dip: float = 0.0
+	var t: float = 0.0
+	while t < JuiceCurves.SETTLE_TIME:
+		dip = maxf(dip, float((JC.call("view_land_offset", t) as Dictionary).drop))
+		t += 0.002
+	assert_almost_eq(dip, 0.04, 0.002, "v1 dip 4 percent")

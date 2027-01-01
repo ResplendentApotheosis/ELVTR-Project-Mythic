@@ -662,6 +662,7 @@ func board_pictures_at(cell: Vector2i) -> Array:
 ## IR-359: the queue calls this at the start of each move; the two juice switches are read once here, so a tick during a move changes the next move.
 func begin_move() -> void:
 	JuiceCurves.latch()
+	JuiceCurves.latch_cosmetic()
 
 
 func play_step(step: Dictionary) -> void:
@@ -1868,6 +1869,12 @@ func _bounce_tile(step: Dictionary) -> void:
 	tw.tween_property(t, "position", base + dir * dist, out_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(t, "position", base - dir * over, back_t * 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(t, "position", base, back_t * 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if JuiceCurves.cosmetic_keys_on() and step.has("tilt_deg"):   # v2-3: tilt away from the blast, then upright again
+		var tilt: float = deg_to_rad(float(step.tilt_deg))
+		var rt: Tween = t.create_tween()
+		MotionRegistry.claim(t, &"rotation", rt)
+		rt.tween_property(t, "rotation", tilt, out_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		rt.tween_property(t, "rotation", 0.0, back_t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 
@@ -1885,8 +1892,16 @@ func _react_crane(step: Dictionary) -> void:
 	var keys: Array = step.flap_scale
 	var tw: Tween = t.create_tween()
 	MotionRegistry.claim(t, &"scale", tw)
-	tw.tween_interval(hop)   # IR-331: the hop is now the bounce of the special_bounce step (position); this step only flaps
-	tw.tween_property(t, "scale:x", float(keys[1]), flap * 0.5)
+	if JuiceCurves.cosmetic_keys_on() and step.has("impact_scale") and step.has("crouch_scale"):   # v2-3: squash at contact, ease to a crouch, then flap
+		var imp: Array = step.impact_scale
+		var cro: Array = step.crouch_scale
+		tw.tween_property(t, "scale", Vector2(float(imp[0]), float(imp[1])), hop * 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(t, "scale", Vector2(float(cro[0]), float(cro[1])), hop * 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(t, "scale:y", 1.0, flap * 0.5)
+		tw.parallel().tween_property(t, "scale:x", float(keys[1]), flap * 0.5)
+	else:
+		tw.tween_interval(hop)   # IR-331: the hop is now the bounce of the special_bounce step (position); this step only flaps
+		tw.tween_property(t, "scale:x", float(keys[1]), flap * 0.5)
 	tw.tween_property(t, "scale:x", float(keys[2]), flap * 0.5)
 	# round 5: the wings-flung-wide picture shows for the hop and the flap, then the Crane is itself again
 	t.set_override(PieceArt.hit_texture())

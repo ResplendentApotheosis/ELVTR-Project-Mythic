@@ -116,11 +116,21 @@ func test_IR224_T4_a_falling_picture_may_enter_a_cell_with_a_dying_picture_but_n
 	if rec.is_empty():
 		return
 	var over_dying: bool = false
+	var first_y: Dictionary = {}
+	var fall_during_pop: bool = false
 	var over_live: String = ""
 	for f in rec.frames:
+		var dying_now: bool = false
+		for o0 in f.pics:
+			if bool(o0.get("on_fade_layer", false)) and not bool(o0.get("hidden", false)) and bool(o0.get("visible", true)):
+				dying_now = true
 		for m in f.pics:
 			if String(m.layer) != "moving" or bool(m.get("hidden", false)) or not bool(m.get("visible", true)):
 				continue
+			if not first_y.has(m.id):
+				first_y[m.id] = float((m.cell as Vector2).y)
+			if dying_now and float((m.cell as Vector2).y) > float(first_y[m.id]) + 0.01:
+				fall_during_pop = true
 			for o in f.pics:
 				if o.id == m.id or bool(o.get("hidden", false)) or not bool(o.get("visible", true)):
 					continue
@@ -131,7 +141,10 @@ func test_IR224_T4_a_falling_picture_may_enter_a_cell_with_a_dying_picture_but_n
 					over_dying = true
 				elif String(o.layer) == "standing" and over_live == "":
 					over_live = "t=%.3f: a falling picture at %s overlaps a live standing one at %s" % [float(f.t), m.cell, o.cell]
-	assert_true(over_dying, "a falling picture overlaps a dying one in some frame (the fall starts with the pop)")
+	# v2-1 (fall exponent 1.75): a piece falling one cell has moved under 0.3 cells while the pop lasts, so it no longer overlaps the dying picture's box (0.3 x 0.7 cells). What IR-224 means - the fall starts WITH the pop - is checked directly: a moving picture has already left its start while a dying one is still on screen. With LANDING_V2 off (exponent 1.2) the old overlap holds too.
+	assert_true(fall_during_pop, "a falling picture is already moving while a dying one is still shown (the fall starts with the pop)")
+	if not JuiceCurves.LANDING_V2:
+		assert_true(over_dying, "v1 exponent: a falling picture overlaps a dying one in some frame")
 	assert_eq(over_live, "", over_live)
 
 
