@@ -5,8 +5,8 @@ extends GutTest
 
 const EPS: float = 0.0005
 const P := preload("res://tests/helpers/pace.gd")   # CHANGED 28 Dec 2026 (IR-285, OQ-365 (a) default A): the default cap is 3.45 s and the flight floor 0.46 s
-const CAP: float = 3.45   # = P.s(3.0)
-const FLOOR: float = 0.46   # = P.s(0.40)
+const CAP: float = 3.0 * AnimationSteps.PACE_FACTOR   # CHANGED 1 Jan 2027 (IR-390): read from PACE_FACTOR
+const FLOOR: float = 0.40 * AnimationSteps.PACE_FACTOR   # CHANGED 1 Jan 2027 (IR-390)
 
 
 func _cranes(n: int) -> Array[Dictionary]:
@@ -20,7 +20,7 @@ func test_IR171_4a_OQ310_a_step_that_starts_at_2_8_s_with_a_0_4_s_floor_is_snapp
 	var out: Array[Dictionary] = AnimationSteps.compress_plan(_cranes(12))
 	var st: Array[float] = AnimationSteps.start_times(out)
 	assert_eq(out.size(), 12, "nothing dropped or merged")
-	assert_almost_eq(st[7], 3.22, 0.003, "step 7 starts at 3.22 s")
+	assert_almost_eq(st[7], 7.0 * FLOOR, 0.003, "step 7 starts at 7 x floor (2.8 s at pace 1.0)")
 	assert_true(bool(out[7].get("snap", false)), "step 7 cannot finish (3.22 + 0.46 > 3.45): it is a snap")
 	assert_almost_eq(float(out[7].duration), 0.0, EPS, "a snap has no length")
 
@@ -32,7 +32,7 @@ func test_IR171_4a_OQ310_a_step_that_can_finish_by_3_s_plays_normally() -> void:
 		assert_false(bool(out[i].get("snap", false)), "step %d plays" % i)
 		assert_almost_eq(float(out[i].duration), FLOOR, 0.003, "step %d keeps its 0.46 s floor" % i)
 		assert_lte(st[i] + float(out[i].duration), CAP + 0.003, "step %d finishes by 3.45 s" % i)
-	assert_almost_eq(st[5], 2.3, 0.003, "a step starting at 2.3 s with 0.46 s plays 2.3 to 2.76")
+	assert_almost_eq(st[5], 5.0 * FLOOR, 0.003, "step 5 starts at 5 x floor and plays its floor length")
 
 
 func test_IR171_4a_OQ310_event_order_and_counts_are_unchanged_and_no_snap_is_after_3_s() -> void:
@@ -46,7 +46,7 @@ func test_IR171_4a_OQ310_event_order_and_counts_are_unchanged_and_no_snap_is_aft
 		prev = st[i]
 		if bool(out[i].get("snap", false)):
 			assert_lte(st[i], CAP + EPS, "step %d: a snap is never later than 3.45 s" % i)
-			assert_gte(st[i], 3.22 - 0.003, "step %d: snapped at the start it would have had, not before the animated steps end" % i)
+			assert_gte(st[i], 7.0 * FLOOR - 0.003, "step %d: snapped at the start it would have had, not before the animated steps end" % i)
 	assert_lte(AnimationSteps.total_duration(out), CAP + EPS, "the plan ends by 3.45 s")
 
 
@@ -60,7 +60,7 @@ func test_IR171_4a_OQ310_a_step_that_would_start_after_3_s_is_snapped_no_later_t
 	assert_lte(st[8], CAP + EPS, "applied by 3.45 s")
 	assert_gte(st[8], st[7] - EPS, "and not before the step before it (event order)")
 	assert_true(bool(out[7].get("snap", false)), "step 7 is still snapped at its own start")
-	assert_almost_eq(st[7], 3.22, 0.003)
+	assert_almost_eq(st[7], 7.0 * FLOOR, 0.003)
 
 
 func test_IR171_4a_OQ310_dependent_steps_of_a_snapped_step_start_within_one_frame() -> void:

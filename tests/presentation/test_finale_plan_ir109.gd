@@ -19,6 +19,8 @@ func _plan(n: int) -> Dictionary:
 
 
 func test_IR109_four_moves_left_timeline() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-384 (cap 2.5 s, Rockets together, no 0.15 s stagger); the replacement is test_finale_cap_ir384.gd")
+	return
 	var p: Dictionary = _plan(4)
 	if p.is_empty():
 		return
@@ -68,6 +70,8 @@ func test_IR109_skip_during_the_appearances_jumps_to_the_result_with_the_same_co
 
 
 func test_IR109_sixty_moves_left_shrinks_the_gap_but_drops_nothing() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-384 (cap 2.5 s, Rockets together, no 0.15 s stagger); the replacement is test_finale_cap_ir384.gd")
+	return
 	var p: Dictionary = _plan(60)
 	if p.is_empty():
 		return
@@ -95,6 +99,8 @@ func test_IR109_won_on_the_last_move_has_no_finale_and_no_skip() -> void:
 
 
 func test_IR109_ten_moves_left_use_the_normal_gap_and_end_by_six_seconds() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-384 (cap 2.5 s, Rockets together, no 0.15 s stagger); the replacement is test_finale_cap_ir384.gd")
+	return
 	var p: Dictionary = _plan(10)
 	if p.is_empty():
 		return
@@ -110,6 +116,8 @@ func test_IR109_ten_moves_left_use_the_normal_gap_and_end_by_six_seconds() -> vo
 
 
 func test_IR109_cap_holds_for_every_count_up_to_200() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-384: the gap min(0.15, 1.5 / N) and the 2.25 s appearance cap are gone; the 2.5 s cap is tested in test_finale_cap_ir384.gd")
+	return
 	for n in [1, 2, 5, 47, 48, 100, 200]:
 		var p: Dictionary = _plan(n)
 		if p.is_empty():
@@ -141,6 +149,8 @@ func test_IR109_the_logic_still_makes_one_rocket_per_leftover_move_with_the_same
 
 
 func test_IR109_the_counter_drops_one_per_appearance_to_zero() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-384 (2): the counter ticks at equal spacing, not per appearance; see test_finale_cap_ir384.gd")
+	return
 	var p: Dictionary = _plan(4)
 	if p.is_empty():
 		return

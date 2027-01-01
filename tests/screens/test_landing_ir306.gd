@@ -124,4 +124,38 @@ func test_IR306_5_every_control_lies_inside_the_viewport_at_five_phone_sizes_pri
 			var c: Control = n as Control
 			if not c.is_visible_in_tree() or c.size.x <= 0.0 or c.size.y <= 0.0:
 				continue
-			assert_true(view.encloses(c.get_global_rect()), "%s: %s at %s is inside the %s viewport" % [size_name, c.name, c.get_global_rect(), vp])
+			var rect: Rect2 = c.get_global_rect()
+			if String(c.name).begins_with("LandingHero_"):
+				rect = _opaque_global_rect(c as TextureRect)   # IR-378/IR-388: the opaque part (alpha > 0.5) must be inside; the transparent square may pass the edge
+			assert_true(view.encloses(rect), "%s: %s opaque part at %s is inside the %s viewport" % [size_name, c.name, rect, vp])
+
+
+var _opaque_cache: Dictionary = {}
+
+
+## The rectangle of pixels with alpha > 0.5 of a hero picture, in global px (as drawn: scaled to fit and centred in its control, mirrored when flip_h).
+func _opaque_global_rect(t: TextureRect) -> Rect2:
+	var key: String = String(t.name)
+	if not _opaque_cache.has(key):
+		var img: Image = t.texture.get_image()
+		var x0: int = img.get_width()
+		var y0: int = img.get_height()
+		var x1: int = -1
+		var y1: int = -1
+		for y in img.get_height():
+			for x in img.get_width():
+				if img.get_pixel(x, y).a > 0.5:
+					x0 = mini(x0, x)
+					x1 = maxi(x1, x)
+					y0 = mini(y0, y)
+					y1 = maxi(y1, y)
+		_opaque_cache[key] = [Rect2i(x0, y0, x1 - x0 + 1, y1 - y0 + 1), img.get_size()]
+	var u: Rect2i = _opaque_cache[key][0]
+	var isz: Vector2 = Vector2(_opaque_cache[key][1])
+	var k: float = minf(t.size.x / isz.x, t.size.y / isz.y)
+	var off: Vector2 = (t.size - isz * k) * 0.5
+	var left: float = float(u.position.x)
+	if t.flip_h:
+		left = isz.x - float(u.end.x)
+	var local: Rect2 = Rect2(off + Vector2(left, float(u.position.y)) * k, Vector2(u.size) * k)
+	return Rect2(t.get_global_rect().position + local.position, local.size)

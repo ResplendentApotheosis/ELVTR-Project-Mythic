@@ -102,7 +102,7 @@ func test_IR333_1_the_wheels_turn_the_body_bounces_and_the_cart_goes_off_the_boa
 			assert_lte(box.end.x, _board().position.x + 0.5, "the box has left past the left board edge before alpha reaches 0")
 		else:
 			assert_gte(box.position.x, _board().end.x - 0.5, "the box has left past the right board edge")
-		assert_lte(float(CartView.ROLL_SECONDS), 1.15, "the cart node is gone by 1.15 s")
+		assert_lte(float(CartView.ROLL_SECONDS), AnimationSteps.PACE_FACTOR, "the cart node is gone by 1.15 s")
 
 
 

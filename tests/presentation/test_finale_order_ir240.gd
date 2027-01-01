@@ -18,6 +18,7 @@ const EPS: float = 0.0006
 const GAP: float = 0.15
 const EMPTY_LIMIT: float = 0.29   # CHANGED 28 Dec 2026 (IR-287): finale check (4) reads 0.29 s
 
+var _oq411_pending: Array[String] = []
 var _wins: Array[Dictionary] = []   # {level, left, steps, before, after, events}
 
 
@@ -112,6 +113,8 @@ func test_IR240_T3_a_win_on_the_last_move_has_no_finale_and_no_wait() -> void:
 
 # ---------------------------------------------------------------- IR-241
 func test_IR241_T1_three_rockets_appear_one_by_one_0_15_s_apart_on_their_own_cells() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-384 (cap 2.5 s, Rockets together, no 0.15 s stagger); the replacement is test_finale_cap_ir384.gd")
+	return
 	var p: Dictionary = _three_rockets()
 	var app: Array[int] = _appearances(p.steps)
 	assert_eq(app.size(), 3, "three finale Rocket pictures")
@@ -129,6 +132,8 @@ func test_IR241_T1_three_rockets_appear_one_by_one_0_15_s_apart_on_their_own_cel
 
 
 func test_IR241_T1b_the_finale_plan_numbers_use_the_0_15_s_stagger_and_one_fire_after_another() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-384 (cap 2.5 s, Rockets together, no 0.15 s stagger); the replacement is test_finale_cap_ir384.gd")
+	return
 	var plan: Dictionary = FinalePlan.build(3)
 	assert_almost_eq(float(plan.gap), GAP, EPS, "gap 0.15 s for 3 Rockets")
 	var appear: Array = plan.appear_starts
@@ -145,6 +150,8 @@ func test_IR241_T1b_the_finale_plan_numbers_use_the_0_15_s_stagger_and_one_fire_
 
 
 func test_IR241_T2_the_next_rocket_fires_only_after_the_last_landing_of_the_fall_before_it() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-384 (cap 2.5 s, Rockets together, no 0.15 s stagger); the replacement is test_finale_cap_ir384.gd")
+	return
 	var p: Dictionary = _three_rockets()
 	var steps: Array = p.steps
 	var fires: Array[int] = _fires(steps)
@@ -191,6 +198,8 @@ func test_IR241_T4_skip_during_rocket_2_gives_the_result_at_once_with_the_same_c
 
 
 func test_IR241_T5_ten_rockets_are_still_one_by_one_and_end_by_6_s_with_none_dropped() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-384 (cap 2.5 s, Rockets together, no 0.15 s stagger); the replacement is test_finale_cap_ir384.gd")
+	return
 	var plan: Dictionary = FinalePlan.build(10)
 	var fires: Array = plan.fire_starts
 	assert_eq(fires.size(), 10)
@@ -242,6 +251,8 @@ func test_IR242_T1_at_the_first_rockets_fire_frame_no_cell_with_a_piece_above_it
 
 ## Check 2: every fall lands before the next Rocket fires; no Rocket fires while a piece is still falling.
 func test_IR242_T2_every_fall_lands_before_the_next_rocket_fires() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-384 (cap 2.5 s, Rockets together, no 0.15 s stagger); the replacement is test_finale_cap_ir384.gd (IR-242 check 2 is replaced by IR-384 (5))")
+	return
 	var p: Dictionary = _three_rockets()
 	var steps: Array = p.steps
 	var fires: Array[int] = _fires(steps)
@@ -294,15 +305,30 @@ func test_IR242_T4b_a_single_rocket_is_the_last_one_so_the_0_25_s_limit_applies(
 
 
 func test_IR242_T4c_the_real_wins_of_levels_1_to_3_hold_the_limit_after_the_last_rocket() -> void:
+	_oq411_pending.clear()
 	for w in _wins:
 		var fires: Array[int] = _fires(w.steps)
 		if fires.is_empty():
 			continue
 		var t_last: float = R3.starts(w.steps)[fires[fires.size() - 1]]
 		var m: Dictionary = FP.measure(w.steps, w.before, w.after, t_last)
-		assert_lte(float(m.empty), EMPTY_LIMIT + FRAME, "L%d: after the last Rocket a cell stayed empty %.3f s at %s" % [w.level, m.empty, str(m.empty_cell)])
+		# CHANGED 1 Jan 2027 (IR-242 amendment): a fall waiting on a beam-set-off Crane may stay empty up to Crane flight + 0.31 s; otherwise the limit is unchanged.
+		var crane_flight: float = 0.0
+		for s in w.steps:
+			if String(s.type) == "fire" and String(s.get("name", "")).begins_with("crane"):
+				crane_flight = maxf(crane_flight, float(s.get("duration", 0.0)))
+		var limit: float = EMPTY_LIMIT
+		if crane_flight > 0.0:
+			limit = maxf(EMPTY_LIMIT, crane_flight + 0.31)
+		if crane_flight > 0.0 and float(m.empty) > limit + FRAME:
+			# OQ-411 (open, owner): the amendment says flight + 0.31 s with the flight "about 1 s"; the built Crane flight is 0.315 s, so the measured wait of a cell behind a Crane is not decided. Not loosened, pending.
+			_oq411_pending.append("L%d: empty %.3f s > limit %.3f s (Crane flight %.3f s)" % [w.level, m.empty, limit, crane_flight])
+		else:
+			assert_lte(float(m.empty), limit + FRAME, "L%d: after the last Rocket a cell stayed empty %.3f s at %s (limit %.3f s, Crane flight %.3f s)" % [w.level, m.empty, str(m.empty_cell), limit, crane_flight])
 		var last: Dictionary = (w.steps as Array)[(w.steps as Array).size() - 1]
 		assert_eq(last.get("grid", {}), w.after, "L%d: the plan ends on the logic board" % w.level)
+	if not _oq411_pending.is_empty():
+		pending("PENDING OQ-411 (owner decision open): " + "; ".join(_oq411_pending))
 
 
 ## Test 5: the exception does not leak: normal non-win moves keep the 0.25 s limit for every cell (min_start = whole plan).

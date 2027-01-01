@@ -5,7 +5,7 @@ extends SceneTree
 
 const PB := preload("res://tests/helpers/picture_bare.gd")
 const FP := preload("res://tests/helpers/fuzz_plan.gd")
-var LIMIT: float = 0.3   # --limit=<s> lowers it to test
+var LIMIT: float = 0.25   # IR-391: no stretch over 0.25 s; --limit=<s> changes it
 const DT: float = 1.0 / 60.0
 const IDLE: Array[String] = ["wait", "sync", "pop_span", "outcome", "debris", "cart_roll_off"]
 const SAVE_PATH: String = "user://zf_hang_log_save.json"
@@ -90,6 +90,7 @@ func _initialize() -> void:
 			has_open = true
 	var hangs: Array[Dictionary] = []
 	var costs: Array[Dictionary] = []
+	var waits: Array[Dictionary] = []   # IR-382: the rule waits of every plan (RuleWaits.list)
 	var n_moves: int = 0
 	for level in levels:
 		for sd in seeds:
@@ -127,8 +128,14 @@ func _initialize() -> void:
 				n_moves += 1
 				costs.append({"level": level, "seed": sd, "move": n, "ms": ms, "steps": steps.size(), "ff": ff_ms, "cp": cp_ms})
 				_scan(level, sd, n, steps, before, has_open, hangs)
+				if not "--no-waits" in OS.get_cmdline_user_args():
+					for r in RuleWaits.list(steps, before):
+						r["level"] = level
+						r["seed"] = sd
+						r["move"] = n
+						waits.append(r)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
-	_write(label, levels, seeds, moves, n_moves, hangs, costs, has_open)
+	_write(label, levels, seeds, moves, n_moves, hangs, costs, has_open, waits)
 	quit()
 
 
@@ -172,17 +179,27 @@ func _scan(level: int, sd: int, n: int, steps: Array[Dictionary], before: Dictio
 			hangs.append({"level": level, "seed": sd, "move": n, "start": float(f[0]), "len": float(f[1]) - float(f[0]), "kind": String(g[3]), "before": _name(steps, int(g[2])), "after": _name(steps, int(g[4])), "group": "a" if not held.is_empty() else "b", "held": String(held[0].kind) if not held.is_empty() else "none", "open": open_t, "total": total})
 
 
-func _write(label: String, levels: Array[int], seeds: Array[int], moves: int, n_moves: int, hangs: Array[Dictionary], costs: Array[Dictionary], has_open: bool) -> void:
+func _write(label: String, levels: Array[int], seeds: Array[int], moves: int, n_moves: int, hangs: Array[Dictionary], costs: Array[Dictionary], has_open: bool, waits: Array[Dictionary] = []) -> void:
 	hangs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.len) > float(b.len))
 	costs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.ms) > float(b.ms))
 	var lines: PackedStringArray = []
 	lines.append("# hang log %s" % label)
+	for s in BuildSettings.report_lines():   # IR-390: the build settings come first
+		lines.append("# " + s)
 	lines.append("# sweep: levels=%s seeds=%s moves<=%d; input opens at %s; hang = no moving picture/effect for more than %.1f s (1/60 s steps), kind mid = inside the plan, tail = after the last motion until input opens" % [str(levels), str(seeds), moves, "AnimationSteps.input_open_time" if has_open else "the plan end (total_duration)", LIMIT])
 	lines.append("# table 1: hangs, longest first. columns: level seed move start_s length_s kind | step before the gap | step the next motion waits for | group (a = a picture is held there, b = nothing held) held")
 	for h in hangs:
 		lines.append("L%d seed %d move %d start %.2f len %.2f %s | before: %s | next: %s | group %s held %s | open %.2f plan %.2f" % [h.level, h.seed, h.move, h.start, h.len, h.kind, h.before, h.after, h.group, h.held, h.open, h.total])
 	if hangs.is_empty():
 		lines.append("none")
+	waits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.bare) > float(b.bare))
+	lines.append("# table 1b (IR-382): rule waits (information), longest first, at most 60 rows listed; each cell shows the plain floor tile, no ghost")
+	for i in range(mini(60, waits.size())):
+		var w: Dictionary = waits[i]
+		lines.append("L%d seed %d move %d %s" % [w.level, w.seed, w.move, RuleWaits.report_lines([w]).slice(0, 1)[0]])
+	var counts: PackedStringArray = RuleWaits.report_lines(waits, hangs.size(), 0)
+	for k in range(counts.size() - 3, counts.size()):
+		lines.append("# " + counts[k] + (" (stillness stretches over %.2f s, IR-391)" % LIMIT if k == counts.size() - 2 else ""))
 	lines.append("# table 2: plan build cost in ms (AnimationSteps.build + retime_finale), worst 20 and all over 100 ms")
 	var shown: int = 0
 	var over: int = 0
@@ -196,6 +213,9 @@ func _write(label: String, levels: Array[int], seeds: Array[int], moves: int, n_
 	var worst: float = float(costs[0].ms) if not costs.is_empty() else 0.0
 	lines.append("# summary: moves swept %d, hangs %d, longest hang %.2f s, worst build cost %.1f ms, builds over 100 ms %d" % [n_moves, hangs.size(), longest, worst, over])
 	lines.append("# machine note: measured with nothing else running (build cost is only meaningful then)")
+	lines.append("# refused taps: %d (user://refused_taps.txt, the last play session); holding steps, most frequent first:" % RefusedTaps.count())   # IR-389
+	for s in RefusedTaps.report_lines().slice(1):
+		lines.append("# " + s)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://reports/timing"))
 	var f: FileAccess = FileAccess.open("res://reports/timing/hang_log_%s.txt" % label, FileAccess.WRITE)
 	f.store_string("\n".join(lines) + "\n")

@@ -1,0 +1,9 @@
+IR-387 Crane + Firecracker case (written by tools/timing/crane_firecracker_probe.gd)
+level 0 (a test board: blank 9x9, Crane at (2,6), Firecracker at (2,7), four brambles OB02 at (6,2) (5,2) (7,2) (6,3); not a level file)
+seed 1
+move 1 (swap (2,7) with (2,6))
+landing cell (6,3) (chosen by IR-196)
+blast count: 1
+cleared cells: 9 (the 3x3 around the landing cell)
+blast start in the plan: 1.070 s; FireFx blast nodes on screen at +0.06 s: 1, of them centred on the landing cell: 1
+screenshot: screenshots/crane_firecracker/blast.png

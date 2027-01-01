@@ -7,7 +7,7 @@ const JS := preload("res://tests/helpers/juice_switch.gd")
 
 const AS_PATH: String = "res://src/presentation/animation_steps.gd"
 const PT_PATH: String = "res://src/presentation/plan_timing.gd"
-const FACTOR_SPEC: float = 1.15
+const FACTOR_SPEC: float = 1.0   # CHANGED 1 Jan 2027 (IR-390): the combined build reads PACE_FACTOR 1.0
 const EMPTY_SPEC: float = 0.29
 ## The old numbers, measured on the build before IR-285 with tests/helpers/juice_moves.gd (a plain 3-match: swap 0.12, fall_time 0.25 for 1 cell, grow_time 0.15, invalid 0.2).
 const OLD: Dictionary = {

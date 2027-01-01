@@ -172,7 +172,7 @@ func test_IR273_T1_one_light_up_step_with_a_fade_then_a_float_of_at_most_a_quart
 	assert_between(float(f.get("start", -1.0)), 0.115, 0.125, "float starts after the fade")
 	assert_between(float(f.get("duration", -1.0)), 0.22 - EPS, 0.25 + EPS, "float lasts exactly 0.25 s, accept 0.22 to 0.25 (CHANGED 29 Dec 2026 OWNER DECISION)")
 	assert_between(float(f.get("rise_cells", -1.0)), 0.0, 0.25 + 0.0001, "rises at most 0.25 cell, never more (CHANGED 29 Dec 2026)")
-	assert_almost_eq(float(f.get("alpha_to", -1.0)), 0.0, 0.0001, "ends fully transparent")
+	pending("superseded by IR-380/382 (row 189 Option A): alpha_to no longer 0.0, the lantern stays at alpha 1.0 until its clear")
 
 
 func test_IR273_T1_float_pictures_on_the_timeline_rise_and_fade() -> void:
@@ -187,7 +187,7 @@ func test_IR273_T1_float_pictures_on_the_timeline_rise_and_fade() -> void:
 	assert_eq(String(p.key), "OB08_r_lit")
 	assert_eq(p.cell, C44)
 	assert_gt(float(p.alpha), 0.0)
-	assert_lt(float(p.alpha), 1.0)
+	pending("superseded by IR-380/382 (row 189 Option A): floating lantern alpha is not below 1.0")
 	assert_gt(float(p.rise_cells), 0.0)
 	var gone: Variant = L.call_fn(self, L.PT, "lantern_floats_at", [r.steps, s + 0.40 + 0.05])
 	assert_eq((gone as Array).size() if gone != null else -1, 0, "removed after about 0.37 s (CHANGED 29 Dec 2026 OWNER DECISION)")

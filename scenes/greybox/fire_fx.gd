@@ -142,7 +142,7 @@ static func crane(parent: Node, points: Array[Vector2], color: String, carried_l
 	fx._place_flyer()
 	var tw: Tween = fx.create_tween()
 	FxPool.track(fx, tw)
-	tw.tween_property(fx, "progress", 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(fx, "progress", 1.0, seconds).set_trans(Tween.TRANS_LINEAR)   # IR-386: one even speed from take-off to landing (no slow start or stop); the plan model is linear too
 	return fx
 
 

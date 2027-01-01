@@ -73,7 +73,7 @@ func test_IR297_T1_every_cart_position_has_a_roll_off_step_that_rolls_to_the_nea
 		if roll.is_empty():
 			continue
 		assert_eq(String(roll.roll_to), String(want[x]), "cart at column %d rolls %s" % [x, want[x]])
-		assert_lte(float(roll.duration), 1.15 + 0.0005, "cart at column %d: at most 1.15 s (IR-297 (6))" % x)
+		assert_lte(float(roll.duration), AnimationSteps.PACE_FACTOR + 0.0005, "cart at column %d: at most 1.15 s (IR-297 (6))" % x)
 		var frame_a: Dictionary = CartView.roll_frame(Rect2(float(x) * CELL, 3.0 * CELL, 2.0 * CELL, 2.0 * CELL), Rect2(0, 0, 9.0 * CELL, 9.0 * CELL), String(roll.roll_to), 0.0)
 		var frame_z: Dictionary = CartView.roll_frame(Rect2(float(x) * CELL, 3.0 * CELL, 2.0 * CELL, 2.0 * CELL), Rect2(0, 0, 9.0 * CELL, 9.0 * CELL), String(roll.roll_to), float(roll.duration))
 		assert_almost_eq(float(frame_z.alpha), 0.0, 0.001, "cart at column %d: gone at the end of the step" % x)
@@ -243,7 +243,7 @@ func test_IR297_T1_scene_the_cart_node_rolls_left_turns_its_wheels_and_is_gone_a
 		assert_lt(float(xs[xs.size() - 1]), float(xs[0]), "the cart's x decreased")
 		assert_ne(snappedf(float((r.spins as Array)[(r.spins as Array).size() - 1]), 0.001), snappedf(float((r.spins as Array)[0]), 0.001), "the wheel rotation changed")
 	assert_gte(float(r.t_gone), 0.0, "the roll's nodes were freed")
-	assert_lte(float(r.t_gone) - float(r.t_seen), 1.15 + 0.2, "the roll's nodes are freed within 1.15 s of its start (plus a frame or two of slack)")
+	assert_lte(float(r.t_gone) - float(r.t_seen), AnimationSteps.PACE_FACTOR + 0.2, "the roll's nodes are freed within 1.15 s of its start (plus a frame or two of slack)")
 	assert_eq(_all_cart_fx(s.view), 0, "no cart or wheel node is left in the scene at the end (IR-297 (4))")
 
 
@@ -282,7 +282,7 @@ func test_IR297_T2a_a_swap_tapped_0_1_s_after_the_roll_starts_is_accepted_and_th
 	await get_tree().process_frame
 	assert_true(q.is_playing(), "the next move plays")
 	assert_false(_rolls(s.view).is_empty(), "the roll is still playing during the next move's first frames")
-	while float(Time.get_ticks_usec() - t0) / 1e6 < t_roll + 1.15 + 0.2:
+	while float(Time.get_ticks_usec() - t0) / 1e6 < t_roll + AnimationSteps.PACE_FACTOR + 0.2:
 		await get_tree().process_frame
 	assert_eq(_rolls(s.view).size(), 0, "the cart node is gone by 1.15 s after its start, while or after the next move")
 

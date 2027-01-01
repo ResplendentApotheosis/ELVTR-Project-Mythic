@@ -140,7 +140,7 @@ func _report(tag: String, n: int) -> void:
 	var out: String = ProjectSettings.globalize_path("res://screenshots/shadow/%s_L%d_m%d_%s.png" % [_tag, _level, n, tag])
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
 	crop.save_png(out)
-	print("[%s] held_tiles=%d held_dead=%d hplan=%d" % [tag, (v.get("_held_tiles") as Dictionary).size(), (v.get("_held_dead") as Dictionary).size(), (v.get("_hplan") as Array).size()])
+	print("[%s] no held tiles exist any more (IR-380)" % tag)
 	_walk(v, v, 0)
 	var counts: String = ""
 	for ch in v.get_children():
@@ -167,7 +167,7 @@ var _seen: Dictionary = {}
 func _sample() -> void:
 	var v: GreyboxBoardView = _view()
 	var now: int = Time.get_ticks_msec()
-	var held: Dictionary = v.get("_held_tiles")
+	var held: Dictionary = {}   # IR-380: the held-picture layer is gone
 	for c in held:
 		var tl: GreyboxPieceTile = held[c]
 		if not _seen.has(c):

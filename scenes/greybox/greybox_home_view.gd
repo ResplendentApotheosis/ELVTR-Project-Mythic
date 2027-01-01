@@ -19,6 +19,7 @@ const BUTTON_NAMES: Array[String] = ["JournalButton", "GuardiansButton", "HowToP
 const HERO_KEYS: Array[String] = ["binturong", "peafowl", "kancil", "red_panda"]   # IR-378: the draw order, back to front (Kancil over Binturong, Peafowl over Binturong, Red Panda over Kancil)
 const MIRRORED: Array[String] = ["binturong", "peafowl"]   # these look left; the others look right
 const CHEEK_GAP: float = 0.012   # Kancil-to-Binturong cheek gap as a share of the view width (IR-378 d: 0.37 to 2.2 percent)
+const GROUND_RATIO: float = 0.57   # IR-388: the heroes' feet are this far down the view (on the path of the landing picture)
 const TAIL_ZONE: float = 0.30   # a neighbour may tuck behind the outer 30 percent of its hero's width on the tail side (IR-378 f)
 const HEAD_BAND: float = 0.40   # the top 40 percent of a hero, where the cheek gap is measured
 
@@ -316,6 +317,7 @@ func _build_heroes() -> void:
 	_hero_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_hero_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hero_row.resized.connect(_place_heroes)
+	_hero_row.item_rect_changed.connect(_place_heroes)   # IR-388: the row moves when the text above changes
 	for key in HERO_KEYS:
 		var hero: TextureRect = TextureRect.new()
 		hero.name = "LandingHero_%s" % key
@@ -413,11 +415,8 @@ func _place_heroes() -> void:
 		lo = minf(lo, float(x[key]) + (rect[key] as Rect2).position.x)
 		hi = maxf(hi, float(x[key]) + (rect[key] as Rect2).end.x)
 	var shift: float = (_hero_row.size.x - (hi - lo)) / 2.0 - lo   # centre the opaque part
-	var feet: float = (_hero_row.size.y - side) / 2.0
-	var lowest: float = 0.0
-	for key in HERO_KEYS:
-		lowest = maxf(lowest, (rect[key] as Rect2).end.y)
-	feet = maxf(0.0, feet) + lowest   # one ground line for all four
+	# IR-388: the feet stand on the grass path: GROUND_RATIO x the view height, whatever the column above does
+	var feet: float = GROUND_RATIO * size.y - (_hero_row.global_position.y - global_position.y)
 	for key in HERO_KEYS:
 		(_heroes[key] as TextureRect).position = Vector2(float(x[key]) + shift, feet - (rect[key] as Rect2).end.y)
 

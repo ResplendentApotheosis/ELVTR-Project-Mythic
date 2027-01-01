@@ -34,7 +34,7 @@ func _first(steps: Array, type: String) -> Dictionary:
 # ---------------------------------------------------------------- IR-285
 func test_IR285_T0_the_pace_constant_exists_once_and_is_1_15() -> void:
 	assert_true(P.has_const("PACE_FACTOR"), "missing API: AnimationSteps.PACE_FACTOR (const float)")
-	assert_true(is_equal_approx(P.factor(), 1.0) or is_equal_approx(P.factor(), 1.15) or is_equal_approx(P.factor(), 0.88), "PACE_FACTOR is one of the pace builds (v2: 1.0; v1: 1.15; pace088 branch: 0.88), got %s" % P.factor())
+	assert_true(is_equal_approx(P.factor(), 1.0), "CHANGED 1 Jan 2027 (IR-390): PACE_FACTOR is 1.0 in the combined build, got %s" % P.factor())
 	var defs: Array[Dictionary] = P.grep(["res://src", "res://scenes"], "^\\s*const\\s+PACE_FACTOR\\b")
 	assert_eq(defs.size(), 1, "exactly one definition of PACE_FACTOR (IR-285 test 6): " + str(defs))
 	var second: Array[Dictionary] = P.grep(["res://src", "res://scenes"], "(\\*\\s*1\\.15\\b|\\b1\\.15\\s*\\*)")
@@ -272,7 +272,7 @@ func test_IR288_T3b_a_piece_waits_at_most_one_chain_step() -> void:
 			if ty == "clear":
 				last_clear_start = st[i]
 			elif ty == "fall" or ty == "spawn":
-				assert_lte(st[i] - last_clear_start, 0.46 + EPS, "%s step %d (%s): starts at most one chain step (0.46 s) after the clear" % [id, i, ty])
+				assert_lte(st[i] - last_clear_start, P.s(0.4) + EPS, "%s step %d (%s): starts at most one chain step (0.46 s) after the clear" % [id, i, ty])
 
 
 func test_IR288_T4_an_unnamed_hold_of_0_06_s_is_seen_by_the_gate() -> void:

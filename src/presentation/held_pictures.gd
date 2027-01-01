@@ -1,18 +1,16 @@
-# The HELD pictures of IR-367: a playable cell is never drawn bare. A cell nothing live is drawn in keeps its last picture (a cleared piece, a special or Crane that left, the lantern while it
-# floats, an obstacle's last picture) until the first frame another picture covers it; a cell the logic never fills shows its floor. Pure and static: it reads the plan (PictureTimeline) only,
-# adds no event and no random draw, and is built one frame at a time and cached, so a view that asks every frame and a test that scans the plan both pay for each frame once.
-# Check: tests/presentation/test_bare_rules_ir367.gd and test_picture_bare_gate_ir352.gd (they read PictureTimeline.held_pictures_at, which calls this).
+# The RULE-WAIT cells of IR-382 (was the held pictures of IR-367; IR-380 removed every ghost, dimmed copy and alpha floor). A playable cell a RULE keeps from refilling yet (a Crane must clear
+# it first, a set-off special waits its turn, a lantern floats away, a special or Crane left its slot, a cell the logic never fills) shows the PLAIN FLOOR TILE: no picture, no tint. This file only
+# says WHICH cells those are (entries of kind "floor", alpha 1.0); it draws nothing. A plain cleared piece that no rule holds back is simply bare until its filler arrives.
+# Pure and static: reads the plan (PictureTimeline) only, adds no event and no random draw, built one frame at a time and cached.
+# Check: tests/presentation/test_flow_ir380_382.gd (RuleWaits.list, floor_cells_at) and test_picture_bare_gate_ir352.gd.
 
 extends RefCounted
 
 const FRAME: float = 1.0 / 60.0
 const EPS: float = 0.000001
 const OVERLAP_LIMIT: float = 0.25   # IR-233 (1)
-## IR-367 (2) and OQ-391 (a), (e): a held fading piece is the piece's normal picture, slightly dimmed, never under the 0.50 floor.
-const GHOST_ALPHA: float = 0.62
-const LANTERN_ALPHA_FROM: float = 0.90
-const LANTERN_ALPHA_FLOOR: float = 0.50
 const LANTERN_FLOAT: float = 0.25
+const REFILL_TAIL: float = 0.30   # a fall needs about this long after the effect that held it (IR-380 (5))
 const SPECIALS: Array[String] = ["rocket", "firecracker", "orb"]
 
 static var _state: Dictionary = {}
@@ -104,6 +102,8 @@ static func _ensure(steps: Array, before: Dictionary) -> Dictionary:
 	var lantern: Dictionary = {}   # cell -> float start
 	var lantern_color: Dictionary = {}
 	var landings: Dictionary = {}
+	var converts: Dictionary = {}   # cell -> start of the Orb conversion that turns its piece into a waiting special (it grows on its slot, IR-355 (3))
+	var windows: Array[Array] = []   # [from, to, class]: while a Crane flies or a special fires (and for REFILL_TAIL after it) the cells it keeps the logic from refilling are rule waits
 	var dead_from: Dictionary = {}   # cell -> time its floor shows (cells that held an obstacle, never a piece)
 	for c in grid_before:
 		cells[c] = 0.0
@@ -115,6 +115,17 @@ static func _ensure(steps: Array, before: Dictionary) -> Dictionary:
 		var ty: String = String(s2.type)
 		if ty == "fire" and s2.has("set_off_by"):
 			setoff = true
+		if ty == "fire" and ["crane_takeoff", "crane_landing", "rocket_fire", "blast", "orb_fire"].has(String(s2.get("name", ""))):
+			windows.append([starts[i], starts[i] + float(s2.get("duration", 0.0)) + REFILL_TAIL, "crane_flight" if String(s2.get("name", "")).begins_with("crane") else "special_fire"])
+		if ty == "clear" and s2.has("delays"):   # a beam or an Orb wave pops its cells one after the other; a piece above a cell waits for the cell below it to pop (IR-355 (3))
+			var longest: float = 0.0
+			for dl in s2.delays:
+				longest = maxf(longest, float(dl))
+			if longest > 0.2:
+				windows.append([starts[i], starts[i] + longest + float(s2.get("duration", 0.0)) + REFILL_TAIL, "special_fire"])
+		if ty == "convert":
+			for cv in s2.get("cells", []):
+				converts[cv] = minf(float(converts.get(cv, INF)), starts[i])
 		if ty == "fire" and String(s2.get("name", "")) == "crane_landing":
 			landings[s2.get("cell", Vector2i(-9, -9))] = true
 		if ty != "hit" and ty != "obstacle_cleared" and ty != "light_up":
@@ -139,7 +150,7 @@ static func _ensure(steps: Array, before: Dictionary) -> Dictionary:
 			if ty == "light_up":
 				lantern[c3] = minf(float(lantern.get(c3, INF)), starts[i])
 				lantern_color[c3] = String(s2.get("color", ""))
-	_state = {"steps": steps, "before": before, "size": steps.size(), "typed": typed, "starts": starts, "cells": cells, "dead": dead, "dead_from": dead_from, "lantern": lantern, "lantern_color": lantern_color, "landings": landings,
+	_state = {"steps": steps, "before": before, "size": steps.size(), "typed": typed, "starts": starts, "cells": cells, "dead": dead, "dead_from": dead_from, "lantern": lantern, "lantern_color": lantern_color, "landings": landings, "converts": converts, "windows": windows,
 		"setoff": setoff, "blast": has_blast(steps), "frames": [], "last": {}, "since": {}, "last_frame": int(ceil(AnimationSteps.total_duration(typed) / FRAME)) + 2}
 	return _state
 
@@ -150,7 +161,7 @@ static func _advance(st: Dictionary) -> void:
 	var live: Dictionary = {}   # cell -> best live picture look
 	var share: Dictionary = {}
 	for pic in PictureTimeline.all_pictures_at(st.steps, t, st.before):
-		if bool(pic.get("hidden", false)) or not bool(pic.get("visible", true)) or bool(pic.get("on_fade_layer", false)) or String(pic.get("layer", "")) == "fading":   # IR-372: a picture hidden over a void covers no cell
+		if bool(pic.get("hidden", false)) or bool(pic.get("on_fade_layer", false)) or String(pic.get("layer", "")) == "fading":   # a picture hidden over a void (IR-372) still counts here: the cell shows its plain floor either way, so nothing is drawn differently
 			continue
 		var xy: Vector2 = pic.cell
 		var sc: float = float(pic.get("scale", 1.0))
@@ -177,30 +188,34 @@ static func _advance(st: Dictionary) -> void:
 		if not since.has(c):
 			since[c] = t
 		var look: Dictionary = last.get(c, {})
-		var kind: String = "fading"
 		var cls: String = "other_visible"
-		var alpha: float = GHOST_ALPHA
+		var rule_wait: bool = true
 		if (st.dead as Dictionary).has(c) and (not (st.dead_from as Dictionary).has(c) or t >= float(st.dead_from[c]) - EPS):
-			kind = "floor"
-			alpha = 1.0
+			cls = "floor"
 		elif (st.lantern as Dictionary).has(c) and not look.has("kind"):
-			kind = "lantern"
-			look = {"kind": "lantern", "color": String((st.lantern_color as Dictionary).get(c, ""))}
 			cls = "lantern"
-			alpha = lerpf(LANTERN_ALPHA_FROM, LANTERN_ALPHA_FLOOR, clampf((t - float(st.lantern[c])) / LANTERN_FLOAT, 0.0, 1.0))
 		elif not look.has("kind"):
-			kind = "obstacle"
-			if _crane_hits(st, c):
+			if _crane_hits(st, c):   # the obstacle layer draws the obstacle's own picture until the Crane's landing (IR-380 (3)); the cell is not bare
 				cls = "crane_clears_first"
 		elif String(look.kind) == "crane":
-			kind = "crane_slot"
 			cls = "crane_flight"
+		elif (st.converts as Dictionary).has(c) and t >= float(st.converts[c]) - EPS:
+			cls = "special_fire"   # a converted special waits on its slot (it grows there, drawn by the view), IR-380 (4)
 		elif SPECIALS.has(String(look.kind)):
-			kind = "special_slot"
 			cls = "special_fire"
 		elif bool(st.setoff):
 			cls = "setoff_step"
-		entries.append({"cell": c, "class": cls, "alpha": alpha, "kind": kind, "pos": Vector2(c), "scale": 1.0, "look": look, "since": float(since[c])})
+		else:
+			rule_wait = false   # IR-380: a cleared plain piece has no ghost; the cell is bare until its filler arrives (it is not a rule wait) ...
+			for w in (st.windows as Array):   # ... unless a Crane is flying or a special firing, which the logic makes the refill wait for (IR-353, IR-354)
+				if t >= float(w[0]) - EPS and t < float(w[1]):
+					rule_wait = true
+					cls = String(w[2])
+					break
+		if not rule_wait:
+			continue
+		# IR-380 / IR-382: a listed cell shows the plain floor tile (or its obstacle's own picture): no copy, no dimming, no tint
+		entries.append({"cell": c, "class": cls, "alpha": 1.0, "kind": "floor", "pos": Vector2(c), "scale": 1.0, "look": {}, "since": float(since[c])})
 	(st.frames as Array).append(entries)
 
 

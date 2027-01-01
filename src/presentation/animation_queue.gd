@@ -153,8 +153,6 @@ func play_steps(steps: Array[Dictionary], gen: int = 0, keep_skip: bool = false)
 	_deadline_ms = Time.get_ticks_msec() + int((plan_seconds + WATCHDOG_EXTRA) * 1000.0)
 	var clock: float = 0.0
 	var began_ms: int = Time.get_ticks_msec()   # every step is due at began + its start time: slow frames do not push later steps back
-	if stage != null and stage.has_method("begin_plan"):
-		stage.begin_plan(steps, _before, began_ms, slow_motion)   # IR-367: the board draws the held pictures of this plan
 	for index in AnimationSteps.play_order(steps):
 		var step: Dictionary = steps[index]
 		if starts[index] > clock:
@@ -198,8 +196,6 @@ func _announce_unplayed(steps: Array[Dictionary], with_sync: bool) -> void:
 
 ## The move is over: the queue is free again and `finished` is sent.
 func _finish() -> void:
-	if stage != null and stage.has_method("end_plan"):
-		stage.end_plan()
 	if stage != null and stage.has_method("release_cart_rolls"):
 		var ended: bool = false
 		for st in current_plan:
@@ -233,8 +229,6 @@ func _snap_to_final(announce: bool = true) -> void:
 			stage.cancel_effects()
 		if stage.has_method("sync_to_board"):
 			stage.sync_to_board()
-		if stage.has_method("end_plan"):
-			stage.end_plan()
 	_announce_unplayed(current_plan, false)   # goals the move reached are still announced
 	if announce:
 		_finish()

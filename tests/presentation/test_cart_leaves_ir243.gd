@@ -106,8 +106,8 @@ func test_IR243_T3_the_step_is_at_most_1_0_s_and_the_first_fall_starts_at_the_sa
 	assert_false(roll.is_empty())
 	if roll.is_empty():
 		return
-	assert_lte(float(roll.duration), 1.15 + EPS, "the roll-off lasts at most 1.15 s (OQ-323 b, 1.0 s x PACE_FACTOR, IR-285)")
-	assert_lte(float(CartView.ROLL_SECONDS), 1.15 + EPS)
+	assert_lte(float(roll.duration), AnimationSteps.PACE_FACTOR + EPS, "the roll-off lasts at most 1.15 s (OQ-323 b, 1.0 s x PACE_FACTOR, IR-285)")
+	assert_lte(float(CartView.ROLL_SECONDS), AnimationSteps.PACE_FACTOR + EPS)
 	var kept: Array[Dictionary] = _without_cart_done(1)
 	var with_t: Array[float] = AnimationSteps.start_times(m.steps)
 	var without_t: Array[float] = AnimationSteps.start_times(kept)

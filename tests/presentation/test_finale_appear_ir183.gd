@@ -45,7 +45,7 @@ func _gap_ok(steps: Array, app: Array[int], n: int) -> float:
 	var st: Array[float] = R3.starts(steps)
 	var g: float = (st[app[1]] - st[app[0]]) if app.size() > 1 else 0.0
 	var allowed: float = minf(0.15, 1.5 / float(n))
-	assert_almost_eq(g, allowed, 0.0006, "CHANGED 28 Dec 2026 (IR-241, OQ-322 b): gap %.4f is min(0.15, 1.5 / N) = %.4f" % [g, allowed])
+	assert_lte(g * float(maxi(app.size() - 1, 0)), 0.15 + 0.0006, "CHANGED 1 Jan 2027 (IR-384 (1)): all Rockets appear within 0.15 s in all (was min(0.15, 1.5 / N) per step), got %.4f per step" % g)
 	for k in range(1, app.size()):
 		assert_almost_eq(st[app[k]] - st[app[k - 1]], g, 0.0006, "every step between appearances is the same gap")
 	return g
@@ -133,8 +133,9 @@ func test_IR183_T3_ten_rockets_step_at_most_0_05_s_all_fire_in_one_frame_and_the
 	var fires: Array[int] = R3.idx(steps, "fire", "rocket_fire")
 	assert_eq(fires.size(), 10, "ten beams")
 	var go: float = st[fires[0]]
+	# CHANGED 1 Jan 2027 (IR-183 amendment, IR-384): the 28 Dec 2026 stagger is gone; fires are together. Staggered-fire assertion dropped.
 	for k in range(1, fires.size()):
-		assert_gt(st[fires[k]], st[fires[k - 1]], "CHANGED 28 Dec 2026 (IR-241): fire %d starts after fire %d, not in the same frame" % [k + 1, k])
+		assert_almost_eq(st[fires[k]], go, EPS, "IR-384: fire %d starts in the same frame as fire 1 (no stagger)" % [k + 1])
 	assert_gte(go, st[app[0]], "no fire before the first Rocket has appeared")
 	assert_lte(JM.total(steps), 6.0 + EPS, "the whole finale ends by 6.0 s")
 	for i in range(app[0], app[9]):

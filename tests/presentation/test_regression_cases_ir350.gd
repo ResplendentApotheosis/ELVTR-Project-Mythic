@@ -37,7 +37,7 @@ func _violations(steps: Array, before: Dictionary, board: BoardModel, tag: Strin
 		# CHANGED 30 Dec 2026 (IR-338 / IR-367, OWNER DECISION): "empty" for the 0.50 s limit is read as `bare` (the drawn reading, held pictures count); the live reading `m.empty` is only the 0.29 s target (printed).
 		var pm: Dictionary = PB.measure(steps, before, BoardSnapshot.piece_grid(board))
 		for run in pm.runs:
-			if float(run.len) >= EMPTY_MAX and not bool(run.get("exempt", false)):
+			if float(run.len) >= EMPTY_MAX and String(run.get("exempt", "")) == "":
 				out.append("%s: a cell bare %.2f s at %s (IR-338, IR-367) cause=presentation (animation plan)" % [tag, run.len, run.cell])
 	if float(m.still2) > STILL_MAX + 0.0005:
 		out.append("%s: standstill %.2f s at %.2f (IR-232) cause=presentation (animation plan)" % [tag, m.still2, m.still2_at])

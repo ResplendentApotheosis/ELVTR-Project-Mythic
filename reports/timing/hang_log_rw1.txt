@@ -1,0 +1,94 @@
+# hang log rw1
+# build settings (IR-390):
+#   pace factor: 1.00
+#   early input: true
+#   swap wobble: false
+#   landing squash: true (landing v2 true, squash 0.93 over 0.04 s)
+#   hero scale: 1.050
+#   landing factor: 0.78
+#   fall of 1 cell: 0.25 s; empty-cell target 0.29 s, gate 0.50 s
+# sweep: levels=[6, 15] seeds=[1] moves<=8; input opens at AnimationSteps.input_open_time; hang = no moving picture/effect for more than 0.3 s (1/60 s steps), kind mid = inside the plan, tail = after the last motion until input opens
+# table 1: hangs, longest first. columns: level seed move start_s length_s kind | step before the gap | step the next motion waits for | group (a = a picture is held there, b = nothing held) held
+none
+# table 1b (IR-382): rule waits (information), longest first, at most 60 rows listed; each cell shows the plain floor tile, no ghost
+L15 seed 1 move 3 rule wait other_visible cell (6,5) 1.40 s from 0.60 s | held by fall#122 | IR-367 (7) | group a
+L15 seed 1 move 3 rule wait other_visible cell (5,4) 1.33 s from 0.60 s | held by fall#122 | IR-367 (7) | group a
+L15 seed 1 move 3 rule wait other_visible cell (3,4) 1.20 s from 0.60 s | held by fall#109 | IR-367 (7) | group a
+L15 seed 1 move 1 rule wait floor cell (6,6) 1.17 s from 0.35 s | held by light_up#6 | IR-367 (7) | group a
+L15 seed 1 move 7 rule wait lantern cell (1,4) 1.07 s from 0.13 s | held by fall#47 | IR-296 | group a
+L15 seed 1 move 7 rule wait floor cell (2,3) 1.00 s from 0.68 s | held by light_up#26 | IR-367 (7) | group a
+L6 seed 1 move 4 rule wait setoff_step cell (4,0) 0.90 s from 0.55 s | held by spawn#38 | IR-354 | group a
+L6 seed 1 move 4 rule wait setoff_step cell (6,8) 0.90 s from 1.50 s | held by fall#35 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (7,5) 0.73 s from 0.90 s | held by spawn#22 | IR-354 | group a
+L15 seed 1 move 3 rule wait lantern cell (3,6) 0.70 s from 0.40 s | held by fall#70 | IR-296 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (7,4) 0.70 s from 0.90 s | held by spawn#22 | IR-354 | group a
+L15 seed 1 move 4 rule wait other_visible cell (5,3) 0.70 s from 1.55 s | held by spawn#79 | IR-367 (7) | group a
+L6 seed 1 move 5 rule wait setoff_step cell (4,0) 0.67 s from 3.82 s | held by spawn#101 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (6,5) 0.67 s from 0.90 s | held by fall#21 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (8,4) 0.67 s from 0.90 s | held by fall#21 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (2,0) 0.67 s from 3.83 s | held by spawn#101 | IR-354 | group a
+L15 seed 1 move 4 rule wait other_visible cell (3,3) 0.63 s from 1.55 s | held by spawn#72 | IR-367 (7) | group a
+L6 seed 1 move 5 rule wait setoff_step cell (5,0) 0.63 s from 3.85 s | held by spawn#101 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (6,0) 0.60 s from 3.90 s | held by spawn#101 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (6,4) 0.60 s from 0.90 s | held by spawn#22 | IR-354 | group a
+L15 seed 1 move 1 rule wait lantern cell (5,7) 0.57 s from 0.13 s | held by fall#18 | IR-296 | group a
+L6 seed 1 move 4 rule wait setoff_step cell (7,2) 0.53 s from 1.33 s | held by fall#51 | IR-354 | group a
+L6 seed 1 move 4 rule wait setoff_step cell (4,1) 0.50 s from 1.45 s | held by fall#51 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (7,7) 0.50 s from 1.05 s | held by fall#21 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (3,0) 0.47 s from 4.02 s | held by spawn#101 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (5,7) 0.47 s from 1.05 s | held by fall#21 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (6,7) 0.47 s from 1.05 s | held by fall#21 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (4,7) 0.43 s from 4.05 s | held by fall#100 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (5,8) 0.43 s from 1.20 s | held by fall#21 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (6,8) 0.43 s from 1.20 s | held by fall#21 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (3,7) 0.40 s from 4.85 s | held by fall#158 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (1,7) 0.40 s from 4.10 s | held by fall#100 | IR-354 | group a
+L6 seed 1 move 3 rule wait other_visible cell (8,3) 0.40 s from 1.07 s | held by spawn#25 | IR-367 (7) | group a
+L6 seed 1 move 5 rule wait setoff_step cell (4,8) 0.37 s from 1.20 s | held by fall#21 | IR-354 | group a
+L15 seed 1 move 8 rule wait lantern cell (1,3) 0.37 s from 1.45 s | held by fall#96 | IR-296 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (2,7) 0.37 s from 4.13 s | held by fall#100 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (3,7) 0.33 s from 1.32 s | held by fall#21 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (3,7) 0.33 s from 4.15 s | held by fall#100 | IR-354 | group a
+L15 seed 1 move 6 rule wait other_visible cell (2,5) 0.30 s from 1.95 s | held by fall#55 | IR-367 (7) | group a
+L15 seed 1 move 6 rule wait lantern cell (7,4) 0.30 s from 0.23 s | held by fall#5 | IR-296 | group a
+L15 seed 1 move 6 rule wait crane_flight cell (7,5) 0.30 s from 0.60 s | held by crane_flight#1 | IR-353 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (2,5) 0.30 s from 5.25 s | held by fall#164 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (1,4) 0.27 s from 1.68 s | held by fall#30 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (3,6) 0.27 s from 1.32 s | held by fall#21 | IR-354 | group a
+L15 seed 1 move 6 rule wait crane_flight cell (7,4) 0.27 s from 0.63 s | held by crane_flight#1 | IR-353 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (2,2) 0.27 s from 5.28 s | held by fall#164 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (2,1) 0.27 s from 5.30 s | held by fall#164 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (5,7) 0.23 s from 0.50 s | held by fall#3 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (2,4) 0.23 s from 5.32 s | held by fall#164 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (2,4) 0.23 s from 1.68 s | held by fall#30 | IR-354 | group a
+L6 seed 1 move 4 rule wait setoff_step cell (6,2) 0.23 s from 1.63 s | held by fall#61 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (2,3) 0.23 s from 5.32 s | held by fall#164 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (3,7) 0.23 s from 1.83 s | held by fall#30 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (3,6) 0.20 s from 4.85 s | held by fall#146 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (2,0) 0.20 s from 5.30 s | held by spawn#165 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (3,6) 0.20 s from 1.83 s | held by fall#30 | IR-354 | group a
+L6 seed 1 move 5 rule wait setoff_step cell (2,7) 0.20 s from 1.83 s | held by fall#30 | IR-354 | group a
+L6 seed 1 move 3 rule wait special_fire cell (3,4) 0.20 s from 0.57 s | held by fall#2 | IR-140 | group a
+L15 seed 1 move 7 rule wait other_visible cell (2,7) 0.20 s from 0.55 s | held by fall#29 | IR-367 (7) | group a
+L6 seed 1 move 4 rule wait setoff_step cell (6,1) 0.20 s from 1.35 s | held by spawn#38 | IR-354 | group a
+# rule waits (information): 148
+# group b hangs (failures): 0 (stillness stretches over 0.25 s, IR-391)
+# non-rule bare cells (failures): 0
+# table 2: plan build cost in ms (AnimationSteps.build + retime_finale), worst 20 and all over 100 ms
+L6 seed 1 move 5 build 111.5 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 31.9 ms) steps 184
+L15 seed 1 move 8 build 59.4 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.1 ms, compress_plan 0.9 ms) steps 119
+L15 seed 1 move 3 build 58.9 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.1 ms, compress_plan 0.6 ms) steps 138
+L15 seed 1 move 4 build 53.7 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 0.5 ms) steps 87
+L6 seed 1 move 4 build 49.5 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 0.5 ms) steps 80
+L15 seed 1 move 5 build 39.8 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 0.5 ms) steps 88
+L15 seed 1 move 6 build 34.4 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 0.4 ms) steps 74
+L6 seed 1 move 3 build 32.4 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 0.4 ms) steps 54
+L15 seed 1 move 7 build 10.8 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 15.0 ms, compress_plan 0.4 ms) steps 57
+L6 seed 1 move 2 build 10.1 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 0.3 ms) steps 38
+L15 seed 1 move 1 build 7.5 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 9.3 ms, compress_plan 0.3 ms) steps 44
+L15 seed 1 move 2 build 5.1 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 0.2 ms) steps 31
+L6 seed 1 move 1 build 3.5 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 0.2 ms) steps 33
+# summary: moves swept 13, hangs 0, longest hang 0.00 s, worst build cost 111.5 ms, builds over 100 ms 1
+# machine note: measured with nothing else running (build cost is only meaningful then)
+# refused taps: 6 (user://refused_taps.txt, the last play session); holding steps, most frequent first:
+#   holding step swap: 6

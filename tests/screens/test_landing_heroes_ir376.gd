@@ -295,3 +295,69 @@ func test_IR376_6_the_welcome_ribbon_still_reads_Kancil() -> void:
 		if n is Label and (n as Label).text == "Kancil":
 			found = true
 	assert_true(found, "a label 'Kancil' (the welcome box ribbon) is on the landing page")
+
+
+# ---------------------------------------------------------------- IR-388 (1 Jan 2027, OWNER DECISION): the heroes STAND on the path (one ground line), never float
+# NEW API (tests/API_CONTRACT_h.md H7): the landing view (GreyboxHomeView) answers landing_ground_line() -> float (global y px of the ground line the heroes' feet stand on) and landing_path_band() -> Rect2 (global px
+# of the walkable band of the landing background). The 1.5x two-level report of IR-378 is REPLACED (IR-388 (3)); one row at 0.819 stays (test IR376_4 above).
+
+func _ground(home: Node, size_name: String) -> Dictionary:
+	if not home.has_method("landing_ground_line") or not home.has_method("landing_path_band"):
+		fail_test("%s: missing API GreyboxHomeView.landing_ground_line() and landing_path_band() (tests/API_CONTRACT_h.md H7)" % size_name)
+		return {}
+	return {"line": float(home.call("landing_ground_line")), "band": home.call("landing_path_band") as Rect2}
+
+
+const GROUND_RATIO: float = 0.57   # IR-388 (1): feet y = 0.57 x view height
+const GROUND_TOL: float = 0.02     # +-2 percent of the view height
+
+
+## Heroes whose lowest opaque pixel is outside 0.57 x height +-2 percent of the height (floating above or sunk below).
+func _off_band(heroes: Dictionary, height: float) -> Array[String]:
+	var out: Array[String] = []
+	for key in KEYS:
+		var feet: float = _opaque(heroes[key]).end.y
+		if absf(feet - GROUND_RATIO * height) > GROUND_TOL * height:
+			out.append("%s feet at %.1f, band %.1f +- %.1f" % [key, feet, GROUND_RATIO * height, GROUND_TOL * height])
+	return out
+
+
+## Heroes whose lowest opaque pixel is more than 2 px from the first hero's (one shared ground line).
+func _not_same_line(heroes: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var ref: float = _opaque(heroes["red_panda"]).end.y
+	for key in KEYS:
+		var feet: float = _opaque(heroes[key]).end.y
+		if absf(feet - ref) > 2.0:
+			out.append("%s feet at %.1f, red_panda %.1f" % [key, feet, ref])
+	return out
+
+
+func test_IR388_1_every_heros_lowest_opaque_pixel_is_at_0_57_of_the_view_height_within_2_percent_and_the_four_share_one_line() -> void:
+	for size_name in PRIMARY:
+		var home: Node = await _open(size_name)
+		var heroes: Dictionary = _all_heroes(home, size_name)
+		if heroes.is_empty():
+			return
+		var h: float = vp_of(size_name).y
+		assert_eq(_off_band(heroes, h), [] as Array[String], "%s: every hero's feet y = 0.57 x %.0f +-2 percent" % [size_name, h])
+		assert_eq(_not_same_line(heroes), [] as Array[String], "%s: the four share one ground line within 2 px" % size_name)
+
+
+func test_IR388_2_a_hero_moved_10_px_up_fails_the_same_line_check_and_5_percent_up_fails_the_band() -> void:
+	var home: Node = await _open("412x915")
+	var heroes: Dictionary = _all_heroes(home, "412x915")
+	if heroes.is_empty():
+		return
+	var h: float = vp_of("412x915").y
+	var k: TextureRect = heroes["kancil"]
+	k.position.y -= 10.0
+	assert_gt(_not_same_line(heroes).size(), 0, "moving Kancil up 10 px fails the 2 px same-line check")
+	k.position.y -= 0.05 * h - 10.0
+	assert_gt(_off_band(heroes, h).size(), 0, "a hero moved up 5 percent of the height fails the band")
+
+
+func test_IR388_3_the_screenshots_with_the_ground_line_exist_for_both_sizes() -> void:
+	for size_name in PRIMARY:
+		var path: String = "res://screenshots/landing_ground_%s.png" % size_name
+		assert_true(FileAccess.file_exists(path), "%s exists (IR-388 (5): a PNG with the ground line drawn, never committed)" % path)

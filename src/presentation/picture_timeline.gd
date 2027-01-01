@@ -245,6 +245,11 @@ static func _slot_cell(e: Dictionary, cell: Vector2i, t: float) -> Vector2:
 	var share: float = clampf((t - go) / maxf(float(e.land_at) - go, 0.0001), 0.0, 1.0)
 	if e.has("back"):
 		return from.lerp(Vector2(e.back), 1.0 - absf(1.0 - 2.0 * share))
+	if e.has("carry"):   # IR-385: the second part of one continuous fall: it starts with the arrival speed of the first
+		var travelled: float = FallJoin.distance(e.carry, clampf(t - go, 0.0, maxf(float(e.land_at) - go, 0.0)))
+		var whole: float = FallFlow.path_length(e.legs) if e.has("legs") else maxf(Vector2(cell).distance_to(from), 0.0001)
+		var along: float = clampf(travelled / maxf(whole, 0.0001), 0.0, 1.0) if share < 1.0 else 1.0
+		return FallFlow.path_point(e.legs, along) if e.has("legs") else from.lerp(Vector2(cell), along)
 	if e.has("legs"):   # IR-336: one move along the whole path, speeding up, no stop at a joint
 		return FallFlow.path_point(e.legs, share * share)
 	if from.x == float(cell.x) and from.y < float(cell.y):
@@ -411,7 +416,7 @@ static func _scale_of(anim: Dictionary, t: float) -> float:
 static func _standing(snap: Dictionary, cell: Vector2i, t: float) -> Dictionary:
 	if snap.ghosts.has(cell):
 		return _picture(snap.ghosts[cell], t, {"z": 1})
-	if snap.slots.has(cell) and snap.slots[cell].phase == "standing":
+	if snap.slots.has(cell) and snap.slots[cell].phase == "standing" and not _is_popping(snap.slots[cell]):   # IR-381: a piece whose pop has started is the pop effect (the fade layer), not a standing picture
 		return _picture(snap.slots[cell], t, {})
 	return {}
 
@@ -421,7 +426,7 @@ static func _board_of(snap: Dictionary, t: float) -> Dictionary:
 	for cell in snap.ghosts:
 		out[cell] = [_picture(snap.ghosts[cell], t, {"z": 1})]
 	for cell in snap.slots:
-		if snap.slots[cell].phase == "standing" and not out.has(cell):
+		if snap.slots[cell].phase == "standing" and not out.has(cell) and not _is_popping(snap.slots[cell]):
 			out[cell] = [_picture(snap.slots[cell], t, {})]
 	return out
 
@@ -597,7 +602,7 @@ static func _clear_ops(ops: Array[Dictionary], s: Dictionary, t0: float, d: floa
 		if fired.has(c):
 			continue   # IR-371: a Rocket of Rocket + Rocket is taken by its own beam (consume), not popped
 		if lifted.has(c):
-			ops.append(_op(t0, 0, "ghost_take", {"cell": c}))
+			ops.append(_op(t0, 0, "ghost_take", {"cell": c, "special_only": true}))
 		elif s.has("glide_to"):   # IR-187: the special's own cell is taken at once; the other pieces glide to it and are gone at t0 + 0.15 s
 			if (s.get("glide_cells", []) as Array).has(c):
 				_glide_ops(ops, c, s.glide_to, t0, d)
@@ -640,6 +645,8 @@ static func _fall_ops(ops: Array[Dictionary], s: Dictionary, t0: float) -> void:
 		var drop: Dictionary = {"to": to, "token": "%s>%s@%f" % [from, to, t0], "end": land, "from": from, "begin": land - own_time}
 		if paths.has(to):
 			drop["legs"] = paths[to]
+		if (s.get("move_carry", {}) as Dictionary).has(to):
+			drop["carry"] = s.move_carry[to]   # IR-385: a join: the piece keeps the speed it arrived with
 		ops.append(_op(go, 1, "fall_drop", drop))
 
 
@@ -797,8 +804,8 @@ static func _event_ops(events: Array, steps: Array) -> Array[Dictionary]:
 								mine_moves.append(m)
 								rest_moves.erase(m)
 					if not mine_moves.is_empty():
-						_fall_ops(ops, {"moves": mine_moves, "column_delays": hs.get("column_delays", {}), "move_delays": hs.get("move_delays", {}), "fall_time": hs.get("fall_time", hs.get("duration", 0.0)), "staggered": hs.get("staggered", false)}, st[k])
-				_fall_ops(ops, {"moves": rest_moves, "column_delays": s.get("column_delays", {}), "move_delays": s.get("move_delays", {}), "fall_time": s.get("fall_time", d), "staggered": s.get("staggered", false)}, t0)
+						_fall_ops(ops, {"moves": mine_moves, "column_delays": hs.get("column_delays", {}), "move_delays": hs.get("move_delays", {}), "move_times": hs.get("move_times", {}), "move_carry": hs.get("move_carry", {}), "fall_time": hs.get("fall_time", hs.get("duration", 0.0)), "staggered": hs.get("staggered", false)}, st[k])
+				_fall_ops(ops, {"moves": rest_moves, "column_delays": s.get("column_delays", {}), "move_delays": s.get("move_delays", {}), "move_times": s.get("move_times", {}), "move_carry": s.get("move_carry", {}), "fall_time": s.get("fall_time", d), "staggered": s.get("staggered", false)}, t0)
 			"refill":
 				var pieces: Array = []
 				for p in s.pieces:
@@ -1008,7 +1015,7 @@ static func _apply(state: Dictionary, o: Dictionary, hands: Dictionary, extra: A
 		"throw_end":
 			free.erase(o.token)
 		"ghost_take":
-			if slots.has(o.cell) and not ghosts.has(o.cell):
+			if slots.has(o.cell) and not ghosts.has(o.cell) and (not bool(o.get("special_only", false)) or BoardModel.SPECIAL_KINDS.has(String(slots[o.cell].look.get("kind", ""))) or String(slots[o.cell].phase) != "standing"):   # a plain piece that fell into the cell after the special left is not the special (it would stay as a second picture for good)
 				var taken: Dictionary = slots[o.cell]
 				ghosts[o.cell] = {"look": taken.look, "anim": {}, "id": taken.get("id", "")}
 				if String(taken.look.get("kind", "")) == "orb" and not armed.has(taken.get("id", "")):
@@ -1061,6 +1068,8 @@ static func _apply(state: Dictionary, o: Dictionary, hands: Dictionary, extra: A
 					"from": o.get("from", o.to), "go": float(o.get("begin", o.t)), "to": o.to}
 				if o.has("legs"):
 					slots[key]["legs"] = o.legs
+				if o.has("carry"):
+					slots[key]["carry"] = o.carry
 				extra.append(_op(float(o.end), 1, "land", {"cell": key, "to": o.to}))
 		"spawn":
 			slots[o.cell] = {"look": o.look, "phase": "moving" if float(o.show_at) <= float(o.t) + 0.0 else "hidden", "anim": {}, "land_at": float(o.end),
@@ -1320,8 +1329,8 @@ static func lantern_floats_after_skip(_steps: Array) -> Array:
 
 # ---------------------------------------------------------------- IR-367: held pictures (a SEPARATE read; never part of all_pictures_at or pictures_at)
 
-## The HELD pictures at plan time `t`: [{cell, class, alpha, kind, pos, scale}] (tests/API_CONTRACT_d.md D1). kind: lantern | obstacle | fading | special_slot | crane_slot | floor.
-## A cell with no live picture keeps its last picture (alpha 0.50 or more) until the first frame another picture covers it. Reads the plan only: no event, no draw, no change to the plan.
+## IR-380: the rule-wait cells at plan time `t`, as entries of kind "floor" and alpha 1.0 only (no held copy exists any more): [{cell, class, alpha, kind, pos, scale}].
+## A cell a rule keeps from refilling shows the plain floor tile (IR-382). Reads the plan only: no event, no draw, no change to the plan.
 static func held_pictures_at(steps: Array, t: float, before: Dictionary = {}) -> Array[Dictionary]:
 	return Held.at(steps, t, before)
 
@@ -1394,3 +1403,45 @@ static func _hide_over_voids(steps: Array, pics: Array[Dictionary]) -> void:
 		var xy: Vector2 = p.cell
 		if voids.has(Vector2i(int(floor(xy.x + 0.5)), int(floor(xy.y + 0.5)))):
 			p["visible"] = false
+
+
+## IR-387 / H6: the blast pictures drawn at plan time `t`: one row {cell: its centre, cells: the square it covers} per Firecracker blast that is on screen. A blast is drawn from the
+## moment it goes off (its step's start plus the swell of a converted Firecracker) for the rest of its step, at least 0.2 s (the view's FireFx.blast lives as long as the step).
+static func blast_pictures_at(steps: Array, t: float, before: Dictionary = {}) -> Array[Dictionary]:
+	var typed: Array[Dictionary] = []
+	for s in steps:
+		typed.append(s)
+	var starts: Array[float] = AnimationSteps.start_times(typed)
+	var out: Array[Dictionary] = []
+	for i in range(typed.size()):
+		var s: Dictionary = typed[i]
+		if String(s.get("type", "")) != "fire" or String(s.get("name", "")) != "blast":
+			continue
+		var swell: float = float(s.get("swell", 0.0))
+		var from_t: float = starts[i] + swell
+		var to_t: float = from_t + maxf(float(s.get("duration", 0.2)) - swell, 0.2)
+		if t < from_t - EPS or t >= to_t - EPS:
+			continue
+		var centre: Vector2i = s.cell
+		var half: int = int(s.get("size", 3)) / 2
+		var square: Array[Vector2i] = []
+		for dy in range(-half, half + 1):
+			for dx in range(-half, half + 1):
+				var c: Vector2i = centre + Vector2i(dx, dy)
+				if before.is_empty() or before.has(c):
+					square.append(c)
+		out.append({"cell": centre, "cells": square})
+	return out
+
+
+## IR-382 / H3: the cells that show the plain floor tile at plan time `t`: a rule-wait cell after its own clear effect, and a cell the logic never fills. The floor has the unchanged floor colour.
+static func floor_cells_at(steps: Array, t: float, before: Dictionary = {}) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for e in Held.at(steps, t, before):
+		out.append(e.cell)
+	return out
+
+
+## IR-381: true for a slot whose piece has started its pop (it is drawn as the pop effect on the fade layer; the slot only keeps the cell busy).
+static func _is_popping(e: Dictionary) -> bool:
+	return String(e.get("token", "")).begins_with("pop:") and String((e.get("anim", {}) as Dictionary).get("kind", "")) == "pop_out"

@@ -526,6 +526,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if not _can_play():
+		_log_refused_tap(event)
 		return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var button: InputEventMouseButton = event
@@ -542,6 +543,29 @@ func _unhandled_input(event: InputEvent) -> void:
 		_do(input.move(board_grid.to_local((event as InputEventMouseMotion).position)))
 		if input.is_pulling():
 			board_grid.pull_update(input.press_cell(), input.pull_delta())   # IR-156: the rubber-band look
+
+
+## IR-389: a left click on the board while a move is still playing is logged to user://refused_taps.txt. It changes nothing.
+func _log_refused_tap(event: InputEvent) -> void:
+	var button: InputEventMouseButton = event as InputEventMouseButton
+	if button == null or not button.pressed or button.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if _landing_up() or session.state != LevelSession.PLAYING or not queue.is_playing():
+		return
+	var board: BoardModel = session.board()
+	var local: Vector2 = board_grid.to_local(button.position)
+	var cell: Vector2i = BoardInput.pixel_to_cell(local, board_grid.cell_size, board.width, board.height)
+	if cell == BoardInput.NO_CELL:
+		return
+	var reason: String = "closed"
+	for n in get_tree().get_nodes_in_group("piece_pictures"):   # a piece of that cell still tweening its position: the moving-tile guard (OQ-410)
+		var node: Node2D = n as Node2D
+		if node != null and board_grid.is_ancestor_of(node) and node.is_visible_in_tree() and MotionRegistry.active_count(node, &"position") > 0 \
+				and BoardInput.pixel_to_cell(node.position, board_grid.cell_size, board.width, board.height) == cell:
+			reason = "moving_tile"
+			break
+	var elapsed: float = float(Time.get_ticks_msec() - int(queue.get("_started_ms"))) / 1000.0
+	RefusedTaps.log_tap(float(Time.get_ticks_msec()) / 1000.0, session.level_id(), session.moves_made(), cell, RefusedTaps.holding_step(queue.current_plan, elapsed), reason)
 
 
 ## While a hero booster is armed, the next left click is the cell to hit: a cell uses it, anything else cancels it.
@@ -1290,7 +1314,7 @@ func _refresh() -> void:
 	_show_hero_buttons()
 	_show_line_popup()
 	hud.set_level(_level_number())
-	hud.set_moves(session.moves_left())
+	hud.set_moves(0 if (session.state == LevelSession.WON and not queue.is_playing() and not queue.finale_playing) else session.moves_left())   # IR-184: the finale used the moves up, the counter reads 0 once it has played
 	hud.set_coins(session.coins())
 	_show_goals()
 	var page: String = _current_page()

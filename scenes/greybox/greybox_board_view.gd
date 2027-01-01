@@ -58,9 +58,6 @@ var _cart_wobble: Dictionary = {}           # IR-214: cart top-left cell -> {"sl
 
 
 func _ready() -> void:
-	_held_layer = Node2D.new()   # IR-367: made once here so the node count never changes mid-game (IR-173)
-	_held_layer.name = "Held"
-	add_child(_held_layer)
 	_fade_layer = Node2D.new()
 	_fade_layer.name = "Fading"
 	add_child(_fade_layer)
@@ -111,7 +108,6 @@ func _process(delta: float) -> void:
 	for g in _ghosts.values():
 		face_rocket(g as GreyboxPieceTile)
 	_run_fades()
-	_update_held()   # IR-367
 	_hide_over_voids()   # IR-372
 	_pulse_fragments(delta)
 	_run_cart_wobble(delta)
@@ -392,7 +388,7 @@ func sync_to_board(keep_landing: bool = false) -> void:
 		var look: Dictionary = wanted[cell]
 		if _tiles.has(cell):
 			var t: GreyboxPieceTile = _tiles[cell]
-			if keep_landing and t.has_meta("landing_target") and t.move_tween != null and t.move_tween.is_valid() and t.look == look:
+			if keep_landing and t.has_meta("landing_target") and t.move_tween != null and t.move_tween.is_valid() and t.look == look and t.position.distance_to(_center(cell)) < cell_size * 0.15:   # (a piece still far from its cell is snapped: a landing squash is a small offset only)
 				continue   # the plan's last "sync" never cuts a landing squash short: that piece is already on its cell and finishes by itself (a 3 px snap and a scale jump on every landed piece at once)
 			if t.has_meta("landing_target"):
 				t.remove_meta("landing_target")
@@ -660,7 +656,10 @@ func board_pictures_at(cell: Vector2i) -> Array:
 # ---------------------------------------------------------------- playing steps (called by AnimationQueue)
 
 ## IR-359: the queue calls this at the start of each move; the two juice switches are read once here, so a tick during a move changes the next move.
+var _move_began_ms: int = 0   # IR-385: when the move started, to know how late a step began
+
 func begin_move() -> void:
+	_move_began_ms = Time.get_ticks_msec()
 	JuiceCurves.latch()
 	JuiceCurves.latch_cosmetic()
 
@@ -707,9 +706,9 @@ func play_step(step: Dictionary) -> void:
 		"pop_in":
 			pass   # drawn by the convert step; this step only spans the time (IR-140)
 		"fall":
-			_play_fall(step.moves, float(step.get("fall_time", d)), step.get("column_delays", {}), String(step.get("ease", "in")), step.get("land", {}), step.get("no_land", []), step.get("move_delays", {}), step.get("move_times", {}))
+			_play_fall(step.moves, float(step.get("fall_time", d)), step.get("column_delays", {}), String(step.get("ease", "in")), step.get("land", {}), step.get("no_land", []), step.get("move_delays", {}), step.get("move_times", {}), step.get("move_carry", {}), _step_late(step), step.get("move_leads", {}))
 		"spawn":
-			_play_spawn(step, float(step.get("fall_time", d)))
+			_play_spawn(step, float(step.get("fall_time", d)), _step_late(step))
 		"spin":
 			_play_spin(step)
 		"orb_whirl":
@@ -1232,6 +1231,16 @@ func _fly_crane(step: Dictionary, d: float, was_lifted: bool = false) -> void:
 
 
 
+## IR-386 read-only hook for tests: where each Paper Crane that is in the air is drawn right now, in cell units of this view (centre of its picture / cell_size, so a piece on
+## cell (x, y) reads (x + 0.5, y + 0.5)). One entry per flier, in take-off order; empty when nothing flies. A Crane that has landed is no longer listed. Changes nothing.
+func flying_crane_positions() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for f in _flyers:
+		if is_instance_valid(f) and f.flyer != null and f.visible:
+			out.append(_fx_layer.to_local(f.flyer.global_position) / cell_size)
+	return out
+
+
 func _land_crane(target: Vector2i, d: float) -> void:
 	for k in range(_markers.size()):
 		var m: Control = _markers[k]
@@ -1383,7 +1392,7 @@ func _slide(tile: GreyboxPieceTile, target: Vector2, d: float, ease_name: String
 	tw.tween_property(tile, "position", target, d).set_trans(curve.trans).set_ease(curve.ease)
 
 
-func _play_fall(moves: Array, d: float, delays: Dictionary = {}, ease_name: String = "in", land: Dictionary = {}, no_land: Array = [], move_delays: Dictionary = {}, move_times: Dictionary = {}) -> void:
+func _play_fall(moves: Array, d: float, delays: Dictionary = {}, ease_name: String = "in", land: Dictionary = {}, no_land: Array = [], move_delays: Dictionary = {}, move_times: Dictionary = {}, move_carry: Dictionary = {}, late: float = 0.0, move_leads: Dictionary = {}) -> void:
 	# Move the tiles in the dictionary one move at a time (like the board did), then slide each
 	# tile once to where it ended up. A piece that only passes through a cell gets no landing squash (IR-166).
 	# IR-336: a move with "legs" is ONE move along the whole path, with its own time (`move_times`).
@@ -1411,7 +1420,22 @@ func _play_fall(moves: Array, d: float, delays: Dictionary = {}, ease_name: Stri
 	for cell in _tiles:
 		var tile: GreyboxPieceTile = _tiles[cell]
 		if moved.has(tile):
-			_drop(tile, _center(cell), float(move_times.get(cell, d)), float(move_delays.get(cell, delays.get(cell.x, 0.0))), ease_name, {} if no_land.has(cell) else land, 0.0, false, path_of.get(cell, []))
+			var fall_time: float = float(move_times.get(cell, d))
+			var fall_delay: float = float(move_delays.get(cell, delays.get(cell.x, 0.0)))
+			var fall_land: Dictionary = {} if no_land.has(cell) else land
+			var fall_carry: Dictionary = move_carry.get(cell, {})
+			if not fall_carry.is_empty() and fall_delay > late + 0.001 and tile.move_tween != null:   # IR-385: the piece is still arriving (it falls a little slower to meet this start): its first part keeps the tile until then
+				var due_ms: int = Time.get_ticks_msec() + int((fall_delay - late) * 1000.0)
+				var fall_path: Array = path_of.get(cell, [])
+				var fall_to: Vector2 = _center(cell)
+				var leads_here: bool = move_leads.has(cell)
+				var tile_ref: WeakRef = weakref(tile)   # a lambda that captures a freed tile errors before its body runs: hold it weakly
+				_after(fall_delay - late, func() -> void:
+					var live: Object = tile_ref.get_ref()
+					if live != null:
+						_drop(live as GreyboxPieceTile, fall_to, fall_time, 0.0, ease_name, fall_land, 0.0, false, fall_path, fall_carry, clampf(float(Time.get_ticks_msec() - due_ms) / 1000.0, 0.0, 1.0 / 30.0), leads_here))
+				continue
+			_drop(tile, _center(cell), fall_time, fall_delay, ease_name, fall_land, 0.0, false, path_of.get(cell, []), fall_carry, late, move_leads.has(cell))
 
 
 
@@ -1433,7 +1457,7 @@ func _path_position(points: Array, share: float) -> Vector2:
 	return points[points.size() - 1]
 
 
-func _drop(tile: GreyboxPieceTile, target: Vector2, d: float, delay: float, ease_name: String = "in", land: Dictionary = {}, grow: float = 0.0, reveal: bool = false, path: Array = []) -> void:
+func _drop(tile: GreyboxPieceTile, target: Vector2, d: float, delay: float, ease_name: String = "in", land: Dictionary = {}, grow: float = 0.0, reveal: bool = false, path: Array = [], carry: Dictionary = {}, late: float = 0.0, leads: bool = false) -> void:
 	var curve: Dictionary = AnimationSteps.tween_curve(ease_name)
 	var tw: Tween = tile.create_tween()
 	_track_move(tile, tw)   # claims the position; the older tween of this tile ends
@@ -1441,14 +1465,14 @@ func _drop(tile: GreyboxPieceTile, target: Vector2, d: float, delay: float, ease
 		MotionRegistry.claim(tile, &"scale", tw)
 	# IR-224: the fall follows the real clock, like the pops (IR-188) and the queue that starts it. A long frame (the one that starts the move) would otherwise push
 	# every fall ahead of its pop and a piece would cover its cell before the old picture has left. The tween is only the heartbeat; the callback finishes the piece itself.
-	var began: int = Time.get_ticks_msec()
+	var began: int = Time.get_ticks_msec() - int(late * 1000.0)   # IR-385: a fall counts from its planned start (a step starts up to 2 frames late), so a joined fall meets the end of the one before it
 	# IR-360 landing guard: this fall owns the tile from its claim number on. Guard off (the old way): the start is read now, when the call is made, even though the fall may only begin
 	# after `delay`. Guard on: the start is read the moment the fall really begins, from where the piece is THEN (a settle or anything else may have moved it), and every write is
 	# checked against the claim number, so a settle or fall of an older claim can never write over this one.
 	var gen: int = int(tile.get_meta(&"move_gen", 0))
 	var from_pos: Vector2 = tile.position
 	var land_total: float = 0.0 if land.is_empty() else float(land.squash_time) + float(land.return_time)
-	var state: Dictionary = {"shown": not reveal or delay <= 0.0, "dust": false, "begun": false, "from": from_pos}
+	var state: Dictionary = {"shown": not reveal or delay <= 0.0, "dust": false, "begun": false, "from": from_pos, "last": from_pos}
 	tw.tween_method(func(_beat: float) -> void:
 		if not is_instance_valid(tile):
 			return
@@ -1463,15 +1487,26 @@ func _drop(tile: GreyboxPieceTile, target: Vector2, d: float, delay: float, ease
 			state.begun = true
 			if DebugSwitches.LANDING_SETTLE_GUARD:
 				state.from = tile.position   # guard on: start from where the piece is now
+				state.last = tile.position
 		var fe: float = el - delay
 		if fe < d:
-			if ease_name == "in" or ease_name == "quad_in":
+			if not carry.is_empty():   # IR-385: the second part of one continuous fall: starts with the arrival speed, keeps speeding up
+				var whole: float = float(carry.d)
+				var along: float = clampf(FallJoin.distance(carry, fe, false) / maxf(whole, 0.0001), 0.0, 1.0)
+				_write(tile, (target - Vector2(0.0, whole * cell_size)).lerp(target, along) if path.size() < 2 else _path_position(path, along), "fall", gen)
+			elif ease_name == "in" or ease_name == "quad_in":
 				_write(tile, (state.from as Vector2).lerp(target, JuiceCurves.fall_progress(fe / d)) if path.size() < 2 else _path_position(path, JuiceCurves.fall_progress(fe / d)), "fall", gen)
 			else:
 				_write(tile, Tween.interpolate_value(state.from as Vector2, target - (state.from as Vector2), fe, d, curve.trans, curve.ease), "fall", gen)
 			if grow > 0.0:   # IR-153: 60% to 100% with no overshoot, while it falls
 				tile.scale = Vector2.ONE * JuiceCurves.spawn_scale(minf(fe, grow))
-			return
+			# IR-385: the last step of a fall that does not go on into a join is never a partial frame: when less than 70 percent of the step just made is left, the piece lands now
+			var stepped: float = tile.position.distance_to(state.last as Vector2)
+			var rest: float = tile.position.distance_to(target)
+			state.last = tile.position
+			if leads or stepped <= 0.0 or rest >= 0.7 * stepped:
+				return
+			fe = d
 		_write(tile, target, "fall_end", gen)
 		if grow > 0.0 and land.is_empty():
 			tile.scale = Vector2.ONE * JuiceCurves.spawn_scale(grow)
@@ -1493,6 +1528,15 @@ func _drop(tile: GreyboxPieceTile, target: Vector2, d: float, delay: float, ease
 		_end_move(tile, tw.get_instance_id())
 		tw.kill(),
 		0.0, 1.0, delay + d + land_total + 0.5)
+	# The heartbeat ran out before the real-clock fall finished (a long hitch, or a test that runs the game clock faster than the wall clock): the piece must not stay part way or squashed.
+	tw.tween_callback(func() -> void:
+		if not is_instance_valid(tile) or int(tile.get_meta(&"move_gen", 0)) != gen:
+			return
+		_write(tile, target, "fall_timeout", gen)
+		if tile.has_meta("landing_target"):
+			tile.remove_meta("landing_target")
+		if not land.is_empty() or grow > 0.0:
+			tile.scale = Vector2.ONE)
 
 
 func _land_piece(t: float, tile: GreyboxPieceTile, target: Vector2, gen: int = 0) -> void:
@@ -1503,7 +1547,7 @@ func _land_piece(t: float, tile: GreyboxPieceTile, target: Vector2, gen: int = 0
 	_write(tile, target + Vector2(0.0, float(o.drop) * cell_size), "land_offset", gen)
 
 
-func _play_spawn(step: Dictionary, d: float) -> void:
+func _play_spawn(step: Dictionary, d: float, late: float = 0.0) -> void:
 	var rise: Dictionary = step.get("rise", {})
 	var columns: Dictionary = step.get("column_delays", {})
 	var delays: Dictionary = step.get("cell_delays", {})
@@ -1531,13 +1575,13 @@ func _play_spawn(step: Dictionary, d: float) -> void:
 			_hidden_under[cell] = t
 		if here:
 			var place: float = float(step.get("place_time", 0.2))
-			_drop(t, _center(cell), place, delay, ease_name, {}, place, delay > 0.0)
+			_drop(t, _center(cell), place, delay, ease_name, {}, place, delay > 0.0, [], {}, late, bool(p.get("leads", false)))
 			continue
 		var own_path: Array = []
 		if p.has("legs"):   # IR-336: a new piece that falls on in the same stage is one move along its whole path
 			for lc in p["legs"]:
 				own_path.append(_center(lc))
-		_drop(t, _center(cell), float(p.get("time", d)), delay, ease_name, {} if no_land.has(cell) else land, grow, delay > 0.0, own_path)
+		_drop(t, _center(cell), float(p.get("time", d)), delay, ease_name, {} if no_land.has(cell) else land, grow, delay > 0.0, own_path, {}, late, bool(p.get("leads", false)))
 
 
 
@@ -1978,18 +2022,33 @@ func _play_shake(step: Dictionary) -> void:
 		_shake(d, float(step.get("px", 3.0)) * cell_size / UiLayout.CELL_SIZE)
 
 
+## IR-384: shows the leftover-move counts N ... 0 one after another (`ticks` = [{t: seconds after now, value}]); a timer is a Tween on this node, so an abort or Skip clears it (_kill_pending).
+func _tick_counter(ticks: Array) -> void:
+	for tk in ticks:
+		var value: int = int(tk.value)
+		var at: float = float(tk.t)
+		if at <= 0.0:
+			moves_shown.emit(value)
+		else:
+			_after(at, func() -> void: moves_shown.emit(value))
+
+
 ## A Rocket (or any special) the plan puts on the board. A finale Rocket pops in over the cell it empties in the same frame (IR-162).
+## IR-384: the Moves counter of a finale ticks by the first appearance's "counter_ticks" (timers), every value on screen for 2 frames or more, not once per appearance.
 func _play_special(step: Dictionary, d: float) -> void:
+	if step.has("counter_ticks"):
+		_tick_counter(step.counter_ticks as Array)
 	if String(step.get("launch", "")) == "edge":
 		_show_edge_special(step)
-		if step.has("counter_after"):
+		if step.has("counter_after") and not bool(step.get("counter_by_ticks", false)):
 			moves_shown.emit(int(step.counter_after))
 		return
 	var cell: Vector2i = step.cell
 	_remove_tile(cell)
 	var t: GreyboxPieceTile = _add_tile(cell, step.look)
 	if step.has("counter_after"):
-		moves_shown.emit(int(step.counter_after))   # IR-183: the moves counter drops by one as each Rocket appears
+		if not bool(step.get("counter_by_ticks", false)):
+			moves_shown.emit(int(step.counter_after))   # IR-183: the moves counter drops by one as each Rocket appears
 		t.scale = Vector2.ONE   # it stands at once, full size: no flight, no pop-in, no bounce
 		return
 	if step.has("grow"):   # IR-187: 0.4 to 1.0 in 0.35 s with ONE tween; no pulse until 0.5 s after it appears
@@ -2034,7 +2093,6 @@ func _draw() -> void:
 	_draw_frame_lines()
 	for c in drawn_background_cells():   # IR-184: a background only under a playable cell
 		ObstacleTheme.draw_floor(self, _cell_rect(c), c.x, c.y)
-	_draw_dead_cells()
 	for cell in _obstacles.underlay:
 		var u: Dictionary = _obstacles.underlay[cell]
 		var u_fade: Dictionary = _fade_of("underlay", cell)
@@ -2207,7 +2265,6 @@ func _free_dying() -> void:
 
 ## Empties the piece layers completely, orphans the table lost included (a level ends or restarts).
 func _free_every_picture() -> void:
-	end_plan()
 	_tiles.clear()
 	_free_dying()
 	for layer in [_fade_layer, _pieces_layer, _ghost_layer]:
@@ -2759,102 +2816,6 @@ func _whirl_to(t: GreyboxPieceTile, from: Vector2i, other: Vector2i, share: floa
 		_write(t, _center(Vector2i.ZERO) + AnimationSteps.whirl_pos(from, other, share * d, d, rounds) * cell_size, "_whirl_to")
 
 
-# ---------------------------------------------------------------- IR-367: held pictures (a cell is never drawn bare while a move plays)
-# The queue hands over the plan; every frame the held pictures of PictureTimeline.held_pictures_at (the same list the gate measures) are drawn on a layer UNDER the fading and live pictures:
-# a cleared piece keeps its normal picture slightly dimmed (alpha 0.50 or more) until the next picture covers its cell; the lit lantern stays; a dead cell shows a darker floor tile.
-# When the next picture takes over, the held one fades out under it in HELD_FADE seconds (looks only; the list itself hands over in one frame). Held tiles are not "piece_pictures" (the audit does not count them).
-const HELD_FADE: float = 0.12
-const HELD_DIM: Color = Color(0.86, 0.86, 0.9)
-var _held_layer: Node2D
-var _held_tiles: Dictionary = {}   # cell -> GreyboxPieceTile
-var _held_dead: Dictionary = {}    # cell -> true: cells drawn with the darker floor
-var _hplan: Array = []
-var _hbefore: Dictionary = {}
-var _hbegan_ms: int = 0
-var _hslow: float = 1.0
-
-
-## Called by the AnimationQueue when a plan starts to play.
-func begin_plan(steps: Array, before: Dictionary, began_ms: int, slow_motion: float) -> void:
-	_hplan = steps
-	_hbefore = before
-	_hbegan_ms = began_ms
-	_hslow = maxf(slow_motion, 0.0001)
-
-
-## Called by the AnimationQueue when the move is over, skipped or snapped: the board draws only what is really on it.
-func end_plan() -> void:
-	_hplan = []
-	_hbefore = {}
-	_clear_held()
-
-
-func _clear_held() -> void:
-	for c in _held_tiles.keys():
-		var n: Node = _held_tiles[c]
-		if is_instance_valid(n):
-			n.queue_free()
-	_held_tiles.clear()
-	if not _held_dead.is_empty():
-		_held_dead.clear()
-		queue_redraw()
-
-
-func _update_held() -> void:
-	if _hplan.is_empty() or board == null:
-		return
-	var t: float = float(Time.get_ticks_msec() - _hbegan_ms) / 1000.0 / _hslow
-	var seen: Dictionary = {}
-	var dead: Dictionary = {}
-	for e in PictureTimeline.held_pictures_at(_hplan, t, _hbefore):
-		var c: Vector2i = e.cell
-		var kind: String = String(e.kind)
-		if kind == "floor":
-			dead[c] = true
-			continue
-		if kind == "obstacle":
-			continue   # the obstacle's own picture stays on the board layer until the piece takes over (ObstacleFade)
-		seen[c] = true
-		var tile: GreyboxPieceTile = _held_tiles.get(c) as GreyboxPieceTile
-		if tile == null or not is_instance_valid(tile):
-			tile = GreyboxPieceTile.new()
-			tile.size = cell_size - 6.0
-			_held_layer.add_child(tile)
-			_held_tiles[c] = tile
-			if kind == "lantern":
-				var key: String = ObstacleTheme.lantern_key(String((e.look as Dictionary).get("color", "")), "lit")
-				if key != "" and ObstacleTheme.has_art(key):
-					tile.set_override(ObstacleTheme.texture_for(key))
-			else:
-				var look: Dictionary = (e.look as Dictionary).duplicate()
-				if look.has("kind"):
-					look["item"] = String(look.get("item", ""))
-					tile.set_look(look)
-			_write(tile, _center(c), "held")
-		tile.modulate = Color(HELD_DIM.r, HELD_DIM.g, HELD_DIM.b, float(e.alpha))
-	for c in _held_tiles.keys():
-		if seen.has(c):
-			continue
-		var gone: GreyboxPieceTile = _held_tiles[c] as GreyboxPieceTile
-		_held_tiles.erase(c)
-		if is_instance_valid(gone):
-			var fade: Tween = gone.create_tween()
-			fade.tween_property(gone, "modulate:a", 0.0, HELD_FADE)
-			fade.tween_callback(gone.queue_free)
-	if dead != _held_dead:
-		_held_dead = dead
-		queue_redraw()
-
-
-## IR-367 (7): a cell nothing can fill shows its floor tile a little darker (ObstacleTheme.dead_cell_tint, a plain multiply drawn as black of alpha 1 - tint).
-func _draw_dead_cells() -> void:
-	if _held_dead.is_empty():
-		return
-	var a: float = 1.0 - ObstacleTheme.dead_cell_tint().r
-	for c in _held_dead:
-		draw_rect(_cell_rect(c), Color(0.0, 0.0, 0.0, a))
-
-
 # ---------------------------------------------------------------- IR-372: no piece picture is drawn with its centre over a non-playable cell
 # A piece that the logic drops straight past a void (level 36's centre block) keeps its tween, its node and its arrival time; its picture is simply not drawn while its centre is over the void
 # (the plan's PictureTimeline says the same with "visible": false). Effects (beams, Crane flights, balls, debris) live in the effects layer and are not touched (OQ-398 b).
@@ -2886,3 +2847,19 @@ func _hide_over_voids() -> void:
 			elif not over and tile.has_meta("void_hidden"):
 				tile.remove_meta("void_hidden")
 				tile.visible = true
+
+
+## IR-385: how late (seconds, 0 to 2 frames) a step with a joined fall starts against its planned time; the joined fall counts from the planned moment.
+func _step_late(step: Dictionary) -> float:
+	if not step.has("plan_at"):
+		return 0.0
+	var late: float = float(Time.get_ticks_msec() - _move_began_ms) / 1000.0 - float(step.plan_at)
+	return clampf(late, 0.0, 1.0 / 30.0)
+
+
+## Length of a path of positions in cells.
+func _path_cells(points: Array) -> float:
+	var total: float = 0.0
+	for k in range(1, points.size()):
+		total += (points[k] as Vector2).distance_to(points[k - 1] as Vector2)
+	return total / cell_size

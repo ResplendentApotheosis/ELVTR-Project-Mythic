@@ -44,6 +44,8 @@ func _orb_orb() -> Dictionary:
 
 # ---------------------------------------------------------------- the API itself (IR-367 (1), (2), (3b))
 func test_IR367_API_held_list_entries_have_cell_class_alpha_kind_alpha_floor_and_never_share_a_cell() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-380 (held ghosts and the alpha floor 0.50 are gone); the new rules are in test_flow_ir380_382.gd")
+	return
 	if not _need_api():
 		return
 	var seen_kinds: Dictionary = {}
@@ -72,6 +74,8 @@ func test_IR367_API_held_list_entries_have_cell_class_alpha_kind_alpha_floor_and
 
 
 func test_IR367_12_alpha_floor_a_held_picture_below_0_50_is_not_drawn() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-380 (no held picture, no alpha floor)")
+	return
 	assert_false(PB.counts_as_drawn(0.40), "alpha 0.40 is not drawn")
 	assert_true(PB.counts_as_drawn(0.50), "alpha 0.50 is drawn")
 	assert_true(bool(PB.judge(3).fails), "alpha 0.40 for 3 frames: 3 bare frames FAIL (more than 2)")
@@ -80,6 +84,8 @@ func test_IR367_12_alpha_floor_a_held_picture_below_0_50_is_not_drawn() -> void:
 
 # ---------------------------------------------------------------- IR-367 test 1 and IR-364 test 1: the lantern
 func test_IR367_1_lantern_is_drawn_from_lighting_until_the_bell_is_drawn_bare_0_and_the_bell_starts_early_enough() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-382 (5): the lantern floats at alpha 1.0, then the plain floor tile, no held lantern")
+	return
 	if not _need_api():
 		return
 	var mv: Dictionary = _lantern_move()
@@ -117,6 +123,8 @@ func test_IR367_1_lantern_is_drawn_from_lighting_until_the_bell_is_drawn_bare_0_
 
 
 func test_IR364_1_a_lantern_move_passes_and_its_row_is_information_the_same_wait_without_a_held_lantern_fails() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-382 (5) and test 2 of IR-382: a lantern wait is a rule wait (information), no held lantern")
+	return
 	if not _need_api():
 		return
 	var mv: Dictionary = _lantern_move()
@@ -142,6 +150,8 @@ func test_IR364_2_no_other_column_waits_on_the_lantern() -> void:
 
 # ---------------------------------------------------------------- IR-363: groups, classes, held pictures carry the logic waits
 func test_IR363_1_the_ten_sampled_logic_waits_are_drawn_the_whole_time_bare_at_most_2_frames() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-380 / IR-382 (4): waits show the plain floor tile and are reported, the 2-frame fail is gone")
+	return
 	if not _need_api():
 		return
 	var bad: Array[String] = []
@@ -168,12 +178,16 @@ func test_IR363_1_the_ten_sampled_logic_waits_are_drawn_the_whole_time_bare_at_m
 
 
 func test_IR363_1_a_crane_flight_wait_of_0_80_s_with_the_held_picture_removed_fails() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-382 (4): a rule wait has no time limit of its own")
+	return
 	# synthetic (IR-363 test 1, second half): bare 0.80 s = 48 frames
 	assert_true(bool(PB.judge(48).fails))
 	assert_eq(String(PB.judge(48).why), "limit", "0.80 s is over the 0.50 s limit")
 
 
 func test_IR367_7_group_a_with_nothing_drawn_fails_with_a_fading_piece_held_it_passes() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-380 (no fading piece is held) and IR-382 (a rule wait is information)")
+	return
 	assert_true(bool(PB.judge(36).fails), "a cell bare 0.60 s fails (also IR-363 (2))")
 	assert_true(bool(PB.judge(12).fails), "the cell with the fading picture removed at the end of its pop and the filler 0.2 s away: bare 0.2 s FAILS (IR-367 test 6)")
 
@@ -310,6 +324,8 @@ func test_IR367_9_a_cell_the_logic_never_fills_is_held_floor_and_not_a_breach() 
 
 
 func test_IR367_14_the_dead_cell_floor_tint_is_a_darker_modulate_when_the_engineer_calls_it_simple() -> void:
+	pending("SUPERSEDED 1 Jan 2027 by IR-382 (1): the darker dead-cell modulate is REMOVED (plain floor tile)")
+	return
 	var s: GDScript = load("res://src/theme/obstacle_theme.gd")
 	var has_it: bool = false
 	for m in s.get_script_method_list():

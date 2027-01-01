@@ -12,7 +12,7 @@ const LIMIT: float = 0.50   # IR-352: this long or longer fails
 const TARGET: float = 0.29
 const FRAME: float = 1.0 / 60.0
 const SAMPLE: float = FRAME
-const MAX_FRAMES: int = 2   # IR-367 (5): a bare run of more than 2/60 s fails
+const MAX_FRAMES: int = 29   # CHANGED 1 Jan 2027 (IR-382 (4)): the 2-frame fail of IR-367 (5) no longer applies; only the 0.50 s limit (judge) fails a non-rule bare run
 const STRICT_UNNAMED: bool = false   # true = ANY bare frame without a listed name fails (IR-367 test 13 read literally); QUESTION to rules-keeper, see API_CONTRACT_d.md
 const ALPHA_FLOOR: float = 0.50   # IR-367 (2): the held-picture floor
 const DIFF_PRINT: float = 0.10   # IR-352 (2): print both readings when they differ by more than this

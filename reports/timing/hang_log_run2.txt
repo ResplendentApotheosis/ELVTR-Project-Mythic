@@ -1,0 +1,42 @@
+# hang log run2
+# build settings (IR-390):
+#   pace factor: 1.00
+#   early input: true
+#   swap wobble: false
+#   landing squash: true (landing v2 true, squash 0.93 over 0.04 s)
+#   hero scale: 1.050
+#   landing factor: 0.78
+#   fall of 1 cell: 0.25 s; empty-cell target 0.29 s, gate 0.50 s
+# sweep: levels=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40] seeds=[1, 2, 3, 4] moves<=20; input opens at AnimationSteps.input_open_time; hang = no moving picture/effect for more than 0.3 s (1/60 s steps), kind mid = inside the plan, tail = after the last motion until input opens
+# table 1: hangs, longest first. columns: level seed move start_s length_s kind | step before the gap | step the next motion waits for | group (a = a picture is held there, b = nothing held) held
+L19 seed 2 move 3 start 0.62 len 0.46 mid | before: fall#13 with=8 | next: special#18 cell=(8, 1) | group b held none | open 4.55 plan 4.55
+L20 seed 3 move 16 start 1.02 len 0.27 mid | before: spawn#18 with=17 | next: special#22 cell=(3, 4) | group b held none | open 5.92 plan 5.92
+# table 1b (IR-382): rule waits (information), longest first, at most 60 rows listed; each cell shows the plain floor tile, no ghost
+# rule waits (information): 0
+# group b hangs (failures): 2 (stillness stretches over 0.25 s, IR-391)
+# non-rule bare cells (failures): 0
+# table 2: plan build cost in ms (AnimationSteps.build + retime_finale), worst 20 and all over 100 ms
+L35 seed 2 move 8 build 419.0 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 34.5 ms) steps 163
+L18 seed 3 move 9 build 187.9 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 30.0 ms) steps 184
+L19 seed 2 move 3 build 152.1 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.1 ms, compress_plan 28.2 ms) steps 178
+L28 seed 4 move 5 build 139.4 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 3.0 ms, compress_plan 41.4 ms) steps 215
+L20 seed 2 move 10 build 130.4 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 1.4 ms, compress_plan 35.2 ms) steps 183
+L4 seed 2 move 5 build 124.9 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 32.2 ms) steps 174
+L15 seed 4 move 10 build 123.5 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.1 ms, compress_plan 0.8 ms) steps 169
+L23 seed 3 move 9 build 106.0 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 0.9 ms) steps 149
+L18 seed 4 move 9 build 103.4 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 28.8 ms) steps 178
+L6 seed 1 move 5 build 98.4 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 30.1 ms) steps 184
+L37 seed 4 move 5 build 96.8 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 31.0 ms) steps 190
+L7 seed 1 move 5 build 94.8 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 30.7 ms) steps 191
+L28 seed 1 move 6 build 92.6 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 27.6 ms) steps 190
+L17 seed 4 move 8 build 89.0 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.1 ms, compress_plan 28.6 ms) steps 158
+L13 seed 4 move 2 build 87.2 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 31.2 ms) steps 210
+L37 seed 3 move 5 build 82.3 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 33.3 ms) steps 192
+L19 seed 1 move 3 build 82.1 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 27.3 ms) steps 177
+L39 seed 3 move 18 build 79.7 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.0 ms, compress_plan 21.3 ms) steps 122
+L25 seed 4 move 9 build 78.8 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.1 ms, compress_plan 0.7 ms) steps 126
+L25 seed 4 move 8 build 78.1 ms (already includes FallFlow + compress; re-run alone on the finished plan: FallFlow.apply 0.1 ms, compress_plan 0.7 ms) steps 128
+# summary: moves swept 1710, hangs 2, longest hang 0.46 s, worst build cost 419.0 ms, builds over 100 ms 9
+# machine note: measured with nothing else running (build cost is only meaningful then)
+# refused taps: 6 (user://refused_taps.txt, the last play session); holding steps, most frequent first:
+#   holding step swap: 6

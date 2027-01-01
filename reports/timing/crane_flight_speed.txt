@@ -1,0 +1,312 @@
+IR-386 Crane flight speed profile (tools/timing/crane_speed_report.gd). Plan read at 60 frames per second from take-off to the frame before the landing contact.
+Rule: the speed is never 0 and, after frame 2, never below 0.50 of the flight's mean speed (path length / flight time).
+
+== tapped Crane: 1 flights
+flight 0: 30 frames, 0.483 s, mean 11.92 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+frame, speed (cells/s), speed / mean
+1, 12.912, 1.083
+2, 12.912, 1.083
+3, 12.649, 1.061
+4, 12.406, 1.041
+5, 12.406, 1.041
+6, 11.987, 1.006
+7, 11.987, 1.006
+8, 11.812, 0.991
+9, 11.662, 0.978
+10, 11.662, 0.978
+11, 11.440, 0.960
+12, 11.440, 0.960
+13, 11.370, 0.954
+14, 11.328, 0.950
+15, 11.328, 0.950
+16, 11.328, 0.950
+17, 11.328, 0.950
+18, 11.370, 0.954
+19, 11.440, 0.960
+20, 11.440, 0.960
+21, 11.662, 0.978
+22, 11.662, 0.978
+23, 11.812, 0.991
+24, 11.987, 1.006
+25, 11.987, 1.006
+26, 12.406, 1.041
+27, 12.406, 1.041
+28, 12.649, 1.061
+29, 12.912, 1.083
+min ratio (tapped Crane): 0.95 (must be at least 0.50)
+
+== Crane + Rocket carry: 1 flights
+flight 0: 30 frames, 0.483 s, mean 13.49 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+frame, speed (cells/s), speed / mean
+1, 14.615, 1.083
+2, 14.615, 1.083
+3, 14.318, 1.061
+4, 14.043, 1.041
+5, 14.043, 1.041
+6, 13.568, 1.006
+7, 13.568, 1.006
+8, 13.370, 0.991
+9, 13.200, 0.978
+10, 13.200, 0.978
+11, 12.950, 0.960
+12, 12.950, 0.960
+13, 12.870, 0.954
+14, 12.822, 0.950
+15, 12.822, 0.950
+16, 12.822, 0.950
+17, 12.822, 0.950
+18, 12.870, 0.954
+19, 12.950, 0.960
+20, 12.950, 0.960
+21, 13.200, 0.978
+22, 13.200, 0.978
+23, 13.370, 0.991
+24, 13.568, 1.006
+25, 13.568, 1.006
+26, 14.043, 1.041
+27, 14.043, 1.041
+28, 14.318, 1.061
+29, 14.615, 1.083
+min ratio (Crane + Rocket carry): 0.95 (must be at least 0.50)
+
+== Crane + Crane (three flights): 3 flights
+flight 0: 27 frames, 0.433 s, mean 13.24 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+frame, speed (cells/s), speed / mean
+1, 14.347, 1.084
+2, 14.347, 1.084
+3, 13.917, 1.051
+4, 13.785, 1.041
+5, 13.539, 1.023
+6, 13.319, 1.006
+7, 13.218, 0.998
+8, 12.958, 0.979
+9, 12.958, 0.979
+10, 12.711, 0.960
+11, 12.711, 0.960
+12, 12.606, 0.952
+13, 12.586, 0.951
+14, 12.571, 0.949
+15, 12.586, 0.951
+16, 12.606, 0.952
+17, 12.711, 0.960
+18, 12.711, 0.960
+19, 12.958, 0.979
+20, 12.958, 0.979
+21, 13.218, 0.998
+22, 13.319, 1.006
+23, 13.539, 1.023
+24, 13.785, 1.041
+25, 13.917, 1.051
+26, 14.347, 1.084
+flight 1: 27 frames, 0.433 s, mean 13.24 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+frame, speed (cells/s), speed / mean
+1, 14.347, 1.084
+2, 14.347, 1.084
+3, 13.917, 1.051
+4, 13.785, 1.041
+5, 13.539, 1.023
+6, 13.319, 1.006
+7, 13.218, 0.998
+8, 12.958, 0.979
+9, 12.958, 0.979
+10, 12.711, 0.960
+11, 12.711, 0.960
+12, 12.606, 0.952
+13, 12.586, 0.951
+14, 12.571, 0.949
+15, 12.586, 0.951
+16, 12.606, 0.952
+17, 12.711, 0.960
+18, 12.711, 0.960
+19, 12.958, 0.979
+20, 12.958, 0.979
+21, 13.218, 0.998
+22, 13.318, 1.006
+23, 13.539, 1.023
+24, 13.785, 1.041
+25, 13.917, 1.051
+26, 14.347, 1.084
+flight 2: 27 frames, 0.433 s, mean 13.24 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+frame, speed (cells/s), speed / mean
+1, 14.347, 1.084
+2, 14.347, 1.084
+3, 13.917, 1.051
+4, 13.785, 1.041
+5, 13.539, 1.023
+6, 13.319, 1.006
+7, 13.218, 0.998
+8, 12.958, 0.979
+9, 12.958, 0.979
+10, 12.711, 0.960
+11, 12.711, 0.960
+12, 12.606, 0.952
+13, 12.586, 0.951
+14, 12.571, 0.949
+15, 12.586, 0.951
+16, 12.606, 0.952
+17, 12.711, 0.960
+18, 12.711, 0.960
+19, 12.958, 0.979
+20, 12.958, 0.979
+21, 13.218, 0.998
+22, 13.318, 1.006
+23, 13.539, 1.023
+24, 13.785, 1.041
+25, 13.917, 1.051
+26, 14.347, 1.084
+min ratio (Crane + Crane (three flights)): 0.95 (must be at least 0.50)
+
+== Orb + Crane (four flights): 4 flights
+flight 0: 27 frames, 0.433 s, mean 8.44 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+frame, speed (cells/s), speed / mean
+1, 9.049, 1.073
+2, 9.049, 1.073
+3, 9.049, 1.073
+4, 8.726, 1.034
+5, 8.557, 1.014
+6, 8.557, 1.014
+7, 8.456, 1.002
+8, 8.213, 0.973
+9, 8.213, 0.973
+10, 8.213, 0.973
+11, 8.047, 0.954
+12, 8.035, 0.952
+13, 8.035, 0.952
+14, 8.012, 0.950
+15, 8.035, 0.952
+16, 8.035, 0.952
+17, 8.047, 0.954
+18, 8.213, 0.973
+19, 8.213, 0.973
+20, 8.213, 0.973
+21, 8.456, 1.002
+22, 8.557, 1.014
+23, 8.557, 1.014
+24, 8.726, 1.034
+25, 9.049, 1.073
+26, 9.049, 1.073
+flight 1: 27 frames, 0.433 s, mean 5.34 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.93
+frame, speed (cells/s), speed / mean
+1, 5.785, 1.084
+2, 5.785, 1.084
+3, 5.785, 1.084
+4, 5.785, 1.084
+5, 5.505, 1.032
+6, 5.277, 0.989
+7, 5.277, 0.989
+8, 5.277, 0.989
+9, 5.277, 0.989
+10, 5.004, 0.938
+11, 5.004, 0.938
+12, 5.004, 0.938
+13, 5.004, 0.938
+14, 4.969, 0.931
+15, 5.004, 0.938
+16, 5.004, 0.938
+17, 5.004, 0.938
+18, 5.004, 0.938
+19, 5.277, 0.989
+20, 5.277, 0.989
+21, 5.277, 0.989
+22, 5.277, 0.989
+23, 5.505, 1.032
+24, 5.785, 1.084
+25, 5.785, 1.084
+26, 5.785, 1.084
+flight 2: 27 frames, 0.433 s, mean 11.93 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+frame, speed (cells/s), speed / mean
+1, 12.932, 1.084
+2, 12.932, 1.084
+3, 12.544, 1.051
+4, 12.426, 1.041
+5, 12.204, 1.023
+6, 12.005, 1.006
+7, 11.915, 0.998
+8, 11.680, 0.979
+9, 11.680, 0.979
+10, 11.458, 0.960
+11, 11.458, 0.960
+12, 11.363, 0.952
+13, 11.345, 0.951
+14, 11.331, 0.949
+15, 11.345, 0.951
+16, 11.363, 0.952
+17, 11.458, 0.960
+18, 11.458, 0.960
+19, 11.680, 0.979
+20, 11.680, 0.979
+21, 11.915, 0.998
+22, 12.005, 1.006
+23, 12.204, 1.023
+24, 12.426, 1.041
+25, 12.544, 1.051
+26, 12.932, 1.084
+flight 3: 27 frames, 0.433 s, mean 14.04 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+frame, speed (cells/s), speed / mean
+1, 15.217, 1.084
+2, 15.217, 1.084
+3, 14.761, 1.051
+4, 14.621, 1.041
+5, 14.360, 1.023
+6, 14.126, 1.006
+7, 14.020, 0.998
+8, 13.744, 0.979
+9, 13.744, 0.979
+10, 13.483, 0.960
+11, 13.482, 0.960
+12, 13.371, 0.952
+13, 13.350, 0.951
+14, 13.333, 0.949
+15, 13.350, 0.951
+16, 13.371, 0.952
+17, 13.483, 0.960
+18, 13.483, 0.960
+19, 13.744, 0.979
+20, 13.744, 0.979
+21, 14.020, 0.998
+22, 14.126, 1.006
+23, 14.360, 1.023
+24, 14.621, 1.041
+25, 14.761, 1.051
+26, 15.217, 1.084
+min ratio (Orb + Crane (four flights)): 0.93 (must be at least 0.50)
+
+== wait (every Crane flight of the bot sweep, levels 10 to 25, seeds 1 and 2; includes Cranes that wait for earlier falls): 36 flights
+flight 0: 30 frames, 0.483 s, mean 2.62 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.82
+flight 1: 30 frames, 0.483 s, mean 14.90 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 2: 30 frames, 0.483 s, mean 12.82 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 3: 24 frames, 0.383 s, mean 7.45 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 4: 30 frames, 0.483 s, mean 7.60 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 5: 30 frames, 0.483 s, mean 5.96 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 6: 24 frames, 0.383 s, mean 7.90 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 7: 24 frames, 0.383 s, mean 14.18 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 8: 24 frames, 0.383 s, mean 24.06 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.96
+flight 9: 24 frames, 0.383 s, mean 13.16 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 10: 27 frames, 0.433 s, mean 10.47 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 11: 27 frames, 0.433 s, mean 18.87 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 12: 27 frames, 0.433 s, mean 9.65 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 13: 30 frames, 0.483 s, mean 9.43 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 14: 30 frames, 0.483 s, mean 9.43 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 15: 24 frames, 0.383 s, mean 9.49 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 16: 25 frames, 0.400 s, mean 7.12 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 17: 16 frames, 0.250 s, mean 8.98 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.94
+flight 18: 30 frames, 0.483 s, mean 8.69 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 19: 30 frames, 0.483 s, mean 6.32 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 20: 24 frames, 0.383 s, mean 19.17 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 21: 24 frames, 0.383 s, mean 21.23 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 22: 30 frames, 0.483 s, mean 4.81 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.94
+flight 23: 24 frames, 0.383 s, mean 9.49 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 24: 13 frames, 0.200 s, mean 25.63 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 25: 15 frames, 0.233 s, mean 26.83 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 26: 30 frames, 0.483 s, mean 3.31 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.89
+flight 27: 13 frames, 0.200 s, mean 27.89 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 28: 14 frames, 0.217 s, mean 9.03 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.93
+flight 29: 14 frames, 0.217 s, mean 26.60 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 30: 14 frames, 0.217 s, mean 9.03 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.93
+flight 31: 30 frames, 0.483 s, mean 4.36 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.94
+flight 32: 30 frames, 0.483 s, mean 8.69 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 33: 30 frames, 0.483 s, mean 4.81 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.94
+flight 34: 24 frames, 0.383 s, mean 17.66 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+flight 35: 23 frames, 0.367 s, mean 9.99 cells/s, frames at speed 0: 0, min ratio after frame 2: 0.95
+min ratio (wait (every Crane flight of the bot sweep, levels 10 to 25, seeds 1 and 2; includes Cranes that wait for earlier falls)): 0.82 (must be at least 0.50)
+sweep flight durations: shortest 0.213 s, longest 0.500 s over 36 take-offs: a Crane that must wait for an earlier fall waits ON ITS SLOT before take-off (the take-off step starts later); the flight itself is not stretched or paused in the air

@@ -28,8 +28,8 @@ func test_IR352_2_threshold_0_49_passes_0_50_fails_and_either_reading_fails() ->
 	assert_true(PB.fails(PB.runs_of_bare(covered, 0.01)[0]), "50 frames of 0.01 s fail")
 	# IR-367 (5): at 60 fps a run of 2 frames passes, 3 frames fail, 29 frames fail by the 2-frame rule, 30 frames (0.50 s) fail
 	assert_false(bool(PB.judge(2).fails), "2/60 s passes")
-	assert_true(bool(PB.judge(3).fails), "3/60 s fails")
-	assert_true(bool(PB.judge(29).fails), "29 frames (0.483 s) fail by the 2-frame rule")
+	assert_false(bool(PB.judge(3).fails), "CHANGED 1 Jan 2027 (IR-382 (4)): 3/60 s passes, the 2-frame fail no longer applies")
+	assert_false(bool(PB.judge(29).fails), "CHANGED 1 Jan 2027 (IR-382 (4)): 29 frames (0.483 s) pass, only 0.50 s fails")
 	assert_true(bool(PB.judge(30).fails), "30 frames (0.50 s) fail")
 
 
@@ -48,7 +48,7 @@ func test_IR352_gate_no_playable_cell_is_bare_by_picture_for_0_50_s_or_over_2_fr
 	var bad: Array[String] = []
 	var n: int = 0
 	var over_target: int = 0
-	assert_true(PB.held_api(), "PictureTimeline.held_pictures_at exists (tests/API_CONTRACT_d.md); without it every held cell reads as bare")
+	# CHANGED 1 Jan 2027 (IR-380): the held-picture API is no longer required (no held ghosts); a cleared cell is bare until its filler overlaps it
 	for level in LEVELS:
 		for sd in SEEDS:
 			for m in PB.replay(level, sd, MAX_MOVES):

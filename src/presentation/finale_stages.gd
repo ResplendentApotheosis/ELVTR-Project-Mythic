@@ -7,8 +7,8 @@
 class_name FinaleStages
 extends RefCounted
 
-static var limit: int = 6   # the stages a build may use now; build lowers it for a finale that does not fit 6 s
-const MAX_STAGES: int = 6        # more leftover moves than this fire in groups: one fall stage per group keeps the finale under 6 s
+static var limit: int = 1   # the stages a build may use: ONE since IR-384 (all finale Rockets fire together, one settle); the splitting code below stays for a later rule change
+const MAX_STAGES: int = 1        # IR-384: one stage = every finale Rocket fires in one frame (was 6 fall stages of IR-241)
 const ROW: int = 1000            # a piece's id = y * ROW + x; new pieces count up from NEW_BASE
 const NEW_BASE: int = 1000000
 const ODD_EVENTS: Array[String] = ["collected", "shuffle", "drop_enter", "combo", "bump"]
@@ -22,7 +22,7 @@ static func stage(events: Array[BoardEvent], before: Dictionary, width: int, hei
 	for i in range(events.size()):
 		if events[i].type == "rocket_fire" and events[i].data.has("finale_index"):
 			fires.append(i)
-	if fires.size() < 2:
+	if fires.size() < 2 or limit < 2:   # IR-384: one stage = the logic's own list (every Rocket fires, one settle)
 		return events
 	var last_fire: int = fires[fires.size() - 1]
 	var block_start: int = -1

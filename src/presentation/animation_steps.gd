@@ -716,6 +716,7 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 	PlanTiming.stamp_cause_done(steps)   # the nudge may have lengthened a fall: the cause of the next step is complete when it is
 	_parallel_crane_target(steps)   # IR-353
 	_blast_with_its_clear(steps)   # IR-354 (4)
+	_landing_blast_pops(steps)   # IR-387 / IR-381: the carried Firecracker's 3x3 pops in the frame its blast goes off
 	_relink_landings(steps)   # IR-189
 	PlanTiming.settle_set_offs(steps)   # the blast fall may now end later: the next set-off special still waits for it
 	PlanTiming.stamp_cause_done(steps)   # IR-189: the explosion and its 3x3 moved
@@ -727,8 +728,13 @@ static func _build_once(events: Array[BoardEvent], before: Dictionary, after: Bo
 	_pin_thuds(steps)
 	PlanTiming.settle_rocket_waits(steps)   # IR-169 (7): the last passes may have moved a landing: the wait is read once more on the final plan
 	PlanTiming.stamp_cause_done(steps)
+	FallJoin.apply(steps)   # IR-385: chained falls of one piece are one continuous fall
+	if not _has_finale(steps):
+		StillGaps.close(steps)   # IR-391: no stretch over 0.25 s with nothing moving (a finale is closed at the end of retime_finale)
+	_remake_pop_spans(steps)   # IR-391: the spans follow the final times
 	if true:
 		_space_debris(steps)
+	FallJoin.stamp(steps)   # IR-385: the planned start of every fall, for the view
 	return steps
 
 
@@ -856,7 +862,7 @@ static func _light_up_step(id: String, e: BoardEvent) -> Dictionary:
 	if cells.is_empty():
 		cells.append(e.cell)
 	return {"type": "light_up", "id": id, "cell": e.cell, "cells": cells, "color": e.color, "key": ObstacleTheme.lantern_key(e.color, "lit"), "duration": LANTERN_FADE + LANTERN_FLOAT, "fade": LANTERN_FADE,
-		"float": {"start": LANTERN_FADE, "duration": LANTERN_FLOAT, "rise_cells": LANTERN_RISE, "alpha_from": 1.0, "alpha_to": 0.0},
+		"float": {"start": LANTERN_FADE, "duration": LANTERN_FLOAT, "rise_cells": LANTERN_RISE, "alpha_from": 1.0, "alpha_to": 1.0},
 		"blocks": false, "lead": OBSTACLE_GONE}
 
 
@@ -2095,10 +2101,14 @@ static func retime_finale(steps: Array[Dictionary]) -> Dictionary:
 	if first_item > 0 and String(steps[first_item - 1].type) == "wait" and not bool(steps[first_item - 1].get("kept", false)):
 		first_item -= 1
 	var t0: float = starts[first_item]
+	var t_break: float = 0.0   # IR-391: an obstacle's break picture is slow (up to 0.7 s) and moves no piece: the first Rocket may appear over the last 0.2 s of it, so the board is never still longer than that
 	for i in range(first_item):   # IR-240: the first Rocket appears only after everything the winning move drew has finished (its debris, the leaving cart and the result marker excepted)
 		var ty: String = String(steps[i].type)
-		if ty != "debris" and ty != "sync" and ty != "outcome" and ty != "cart_roll_off":
+		if ty == "obstacle_cleared" or ty == "hit":
+			t_break = maxf(t_break, starts[i] + float(steps[i].get("duration", 0.0)))
+		elif ty != "debris" and ty != "sync" and ty != "outcome" and ty != "cart_roll_off":
 			t0 = maxf(t0, starts[i] + float(steps[i].get("duration", 0.0)))
+	t0 = maxf(t0, minf(t_break, t0 + StillGaps.KEEP * 2.0))
 	var go: float = t0 + float(plan.go_at)
 	for k in range(order.size()):
 		var s: Dictionary = steps[order[k]]
@@ -2109,6 +2119,12 @@ static func retime_finale(steps: Array[Dictionary]) -> Dictionary:
 		s["at"] = appear
 		s["appear_at"] = appear
 		s["counter_after"] = int((plan.counter_after_each as Array)[k])
+		s["counter_by_ticks"] = true   # IR-384: the view ticks the Moves counter by the plan's counter_ticks below, not once per appearance
+		if k == 0:
+			var abs_ticks: Array[Dictionary] = []
+			for tk in plan.counter_ticks:
+				abs_ticks.append({"t": float(tk.t), "value": int(tk.value)})   # seconds after this (the first) appearance
+			s["counter_ticks"] = abs_ticks
 		s["finale_index"] = k + 1
 		s["duration"] = go - appear   # it stands until it fires
 	var last_appearance: int = apps.max()
@@ -2154,23 +2170,33 @@ static func retime_finale(steps: Array[Dictionary]) -> Dictionary:
 		steps[steps.size() - 1]["moves"] = 0   # IR-183: the counter reads 0 once the whole result shows
 	else:
 		steps.append(shake)
+	_close_chain_idle(steps, go)   # IR-384: the set-off chain (a Crane that waited for the old staged layout) loses its idle waits before the plan is squeezed to the cap
+	var cap_abs: float = t0 + FinalePlan.CAP - FinalePlan.POP_UP_LAG   # IR-384: the cap counts from the first appearance (the settle), not from the move's start
 	var gaps: float = 0.0
 	for s in steps:
 		if bool(s.get("stage_gap", false)):
 			gaps += FinalePlan.STAGE_GAP
 	for _pass in range(4):   # too many leftover moves: squeeze everything after the first fire so the finale still ends by 6.0 s (a squeeze can leave some floor-bound step long, so look again)
-		if total_duration(steps) + gaps <= FinalePlan.CAP - 0.1:
+		if total_duration(steps) + gaps <= cap_abs - 0.1:
 			break
-		_squeeze_after(steps, go, FinalePlan.CAP - 0.15 - gaps)
+		_squeeze_after(steps, go, cap_abs - 0.15 - gaps)
 	_place_stage_gaps(steps)
-	var target: float = FinalePlan.CAP - 0.15 - gaps
+	var target: float = cap_abs - 0.15 - gaps
 	for _again in range(8):   # placing the gaps can push the end past the cap again: squeeze to a lower target and place them again (the cap is a rule)
-		if total_duration(steps) <= FinalePlan.CAP - 0.02:
+		if total_duration(steps) <= cap_abs - 0.02:
 			break
-		target -= maxf(total_duration(steps) - (FinalePlan.CAP - 0.02), 0.05) + 0.05
+		target -= maxf(total_duration(steps) - (cap_abs - 0.02), 0.05) + 0.05
 		_squeeze_after(steps, go, target)
 		_place_stage_gaps(steps)
+	var lead_starts: Array[float] = start_times(steps)
+	for li in range(steps.size()):   # IR-384: a clear, fall or spawn of the finale that holds the next step back for longer than its own length (a lead made for the old staged layout) holds it for its own length only
+		var led: Dictionary = steps[li]
+		if lead_starts[li] >= go - 0.0001 and ["clear", "fall", "spawn"].has(String(led.type)) and not bool(led.get("blocks", true)) and led.has("lead") and led.has("with"):
+			led["lead"] = minf(float(led.lead), float(led.get("duration", 0.0)))
+	FallJoin.apply(steps)   # IR-385: the finale moved the falls: the joins are read again
+	StillGaps.close(steps)   # IR-391: no stretch over 0.25 s with nothing moving, the finale included
 	_cover_beam_pops(steps)
+	FallJoin.stamp(steps)
 	return plan
 
 
@@ -2605,11 +2631,16 @@ static func _squeeze_after(steps: Array[Dictionary], from_t: float, cap: float) 
 	var starts: Array[float] = start_times(steps)
 	for i in range(steps.size()):
 		var s: Dictionary = steps[i]
-		if starts[i] < from_t + FinalePlan.EFFECT_MAX - 0.0001 or String(s.type) == "sync":
+		var settle_step: bool = (String(s.type) == "fall" or String(s.type) == "spawn") and s.has("with") and starts[i] >= from_t - 0.0001   # IR-384: the one settle starts with the first clear, inside the fire effect: its delays are squeezed too
+		if (starts[i] < from_t + FinalePlan.EFFECT_MAX - 0.0001 and not settle_step) or String(s.type) == "sync":
 			continue
+		var step_old: Dictionary = s.duplicate()
 		var fresh: Dictionary = PlanTiming.scaled(s, k, 1.0)
 		for key in fresh:
 			s[key] = fresh[key]
+		for akey in ["at", "appear_at", "contact", "take_off", "blast_at"]:   # IR-384: a step pinned to an absolute time (a closed stretch left it there) is pulled towards the fire frame by the same factor
+			if s.has(akey) and (s[akey] is float or s[akey] is int) and not s.has("finale_index") and float(step_old.get(akey, 0.0)) > from_t:
+				s[akey] = from_t + (float(step_old[akey]) - from_t) * k
 		if String(s.type) == "fire" and s.has("finale_index"):   # a squeezed Rocket mark still crosses its line in at least IR-108's 0.15 s
 			s["duration"] = maxf(float(s.duration), 0.15)
 			s["travel"] = maxf(float(s.get("travel", 0.15)), 0.15)
@@ -2624,7 +2655,7 @@ static func start_times(steps: Array[Dictionary]) -> Array[float]:
 		var start: float = latest_end
 		if steps[i].has("at"):
 			start = float(steps[i].at)   # IR-109: an exact start (the win finale)
-		elif steps[i].has("with"):
+		elif steps[i].has("with") and int(steps[i].with) < starts.size():   # a "with" that points forward or outside the list (a plan with a step cut out) simply follows the running end
 			start = starts[int(steps[i].with)] + float(steps[i].get("offset", 0.0))   # IR-144: "offset" = later than its partner
 		starts.append(start)
 		if steps[i].get("blocks", true):
@@ -3642,7 +3673,7 @@ static func _orb_pops_column_later(steps: Array[Dictionary], f: int, hole: Vecto
 		if String(s.type) != "clear" or not s.has("with"):
 			continue
 		var w: int = int(s.get("with", -1))
-		if w < 0 or w >= steps.size() or String(steps[w].type) != "fire" or String(steps[w].get("name", "")) != "orb_fire":
+		if w < 0 or w >= steps.size() or String(steps[w].type) != "fire" or not ["orb_fire", "rocket_fire"].has(String(steps[w].get("name", ""))):   # IR-380: a Rocket beam pops the pieces above the hole too (a piece keeps its picture until its own pop)
 			continue
 		for c in s.cells:
 			if (c as Vector2i).x == hole.x and (c as Vector2i).y <= hole.y:
@@ -4315,6 +4346,32 @@ static func _relink_landings(steps: Array[Dictionary]) -> void:
 				steps[k]["at"] = float(steps[k].at) + delta
 
 
+## IR-387 / IR-381: the Firecracker a Crane carried goes off in the landing frame; its 3x3 starts to pop in the frame of the blast (the clear plays `with` the blast step, its falls follow it),
+## so no old picture stays drawn over the blast. A tapped or set-off Firecracker keeps its own timing. Looks only.
+static func _landing_blast_pops(steps: Array[Dictionary]) -> void:
+	for i in range(1, steps.size()):
+		var s: Dictionary = steps[i]
+		if String(s.type) != "fire" or String(s.get("name", "")) != "blast" or s.has("at") or s.has("with") or s.has("set_off_by"):
+			continue
+		var last_fire: int = -1
+		for k in range(i - 1, -1, -1):
+			if String(steps[k].type) == "fire":
+				last_fire = k
+				break
+		if last_fire < 0 or String(steps[last_fire].get("name", "")) != "crane_landing":
+			continue
+		var area: Array = s.cells
+		for j in range(i + 1, steps.size()):
+			var c0: Dictionary = steps[j]
+			if String(c0.type) != "clear" or bool(c0.get("skip_pop", false)) or c0.has("at") or c0.has("with"):
+				continue
+			var cells0: Array = c0.cells
+			if not cells0.is_empty() and cells0.all(func(a: Vector2i) -> bool: return area.has(a)):
+				c0["with"] = i
+				c0["offset"] = float(s.get("swell", 0.0))
+			break
+
+
 ## IR-354 (4): a set-off Firecracker explodes in the frame its hop has ended (contact + 0.12 s) or, when a piece that is earlier in logic order is still falling into its 3x3, in the frame
 ## the last such piece lands, and its 3x3 starts to pop in that same frame (the clear plays with the blast step). Whatever was pinned after the old clear time moves by the same amount, so
 ## the chain keeps its order and no dead stretch is left. Looks only; the pop's own delays (centre first) are kept.
@@ -4609,3 +4666,89 @@ static func _void_cells(board: BoardModel) -> Array[Vector2i]:
 			if not board.is_playable(x, y):
 				out.append(Vector2i(x, y))
 	return out
+
+
+## IR-391: the "pop_span" steps (they draw nothing, they only say a line is still popping) were made early in the build at the plan's then times; the later passes squeeze and move the plan, and a
+## stale span left the move's end (and the time input opens) far behind the last real motion (a 1 s tail with nothing moving). They are made again here, from the FINAL times of the clears.
+static func _remake_pop_spans(steps: Array[Dictionary]) -> void:
+	var i: int = steps.size() - 1
+	while i >= 0:
+		if String(steps[i].type) == "pop_span":
+			steps.remove_at(i)   # they sit after every step another step can point at (only the closing sync follows), so no index shifts under a "with"
+		i -= 1
+	_cover_beam_pops(steps)
+
+
+static func _has_finale(steps: Array[Dictionary]) -> bool:
+	for s in steps:
+		if bool(s.get("finale", false)):
+			return true
+	return false
+
+
+## IR-384: the build laid a win finale out with the Rockets one after another, so a special a beam sets off (a Crane, a set-off Rocket) and the one fall after it wait for a
+## moment of that old layout. With every Rocket firing in one frame those waits are idle time. Every stretch after the fire frame in which nothing moves (no fire, clear, flight
+## or piece on its way) longer than 0.15 s is cut down to 0.08 s: what starts after it (the chain's offsets, pinned times, the delays of the one fall and its refill) is mapped
+## through the same cut. Only start times move: order, events, durations of effects, the final board and the seeded draws stay (IR-365). Looks only.
+static func _close_chain_idle(steps: Array[Dictionary], go: float) -> void:
+	var head: int = -1
+	for i in range(steps.size()):
+		if String(steps[i].type) == "fire" and String(steps[i].get("name", "")) == "rocket_fire" and steps[i].has("finale_index"):
+			head = i
+			break
+	if head < 0:
+		return
+	var starts: Array[float] = start_times(steps)
+	var g0: float = starts[head]
+	var ivs: Array[Array] = []
+	for i in range(head, steps.size()):
+		var s: Dictionary = steps[i]
+		var ty: String = String(s.type)
+		if starts[i] < g0 - 0.0001:
+			continue
+		if ty == "fall" or ty == "spawn":
+			for pc in PlanTiming._pieces_of(s, starts[i]):
+				ivs.append([float(pc.start) - g0, float(pc.land) - g0])
+		elif StillGaps.STRICT.has(ty) and float(s.get("duration", 0.0)) > 0.0:
+			ivs.append([starts[i] - g0, starts[i] + float(s.duration) - g0])
+	ivs.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var cuts: Array[Array] = []   # [from tau, seconds cut]
+	var reach: float = 0.0
+	for iv in ivs:
+		if float(iv[0]) - reach > 0.15:
+			cuts.append([float(iv[0]), float(iv[0]) - reach - 0.08])
+		reach = maxf(reach, float(iv[1]))
+	if cuts.is_empty():
+		return
+	var squeeze_tau: Callable = func(tau: float) -> float:
+		var out: float = tau
+		for c in cuts:
+			if tau >= float(c[0]) - 0.0001:
+				out -= float(c[1])
+		return out
+	for i in range(head, steps.size()):
+		var s: Dictionary = steps[i]
+		var ty: String = String(s.type)
+		if ty == "sync" or starts[i] < g0 - 0.0001:
+			continue
+		var tau_s: float = starts[i] - g0
+		var new_s: float = squeeze_tau.call(tau_s)
+		if ty == "fall" or ty == "spawn":
+			for key in ["column_delays", "move_delays", "cell_delays"]:
+				if s.has(key):
+					var map: Dictionary = s[key]
+					for c in map:
+						map[c] = squeeze_tau.call(tau_s + float(map[c])) - new_s
+			for key in ["duration", "base_duration"]:
+				if s.has(key):
+					var ft: float = float(s.get("fall_time", 0.0))
+					s[key] = maxf(squeeze_tau.call(tau_s + float(s[key])) - new_s, ft)
+		if s.has("at"):
+			s["at"] = g0 + new_s
+		elif s.has("with") and int(s.with) < i:
+			var p: int = int(s.with)
+			if starts[p] >= g0 - 0.0001:
+				s["offset"] = new_s - float(squeeze_tau.call(starts[p] - g0))
+			else:
+				s["offset"] = float(s.get("offset", 0.0)) - (tau_s - new_s)
+	PlanTiming.stamp_cause_done(steps)
