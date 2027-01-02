@@ -20,7 +20,10 @@ const HERO_KEYS: Array[String] = ["binturong", "peafowl", "kancil", "red_panda"]
 const MIRRORED: Array[String] = ["binturong", "peafowl"]   # these look left; the others look right
 const CHEEK_GAP: float = 0.012   # Kancil-to-Binturong cheek gap as a share of the view width (IR-378 d: 0.37 to 2.2 percent)
 const GROUND_RATIO: float = 0.57   # IR-388: the heroes' feet are this far down the view (on the path of the landing picture)
-const TAIL_ZONE: float = 0.30   # a neighbour may tuck behind the outer 30 percent of its hero's width on the tail side (IR-378 f)
+const KANCIL_SHIFT_FEET: float = 0.5   # IR-392 (amended 2 Jan 2027): Kancil moves this many Binturong feet (F) toward Binturong
+const BINTURONG_SHIFT_FEET: float = 0.5   # ... and Binturong this many toward Kancil (total F)
+const PHONES: Array[Vector2] = [Vector2(412, 915), Vector2(538, 802), Vector2(540, 960)]   # phone sizes the view aspect is matched against
+const TAIL_ZONE: float = 0.30  # a neighbour may tuck behind the outer 30 percent of its hero's width on the tail side (IR-378 f)
 const HEAD_BAND: float = 0.40   # the top 40 percent of a hero, where the cheek gap is measured
 
 var play_button: Button
@@ -29,6 +32,7 @@ var _hero_row: Control          # IR-376: the four heroes stand here, each drawn
 var _heroes: Dictionary = {}       # key -> TextureRect
 static var _used_rects: Dictionary = {}   # key -> the opaque part of its 512 px picture (Rect2i), read once
 static var _row_edges: Dictionary = {}   # key -> [leftmost, rightmost opaque x of every canvas row]
+var _original_centre_x: Dictionary = {}   # key -> centre x before the IR-392 shifts
 var _picture_key: String = ""
 var _margin: MarginContainer
 var _column: VBoxContainer
@@ -401,13 +405,12 @@ func _place_heroes() -> void:
 		if kr > -INF and bl < INF:
 			tightest = minf(tightest, bl - kr)
 	var gap: float = size.x * CHEEK_GAP
-	var kancil_x: float = 0.0
-	var binturong_x: float = kancil_x + gap - tightest * s
-	var kr_rect: Rect2 = rect.kancil
+	var old_kancil_x: float = 0.0   # where Kancil stood before IR-392; Binturong, Red Panda and Peafowl are still placed from here
+	var binturong_x: float = old_kancil_x + gap - tightest * s
 	var br_rect: Rect2 = rect.binturong
-	var x: Dictionary = {"kancil": kancil_x, "binturong": binturong_x}
-	# Red Panda's right edge reaches into Kancil's tail zone, Peafowl's left edge into Binturong's tail zone
-	x["red_panda"] = _panda_x(kancil_x, rect.kancil, s)
+	var x: Dictionary = {"kancil": old_kancil_x, "binturong": binturong_x}
+	# the ORIGINAL IR-378 layout: Red Panda's right edge reaches into Kancil's tail zone, Peafowl's left edge into Binturong's tail zone
+	x["red_panda"] = _panda_x(old_kancil_x, rect.kancil, s)
 	x["peafowl"] = binturong_x + br_rect.end.x - TAIL_ZONE * br_rect.size.x - (rect.peafowl as Rect2).position.x
 	var lo: float = INF
 	var hi: float = -INF
@@ -417,8 +420,74 @@ func _place_heroes() -> void:
 	var shift: float = (_hero_row.size.x - (hi - lo)) / 2.0 - lo   # centre the opaque part
 	# IR-388: the feet stand on the grass path: GROUND_RATIO x the view height, whatever the column above does
 	var feet: float = GROUND_RATIO * size.y - (_hero_row.global_position.y - global_position.y)
+	_original_centre_x.clear()
+	for key in HERO_KEYS:
+		_original_centre_x[key] = _hero_row.global_position.x + float(x[key]) + shift + (rect[key] as Rect2).get_center().x
+	# IR-392: only Kancil and Binturong move, each half a Binturong foot toward the other; Red Panda and Peafowl stay (he may now cover the fan)
+	var f: float = _foot_drawn(s)
+	x["kancil"] = float(x["kancil"]) + KANCIL_SHIFT_FEET * f
+	x["binturong"] = float(x["binturong"]) - BINTURONG_SHIFT_FEET * f
 	for key in HERO_KEYS:
 		(_heroes[key] as TextureRect).position = Vector2(float(x[key]) + shift, feet - (rect[key] as Rect2).end.y)
+
+
+## IR-392 (H11): global x of the centre of the hero's opaque part in the original IR-378 layout (both shifts 0, same recentring and view size).
+func landing_original_centre_x(key: String) -> float:
+	return float(_original_centre_x.get(key, 0.0))
+
+
+## IR-392: F, the width of Binturong's front foot, in PHONE px at the current view size (tests/API_CONTRACT_h.md H11).
+## Method (OQ-412 d): the unbroken opaque run holding his lowest opaque pixel, read 3 phone px above the lowest opaque row, at drawn scale 0.819.
+## Measured values (F, phone px): see the report; Kancil and Binturong each move half of it.
+func binturong_foot_px() -> float:
+	var side: float = HeroScale.square_side("landing", size)
+	return _foot_drawn(side / HeroScale.CANVAS) * _phone_per_view_px()
+
+
+## F in view px at drawn scale `s` (screen px per canvas px).
+func _foot_drawn(s: float) -> float:
+	var tex: Texture2D = CharacterArt.texture("HERO_binturong_idle")
+	var img: Image = tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var w: int = img.get_width()
+	var u: Rect2i = img.get_used_rect()
+	var low: int = u.end.y - 1
+	var row: int = clampi(low - roundi(3.0 / _phone_per_view_px() / s), 0, img.get_height() - 1)
+	var mirrored: bool = MIRRORED.has("binturong")
+	# the lowest pixel: the first opaque one from the left, in the drawn orientation, on the lowest row
+	var col: int = -1
+	for i in range(w):
+		if img.get_pixel(w - 1 - i if mirrored else i, low).a > 0.5:
+			col = i
+			break
+	var best: int = 0
+	var best_dist: int = 1 << 30
+	var i: int = 0
+	while i < w:
+		if img.get_pixel(w - 1 - i if mirrored else i, row).a > 0.5:
+			var j: int = i
+			while j < w and img.get_pixel(w - 1 - j if mirrored else j, row).a > 0.5:
+				j += 1
+			var dist: int = 0 if (col >= i and col < j) else mini(absi(col - i), absi(col - (j - 1)))
+			if dist < best_dist:
+				best_dist = dist
+				best = j - i
+			i = j
+		else:
+			i += 1
+	return float(best) * s
+
+
+## Phone px per view px. The view only knows its own size, so the phone width is taken from the known phone shapes (412x915, 538x802, 540x960) when
+## the aspect matches, else from the window, else 540 wide.
+func _phone_per_view_px() -> float:
+	var aspect: float = size.x / maxf(size.y, 1.0)
+	for p in PHONES:
+		if absf(aspect - p.x / p.y) < 0.01:
+			return p.x / size.x
+	var win: float = float(get_window().size.x) if is_inside_tree() else 0.0
+	return win / size.x if win > 0.0 and size.x > 0.0 else 540.0 / maxf(size.x, 1.0)
 
 
 ## Red Panda's left x: as far right as he can stand with no pixel over Kancil's head band, and over the rest of Kancil only inside Kancil's tail zone (the left 30 percent of his width).

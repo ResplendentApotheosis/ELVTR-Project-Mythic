@@ -3363,3 +3363,13 @@ Owner report: faint shadows stay on the board after moves in version branches V1
 Found: with all Rockets firing together (IR-384), a beam can set off a Paper Crane, and a fall that needs that Crane's cell can wait for the Crane's flight (about 1 s). The amendments say the limit there is the flight time plus 0.31 s, and the cell shows the plain floor tile (IR-382), reported. Flow principle (IR-380 to IR-382, OQ-405): a cleared cell should refill without visible pauses; a rule wait is allowed but shown and reported.
 Option A: accept it in the finale only (about 1.3 s of plain floor tile, inside the 2.5 s cap of IR-384). Option B: no wait: the fall is not held for the Crane (the Crane flies while the pieces fall; the order of results may differ from a strict wait, so the owner must also say which result is correct).
 Also for the owner: does the 2.5 s cap of IR-384 still hold when a Crane waits (flight about 1 s plus the normal fall and settle)? Not decided here.
+
+### OQ-412 · Landing page, Kancil closer to Binturong (IR-392): how much, how much fan may be covered, who moves, how F is measured — OPEN (1 Jan 2027), AI PROVISIONAL defaults in use
+Owner said: "at least one foot closer ... Kancil can block Binturong's fan. Change nothing else.", then corrected: "sorry, 2 Binturong feet closer". The words leave four things open.
+(UPDATED 2 Jan 2027: the owner saw the 2-foot mock-up, said "way too much", and gave the numbers below. (a) to (c) are now her decision, (d) stays an AI default.)
+(a) ANSWERED: exactly F in total (the new distance is the old one minus F, within 2 px), split half each: Kancil 0.5F, Binturong 0.5F, from the ORIGINAL positions.
+(b) ANSWERED: Kancil may cover the fan but does not have to; there is no depth limit; Binturong's face is never covered (the only hard limit). Other fur of Binturong is information only.
+(c) ANSWERED: Kancil 0.5F and Binturong 0.5F toward each other; Red Panda and Peafowl keep their original absolute positions. Option B: no limit on the fan, only the face stays clear.
+(c, note) Side effects for the engineer to report: Kancil moves toward Binturong, away from Red Panda, so their overlap shrinks or stays; Binturong moves away from Peafowl, so that overlap shrinks or stays. Both stay inside the IR-378 (f) tail zones.
+(d) Measuring F: default is the unbroken opaque run holding the lowest opaque pixel, read 3 px above the lowest opaque row. Option B: the owner states the foot length in pixels.
+Also for information: IR-378 priority (2) "Binturong's fan never covers Kancil" stays true (Kancil is in front); the new part is only that Kancil may cover the fan.

@@ -137,8 +137,9 @@ func test_IR376_2_feet_on_one_line_and_everything_inside_the_viewport() -> void:
 			assert_almost_eq(feet[i] * k, feet[0] * k, TOL, "%s: %s stands on the same ground line as %s" % [size_name, KEYS[i], KEYS[0]])
 
 
-## IR-378 (d): the cheek gap, measured row by row inside each hero's head band (top 40 percent of its opaque rect), Kancil's rightmost opaque pixel to Binturong's leftmost.
-func test_IR378_d_the_cheek_gap_between_kancil_and_binturong_is_2_to_12_px_per_540() -> void:
+## IR-378 (d) as AMENDED by IR-392 (1 Jan 2027): the cheek gap (signed, row by row inside the head bands) is no longer 2 to 12 px; Kancil stands 2F closer and may overlap the fan (negative gap).
+## What stays here: the distance is never larger than the old 12 px at 540 wide. The "2F closer", the fan depth and "0 px over his face" are in test_landing_gap_ir392.gd.
+func test_IR378_d_IR392_the_cheek_gap_between_kancil_and_binturong_is_at_most_12_px_per_540() -> void:
 	for size_name in PRIMARY:
 		var vp: Vector2 = vp_of(size_name)
 		var home: Node = await _open(size_name)
@@ -168,7 +169,7 @@ func test_IR378_d_the_cheek_gap_between_kancil_and_binturong_is_2_to_12_px_per_5
 		var per540: float = gap * 540.0 / vp.x
 		print("IR378 %s: cheek gap %.1f px (%.1f at 540 wide)" % [size_name, gap, per540])
 		assert_ne(gap, INF, "%s: the two head bands share at least one row with opaque pixels in both" % size_name)
-		assert_gte(per540, GAP_MIN_540 - 0.5, "%s: cheek gap %.1f px at 540 wide is at least %.1f (a negative gap means the faces overlap)" % [size_name, per540, GAP_MIN_540])
+		# IR-392: no lower bound any more (a negative gap is Kancil's body over Binturong's fan)
 		assert_lte(per540, GAP_MAX_540 + 0.5, "%s: cheek gap %.1f px at 540 wide is at most %.1f" % [size_name, per540, GAP_MAX_540])
 
 
@@ -246,8 +247,9 @@ func test_IR378_f_overlap_matrix() -> void:
 			assert_gte(float(pb.min_x), br.end.x - TAIL_ZONE * br.size.x - 1.0, "%s: Peafowl covers only Binturong's tail zone (right 30 percent, x >= %.1f), got from x %d" % [size_name, br.end.x - TAIL_ZONE * br.size.x, pb.min_x])
 
 
-## IR-378 (g): no pixel of another hero is drawn over Kancil outside his tail zone (his head band included), and Binturong's fan never covers him.
-func test_IR378_g_nothing_is_drawn_over_kancils_face_and_binturongs_fan_does_not_cover_him() -> void:
+## IR-378 (g) as AMENDED by IR-392: no pixel of another hero is drawn over Kancil outside his tail zone (his head band included). Binturong (drawn behind) never covers him;
+## the reverse (Kancil over Binturong's fan) is now allowed, see test_landing_gap_ir392.gd.
+func test_IR378_g_IR392_nothing_is_drawn_over_kancils_face_or_body_and_binturong_is_behind_him() -> void:
 	for size_name in PRIMARY:
 		var home: Node = await _open(size_name)
 		var heroes: Dictionary = _all_heroes(home, size_name)
